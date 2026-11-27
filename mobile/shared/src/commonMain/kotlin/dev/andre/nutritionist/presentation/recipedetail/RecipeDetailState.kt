@@ -1,0 +1,61 @@
+package dev.andre.nutritionist.presentation.recipedetail
+
+import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeAuthorType
+import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.model.RecipeIngredient
+import dev.andre.nutritionist.domain.model.UserId
+
+data class RecipeDetailState(
+    val recipeId: RecipeId? = null,
+    val isEditable: Boolean = false,
+    val mealRecordId: MealRecordId? = null,
+    val targetMealType: MealType = MealType.LUNCH,
+    val dateEpochMs: Long = 0L,
+    val currentUserId: UserId? = null,
+    val authorId: UserId? = null,
+    val authorType: RecipeAuthorType = RecipeAuthorType.USER,
+    val originRecipeId: RecipeId? = null,
+    val visibility: ContentVisibility = ContentVisibility.PRIVATE,
+    val version: Long = 0L,
+    val isFavorite: Boolean = false,
+    val dailyTargetCalories: Int = 2000,
+    val title: String = "",
+    val description: String = "",
+    val instructions: String = "",
+    val servingsCount: Int = 1,
+    val cookingTimeMinutes: Int = 0,
+    val ingredients: List<RecipeIngredient> = emptyList(),
+    val ingredientUnitPrices: Map<ProductId, Money> = emptyMap(),
+    val portionGrams: Double = 100.0,
+    val manualNutritionOverride: Boolean = false,
+    val caloriesPer100gInput: String = "",
+    val proteinsPer100gInput: String = "",
+    val fatsPer100gInput: String = "",
+    val carbsPer100gInput: String = "",
+    val fallbackTotalWeightGrams: Double = 0.0,
+    val fallbackCostMinor: Long = 0L,
+    val originalRecipe: Recipe? = null,
+    val originalMealRecord: MealRecord? = null,
+    val content: Content = Content.Loading,
+) {
+    val isOwnedByCurrentUser: Boolean
+        get() = recipeId == null || (currentUserId != null && authorId == currentUserId)
+
+    sealed interface Content {
+        data object Loading : Content
+        data class Ready(
+            val isSaving: Boolean = false,
+            val isPublishing: Boolean = false,
+            val isLoggingToDiary: Boolean = false,
+        ) : Content
+
+        data class Error(val message: String) : Content
+    }
+}

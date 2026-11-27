@@ -407,6 +407,11 @@ message UpdateRecipeRequest {
   ContentVisibility visibility = 5;
   int32 servings_count = 6;
   repeated RecipeIngredientProto ingredients = 7;
+  bool override_nutrition = 8;
+  double calories_per_100g = 9;
+  double proteins_per_100g = 10;
+  double fats_per_100g = 11;
+  double carbs_per_100g = 12;
 }
 
 // UpdateRecipeResponse returns the updated recipe.

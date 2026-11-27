@@ -10,6 +10,8 @@ import com.budgetntr.proto.diary.v1.GetDailyEntriesRequest
 import com.budgetntr.proto.diary.v1.GetDailyEntriesResponse
 import com.budgetntr.proto.diary.v1.GetRangeRequest
 import com.budgetntr.proto.diary.v1.GetRangeResponse
+import com.budgetntr.proto.diary.v1.UpdateEntryRequest
+import com.budgetntr.proto.diary.v1.UpdateEntryResponse
 import dev.andre.nutritionist.diary.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.diary.domain.model.DiaryEntryId
 import dev.andre.nutritionist.diary.domain.model.UserId
@@ -63,6 +65,26 @@ class DiaryGrpcService(
                         .toByteArray()
                 }
             AddEntryResponse.parseFrom(response)
+        }
+    }
+
+    override suspend fun updateEntry(request: UpdateEntryRequest): UpdateEntryResponse {
+        val userId = DiaryRequestContextInterceptor.currentUserId()
+        val key = DiaryRequestContextInterceptor.currentKey()
+        val traceparent = DiaryRequestContextInterceptor.currentTraceparent()
+        return execute(userId, traceparent) {
+            validator.validate(request)
+            val scope = IdempotencyScope(userId, DiaryServiceGrpc.getUpdateEntryMethod().fullMethodName, key)
+            val response =
+                idempotency.execute(scope, request.toByteArray()) {
+                    val entry = diaryService.updateEntry(mapper.toUpdateCommand(request, userId))
+                    UpdateEntryResponse
+                        .newBuilder()
+                        .setEntry(mapper.toProto(entry))
+                        .build()
+                        .toByteArray()
+                }
+            UpdateEntryResponse.parseFrom(response)
         }
     }
 

@@ -231,6 +231,14 @@ class SyncDiaryWorkerTest {
             return Result.success(record)
         }
 
+        override suspend fun updateEntry(record: MealRecord): Result<MealRecord> {
+            receivedKeys.add(record.idempotencyKey.raw)
+            shouldFail?.let { return Result.failure(it) }
+            sentRecords.removeAll { it.id == record.id }
+            sentRecords.add(record)
+            return Result.success(record)
+        }
+
         override suspend fun getDailyEntries(
             date: String,
             timeZone: String,

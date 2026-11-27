@@ -318,4 +318,56 @@
     <string name="meal_plans_search_placeholder">Search plans or recipes</string>
     <string name="common_back">Back</string>
     <string name="common_search">Search</string>
+
+    <!-- Catalog (fitapp_3 / fitapp_5) & AddMeal CTA -->
+    <string name="add_meal_open_catalog_title">Find in catalog</string>
+    <string name="add_meal_open_catalog_subtitle">All dishes and products</string>
+    <string name="catalog_title">Catalog</string>
+    <string name="catalog_pick_diary_title">Add to diary</string>
+    <string name="catalog_pick_ingredient_title">Choose ingredient</string>
+    <string name="catalog_tab_all">All dishes</string>
+    <string name="catalog_tab_favorites">Favorites</string>
+    <string name="catalog_search_placeholder">Search dishes or products…</string>
+    <string name="catalog_filter_all">All</string>
+    <string name="catalog_filter_recipes">Recipes</string>
+    <string name="catalog_filter_products">Products</string>
+    <string name="catalog_meal_all">Any meal</string>
+    <string name="catalog_offline_title">No internet connection</string>
+    <string name="catalog_offline_subtitle">Global catalog search requires internet. Your saved items are available offline.</string>
+    <string name="catalog_offline_switch_favorites">Go to Favorites</string>
+    <string name="catalog_empty_all">Nothing found in catalog</string>
+    <string name="catalog_empty_favorites">No saved favorites yet</string>
+    <string name="catalog_add_custom_dish">+ My recipe</string>
+    <string name="catalog_add_product">+ Product</string>
+
+    <!-- Product & Recipe Detail (fitapp_product / fitapp_recipe) -->
+    <string name="detail_portion_label">Portion</string>
+    <string name="detail_per_100g_label">Nutrition per 100g</string>
+    <string name="detail_daily_share_title">Daily balance</string>
+    <string name="detail_favorite_add">Favorite</string>
+    <string name="detail_favorite_added">In favorites</string>
+    <string name="detail_add_to_diary">Add to diary</string>
+    <string name="detail_clone_to_mine">Copy to mine</string>
+    <string name="detail_save_changes">Save changes</string>
+    <string name="detail_publish">Publish</string>
+    <string name="detail_published_badge">Published</string>
+    <string name="product_detail_name_label">Product name</string>
+    <string name="product_detail_category_label">Category</string>
+    <string name="product_detail_price_label">Price per 100g (RUB)</string>
+    <string name="product_detail_description_label">Description</string>
+    <string name="product_detail_info_section">Information</string>
+    <string name="product_detail_barcode_label">Barcode</string>
+    <string name="product_detail_manufacturer_label">Manufacturer</string>
+    <string name="product_detail_country_label">Country</string>
+    <string name="product_detail_shelf_life_label">Shelf life</string>
+    <string name="product_detail_storage_label">Storage conditions</string>
+    <string name="recipe_detail_title_label">Recipe title</string>
+    <string name="recipe_detail_description_label">Description</string>
+    <string name="recipe_detail_instructions_label">Cooking instructions</string>
+    <string name="recipe_detail_ingredients_section">Ingredients</string>
+    <string name="recipe_detail_add_ingredient">Add ingredient</string>
+    <string name="recipe_detail_manual_kbju">Manual KBJU edit</string>
+    <string name="recipe_detail_auto_kbju">Reset to ingredients</string>
+    <string name="recipe_detail_cooking_time_label">Cooking time (min)</string>
+    <string name="recipe_detail_servings_label">Servings</string>
 </resources>

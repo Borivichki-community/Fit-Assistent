@@ -1,14 +1,23 @@
 package dev.andre.nutritionist.data.remote.grpc
 
+import com.budgetntr.proto.catalog.v1.CreateProductRequest
+import com.budgetntr.proto.catalog.v1.CreateProductResponse
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.GetProductResponse
+import com.budgetntr.proto.catalog.v1.PublishProductRequest
+import com.budgetntr.proto.catalog.v1.PublishProductResponse
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsResponse
+import com.budgetntr.proto.catalog.v1.UpdateProductRequest
+import com.budgetntr.proto.catalog.v1.UpdateProductResponse
+import dev.andre.nutritionist.data.mapper.CatalogDtoMapper.toCreateProductRequest
 import dev.andre.nutritionist.data.mapper.CatalogDtoMapper.toDomain
+import dev.andre.nutritionist.data.mapper.CatalogDtoMapper.toUpdateProductRequest
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
@@ -19,6 +28,9 @@ interface CatalogGrpcServiceClient {
     suspend fun searchProducts(request: SearchProductsRequest): SearchProductsResponse
     suspend fun getProduct(request: GetProductRequest): GetProductResponse
     suspend fun getAveragePrices(request: GetAveragePricesRequest): GetAveragePricesResponse
+    suspend fun createProduct(request: CreateProductRequest): CreateProductResponse
+    suspend fun updateProduct(request: UpdateProductRequest): UpdateProductResponse
+    suspend fun publishProduct(request: PublishProductRequest): PublishProductResponse
 }
 
 class CatalogGrpcRemoteDataSource(
@@ -80,6 +92,49 @@ class CatalogGrpcRemoteDataSource(
             response.prices.associate { item ->
                 ProductId(item.productId) to Money.fromRubles(item.averagePrice)
             }
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+    }
+
+    override suspend fun createProduct(
+        product: Product,
+        priceRubles: Double?,
+        unit: String,
+        regionId: RegionId?,
+    ): Result<Product> = withContext(dispatchers.io) {
+        runCatching {
+            val request = product.toCreateProductRequest(priceRubles, unit, regionId)
+            client.createProduct(request).product.toDomain()
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+    }
+
+    override suspend fun updateProduct(
+        product: Product,
+        priceRubles: Double?,
+        unit: String,
+        regionId: RegionId?,
+    ): Result<Product> = withContext(dispatchers.io) {
+        runCatching {
+            val request = product.toUpdateProductRequest(priceRubles, unit, regionId)
+            client.updateProduct(request).product.toDomain()
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+    }
+
+    override suspend fun publishProduct(
+        productId: ProductId,
+        visibility: ContentVisibility,
+    ): Result<Product> = withContext(dispatchers.io) {
+        runCatching {
+            val request = PublishProductRequest(
+                productId = productId.raw,
+                visibility = when (visibility) {
+                    ContentVisibility.PUBLIC -> "PUBLIC"
+                    ContentVisibility.LINK_ONLY -> "LINK_ONLY"
+                    ContentVisibility.PRIVATE,
+                    ContentVisibility.UNSPECIFIED,
+                    -> "PRIVATE"
+                },
+            )
+            client.publishProduct(request).product.toDomain()
         }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
     }
 }

@@ -124,6 +124,11 @@ class RecipeCatalogService(
         servingsCount: Int,
         ingredients: List<RecipeIngredientProto>,
         authContext: AuthContext,
+        overrideNutrition: Boolean = false,
+        caloriesPer100g: Double = 0.0,
+        proteinsPer100g: Double = 0.0,
+        fatsPer100g: Double = 0.0,
+        carbsPer100g: Double = 0.0,
     ): RecipeEntity {
         val recipe =
             recipeRepository.findWithIngredientsById(recipeId)
@@ -132,7 +137,13 @@ class RecipeCatalogService(
         checkWriteAccess(recipe, authContext)
         require(title.isNotBlank()) { "Recipe title must not be blank" }
         require(servingsCount > 0) { "servingsCount must be greater than zero" }
+        if (overrideNutrition) {
+            require(caloriesPer100g >= 0.0 && proteinsPer100g >= 0.0 && fatsPer100g >= 0.0 && carbsPer100g >= 0.0) {
+                "Nutrition values per 100g must be non-negative"
+            }
+        }
 
+        val previousWeightG = recipe.totalWeightG
         recipe.title = title
         recipe.description = description
         recipe.instructions = instructions
@@ -143,8 +154,19 @@ class RecipeCatalogService(
         recipe.ingredients.clear()
         applyIngredientsAndCalculateNutrition(recipe, ingredients)
 
+        if (overrideNutrition) {
+            if (ingredients.isEmpty()) {
+                recipe.totalWeightG =
+                    if (previousWeightG > BigDecimal.ZERO) previousWeightG else BigDecimal("100.00")
+            }
+            recipe.caloriesPer100g = BigDecimal.valueOf(caloriesPer100g).setScale(2, RoundingMode.HALF_UP)
+            recipe.proteinsPer100g = BigDecimal.valueOf(proteinsPer100g).setScale(2, RoundingMode.HALF_UP)
+            recipe.fatsPer100g = BigDecimal.valueOf(fatsPer100g).setScale(2, RoundingMode.HALF_UP)
+            recipe.carbsPer100g = BigDecimal.valueOf(carbsPer100g).setScale(2, RoundingMode.HALF_UP)
+        }
+
         val updated = recipeRepository.save(recipe)
-        logger.info("Updated recipe id={} title='{}'", updated.id, updated.title)
+        logger.info("Updated recipe id={} title='{}' overrideNutrition={}", updated.id, updated.title, overrideNutrition)
         return updated
     }
 

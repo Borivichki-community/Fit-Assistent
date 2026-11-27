@@ -268,6 +268,11 @@ class RecipeGrpcService(
                         servingsCount = request.servingsCount,
                         ingredients = request.ingredientsList,
                         authContext = auth,
+                        overrideNutrition = request.overrideNutrition,
+                        caloriesPer100g = request.caloriesPer100G,
+                        proteinsPer100g = request.proteinsPer100G,
+                        fatsPer100g = request.fatsPer100G,
+                        carbsPer100g = request.carbsPer100G,
                     )
                 // Инвалидация Redis-кэша
                 redisStore?.evictCachedRecipe("recipe:public:$recipeId")

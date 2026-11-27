@@ -1,11 +1,17 @@
 package dev.andre.nutritionist.android.navigation
 
+import android.net.Uri
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
+
 sealed class AppDestination(val route: String) {
     data object Auth : AppDestination("auth")
     data object SignUp : AppDestination("sign_up")
     data object RoleSelection : AppDestination("role_selection")
     data object Registration : AppDestination("registration")
-    data class AiRecipe(val mealType: dev.andre.nutritionist.domain.model.MealType, val dateEpochMs: Long, val targetCalories: Int) :
+    data class AiRecipe(val mealType: MealType, val dateEpochMs: Long, val targetCalories: Int) :
         AppDestination("ai-recipe/$mealType/$dateEpochMs/$targetCalories") {
         companion object { const val pattern = "ai-recipe/{slot}/{date}/{calories}" }
     }
@@ -16,16 +22,66 @@ sealed class AppDestination(val route: String) {
     data object Profile : AppDestination("profile")
     data object CoachStudents : AppDestination("coach_students")
     data object StudentCoaching : AppDestination("student_coaching")
-    data class CoachStudentMenu(val studentId: dev.andre.nutritionist.domain.model.UserId) :
-        AppDestination("coach_student_menu/${android.net.Uri.encode(studentId.raw)}") {
+
+    data class Catalog(
+        val mode: String = MODE_BROWSE,
+        val tab: CatalogTab = CatalogTab.ALL_DISHES,
+        val mealType: MealType? = null,
+        val dateEpochMs: Long = 0L,
+    ) : AppDestination(
+        "catalog?mode=${Uri.encode(mode)}&tab=${tab.name}&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs",
+    ) {
+        companion object {
+            const val MODE_BROWSE = "browse"
+            const val MODE_PICK_DIARY = "pick_diary"
+            const val MODE_PICK_INGREDIENT = "pick_ingredient"
+            const val pattern = "catalog?mode={mode}&tab={tab}&mealType={mealType}&date={date}"
+        }
+    }
+
+    data class ProductDetail(
+        val productId: String? = null,
+        val isEditable: Boolean = false,
+        val mealRecordId: String? = null,
+        val weightGrams: Double = 100.0,
+        val mealType: MealType? = null,
+        val dateEpochMs: Long = 0L,
+    ) : AppDestination(
+        "product_detail?id=${Uri.encode(productId.orEmpty())}&editable=$isEditable&mealId=${Uri.encode(mealRecordId.orEmpty())}&weight=$weightGrams&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs",
+    ) {
+        companion object {
+            const val pattern =
+                "product_detail?id={id}&editable={editable}&mealId={mealId}&weight={weight}&mealType={mealType}&date={date}"
+        }
+    }
+
+    data class RecipeDetail(
+        val recipeId: String? = null,
+        val isEditable: Boolean = false,
+        val mealRecordId: String? = null,
+        val weightGrams: Double = 100.0,
+        val mealType: MealType? = null,
+        val dateEpochMs: Long = 0L,
+    ) : AppDestination(
+        "recipe_detail?id=${Uri.encode(recipeId.orEmpty())}&editable=$isEditable&mealId=${Uri.encode(mealRecordId.orEmpty())}&weight=$weightGrams&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs",
+    ) {
+        companion object {
+            const val pattern =
+                "recipe_detail?id={id}&editable={editable}&mealId={mealId}&weight={weight}&mealType={mealType}&date={date}"
+        }
+    }
+
+    data class CoachStudentMenu(val studentId: UserId) :
+        AppDestination("coach_student_menu/${Uri.encode(studentId.raw)}") {
         companion object {
             const val pattern = "coach_student_menu/{studentId}"
         }
     }
-    data class MealPlans(val planId: dev.andre.nutritionist.domain.model.MealPlanTemplateId? = null) :
+
+    data class MealPlans(val planId: MealPlanTemplateId? = null) :
         AppDestination(
             if (planId != null) {
-                "meal_plans?planId=${android.net.Uri.encode(planId.raw)}"
+                "meal_plans?planId=${Uri.encode(planId.raw)}"
             } else {
                 "meal_plans"
             },

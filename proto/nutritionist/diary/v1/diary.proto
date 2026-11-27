@@ -10,6 +10,7 @@ option java_outer_classname = "DiaryOuterClass";
 
 service DiaryService {
   rpc AddEntry(AddEntryRequest) returns (AddEntryResponse);
+  rpc UpdateEntry(UpdateEntryRequest) returns (UpdateEntryResponse);
   rpc GetDailyEntries(GetDailyEntriesRequest) returns (GetDailyEntriesResponse);
   rpc DeleteMeal(DeleteMealRequest) returns (DeleteMealResponse);
   rpc GetRange(GetRangeRequest) returns (GetRangeResponse);
@@ -58,6 +59,22 @@ message AddEntryRequest {
 }
 
 message AddEntryResponse {
+  DiaryEntryItem entry = 1;
+}
+
+message UpdateEntryRequest {
+  string entry_id = 1;
+  string meal_type = 2;
+  google.protobuf.Timestamp recorded_at = 3;
+  EntrySourceType source_type = 4;
+  optional string source_id = 5;
+  string name_snapshot = 6;
+  double weight_grams = 7;
+  NutritionSummary nutrition = 8;
+  CostSnapshot cost = 9;
+}
+
+message UpdateEntryResponse {
   DiaryEntryItem entry = 1;
 }
 

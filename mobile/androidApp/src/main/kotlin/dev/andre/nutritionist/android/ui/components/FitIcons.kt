@@ -1272,4 +1272,69 @@ object FitIcons {
             }
         }.build()
     }
+
+    val Trash: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitTrash",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(3f, 6f)
+                lineTo(21f, 6f)
+                moveTo(8f, 6f)
+                lineTo(8f, 4f)
+                arcTo(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = true, 9f, 3f)
+                lineTo(15f, 3f)
+                arcTo(1f, 1f, 0f, isMoreThanHalf = false, isPositiveArc = true, 16f, 4f)
+                lineTo(16f, 6f)
+                moveTo(19f, 6f)
+                lineTo(18f, 20f)
+                arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 16f, 21f)
+                lineTo(8f, 21f)
+                arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, 6f, 20f)
+                lineTo(5f, 6f)
+                moveTo(10f, 11f)
+                lineTo(10f, 17f)
+                moveTo(14f, 11f)
+                lineTo(14f, 17f)
+            }
+        }.build()
+    }
+
+    val Share: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitShare",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4f, 12f)
+                lineTo(4f, 19f)
+                arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, 6f, 21f)
+                lineTo(18f, 21f)
+                arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, 20f, 19f)
+                lineTo(20f, 12f)
+                moveTo(16f, 6f)
+                lineTo(12f, 2f)
+                lineTo(8f, 6f)
+                moveTo(12f, 2f)
+                lineTo(12f, 15f)
+            }
+        }.build()
+    }
 }

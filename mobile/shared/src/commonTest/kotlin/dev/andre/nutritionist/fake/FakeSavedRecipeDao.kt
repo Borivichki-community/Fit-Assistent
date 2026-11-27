@@ -30,6 +30,16 @@ class FakeSavedRecipeDao : SavedRecipeDao {
     override fun isFavorite(id: String): Flow<Boolean> =
         itemsFlow.map { list -> list.any { it.id == id } }
 
+    override suspend fun existsById(id: String): Boolean {
+        shouldThrow?.let { throw it }
+        return items.containsKey(id)
+    }
+
+    override suspend fun getById(id: String): SavedRecipeEntity? {
+        shouldThrow?.let { throw it }
+        return items[id]
+    }
+
     private fun emitSorted() {
         itemsFlow.value = items.values.sortedByDescending { it.savedAt }
     }

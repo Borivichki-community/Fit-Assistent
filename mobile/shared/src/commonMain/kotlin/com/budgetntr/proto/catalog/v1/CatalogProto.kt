@@ -29,6 +29,14 @@ data class ProductItemProto(
     val version: Long = 0L,
     val createdAt: TimestampProto = TimestampProto(),
     val prices: List<RegionalPriceItemProto> = emptyList(),
+    val authorId: String = "",
+    val visibility: String = "PUBLIC",
+    val description: String = "",
+    val manufacturer: String = "",
+    val country: String = "",
+    val shelfLife: String = "",
+    val storageConditions: String = "",
+    val isVerified: Boolean = false,
 )
 
 data class SearchProductsRequest(
@@ -72,4 +80,56 @@ data class GetAveragePricesRequest(
 
 data class GetAveragePricesResponse(
     val prices: List<AveragePriceItemProto> = emptyList(),
+)
+
+data class CreateProductRequest(
+    val name: String = "",
+    val barcode: String = "",
+    val category: String = "",
+    val nutrition: CatalogNutritionFactsProto = CatalogNutritionFactsProto(),
+    val visibility: String = "PRIVATE",
+    val description: String = "",
+    val manufacturer: String = "",
+    val country: String = "",
+    val shelfLife: String = "",
+    val storageConditions: String = "",
+    val price: Double? = null,
+    val currency: String = "RUB",
+    val unit: String = "100G",
+    val regionId: String = "",
+)
+
+data class CreateProductResponse(
+    val product: ProductItemProto = ProductItemProto(),
+)
+
+data class UpdateProductRequest(
+    val productId: String = "",
+    val name: String = "",
+    val barcode: String = "",
+    val category: String = "",
+    val nutrition: CatalogNutritionFactsProto = CatalogNutritionFactsProto(),
+    val visibility: String = "",
+    val description: String = "",
+    val manufacturer: String = "",
+    val country: String = "",
+    val shelfLife: String = "",
+    val storageConditions: String = "",
+    val price: Double? = null,
+    val currency: String = "RUB",
+    val unit: String = "100G",
+    val regionId: String = "",
+)
+
+data class UpdateProductResponse(
+    val product: ProductItemProto = ProductItemProto(),
+)
+
+data class PublishProductRequest(
+    val productId: String = "",
+    val visibility: String = "PUBLIC",
+)
+
+data class PublishProductResponse(
+    val product: ProductItemProto = ProductItemProto(),
 )

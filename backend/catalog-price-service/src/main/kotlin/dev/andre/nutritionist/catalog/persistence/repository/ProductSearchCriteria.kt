@@ -14,6 +14,8 @@ data class ProductSearchCriteria(
     val pageSize: Int = 20,
     val pageToken: String? = null,
     val sortBy: String = "name",
+    val currentUserId: String? = null,
+    val includeAllForAdmin: Boolean = false,
 )
 
 data class KeysetCursor(

@@ -8,6 +8,8 @@ import kotlinx.datetime.TimeZone
 
 interface DiaryRepository {
     suspend fun addEntry(record: MealRecord): Result<MealRecord>
+    suspend fun updateEntry(record: MealRecord): Result<MealRecord>
+    suspend fun getEntryById(id: MealRecordId): MealRecord?
     fun observeDailyRecords(fromEpochMs: Long, toEpochMs: Long): Flow<List<MealRecord>>
     suspend fun getDailyRecords(fromEpochMs: Long, toEpochMs: Long): Result<List<MealRecord>>
     suspend fun getRange(

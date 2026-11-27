@@ -1,0 +1,343 @@
+package dev.andre.nutritionist.presentation.recipedetail
+
+import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
+import dev.andre.nutritionist.domain.auth.UserIdProvider
+import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
+import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.repository.CatalogRepository
+import dev.andre.nutritionist.domain.repository.DiaryRepository
+import dev.andre.nutritionist.domain.repository.ProfileRepository
+import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
+import dev.andre.nutritionist.domain.repository.RecipeRepository
+import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapMerge
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+class RecipeDetailCommandsFlowHandler(
+    private val recipeCatalogRepository: RecipeCatalogRepository,
+    private val recipeRepository: RecipeRepository,
+    private val catalogRepository: CatalogRepository,
+    private val diaryRepository: DiaryRepository,
+    private val profileRepository: ProfileRepository,
+    private val logRecipeToDiaryUseCase: LogRecipeToDiaryUseCase,
+    private val userIdProvider: UserIdProvider,
+    private val dispatchers: CoroutineDispatchers,
+    private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+) : CommandsFlowHandler<RecipeDetailCommand, RecipeDetailEvent> {
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun handle(commands: Flow<RecipeDetailCommand>): Flow<RecipeDetailEvent> = channelFlow {
+        val actionChannel = Channel<RecipeDetailCommand>(Channel.UNLIMITED)
+
+        launch {
+            commands.collect { actionChannel.send(it) }
+            actionChannel.close()
+        }
+
+        launch {
+            actionChannel.receiveAsFlow()
+                .flatMapMerge { cmd ->
+                    when (cmd) {
+                        is RecipeDetailCommand.Load -> executeLoad(cmd)
+                        is RecipeDetailCommand.ResolveIngredientPrice -> executeResolvePrice(cmd.productId)
+                        is RecipeDetailCommand.ToggleFavorite -> executeToggleFavorite(cmd.recipe)
+                        is RecipeDetailCommand.ForkToMine -> executeForkToMine(cmd.originId, cmd.newTitle)
+                        is RecipeDetailCommand.Save -> executeSave(cmd)
+                        is RecipeDetailCommand.Publish -> executePublish(cmd)
+                        is RecipeDetailCommand.AddToDiary -> executeAddToDiary(cmd)
+                    }
+                }
+                .collect { send(it) }
+        }
+    }.flowOn(dispatchers.io)
+
+    private fun executeLoad(cmd: RecipeDetailCommand.Load): Flow<RecipeDetailEvent> = flow {
+        val currentUserId = userIdProvider.getUserId()
+        val dailyTarget = currentUserId
+            ?.let { profileRepository.observeProfile(it).firstOrNull() }
+            ?.nutritionGoal
+            ?.targetCalories
+            ?: 2000
+        val mealRecord = cmd.mealRecordId?.let { diaryRepository.getEntryById(it) }
+
+        val targetId = cmd.recipeId
+        if (targetId == null) {
+            emit(
+                RecipeDetailEvent.Internal.Loaded(
+                    recipe = null,
+                    mealRecord = mealRecord,
+                    ingredientUnitPrices = emptyMap(),
+                    currentUserId = currentUserId,
+                    isFavorite = false,
+                    dailyTargetCalories = dailyTarget,
+                ),
+            )
+            return@flow
+        }
+
+        val savedSnapshot = recipeRepository.getSavedRecipeById(targetId)
+        val remoteResult = recipeCatalogRepository.getRecipeById(targetId)
+
+        val resolvedRecipe = remoteResult.fold(
+            onSuccess = { remote ->
+                val merged = if (savedSnapshot != null) {
+                    remote.copy(
+                        cookingTimeMinutes = remote.cookingTimeMinutes.takeIf { it > 0 }
+                            ?: savedSnapshot.cookingTimeMinutes,
+                        estimatedCost = if (remote.estimatedCost.amountMinor > 0L) {
+                            remote.estimatedCost
+                        } else {
+                            savedSnapshot.estimatedCost
+                        },
+                        mealType = savedSnapshot.mealType,
+                    )
+                } else {
+                    remote
+                }
+                if (savedSnapshot != null) {
+                    recipeRepository.saveRecipe(merged)
+                }
+                merged
+            },
+            onFailure = { err ->
+                if (err is CancellationException) throw err
+                savedSnapshot
+            },
+        )
+
+        if (resolvedRecipe == null && mealRecord == null) {
+            val err = remoteResult.exceptionOrNull() ?: NoSuchElementException("Рецепт не найден")
+            emit(RecipeDetailEvent.Internal.LoadFailed(err))
+            return@flow
+        }
+
+        val productIds = resolvedRecipe?.ingredients?.mapNotNull { it.productId }?.distinct().orEmpty()
+        val priceMap: Map<ProductId, Money> = if (productIds.isNotEmpty()) {
+            catalogRepository.getAveragePrices(productIds)
+                .getOrElse { err ->
+                    if (err is CancellationException) throw err
+                    emptyMap()
+                }
+        } else {
+            emptyMap()
+        }
+
+        emit(
+            RecipeDetailEvent.Internal.Loaded(
+                recipe = resolvedRecipe,
+                mealRecord = mealRecord,
+                ingredientUnitPrices = priceMap,
+                currentUserId = currentUserId,
+                isFavorite = savedSnapshot != null,
+                dailyTargetCalories = dailyTarget,
+            ),
+        )
+    }
+
+    private fun executeResolvePrice(productId: ProductId): Flow<RecipeDetailEvent> = flow {
+        val price = catalogRepository.getAveragePrices(listOf(productId))
+            .getOrElse { err ->
+                if (err is CancellationException) throw err
+                emptyMap()
+            }[productId] ?: return@flow
+        emit(RecipeDetailEvent.Internal.IngredientPriceResolved(productId = productId, unitPrice = price))
+    }
+
+    private fun executeToggleFavorite(recipe: Recipe): Flow<RecipeDetailEvent> = flow {
+        recipeRepository.toggleFavoriteRecipe(recipe)
+            .onSuccess { isFav -> emit(RecipeDetailEvent.Internal.FavoriteToggled(isFav)) }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+            }
+    }
+
+    private fun executeForkToMine(originId: RecipeId, newTitle: String?): Flow<RecipeDetailEvent> = flow {
+        recipeCatalogRepository.forkRecipe(originId, newTitle)
+            .onSuccess { forked ->
+                recipeRepository.saveRecipe(forked)
+                emit(RecipeDetailEvent.Internal.Forked(forked))
+            }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+            }
+    }
+
+    private fun executeSave(cmd: RecipeDetailCommand.Save): Flow<RecipeDetailEvent> = flow {
+        val targetToSave: Recipe = if (!cmd.isCreateMode && !cmd.isOwnedByUser && cmd.recipe.id.raw.isNotBlank()) {
+            val forked = recipeCatalogRepository.forkRecipe(
+                originId = cmd.recipe.id,
+                newTitle = cmd.recipe.title,
+            ).getOrElse { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+                return@flow
+            }
+            cmd.recipe.copy(
+                id = forked.id,
+                authorId = forked.authorId,
+                authorType = forked.authorType,
+                originRecipeId = forked.originRecipeId,
+                visibility = ContentVisibility.PRIVATE,
+                version = forked.version,
+            )
+        } else if (cmd.isCreateMode) {
+            cmd.recipe.copy(id = RecipeId(""), version = 0L, visibility = ContentVisibility.PRIVATE)
+        } else {
+            cmd.recipe
+        }
+
+        val saved = recipeCatalogRepository.saveRecipe(targetToSave)
+            .getOrElse { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+                return@flow
+            }
+            .copy(
+                cookingTimeMinutes = cmd.recipe.cookingTimeMinutes,
+                mealType = cmd.recipe.mealType,
+                estimatedCost = if (cmd.recipe.estimatedCost.amountMinor > 0L) {
+                    cmd.recipe.estimatedCost
+                } else {
+                    targetToSave.estimatedCost
+                },
+            )
+
+        if (cmd.isFavorite) {
+            recipeRepository.saveRecipe(saved)
+        }
+
+        var updatedRecord: MealRecord? = null
+        if (cmd.originalMealRecord != null) {
+            val totalWeight = if (saved.totalWeightGrams > 0.0) {
+                saved.totalWeightGrams
+            } else {
+                RecipeNutritionCalculator.calculateSummary(saved.ingredients).totalWeightGrams
+            }
+            val portionNutrition = RecipeNutritionCalculator.calculatePortion(
+                nutritionPer100g = saved.nutrition,
+                weightGrams = cmd.portionGrams,
+            )
+            val portionCost = RecipeNutritionCalculator.calculatePortionCost(
+                totalCost = saved.estimatedCost,
+                totalWeightGrams = totalWeight,
+                portionWeightGrams = cmd.portionGrams,
+            ) ?: cmd.originalMealRecord.cost
+
+            val updatedEntry = cmd.originalMealRecord.copy(
+                sourceId = saved.id.raw.ifBlank { cmd.originalMealRecord.sourceId },
+                nameSnapshot = saved.title,
+                weightGrams = cmd.portionGrams,
+                nutrition = portionNutrition,
+                cost = portionCost,
+            )
+            diaryRepository.updateEntry(updatedEntry)
+                .onSuccess { updatedRecord = it }
+                .onFailure { err ->
+                    if (err is CancellationException) throw err
+                    emit(RecipeDetailEvent.Internal.ActionFailed(err))
+                    return@flow
+                }
+        }
+
+        emit(RecipeDetailEvent.Internal.Saved(recipe = saved, updatedMealRecord = updatedRecord))
+    }
+
+    private fun executePublish(cmd: RecipeDetailCommand.Publish): Flow<RecipeDetailEvent> = flow {
+        val prepared = if (!cmd.isOwnedByUser && cmd.recipe.id.raw.isNotBlank()) {
+            val forked = recipeCatalogRepository.forkRecipe(cmd.recipe.id, cmd.recipe.title)
+                .getOrElse { err ->
+                    if (err is CancellationException) throw err
+                    emit(RecipeDetailEvent.Internal.ActionFailed(err))
+                    return@flow
+                }
+            cmd.recipe.copy(
+                id = forked.id,
+                authorId = forked.authorId,
+                authorType = forked.authorType,
+                originRecipeId = forked.originRecipeId,
+                visibility = ContentVisibility.PUBLIC,
+                version = forked.version,
+            )
+        } else {
+            cmd.recipe.copy(visibility = ContentVisibility.PUBLIC)
+        }
+
+        val saved = recipeCatalogRepository.saveRecipe(prepared)
+            .getOrElse { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+                return@flow
+            }
+
+        val published = recipeCatalogRepository.publishRecipe(saved.id, ContentVisibility.PUBLIC)
+            .getOrElse { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+                return@flow
+            }
+            .copy(
+                cookingTimeMinutes = cmd.recipe.cookingTimeMinutes,
+                mealType = cmd.recipe.mealType,
+                estimatedCost = if (cmd.recipe.estimatedCost.amountMinor > 0L) {
+                    cmd.recipe.estimatedCost
+                } else {
+                    saved.estimatedCost
+                },
+            )
+
+        if (cmd.isFavorite) {
+            recipeRepository.saveRecipe(published)
+        }
+
+        emit(RecipeDetailEvent.Internal.Published(published))
+    }
+
+    private fun executeAddToDiary(cmd: RecipeDetailCommand.AddToDiary): Flow<RecipeDetailEvent> = flow {
+        logRecipeToDiaryUseCase(
+            recipe = cmd.recipe,
+            weightGrams = cmd.portionGrams,
+            mealType = cmd.mealType,
+            recordedAt = resolveRecordedAt(cmd.dateEpochMs),
+        )
+            .onSuccess { emit(RecipeDetailEvent.Internal.AddedToDiary(it)) }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+            }
+    }
+
+    private fun resolveRecordedAt(dateEpochMs: Long): Instant {
+        val nowInstant = Instant.fromEpochMilliseconds(nowProvider())
+        if (dateEpochMs <= 0L) return nowInstant
+        val targetDate = Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
+        val nowDateTime = nowInstant.toLocalDateTime(timeZone)
+        if (targetDate == nowDateTime.date) return nowInstant
+        return Instant.fromEpochMilliseconds(dateEpochMs + NOON_OFFSET_MILLIS)
+    }
+
+    companion object {
+        private const val NOON_OFFSET_MILLIS: Long = 12L * 3_600_000L
+    }
+}

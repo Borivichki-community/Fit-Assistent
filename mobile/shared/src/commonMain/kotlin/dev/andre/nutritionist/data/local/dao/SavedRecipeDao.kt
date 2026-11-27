@@ -21,4 +21,10 @@ interface SavedRecipeDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM saved_recipes WHERE id = :id)")
     fun isFavorite(id: String): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM saved_recipes WHERE id = :id)")
+    suspend fun existsById(id: String): Boolean
+
+    @Query("SELECT * FROM saved_recipes WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): SavedRecipeEntity?
 }

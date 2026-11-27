@@ -25,6 +25,16 @@ class ProductSearchRepositoryImpl(
 
         val predicates = mutableListOf<Predicate>()
 
+        if (!criteria.includeAllForAdmin) {
+            val publicVisibility = cb.equal(root.get<String>("visibility"), "PUBLIC")
+            val userId = criteria.currentUserId?.takeIf { it.isNotBlank() }
+            if (userId != null) {
+                predicates.add(cb.or(publicVisibility, cb.equal(root.get<String>("authorId"), userId)))
+            } else {
+                predicates.add(publicVisibility)
+            }
+        }
+
         criteria.query?.trim()?.takeIf { it.isNotEmpty() }?.let { q ->
             val pattern = "%${q.lowercase()}%"
             predicates.add(cb.like(cb.lower(root.get("name")), pattern))

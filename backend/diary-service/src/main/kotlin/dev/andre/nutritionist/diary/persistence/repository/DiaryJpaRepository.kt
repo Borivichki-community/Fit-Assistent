@@ -18,6 +18,25 @@ class DiaryJpaRepository(
         return entity
     }
 
+    fun findByUserIdAndId(
+        userId: UserId,
+        entryId: DiaryEntryId,
+    ): DiaryEntryEntity? =
+        entityManager
+            .createQuery(
+                "SELECT e FROM DiaryEntryEntity e WHERE e.userId = :userId AND e.id = :entryId",
+                DiaryEntryEntity::class.java,
+            ).setParameter("userId", userId.raw)
+            .setParameter("entryId", entryId.raw)
+            .resultList
+            .firstOrNull()
+
+    fun flushAndRefresh(entity: DiaryEntryEntity): DiaryEntryEntity {
+        entityManager.flush()
+        entityManager.refresh(entity)
+        return entity
+    }
+
     fun delete(
         userId: UserId,
         entryId: DiaryEntryId,

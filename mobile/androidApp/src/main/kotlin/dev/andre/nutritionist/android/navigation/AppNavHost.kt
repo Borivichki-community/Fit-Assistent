@@ -29,15 +29,26 @@ import dev.andre.nutritionist.android.ui.screens.MainScreen
 import dev.andre.nutritionist.android.ui.screens.ProfileRoute
 import dev.andre.nutritionist.android.ui.screens.auth.LoginRoute
 import dev.andre.nutritionist.android.ui.screens.auth.SignUpRoute
+import dev.andre.nutritionist.android.ui.screens.catalog.CatalogRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachStudentMenuRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachStudentsRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.MealPlansAndPublishRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.StudentCoachingRoute
 import dev.andre.nutritionist.android.ui.screens.onboarding.RegistrationWizardRoute
+import dev.andre.nutritionist.android.ui.screens.productdetail.ProductDetailRoute
+import dev.andre.nutritionist.android.ui.screens.recipedetail.RecipeDetailRoute
 import dev.andre.nutritionist.android.ui.screens.role.RoleSelectionRoute
+import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.UserRole
+import dev.andre.nutritionist.presentation.catalog.CatalogLaunchMode
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
 import dev.andre.nutritionist.presentation.profile.ProfileEvent
 import dev.andre.nutritionist.presentation.profile.ProfileNews
 import dev.andre.nutritionist.presentation.profile.ProfileViewModel
@@ -56,6 +67,7 @@ fun AppNavHost(
     val isAiRecipeVisible = currentEntry?.destination?.route == AppDestination.AiRecipe.pattern
     val authState by authViewModel.state.collectAsStateWithLifecycle()
     val isLoggingOut = authState.content is AuthUiState.Content.Loading
+    var pendingPickedIngredient by remember { mutableStateOf<Product?>(null) }
     val destinationRoute = when (startDestination) {
         is AppDestination -> startDestination.route
         is String -> startDestination
@@ -127,6 +139,40 @@ fun AppNavHost(
             DashboardRoute(
                 isAiRecipeVisible = isAiRecipeVisible,
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
+                onNavigateToCatalog = { tab, mealType, dateEpochMs ->
+                    navController.navigate(
+                        AppDestination.Catalog(
+                            mode = AppDestination.Catalog.MODE_PICK_DIARY,
+                            tab = tab,
+                            mealType = mealType,
+                            dateEpochMs = dateEpochMs,
+                        ).route,
+                    )
+                },
+                onEditMealRecord = { entry, dateEpochMs ->
+                    val dest = when (entry.sourceType) {
+                        EntrySourceType.RECIPE -> AppDestination.RecipeDetail(
+                            recipeId = entry.sourceId,
+                            isEditable = true,
+                            mealRecordId = entry.id.raw,
+                            weightGrams = entry.weightGrams,
+                            mealType = entry.mealType,
+                            dateEpochMs = dateEpochMs,
+                        )
+                        EntrySourceType.PRODUCT,
+                        EntrySourceType.CUSTOM,
+                        EntrySourceType.UNSPECIFIED,
+                        -> AppDestination.ProductDetail(
+                            productId = entry.sourceId,
+                            isEditable = true,
+                            mealRecordId = entry.id.raw,
+                            weightGrams = entry.weightGrams,
+                            mealType = entry.mealType,
+                            dateEpochMs = dateEpochMs,
+                        )
+                    }
+                    navController.navigate(dest.route)
+                },
                 onNavigateToProfile = {
                     navController.navigate(AppDestination.Profile.route) {
                         launchSingleTop = true
@@ -307,22 +353,163 @@ fun AppNavHost(
             )
         }
         composable(AppDestination.Recipes.route) {
-            DashboardRoute(
-                isAiRecipeVisible = isAiRecipeVisible,
-                onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
-                onNavigateToProfile = {
-                    navController.navigate(AppDestination.Profile.route) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToRegistration = {
-                    navController.navigate(AppDestination.Registration.route)
-                },
+            CatalogRoute(
+                mode = CatalogLaunchMode.Browse,
+                initialTab = CatalogTab.ALL_DISHES,
                 onDestinationSelected = { dest ->
                     navController.navigate(dest.route) {
                         launchSingleTop = true
                     }
                 },
+                onNavigateToProductDetail = { productId, isEditable, mealType ->
+                    navController.navigate(
+                        AppDestination.ProductDetail(
+                            productId = productId?.raw,
+                            isEditable = isEditable,
+                            mealType = mealType,
+                        ).route,
+                    )
+                },
+                onNavigateToRecipeDetail = { recipeId, isEditable, mealType ->
+                    navController.navigate(
+                        AppDestination.RecipeDetail(
+                            recipeId = recipeId?.raw,
+                            isEditable = isEditable,
+                            mealType = mealType,
+                        ).route,
+                    )
+                },
+            )
+        }
+
+        composable(
+            route = AppDestination.Catalog.pattern,
+            arguments = listOf(
+                navArgument("mode") { type = NavType.StringType; defaultValue = AppDestination.Catalog.MODE_BROWSE },
+                navArgument("tab") { type = NavType.StringType; defaultValue = CatalogTab.ALL_DISHES.name },
+                navArgument("mealType") { type = NavType.StringType; defaultValue = "" },
+                navArgument("date") { type = NavType.LongType; defaultValue = 0L },
+            ),
+        ) { entry ->
+            val args = requireNotNull(entry.arguments)
+            val rawMode = args.getString("mode") ?: AppDestination.Catalog.MODE_BROWSE
+            val rawTab = args.getString("tab") ?: CatalogTab.ALL_DISHES.name
+            val rawMeal = args.getString("mealType").orEmpty()
+            val dateEpochMs = args.getLong("date")
+            val tab = CatalogTab.entries.firstOrNull { it.name == rawTab } ?: CatalogTab.ALL_DISHES
+            val parsedMeal = MealType.entries.firstOrNull { it.name == rawMeal } ?: MealType.LUNCH
+            val launchMode = when (rawMode) {
+                AppDestination.Catalog.MODE_PICK_DIARY ->
+                    CatalogLaunchMode.PickForDiary(mealType = parsedMeal, dateEpochMs = dateEpochMs)
+                AppDestination.Catalog.MODE_PICK_INGREDIENT ->
+                    CatalogLaunchMode.PickIngredient
+                else -> CatalogLaunchMode.Browse
+            }
+
+            CatalogRoute(
+                mode = launchMode,
+                initialTab = tab,
+                onBackClick = { navController.popBackStack() },
+                onDestinationSelected = { dest ->
+                    navController.navigate(dest.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToProductDetail = { productId, isEditable, mealType ->
+                    navController.navigate(
+                        AppDestination.ProductDetail(
+                            productId = productId?.raw,
+                            isEditable = isEditable,
+                            mealType = mealType,
+                        ).route,
+                    )
+                },
+                onNavigateToRecipeDetail = { recipeId, isEditable, mealType ->
+                    navController.navigate(
+                        AppDestination.RecipeDetail(
+                            recipeId = recipeId?.raw,
+                            isEditable = isEditable,
+                            mealType = mealType,
+                        ).route,
+                    )
+                },
+                onDiaryEntryAdded = {
+                    navController.popBackStack()
+                },
+                onIngredientPicked = { product ->
+                    pendingPickedIngredient = product
+                    navController.popBackStack()
+                },
+            )
+        }
+
+        composable(
+            route = AppDestination.ProductDetail.pattern,
+            arguments = listOf(
+                navArgument("id") { type = NavType.StringType; defaultValue = "" },
+                navArgument("editable") { type = NavType.BoolType; defaultValue = false },
+                navArgument("mealId") { type = NavType.StringType; defaultValue = "" },
+                navArgument("weight") { type = NavType.StringType; defaultValue = "100.0" },
+                navArgument("mealType") { type = NavType.StringType; defaultValue = "" },
+                navArgument("date") { type = NavType.LongType; defaultValue = 0L },
+            ),
+        ) { entry ->
+            val args = requireNotNull(entry.arguments)
+            val id = args.getString("id")?.takeIf { it.isNotBlank() }?.let(Uri::decode)?.let(::ProductId)
+            val editable = args.getBoolean("editable")
+            val mealId = args.getString("mealId")?.takeIf { it.isNotBlank() }?.let(Uri::decode)?.let(::MealRecordId)
+            val weight = args.getString("weight")?.toDoubleOrNull()
+            val mealType = args.getString("mealType")?.let { raw -> MealType.entries.firstOrNull { it.name == raw } }
+            val date = args.getLong("date")
+            ProductDetailRoute(
+                productId = id,
+                isEditable = editable,
+                mealRecordId = mealId,
+                initialWeightGrams = weight,
+                mealType = mealType,
+                dateEpochMs = date,
+                onBackClick = { navController.popBackStack() },
+                onCompletedAndReturn = { navController.popBackStack() },
+            )
+        }
+
+        composable(
+            route = AppDestination.RecipeDetail.pattern,
+            arguments = listOf(
+                navArgument("id") { type = NavType.StringType; defaultValue = "" },
+                navArgument("editable") { type = NavType.BoolType; defaultValue = false },
+                navArgument("mealId") { type = NavType.StringType; defaultValue = "" },
+                navArgument("weight") { type = NavType.StringType; defaultValue = "100.0" },
+                navArgument("mealType") { type = NavType.StringType; defaultValue = "" },
+                navArgument("date") { type = NavType.LongType; defaultValue = 0L },
+            ),
+        ) { entry ->
+            val args = requireNotNull(entry.arguments)
+            val id = args.getString("id")?.takeIf { it.isNotBlank() }?.let(Uri::decode)?.let(::RecipeId)
+            val editable = args.getBoolean("editable")
+            val mealId = args.getString("mealId")?.takeIf { it.isNotBlank() }?.let(Uri::decode)?.let(::MealRecordId)
+            val weight = args.getString("weight")?.toDoubleOrNull()
+            val mealType = args.getString("mealType")?.let { raw -> MealType.entries.firstOrNull { it.name == raw } }
+            val date = args.getLong("date")
+            RecipeDetailRoute(
+                recipeId = id,
+                isEditable = editable,
+                mealRecordId = mealId,
+                initialWeightGrams = weight,
+                mealType = mealType,
+                dateEpochMs = date,
+                pickedIngredient = pendingPickedIngredient,
+                onPickedIngredientConsumed = { pendingPickedIngredient = null },
+                onNavigateToPickIngredient = {
+                    navController.navigate(
+                        AppDestination.Catalog(
+                            mode = AppDestination.Catalog.MODE_PICK_INGREDIENT,
+                            tab = CatalogTab.ALL_DISHES,
+                        ).route,
+                    )
+                },
+                onBackClick = { navController.popBackStack() },
+                onCompletedAndReturn = { navController.popBackStack() },
             )
         }
         composable(AppDestination.Statistics.route) {

@@ -115,6 +115,42 @@ class DiaryGrpcServiceIntegrationTest
         }
 
         @Test
+        fun `update entry modifies persisted diary record idempotently`() {
+            val request = entry()
+            val added = client("alice", "add-before-update").addEntry(request).entry
+
+            val updateReq =
+                com.budgetntr.proto.diary.v1.UpdateEntryRequest
+                    .newBuilder()
+                    .setEntryId(added.id)
+                    .setMealType("DINNER")
+                    .setRecordedAt(added.recordedAt)
+                    .setSourceType(com.budgetntr.proto.diary.v1.EntrySourceType.ENTRY_SOURCE_TYPE_PRODUCT)
+                    .setNameSnapshot("Овсянка обновлённая")
+                    .setWeightGrams(250.0)
+                    .setNutrition(
+                        com.budgetntr.proto.diary.v1.NutritionSummary
+                            .newBuilder()
+                            .setCalories(400)
+                            .setProteins(15.0)
+                            .setFats(8.0)
+                            .setCarbs(65.0)
+                            .build(),
+                    ).build()
+
+            val updated = client("alice", "update-key-1").updateEntry(updateReq)
+            val repeated = client("alice", "update-key-1").updateEntry(updateReq)
+            assertEquals(updated, repeated)
+            assertEquals("Овсянка обновлённая", updated.entry.nameSnapshot)
+            assertEquals(250.0, updated.entry.weightGrams)
+            assertEquals(400, updated.entry.nutrition.calories)
+
+            val day = client("alice").getDailyEntries(day("2026-11-15", "UTC"))
+            assertEquals(1, day.entriesCount)
+            assertEquals(400, day.dailyTotal.calories)
+        }
+
+        @Test
         fun `same key with another body returns already exists`() {
             val request = entry()
             client("alice", "same-key").addEntry(request)

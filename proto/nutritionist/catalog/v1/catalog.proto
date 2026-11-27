@@ -21,6 +21,15 @@ service CatalogService {
 
   // Создание или обновление региональной цены на продукт (требует роль ROLE_ADMIN или ROLE_SERVICE).
   rpc UpsertPrice(UpsertPriceRequest) returns (UpsertPriceResponse);
+
+  // Создание нового пользовательского или административного продукта.
+  rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
+
+  // Обновление карточки продукта (доступно автору или администратору).
+  rpc UpdateProduct(UpdateProductRequest) returns (UpdateProductResponse);
+
+  // Публикация продукта в общий каталог (visibility = PUBLIC).
+  rpc PublishProduct(PublishProductRequest) returns (PublishProductResponse);
 }
 
 // Пищевая ценность продукта на 100 грамм (КБЖУ).
@@ -53,6 +62,14 @@ message ProductItem {
   int64 version = 6;
   google.protobuf.Timestamp created_at = 7;
   repeated RegionalPriceItem prices = 8;
+  string author_id = 9;
+  string visibility = 10;
+  string description = 11;
+  string manufacturer = 12;
+  string country = 13;
+  string shelf_life = 14;
+  string storage_conditions = 15;
+  bool is_verified = 16;
 }
 
 // Запрос поиска продуктов с keyset-пагинацией.
@@ -117,4 +134,62 @@ message UpsertPriceRequest {
 // Ответ с сохраненной региональной ценой.
 message UpsertPriceResponse {
   RegionalPriceItem price = 1;
+}
+
+// Запрос на создание нового продукта.
+message CreateProductRequest {
+  string name = 1;
+  string barcode = 2;
+  string category = 3;
+  NutritionFacts nutrition = 4;
+  string visibility = 5;
+  string description = 6;
+  string manufacturer = 7;
+  string country = 8;
+  string shelf_life = 9;
+  string storage_conditions = 10;
+  optional double price = 11;
+  string currency = 12;
+  string unit = 13;
+  string region_id = 14;
+}
+
+// Ответ с созданной карточкой продукта.
+message CreateProductResponse {
+  ProductItem product = 1;
+}
+
+// Запрос на обновление карточки продукта.
+message UpdateProductRequest {
+  string product_id = 1;
+  string name = 2;
+  string barcode = 3;
+  string category = 4;
+  NutritionFacts nutrition = 5;
+  string visibility = 6;
+  string description = 7;
+  string manufacturer = 8;
+  string country = 9;
+  string shelf_life = 10;
+  string storage_conditions = 11;
+  optional double price = 12;
+  string currency = 13;
+  string unit = 14;
+  string region_id = 15;
+}
+
+// Ответ с обновлённой карточкой продукта.
+message UpdateProductResponse {
+  ProductItem product = 1;
+}
+
+// Запрос на публикацию продукта в общий каталог.
+message PublishProductRequest {
+  string product_id = 1;
+  string visibility = 2;
+}
+
+// Ответ с опубликованной карточкой продукта.
+message PublishProductResponse {
+  ProductItem product = 1;
 }

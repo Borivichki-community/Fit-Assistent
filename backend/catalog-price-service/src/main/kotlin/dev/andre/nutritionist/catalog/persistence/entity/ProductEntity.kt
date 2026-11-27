@@ -47,6 +47,22 @@ class ProductEntity(
     @Version
     @Column(name = "version", nullable = false)
     var version: Long = 0L, // mutable by design: JPA managed entity
+    @Column(name = "author_id", length = 64)
+    var authorId: String? = null, // mutable by design: JPA managed entity
+    @Column(name = "visibility", nullable = false, length = 32)
+    var visibility: String = "PUBLIC", // mutable by design: JPA managed entity
+    @Column(name = "description", columnDefinition = "TEXT")
+    var description: String? = null, // mutable by design: JPA managed entity
+    @Column(name = "manufacturer", length = 255)
+    var manufacturer: String? = null, // mutable by design: JPA managed entity
+    @Column(name = "country", length = 128)
+    var country: String? = null, // mutable by design: JPA managed entity
+    @Column(name = "shelf_life", length = 128)
+    var shelfLife: String? = null, // mutable by design: JPA managed entity
+    @Column(name = "storage_conditions", length = 255)
+    var storageConditions: String? = null, // mutable by design: JPA managed entity
+    @Column(name = "is_verified", nullable = false)
+    var isVerified: Boolean = false, // mutable by design: JPA managed entity
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @org.hibernate.annotations.BatchSize(size = 50)

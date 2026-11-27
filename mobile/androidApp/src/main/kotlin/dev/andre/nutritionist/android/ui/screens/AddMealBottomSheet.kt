@@ -8,31 +8,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -53,13 +42,10 @@ import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.addmeal.AddMealEvent
-import dev.andre.nutritionist.presentation.addmeal.AddMealItemKind
-import dev.andre.nutritionist.presentation.addmeal.AddMealSearchItemUiModel
 import dev.andre.nutritionist.presentation.addmeal.AddMealUiState
 
 /**
- * Модальная шторка выбора продукта или рецепта по макету fitapp_4.
- * Полностью stateless: принимает [AddMealUiState] и отправляет [AddMealEvent.Ui].
+ * Модальная шторка выбора способа добавления приёма пищи по макету fitapp_4 (без локального поиска).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,9 +75,6 @@ fun AddMealBottomSheet(
     }
 }
 
-/**
- * Внутреннее содержимое шторки @fitapp_4 (выделено для изолированного тестирования без окна ModalBottomSheet при необходимости).
- */
 @Composable
 internal fun AddMealBottomSheetContent(
     uiState: AddMealUiState,
@@ -108,15 +91,25 @@ internal fun AddMealBottomSheetContent(
             .padding(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Drag handle по центру + круглая кнопка закрытия справа
+        // Drag handle по центру + заголовок слота + круглая кнопка закрытия справа
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 2.dp),
         ) {
+            Text(
+                text = uiState.mealTypeTitle,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.CenterStart),
+            )
+
             Box(
                 modifier = Modifier
-                    .align(Alignment.Center)
+                    .align(Alignment.TopCenter)
                     .size(width = 40.dp, height = 5.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
@@ -143,144 +136,79 @@ internal fun AddMealBottomSheetContent(
             }
         }
 
-        // Поисковая строка продуктов и рецептов
-        OutlinedTextField(
-            value = uiState.query,
-            onValueChange = { onEvent(AddMealEvent.Ui.QueryChanged(it)) },
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.add_meal_search_placeholder),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = FitIcons.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            trailingIcon = {
-                if (uiState.query.isNotEmpty()) {
-                    IconButton(
-                        onClick = { onEvent(AddMealEvent.Ui.ClearQuery) },
-                        modifier = Modifier.testTag("add_meal_clear_search"),
-                    ) {
+        // Главная кнопка перехода в Каталог (@fitapp_3 «Все блюда» в режиме PickForDiary)
+        Surface(
+            onClick = { onEvent(AddMealEvent.Ui.OpenCatalogAllClicked) },
+            shape = RoundedCornerShape(16.dp),
+            color = extendedColors.emeraldAccent.copy(alpha = 0.14f),
+            border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.36f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("add_meal_open_catalog"),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = extendedColors.emeraldAccent.copy(alpha = 0.20f),
+                    border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.32f)),
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = FitIcons.Close,
-                            contentDescription = stringResource(R.string.add_meal_clear_search),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
+                            imageVector = FitIcons.Search,
+                            contentDescription = null,
+                            tint = extendedColors.emeraldAccent,
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                focusedBorderColor = extendedColors.emeraldAccent.copy(alpha = 0.55f),
-                unfocusedBorderColor = extendedColors.glassBorderLevel1,
-                focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                cursorColor = extendedColors.emeraldAccent,
-            ),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("add_meal_search_input"),
-        )
 
-        when (val content = uiState.content) {
-            AddMealUiState.Content.Idle -> {
-                QuickActionsSection(onEvent = onEvent)
-            }
-
-            AddMealUiState.Content.Loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .testTag("add_meal_loading"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = extendedColors.emeraldAccent)
-                }
-            }
-
-            is AddMealUiState.Content.Success -> {
-                SearchResultsSection(
-                    items = uiState.items,
-                    isSaving = content.isSaving,
-                    onItemClick = { item ->
-                        onEvent(AddMealEvent.Ui.ItemClicked(id = item.id, kind = item.kind))
-                    },
-                )
-            }
-
-            AddMealUiState.Content.Empty -> {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp)
-                        .testTag("add_meal_empty"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.add_meal_empty_results),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.add_meal_empty_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-
-            is AddMealUiState.Content.Error -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp)
-                        .testTag("add_meal_error"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = content.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                    )
-                    TextButton(onClick = { onEvent(AddMealEvent.Ui.Retry) }) {
-                        Text(
-                            text = stringResource(R.string.retry_button),
-                            color = extendedColors.emeraldAccent,
+                        text = stringResource(R.string.add_meal_open_catalog_title),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.add_meal_open_catalog_subtitle),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = extendedColors.emeraldAccent.copy(alpha = 0.18f),
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = FitIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = extendedColors.emeraldAccent,
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun QuickActionsSection(
-    onEvent: (AddMealEvent.Ui) -> Unit,
-) {
-    val extendedColors = FitThemeTokens.colors
-
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // 3 колонки быстрых действий (Сгенерировать с ИИ, Сделать фото, Умный ассистент)
         Row(
             modifier = Modifier
@@ -359,7 +287,7 @@ private fun QuickActionsSection(
             )
         }
 
-        // Нижняя широкая кнопка «Моя сохранённая еда»
+        // Нижняя широкая кнопка «Моя сохранённая еда» -> Каталог (@fitapp_5 «Избранное»)
         Surface(
             onClick = { onEvent(AddMealEvent.Ui.SavedFoodClicked) },
             shape = RoundedCornerShape(16.dp),
@@ -462,184 +390,35 @@ private fun QuickActionTile(
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = iconBoxColor,
                 border = BorderStroke(1.dp, iconBoxBorderColor),
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(36.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = iconTint,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
+                    fontWeight = if (isBold) FontWeight.Bold else FontWeight.Medium,
                     lineHeight = 14.sp,
-                    fontWeight = if (isBold) FontWeight.Bold else FontWeight.SemiBold,
                 ),
                 color = textColor,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-    }
-}
-
-@Composable
-private fun SearchResultsSection(
-    items: List<AddMealSearchItemUiModel>,
-    isSaving: Boolean,
-    onItemClick: (AddMealSearchItemUiModel) -> Unit,
-) {
-    val extendedColors = FitThemeTokens.colors
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (isSaving) {
-            LinearProgressIndicator(
-                color = extendedColors.emeraldAccent,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp),
-            )
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 120.dp, max = 340.dp)
-                .testTag("add_meal_results_list"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(
-                items = items,
-                key = { "${it.kind.name}_${it.id}" },
-            ) { item ->
-                AddMealSearchResultRow(
-                    item = item,
-                    enabled = !isSaving,
-                    onClick = { onItemClick(item) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AddMealSearchResultRow(
-    item: AddMealSearchItemUiModel,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val extendedColors = FitThemeTokens.colors
-    val badgeAccent = when (item.kind) {
-        AddMealItemKind.PRODUCT -> extendedColors.emeraldAccent
-        AddMealItemKind.RECIPE -> extendedColors.budgetAccent
-    }
-
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("add_meal_result_${item.kind.name}_${item.id}"),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Surface(
-                        shape = CircleShape,
-                        color = badgeAccent.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, badgeAccent.copy(alpha = 0.28f)),
-                    ) {
-                        Text(
-                            text = item.typeLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = badgeAccent,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                        )
-                    }
-                }
-
-                Text(
-                    text = "${item.portionLabel} • ${item.macrosLabel}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = item.caloriesLabel,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    ),
-                    color = extendedColors.emeraldAccent,
-                    maxLines = 1,
-                )
-                val priceLabel = item.priceLabel
-                if (priceLabel != null) {
-                    Text(
-                        text = priceLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
-                }
-            }
         }
     }
 }

@@ -7,4 +7,12 @@ data class Product(
     val category: String,
     val nutritionPer100g: NutritionFacts,
     val prices: List<RegionalPrice> = emptyList(),
+    val authorId: UserId? = null,
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC,
+    val description: String? = null,
+    val manufacturer: String? = null,
+    val country: String? = null,
+    val shelfLife: String? = null,
+    val storageConditions: String? = null,
+    val isVerified: Boolean = false,
 )

@@ -19,9 +19,11 @@ import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.addmeal.AddMealEvent
 import dev.andre.nutritionist.presentation.addmeal.AddMealNews
 import dev.andre.nutritionist.presentation.addmeal.AddMealViewModel
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
 import dev.andre.nutritionist.presentation.dashboard.DiaryEvent
 import dev.andre.nutritionist.presentation.dashboard.DiaryNews
 import dev.andre.nutritionist.presentation.dashboard.DiaryViewModel
+import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlin.time.Clock
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -37,6 +39,8 @@ fun DashboardRoute(
     onNavigateToRegistration: () -> Unit = {},
     onDestinationSelected: (AppDestination) -> Unit = {},
     onNavigateToAiGenerator: (MealType, Long, Int) -> Unit = { _, _, _ -> },
+    onNavigateToCatalog: (CatalogTab, MealType, Long) -> Unit = { _, _, _ -> },
+    onEditMealRecord: (MealRecordUiModel, Long) -> Unit = { _, _ -> },
     isAiRecipeVisible: Boolean = false,
     onAddMealClick: (MealType) -> Unit = {},
     onMealItemClick: (MealRecordId) -> Unit = {},
@@ -77,8 +81,11 @@ fun DashboardRoute(
                     activeMealType = null
                     onNavigateToAiGenerator(news.mealType, news.dateEpochMs, news.targetCalories)
                 }
+                is AddMealNews.NavigateToCatalog -> {
+                    activeMealType = null
+                    onNavigateToCatalog(news.initialTab, news.mealType, news.dateEpochMs)
+                }
                 AddMealNews.Dismiss -> activeMealType = null
-                is AddMealNews.MealAdded -> activeMealType = null
                 is AddMealNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
             }
         }
@@ -125,7 +132,16 @@ fun DashboardRoute(
             )
             addMealViewModel.dispatch(AddMealEvent.Ui.AiGenerateClicked)
         },
-        onMealItemClick = onMealItemClick,
+        onMealItemClick = { recordId ->
+            val entry = uiState.mealSections
+                .asSequence()
+                .flatMap { it.entries.asSequence() }
+                .firstOrNull { it.id == recordId }
+            if (entry != null) {
+                onEditMealRecord(entry, uiState.selectedDateEpochMs)
+            }
+            onMealItemClick(recordId)
+        },
         onCompleteProfileClick = onNavigateToRegistration,
         onNavigateToProfile = onNavigateToProfile,
         onDestinationSelected = onDestinationSelected,

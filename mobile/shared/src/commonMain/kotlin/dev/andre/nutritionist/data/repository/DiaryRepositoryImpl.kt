@@ -6,6 +6,7 @@ import dev.andre.nutritionist.data.mapper.MealRecordEntityMapper.toEntity
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.SyncStatus
@@ -54,6 +55,33 @@ class DiaryRepositoryImpl(
                     pendingRecord
                 }
             }
+        }
+
+    override suspend fun updateEntry(record: MealRecord): Result<MealRecord> =
+        withContext(dispatchers.io) {
+            runCatching {
+                val existing = dao.getById(record.id.raw)
+                val effectiveKey = existing?.idempotencyKey?.let(::IdempotencyKey) ?: record.idempotencyKey
+                val updatedPending = record.copy(idempotencyKey = effectiveKey, syncStatus = SyncStatus.PENDING)
+                dao.insert(updatedPending.toEntity())
+
+                val remoteResult = remoteDataSource.updateEntry(updatedPending)
+                if (remoteResult.isSuccess) {
+                    val synced = updatedPending.copy(syncStatus = SyncStatus.SYNCED)
+                    dao.updateSyncStatus(updatedPending.id.raw, SyncStatus.SYNCED.name)
+                    synced
+                } else {
+                    val error = remoteResult.exceptionOrNull()
+                    if (error is CancellationException) throw error
+                    syncScheduler?.scheduleDiarySync()
+                    updatedPending
+                }
+            }
+        }
+
+    override suspend fun getEntryById(id: MealRecordId): MealRecord? =
+        withContext(dispatchers.io) {
+            dao.getById(id.raw)?.takeIf { !it.isDeleted }?.toDomain()
         }
 
     override fun observeDailyRecords(fromEpochMs: Long, toEpochMs: Long): Flow<List<MealRecord>> =

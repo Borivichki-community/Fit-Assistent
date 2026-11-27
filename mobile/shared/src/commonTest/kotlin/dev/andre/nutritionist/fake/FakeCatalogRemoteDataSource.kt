@@ -1,10 +1,13 @@
 package dev.andre.nutritionist.fake
 
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
+import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.RegionalPrice
 
 class FakeCatalogRemoteDataSource : CatalogRemoteDataSource {
 
@@ -46,6 +49,62 @@ class FakeCatalogRemoteDataSource : CatalogRemoteDataSource {
         return Result.success(
             productIds.mapNotNull { id -> averagePrices[id]?.let { id to it } }.toMap(),
         )
+    }
+
+    override suspend fun createProduct(
+        product: Product,
+        priceRubles: Double?,
+        unit: String,
+        regionId: RegionId?,
+    ): Result<Product> {
+        shouldFail?.let { return Result.failure(it) }
+        val assignedId = if (product.id.raw.isBlank()) ProductId("created-${products.size + 1}") else product.id
+        val prices = priceRubles?.let {
+            listOf(
+                RegionalPrice(
+                    id = "price-${assignedId.raw}",
+                    productId = assignedId,
+                    regionId = regionId ?: RegionId("reg-default"),
+                    price = Price(amount = Money.fromRubles(it), unit = unit),
+                ),
+            )
+        } ?: product.prices
+        val saved = product.copy(id = assignedId, prices = prices)
+        products[assignedId] = saved
+        return Result.success(saved)
+    }
+
+    override suspend fun updateProduct(
+        product: Product,
+        priceRubles: Double?,
+        unit: String,
+        regionId: RegionId?,
+    ): Result<Product> {
+        shouldFail?.let { return Result.failure(it) }
+        val prices = priceRubles?.let {
+            listOf(
+                RegionalPrice(
+                    id = "price-${product.id.raw}",
+                    productId = product.id,
+                    regionId = regionId ?: RegionId("reg-default"),
+                    price = Price(amount = Money.fromRubles(it), unit = unit),
+                ),
+            )
+        } ?: product.prices
+        val updated = product.copy(prices = prices)
+        products[product.id] = updated
+        return Result.success(updated)
+    }
+
+    override suspend fun publishProduct(
+        productId: ProductId,
+        visibility: ContentVisibility,
+    ): Result<Product> {
+        shouldFail?.let { return Result.failure(it) }
+        val existing = products[productId] ?: return Result.failure(NoSuchElementException("Not found: ${productId.raw}"))
+        val published = existing.copy(visibility = visibility)
+        products[productId] = published
+        return Result.success(published)
     }
 
     fun reset() {

@@ -1,0 +1,299 @@
+package dev.andre.nutritionist.presentation.productdetail
+
+import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
+import dev.andre.nutritionist.domain.auth.UserIdProvider
+import dev.andre.nutritionist.domain.calculator.NutritionCalculator
+import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.EntrySourceType
+import dev.andre.nutritionist.domain.model.IdempotencyKey
+import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.SyncStatus
+import dev.andre.nutritionist.domain.repository.CatalogRepository
+import dev.andre.nutritionist.domain.repository.DiaryRepository
+import dev.andre.nutritionist.domain.repository.ProfileRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapMerge
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.math.roundToLong
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+class ProductDetailCommandsFlowHandler(
+    private val catalogRepository: CatalogRepository,
+    private val diaryRepository: DiaryRepository,
+    private val profileRepository: ProfileRepository,
+    private val userIdProvider: UserIdProvider,
+    private val dispatchers: CoroutineDispatchers,
+    private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+) : CommandsFlowHandler<ProductDetailCommand, ProductDetailEvent> {
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun handle(commands: Flow<ProductDetailCommand>): Flow<ProductDetailEvent> = channelFlow {
+        val actionChannel = Channel<ProductDetailCommand>(Channel.UNLIMITED)
+
+        launch {
+            commands.collect { actionChannel.send(it) }
+            actionChannel.close()
+        }
+
+        launch {
+            actionChannel.receiveAsFlow()
+                .flatMapMerge { cmd ->
+                    when (cmd) {
+                        is ProductDetailCommand.Load -> executeLoad(cmd)
+                        is ProductDetailCommand.ToggleFavorite -> executeToggleFavorite(cmd.product)
+                        is ProductDetailCommand.Save -> executeSave(cmd)
+                        is ProductDetailCommand.Publish -> executePublish(cmd)
+                        is ProductDetailCommand.CloneToMine -> executeCloneToMine(cmd.product)
+                        is ProductDetailCommand.AddToDiary -> executeAddToDiary(cmd)
+                    }
+                }
+                .collect { send(it) }
+        }
+    }.flowOn(dispatchers.io)
+
+    private fun executeLoad(cmd: ProductDetailCommand.Load): Flow<ProductDetailEvent> = flow {
+        val currentUserId = userIdProvider.getUserId()
+        val dailyTarget = currentUserId
+            ?.let { profileRepository.observeProfile(it).firstOrNull() }
+            ?.nutritionGoal
+            ?.targetCalories
+            ?: 2000
+        val mealRecord = cmd.mealRecordId?.let { diaryRepository.getEntryById(it) }
+
+        val targetProductId = cmd.productId
+        if (targetProductId == null) {
+            emit(
+                ProductDetailEvent.Internal.Loaded(
+                    product = null,
+                    mealRecord = mealRecord,
+                    currentUserId = currentUserId,
+                    isFavorite = false,
+                    dailyTargetCalories = dailyTarget,
+                ),
+            )
+            return@flow
+        }
+
+        val favoriteSnapshot = catalogRepository.getFavoriteProductById(targetProductId)
+        val remoteResult = catalogRepository.getProduct(targetProductId)
+
+        val resolvedProduct = remoteResult.fold(
+            onSuccess = { remote ->
+                if (favoriteSnapshot != null) {
+                    catalogRepository.saveFavoriteProductSnapshot(remote)
+                }
+                remote
+            },
+            onFailure = { err ->
+                if (err is CancellationException) throw err
+                favoriteSnapshot
+            },
+        )
+
+        if (resolvedProduct == null && mealRecord == null) {
+            val error = remoteResult.exceptionOrNull()
+                ?: NoSuchElementException("Продукт не найден")
+            emit(ProductDetailEvent.Internal.LoadFailed(error))
+            return@flow
+        }
+
+        emit(
+            ProductDetailEvent.Internal.Loaded(
+                product = resolvedProduct,
+                mealRecord = mealRecord,
+                currentUserId = currentUserId,
+                isFavorite = favoriteSnapshot != null,
+                dailyTargetCalories = dailyTarget,
+            ),
+        )
+    }
+
+    private fun executeToggleFavorite(product: Product): Flow<ProductDetailEvent> = flow {
+        catalogRepository.toggleFavoriteProduct(product)
+            .onSuccess { isFav -> emit(ProductDetailEvent.Internal.FavoriteToggled(isFav)) }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(ProductDetailEvent.Internal.ActionFailed(err))
+            }
+    }
+
+    private fun executeSave(cmd: ProductDetailCommand.Save): Flow<ProductDetailEvent> = flow {
+        val savedResult = when {
+            cmd.existingProductId == null -> {
+                catalogRepository.createProduct(
+                    product = cmd.product.copy(visibility = ContentVisibility.PRIVATE),
+                    priceRubles = cmd.priceRubles,
+                    unit = cmd.priceUnit,
+                )
+            }
+            cmd.isOwnedByUser -> {
+                catalogRepository.updateProduct(
+                    product = cmd.product,
+                    priceRubles = cmd.priceRubles,
+                    unit = cmd.priceUnit,
+                )
+            }
+            else -> {
+                catalogRepository.createProduct(
+                    product = cmd.product.copy(visibility = ContentVisibility.PRIVATE),
+                    priceRubles = cmd.priceRubles,
+                    unit = cmd.priceUnit,
+                )
+            }
+        }
+
+        val savedProduct = savedResult.getOrElse { err ->
+            if (err is CancellationException) throw err
+            // Keep offline edits in favorite snapshot if offline or favorited
+            if (cmd.isFavorite && cmd.existingProductId != null) {
+                catalogRepository.saveFavoriteProductSnapshot(cmd.product)
+                cmd.product
+            } else {
+                emit(ProductDetailEvent.Internal.ActionFailed(err))
+                return@flow
+            }
+        }
+
+        if (cmd.isFavorite) {
+            catalogRepository.saveFavoriteProductSnapshot(savedProduct)
+        }
+
+        var updatedRecord: MealRecord? = null
+        if (cmd.originalMealRecord != null) {
+            val portionNutrition = NutritionCalculator.calculatePortion(
+                nutritionPer100g = savedProduct.nutritionPer100g,
+                weightGrams = cmd.portionGrams,
+            )
+            val portionCost = computePortionCost(cmd.priceRubles, cmd.portionGrams, cmd.originalMealRecord.cost)
+            val newRecord = cmd.originalMealRecord.copy(
+                sourceId = savedProduct.id.raw.ifBlank { cmd.originalMealRecord.sourceId },
+                nameSnapshot = savedProduct.name,
+                weightGrams = cmd.portionGrams,
+                nutrition = portionNutrition,
+                cost = portionCost,
+            )
+            diaryRepository.updateEntry(newRecord)
+                .onSuccess { updatedRecord = it }
+                .onFailure { err ->
+                    if (err is CancellationException) throw err
+                    emit(ProductDetailEvent.Internal.ActionFailed(err))
+                    return@flow
+                }
+        }
+
+        emit(ProductDetailEvent.Internal.Saved(product = savedProduct, updatedMealRecord = updatedRecord))
+    }
+
+    private fun executePublish(cmd: ProductDetailCommand.Publish): Flow<ProductDetailEvent> = flow {
+        val result = if (cmd.existingProductId != null && cmd.isOwnedByUser) {
+            val updateFirst = catalogRepository.updateProduct(
+                product = cmd.product,
+                priceRubles = cmd.priceRubles,
+                unit = cmd.priceUnit,
+            )
+            val updated = updateFirst.getOrElse { err ->
+                if (err is CancellationException) throw err
+                emit(ProductDetailEvent.Internal.ActionFailed(err))
+                return@flow
+            }
+            catalogRepository.publishProduct(updated.id, ContentVisibility.PUBLIC)
+        } else {
+            catalogRepository.createProduct(
+                product = cmd.product.copy(visibility = ContentVisibility.PUBLIC),
+                priceRubles = cmd.priceRubles,
+                unit = cmd.priceUnit,
+            )
+        }
+
+        result
+            .onSuccess { published ->
+                if (cmd.isFavorite) {
+                    catalogRepository.saveFavoriteProductSnapshot(published)
+                }
+                emit(ProductDetailEvent.Internal.Published(published))
+            }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(ProductDetailEvent.Internal.ActionFailed(err))
+            }
+    }
+
+    private fun executeCloneToMine(product: Product): Flow<ProductDetailEvent> = flow {
+        val currentUserId = userIdProvider.getUserId()
+        val created = catalogRepository.createProduct(
+            product = product.copy(visibility = ContentVisibility.PRIVATE),
+            priceRubles = product.prices.firstOrNull()?.price?.amount?.let { it.amountMinor / 100.0 },
+        ).getOrElse { err ->
+            if (err is CancellationException) throw err
+            product.copy(authorId = currentUserId, visibility = ContentVisibility.PRIVATE)
+        }
+        catalogRepository.saveFavoriteProductSnapshot(created)
+        emit(ProductDetailEvent.Internal.Cloned(created))
+    }
+
+    private fun executeAddToDiary(cmd: ProductDetailCommand.AddToDiary): Flow<ProductDetailEvent> = flow {
+        val nutrition = NutritionCalculator.calculatePortion(
+            nutritionPer100g = cmd.product.nutritionPer100g,
+            weightGrams = cmd.portionGrams,
+        )
+        val cost = computePortionCost(cmd.priceRubles, cmd.portionGrams, null)
+        val record = MealRecord(
+            id = MealRecordId.generate(),
+            mealType = cmd.mealType,
+            recordedAt = resolveRecordedAt(cmd.dateEpochMs),
+            sourceType = EntrySourceType.PRODUCT,
+            sourceId = cmd.product.id.raw.ifBlank { null },
+            nameSnapshot = cmd.product.name,
+            weightGrams = cmd.portionGrams,
+            nutrition = nutrition,
+            cost = cost,
+            idempotencyKey = IdempotencyKey.generate(),
+            syncStatus = SyncStatus.PENDING,
+        )
+        diaryRepository.addEntry(record)
+            .onSuccess { emit(ProductDetailEvent.Internal.AddedToDiary(it)) }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(ProductDetailEvent.Internal.ActionFailed(err))
+            }
+    }
+
+    private fun computePortionCost(
+        unitPriceRubles: Double?,
+        portionGrams: Double,
+        fallback: Money?,
+    ): Money? {
+        if (unitPriceRubles == null || unitPriceRubles <= 0.0) return fallback
+        val totalRubles = unitPriceRubles * (portionGrams / 100.0)
+        return Money.fromMinor((totalRubles * 100.0).roundToLong().coerceAtLeast(0L))
+    }
+
+    private fun resolveRecordedAt(dateEpochMs: Long): Instant {
+        val nowInstant = Instant.fromEpochMilliseconds(nowProvider())
+        if (dateEpochMs <= 0L) return nowInstant
+        val targetDate = Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
+        val nowDateTime = nowInstant.toLocalDateTime(timeZone)
+        if (targetDate == nowDateTime.date) return nowInstant
+        return Instant.fromEpochMilliseconds(dateEpochMs + NOON_OFFSET_MILLIS)
+    }
+
+    companion object {
+        private const val NOON_OFFSET_MILLIS: Long = 12L * 3_600_000L
+    }
+}

@@ -70,6 +70,22 @@ class FakeRecipeRepository : RecipeRepository {
         return Result.success(Unit)
     }
 
+    override suspend fun toggleFavoriteRecipe(recipe: Recipe): Result<Boolean> {
+        val error = shouldThrow
+        if (error != null) return Result.failure(error)
+        val exists = savedRecipesFlow.value.any { it.id == recipe.id }
+        return if (exists) {
+            savedRecipesFlow.value = savedRecipesFlow.value.filterNot { it.id == recipe.id }
+            Result.success(false)
+        } else {
+            savedRecipesFlow.value = listOf(recipe) + savedRecipesFlow.value
+            Result.success(true)
+        }
+    }
+
+    override suspend fun getSavedRecipeById(id: RecipeId): Recipe? =
+        savedRecipesFlow.value.firstOrNull { it.id == id }
+
     override fun observeSavedRecipes(): Flow<List<Recipe>> = savedRecipesFlow.asStateFlow()
 
     fun reset() {

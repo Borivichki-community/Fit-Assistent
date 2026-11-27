@@ -49,6 +49,9 @@ object MealRecordUiMapper {
             syncStatus = syncStatus,
             syncStatusLabel = syncStatus.toLabel(),
             timeLabel = DateFormatter.formatTime(recordedAt.toEpochMilliseconds(), timeZone),
+            sourceType = sourceType,
+            sourceId = sourceId,
+            weightGrams = weightGrams,
         )
     }
 

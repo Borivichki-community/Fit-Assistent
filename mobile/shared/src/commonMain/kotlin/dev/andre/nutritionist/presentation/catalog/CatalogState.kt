@@ -1,0 +1,69 @@
+package dev.andre.nutritionist.presentation.catalog
+
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeId
+
+enum class CatalogTab {
+    ALL_DISHES,
+    FAVORITES,
+}
+
+enum class CatalogFilterType {
+    ALL,
+    RECIPES,
+    PRODUCTS,
+}
+
+enum class CatalogMealFilter {
+    ALL,
+    BREAKFAST,
+    LUNCH,
+    DINNER,
+    SNACK,
+}
+
+enum class CatalogItemKind {
+    PRODUCT,
+    RECIPE,
+}
+
+sealed interface CatalogLaunchMode {
+    data object Browse : CatalogLaunchMode
+
+    data class PickForDiary(
+        val mealType: MealType,
+        val dateEpochMs: Long,
+    ) : CatalogLaunchMode
+
+    data object PickIngredient : CatalogLaunchMode
+}
+
+data class CatalogState(
+    val mode: CatalogLaunchMode = CatalogLaunchMode.Browse,
+    val activeTab: CatalogTab = CatalogTab.ALL_DISHES,
+    val query: String = "",
+    val filterType: CatalogFilterType = CatalogFilterType.ALL,
+    val mealFilter: CatalogMealFilter = CatalogMealFilter.ALL,
+    val isOnline: Boolean = true,
+    val dailyTargetCalories: Int = 2000,
+    val onlineProducts: List<Product> = emptyList(),
+    val onlineRecipes: List<Recipe> = emptyList(),
+    val averagePrices: Map<ProductId, Money> = emptyMap(),
+    val favoriteProducts: List<Product> = emptyList(),
+    val favoriteRecipes: List<Recipe> = emptyList(),
+    val favoriteProductIds: Set<ProductId> = emptySet(),
+    val favoriteRecipeIds: Set<RecipeId> = emptySet(),
+    val content: Content = Content.Loading,
+) {
+    sealed interface Content {
+        data object Loading : Content
+        data object Offline : Content
+        data object Empty : Content
+        data class Success(val isSubmitting: Boolean = false) : Content
+        data class Error(val message: String) : Content
+    }
+}

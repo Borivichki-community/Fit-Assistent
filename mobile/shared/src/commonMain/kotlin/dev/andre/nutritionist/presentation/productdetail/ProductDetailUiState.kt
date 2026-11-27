@@ -1,0 +1,51 @@
+package dev.andre.nutritionist.presentation.productdetail
+
+import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealType
+
+data class ProductDetailUiState(
+    val title: String = "",
+    val isCreateMode: Boolean = false,
+    val isEditable: Boolean = false,
+    val isOwnedByCurrentUser: Boolean = false,
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC,
+    val isPublic: Boolean = false,
+    val isVerified: Boolean = false,
+    val isFavorite: Boolean = false,
+    val name: String = "",
+    val category: String = "",
+    val barcode: String = "",
+    val description: String = "",
+    val manufacturer: String = "",
+    val country: String = "",
+    val shelfLife: String = "",
+    val storageConditions: String = "",
+    val caloriesInput: String = "",
+    val proteinsInput: String = "",
+    val fatsInput: String = "",
+    val carbsInput: String = "",
+    val priceInput: String = "",
+    val portionWeightLabel: String = "100 г",
+    val portionGrams: Double = 100.0,
+    val portionCaloriesLabel: String = "0 ккал",
+    val portionProteinsLabel: String = "0 г",
+    val portionFatsLabel: String = "0 г",
+    val portionCarbsLabel: String = "0 г",
+    val portionPriceLabel: String? = null,
+    val dailyShareLabel: String = "0% от суточной нормы",
+    val per100gSummaryLabel: String = "0 ккал / 100 г",
+    val selectedMealType: MealType = MealType.LUNCH,
+    val isDiaryEditMode: Boolean = false,
+    val content: Content = Content.Loading,
+) {
+    sealed interface Content {
+        data object Loading : Content
+        data class Ready(
+            val isSaving: Boolean = false,
+            val isPublishing: Boolean = false,
+            val isLoggingToDiary: Boolean = false,
+        ) : Content
+
+        data class Error(val message: String) : Content
+    }
+}

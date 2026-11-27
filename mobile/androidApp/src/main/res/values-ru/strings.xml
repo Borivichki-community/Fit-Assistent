@@ -318,4 +318,56 @@
     <string name="meal_plans_search_placeholder">Поиск меню и рецептов</string>
     <string name="common_back">Назад</string>
     <string name="common_search">Найти</string>
+
+    <!-- Каталог (fitapp_3 / fitapp_5) и AddMeal CTA -->
+    <string name="add_meal_open_catalog_title">Найти в каталоге</string>
+    <string name="add_meal_open_catalog_subtitle">Все блюда и продукты</string>
+    <string name="catalog_title">Каталог</string>
+    <string name="catalog_pick_diary_title">Добавить в дневник</string>
+    <string name="catalog_pick_ingredient_title">Выбрать ингредиент</string>
+    <string name="catalog_tab_all">Все блюда</string>
+    <string name="catalog_tab_favorites">Избранное</string>
+    <string name="catalog_search_placeholder">Поиск блюд или продуктов…</string>
+    <string name="catalog_filter_all">Все</string>
+    <string name="catalog_filter_recipes">Рецепты</string>
+    <string name="catalog_filter_products">Продукты</string>
+    <string name="catalog_meal_all">Любой приём</string>
+    <string name="catalog_offline_title">Нет подключения к интернету</string>
+    <string name="catalog_offline_subtitle">Поиск по общему каталогу доступен только онлайн. Ваши сохранённые блюда работают офлайн.</string>
+    <string name="catalog_offline_switch_favorites">Перейти к Избранному</string>
+    <string name="catalog_empty_all">Ничего не найдено в каталоге</string>
+    <string name="catalog_empty_favorites">В «Избранном» пока ничего нет</string>
+    <string name="catalog_add_custom_dish">+ Свой рецепт</string>
+    <string name="catalog_add_product">+ Продукт</string>
+
+    <!-- Карточки продукта и рецепта (fitapp_product / fitapp_recipe) -->
+    <string name="detail_portion_label">Порция</string>
+    <string name="detail_per_100g_label">КБЖУ на 100 г</string>
+    <string name="detail_daily_share_title">В суточном балансе</string>
+    <string name="detail_favorite_add">В избранное</string>
+    <string name="detail_favorite_added">В избранном</string>
+    <string name="detail_add_to_diary">В рацион</string>
+    <string name="detail_clone_to_mine">Добавить к себе</string>
+    <string name="detail_save_changes">Сохранить изменения</string>
+    <string name="detail_publish">Опубликовать</string>
+    <string name="detail_published_badge">Опубликовано</string>
+    <string name="product_detail_name_label">Название продукта</string>
+    <string name="product_detail_category_label">Категория</string>
+    <string name="product_detail_price_label">Цена за 100 г (₽)</string>
+    <string name="product_detail_description_label">Описание</string>
+    <string name="product_detail_info_section">Информация</string>
+    <string name="product_detail_barcode_label">Штрихкод</string>
+    <string name="product_detail_manufacturer_label">Производитель</string>
+    <string name="product_detail_country_label">Страна</string>
+    <string name="product_detail_shelf_life_label">Срок годности</string>
+    <string name="product_detail_storage_label">Условия хранения</string>
+    <string name="recipe_detail_title_label">Название рецепта</string>
+    <string name="recipe_detail_description_label">Описание</string>
+    <string name="recipe_detail_instructions_label">Шаги приготовления</string>
+    <string name="recipe_detail_ingredients_section">Ингредиенты</string>
+    <string name="recipe_detail_add_ingredient">Добавить ингредиент</string>
+    <string name="recipe_detail_manual_kbju">Ручная коррекция КБЖУ</string>
+    <string name="recipe_detail_auto_kbju">Пересчитать из состава</string>
+    <string name="recipe_detail_cooking_time_label">Время готовки (мин)</string>
+    <string name="recipe_detail_servings_label">Порции</string>
 </resources>

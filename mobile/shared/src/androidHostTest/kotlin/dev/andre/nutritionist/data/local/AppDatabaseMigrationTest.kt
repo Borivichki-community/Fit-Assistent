@@ -73,6 +73,7 @@ class AppDatabaseMigrationTest {
                 DatabaseMigrations.MIGRATION_2_3,
                 DatabaseMigrations.MIGRATION_3_4,
                 DatabaseMigrations.MIGRATION_4_5,
+                DatabaseMigrations.MIGRATION_5_6,
             )
             .build()
 
@@ -178,6 +179,7 @@ class AppDatabaseMigrationTest {
                 DatabaseMigrations.MIGRATION_2_3,
                 DatabaseMigrations.MIGRATION_3_4,
                 DatabaseMigrations.MIGRATION_4_5,
+                DatabaseMigrations.MIGRATION_5_6,
             )
             .build()
 
@@ -250,6 +252,7 @@ class AppDatabaseMigrationTest {
                 DatabaseMigrations.MIGRATION_2_3,
                 DatabaseMigrations.MIGRATION_3_4,
                 DatabaseMigrations.MIGRATION_4_5,
+                DatabaseMigrations.MIGRATION_5_6,
             )
             .build()
 
@@ -266,6 +269,79 @@ class AppDatabaseMigrationTest {
 
             mealDao.deletePermanently("meal-v4-keep")
             assertEquals(null, mealDao.getById("meal-v4-keep"))
+        } finally {
+            migratedDb.close()
+        }
+    }
+
+    @Test
+    fun migrate5To6_addsExtendedFavoriteAndSavedColumnsWithoutLoss() = runTest {
+        val dbFile = tempFolder.newFile("migration_5_6_test.db")
+        val driver = AndroidSQLiteDriver()
+
+        val v5Connection = driver.open(dbFile.absolutePath)
+        try {
+            seedV2Tables(v5Connection)
+            DatabaseMigrations.MIGRATION_2_3.migrate(v5Connection)
+            DatabaseMigrations.MIGRATION_3_4.migrate(v5Connection)
+            DatabaseMigrations.MIGRATION_4_5.migrate(v5Connection)
+            v5Connection.execSQL(
+                "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+            )
+            v5Connection.execSQL(
+                """
+                INSERT INTO `favorite_products` (
+                    `id`, `product_id`, `name`, `category`, `calories`, `proteins`, `fats`, `carbs`,
+                    `price_amount_minor`, `saved_at`
+                ) VALUES (
+                    'fav-v5', 'fav-v5', 'Творог 5%', 'DAIRY', 121.0, 17.2, 5.0, 1.8, 12900, 1700000000000
+                )
+                """.trimIndent(),
+            )
+            v5Connection.execSQL(
+                """
+                INSERT INTO `saved_recipes` (
+                    `id`, `plan_id`, `title`, `meal_type`, `calories`, `proteins`, `fats`, `carbs`,
+                    `cost_minor`, `ingredients_json`, `instructions`, `saved_at`
+                ) VALUES (
+                    'rec-v5', NULL, 'Овсяноблин', 'BREAKFAST', 280.0, 16.0, 9.0, 32.0,
+                    6500, '[]', 'Смешать и обжарить', 1700000005000
+                )
+                """.trimIndent(),
+            )
+            v5Connection.execSQL("PRAGMA user_version = 5")
+        } finally {
+            v5Connection.close()
+        }
+
+        val context = RuntimeEnvironment.getApplication()
+        val migratedDb = Room.databaseBuilder<AppDatabase>(
+            context = context,
+            name = dbFile.absolutePath,
+        )
+            .setDriver(driver)
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .addMigrations(
+                DatabaseMigrations.MIGRATION_2_3,
+                DatabaseMigrations.MIGRATION_3_4,
+                DatabaseMigrations.MIGRATION_4_5,
+                DatabaseMigrations.MIGRATION_5_6,
+            )
+            .build()
+
+        try {
+            val fav = migratedDb.favoriteProductDao().getById("fav-v5")
+            assertNotNull(fav)
+            assertEquals("PUBLIC", fav.visibility)
+            assertEquals("100G", fav.priceUnit)
+            assertEquals("RUB", fav.currency)
+            assertFalse(fav.isVerified)
+
+            val savedRecipe = migratedDb.savedRecipeDao().getById("rec-v5")
+            assertNotNull(savedRecipe)
+            assertEquals("USER", savedRecipe.authorType)
+            assertEquals("PRIVATE", savedRecipe.visibility)
+            assertEquals(1, savedRecipe.servingsCount)
         } finally {
             migratedDb.close()
         }

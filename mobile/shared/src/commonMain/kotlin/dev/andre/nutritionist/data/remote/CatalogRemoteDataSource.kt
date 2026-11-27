@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.remote
 
+import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
@@ -21,4 +22,23 @@ interface CatalogRemoteDataSource {
     suspend fun getProduct(id: ProductId, regionId: RegionId? = null): Result<Product>
 
     suspend fun getAveragePrices(productIds: List<ProductId>, regionId: RegionId? = null): Result<Map<ProductId, Money>>
+
+    suspend fun createProduct(
+        product: Product,
+        priceRubles: Double? = null,
+        unit: String = "100G",
+        regionId: RegionId? = null,
+    ): Result<Product>
+
+    suspend fun updateProduct(
+        product: Product,
+        priceRubles: Double? = null,
+        unit: String = "100G",
+        regionId: RegionId? = null,
+    ): Result<Product>
+
+    suspend fun publishProduct(
+        productId: ProductId,
+        visibility: ContentVisibility = ContentVisibility.PUBLIC,
+    ): Result<Product>
 }

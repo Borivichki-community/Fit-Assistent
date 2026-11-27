@@ -181,7 +181,7 @@ fun MealSectionCard(
                             onDeleteClick = { onDeleteRecordClick(entry.id) },
                             onFavoriteClick = onStubActionClick,
                             onCameraClick = onStubActionClick,
-                            onEditClick = onStubActionClick,
+                            onEditClick = { onMealItemClick(entry.id) },
                             onBookmarkClick = onStubActionClick,
                         )
                     }

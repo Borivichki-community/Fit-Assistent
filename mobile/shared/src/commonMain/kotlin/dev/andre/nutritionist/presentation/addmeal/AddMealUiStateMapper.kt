@@ -9,18 +9,12 @@ import dev.andre.nutritionist.domain.model.MealType
 class AddMealUiStateMapper : UiStateMapper<AddMealState, AddMealUiState> {
 
     override fun map(state: AddMealState): AddMealUiState {
-        val uiContent = when (val c = state.content) {
-            AddMealState.Content.Idle -> AddMealUiState.Content.Idle
-            AddMealState.Content.Loading -> AddMealUiState.Content.Loading
-            is AddMealState.Content.Success -> AddMealUiState.Content.Success(isSaving = c.isSaving)
-            AddMealState.Content.Empty -> AddMealUiState.Content.Empty
-            is AddMealState.Content.Error -> AddMealUiState.Content.Error(c.message)
+        val uiContent = when (state.content) {
+            AddMealState.Content.Ready -> AddMealUiState.Content.Ready
         }
         return AddMealUiState(
             mealType = state.mealType,
             mealTypeTitle = state.mealType.toSlotTitle(),
-            query = state.query,
-            items = state.items,
             content = uiContent,
         )
     }

@@ -24,4 +24,7 @@ interface FavoriteProductDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM favorite_products WHERE id = :id)")
     suspend fun existsById(id: String): Boolean
+
+    @Query("SELECT * FROM favorite_products WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): FavoriteProductEntity?
 }

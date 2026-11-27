@@ -18,4 +18,13 @@ data class SavedRecipeEntity(
     @ColumnInfo(name = "ingredients_json") val ingredientsJson: String,
     val instructions: String,
     @ColumnInfo(name = "saved_at") val savedAt: Long,
+    @ColumnInfo(name = "author_type", defaultValue = "'USER'") val authorType: String = "USER",
+    @ColumnInfo(name = "author_id") val authorId: String? = null,
+    @ColumnInfo(name = "origin_recipe_id") val originRecipeId: String? = null,
+    val description: String? = null,
+    @ColumnInfo(name = "visibility", defaultValue = "'PRIVATE'") val visibility: String = "PRIVATE",
+    @ColumnInfo(name = "servings_count", defaultValue = "1") val servingsCount: Int = 1,
+    @ColumnInfo(name = "total_weight_grams", defaultValue = "0.0") val totalWeightGrams: Double = 0.0,
+    @ColumnInfo(name = "cooking_time_minutes", defaultValue = "0") val cookingTimeMinutes: Int = 0,
+    @ColumnInfo(name = "version", defaultValue = "0") val version: Long = 0L,
 )

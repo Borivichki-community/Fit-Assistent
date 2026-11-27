@@ -2,13 +2,19 @@ package dev.andre.nutritionist.catalog.grpc
 
 import com.budgetntr.proto.catalog.v1.AveragePriceItem
 import com.budgetntr.proto.catalog.v1.CatalogServiceGrpcKt
+import com.budgetntr.proto.catalog.v1.CreateProductRequest
+import com.budgetntr.proto.catalog.v1.CreateProductResponse
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.GetProductResponse
 import com.budgetntr.proto.catalog.v1.ProductItem
+import com.budgetntr.proto.catalog.v1.PublishProductRequest
+import com.budgetntr.proto.catalog.v1.PublishProductResponse
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsResponse
+import com.budgetntr.proto.catalog.v1.UpdateProductRequest
+import com.budgetntr.proto.catalog.v1.UpdateProductResponse
 import com.budgetntr.proto.catalog.v1.UpsertPriceRequest
 import com.budgetntr.proto.catalog.v1.UpsertPriceResponse
 import dev.andre.nutritionist.catalog.cache.CatalogCacheService
@@ -64,12 +70,27 @@ class CatalogGrpcService(
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
             logger.info("getProduct called: productId={}, regionId={}", productId, regionId)
             val cachedBytes = catalogCacheService?.getProduct(productId, regionId)
-            if (cachedBytes != null) {
-                GetProductResponse.newBuilder().setProduct(ProductItem.parseFrom(cachedBytes)).build()
+            val cachedProto = cachedBytes?.let { ProductItem.parseFrom(it) }
+            if (cachedProto != null &&
+                (
+                    cachedProto.visibility == "PUBLIC" ||
+                        cachedProto.visibility.isBlank() ||
+                        auth.isAdmin ||
+                        cachedProto.authorId == auth.userId
+                )
+            ) {
+                GetProductResponse.newBuilder().setProduct(cachedProto).build()
             } else {
                 val product = catalogService.getProductWithPrices(productId)
+                if (product.visibility == "PRIVATE" && !auth.isAdmin && product.authorId != auth.userId) {
+                    throw Status.PERMISSION_DENIED
+                        .withDescription("Access denied to private product $productId")
+                        .asException()
+                }
                 val proto = product.toProto(regionId)
-                catalogCacheService?.putProduct(productId, regionId, proto.toByteArray())
+                if (product.visibility == "PUBLIC") {
+                    catalogCacheService?.putProduct(productId, regionId, proto.toByteArray())
+                }
                 GetProductResponse
                     .newBuilder()
                     .setProduct(proto)
@@ -202,6 +223,9 @@ class CatalogGrpcService(
                 null
             }
 
+        val auth = currentAuthContext()
+        val userId = auth.userId ?: "anonymous"
+
         val criteria =
             ProductSearchCriteria(
                 query = request.query.takeIf { it.isNotBlank() },
@@ -213,10 +237,9 @@ class CatalogGrpcService(
                 pageSize = if (request.pageSize > 0) request.pageSize else 20,
                 pageToken = request.pageToken.takeIf { it.isNotBlank() },
                 sortBy = if (request.hasSortBy() && request.sortBy.isNotBlank()) request.sortBy else "name",
+                currentUserId = auth.userId,
+                includeAllForAdmin = auth.isAdmin,
             )
-
-        val auth = currentAuthContext()
-        val userId = auth.userId ?: "anonymous"
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
             val result = catalogService.searchProducts(criteria)
@@ -227,6 +250,183 @@ class CatalogGrpcService(
                 .setNextPageToken(result.nextPageToken)
                 .build()
         }
+    }
+
+    override suspend fun createProduct(request: CreateProductRequest): CreateProductResponse {
+        val auth = requireAuthenticatedUser()
+        val callerUserId = requireNotNull(auth.userId)
+        val regionId = parseOptionalUuid(request.regionId, "regionId")
+        validateProductInputs(
+            name = request.name,
+            calories = request.nutrition.caloriesPer100G,
+            proteins = request.nutrition.proteinsPer100G,
+            fats = request.nutrition.fatsPer100G,
+            carbs = request.nutrition.carbsPer100G,
+        )
+        val visibility = normalizeVisibility(request.visibility, defaultVisibility = "PRIVATE")
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to callerUserId))) {
+            logger.info("createProduct called by userId={}, name={}, visibility={}", callerUserId, request.name, visibility)
+            val product =
+                catalogService.createUserProduct(
+                    authorId = callerUserId,
+                    name = request.name,
+                    barcode = request.barcode,
+                    category = request.category,
+                    caloriesPer100g = BigDecimal.valueOf(request.nutrition.caloriesPer100G),
+                    proteinsPer100g = BigDecimal.valueOf(request.nutrition.proteinsPer100G),
+                    fatsPer100g = BigDecimal.valueOf(request.nutrition.fatsPer100G),
+                    carbsPer100g = BigDecimal.valueOf(request.nutrition.carbsPer100G),
+                    visibility = visibility,
+                    description = request.description,
+                    manufacturer = request.manufacturer,
+                    country = request.country,
+                    shelfLife = request.shelfLife,
+                    storageConditions = request.storageConditions,
+                    price = if (request.hasPrice()) BigDecimal.valueOf(request.price) else null,
+                    currency = request.currency,
+                    unit = request.unit,
+                    regionId = regionId,
+                )
+            catalogCacheService?.evictProduct(product.id)
+            CreateProductResponse.newBuilder().setProduct(product.toProto(regionId)).build()
+        }
+    }
+
+    override suspend fun updateProduct(request: UpdateProductRequest): UpdateProductResponse {
+        val auth = requireAuthenticatedUser()
+        val callerUserId = requireNotNull(auth.userId)
+        val productId = parseRequiredUuid(request.productId, "productId")
+        val regionId = parseOptionalUuid(request.regionId, "regionId")
+        validateProductInputs(
+            name = request.name,
+            calories = request.nutrition.caloriesPer100G,
+            proteins = request.nutrition.proteinsPer100G,
+            fats = request.nutrition.fatsPer100G,
+            carbs = request.nutrition.carbsPer100G,
+        )
+        val visibility =
+            request.visibility.trim().takeIf { it.isNotEmpty() }?.let {
+                normalizeVisibility(it, defaultVisibility = "PRIVATE")
+            }
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to callerUserId))) {
+            logger.info("updateProduct called by userId={}, productId={}", callerUserId, productId)
+            val product =
+                try {
+                    catalogService.updateUserProduct(
+                        productId = productId,
+                        callerUserId = callerUserId,
+                        isAdmin = auth.isAdmin,
+                        name = request.name,
+                        barcode = request.barcode,
+                        category = request.category,
+                        caloriesPer100g = BigDecimal.valueOf(request.nutrition.caloriesPer100G),
+                        proteinsPer100g = BigDecimal.valueOf(request.nutrition.proteinsPer100G),
+                        fatsPer100g = BigDecimal.valueOf(request.nutrition.fatsPer100G),
+                        carbsPer100g = BigDecimal.valueOf(request.nutrition.carbsPer100G),
+                        visibility = visibility,
+                        description = request.description,
+                        manufacturer = request.manufacturer,
+                        country = request.country,
+                        shelfLife = request.shelfLife,
+                        storageConditions = request.storageConditions,
+                        price = if (request.hasPrice()) BigDecimal.valueOf(request.price) else null,
+                        currency = request.currency,
+                        unit = request.unit,
+                        regionId = regionId,
+                    )
+                } catch (ex: SecurityException) {
+                    throw Status.PERMISSION_DENIED.withDescription(ex.message).asException()
+                }
+            catalogCacheService?.evictProduct(productId)
+            UpdateProductResponse.newBuilder().setProduct(product.toProto(regionId)).build()
+        }
+    }
+
+    override suspend fun publishProduct(request: PublishProductRequest): PublishProductResponse {
+        val auth = requireAuthenticatedUser()
+        val callerUserId = requireNotNull(auth.userId)
+        val productId = parseRequiredUuid(request.productId, "productId")
+        val visibility = normalizeVisibility(request.visibility, defaultVisibility = "PUBLIC")
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to callerUserId))) {
+            logger.info("publishProduct called by userId={}, productId={}, visibility={}", callerUserId, productId, visibility)
+            val product =
+                try {
+                    catalogService.publishUserProduct(
+                        productId = productId,
+                        callerUserId = callerUserId,
+                        isAdmin = auth.isAdmin,
+                        visibility = visibility,
+                    )
+                } catch (ex: SecurityException) {
+                    throw Status.PERMISSION_DENIED.withDescription(ex.message).asException()
+                }
+            catalogCacheService?.evictProduct(productId)
+            PublishProductResponse.newBuilder().setProduct(product.toProto()).build()
+        }
+    }
+
+    private fun requireAuthenticatedUser() =
+        currentAuthContext().also { auth ->
+            if (!auth.isAuthenticated || auth.userId.isNullOrBlank()) {
+                throw Status.UNAUTHENTICATED
+                    .withDescription("Authentication required")
+                    .asException()
+            }
+        }
+
+    private fun parseRequiredUuid(
+        raw: String,
+        fieldName: String,
+    ): UUID =
+        try {
+            UUID.fromString(raw)
+        } catch (_: IllegalArgumentException) {
+            throw Status.INVALID_ARGUMENT
+                .withDescription("Invalid $fieldName format: $raw")
+                .asException()
+        }
+
+    private fun parseOptionalUuid(
+        raw: String,
+        fieldName: String,
+    ): UUID? {
+        if (raw.isBlank()) return null
+        return parseRequiredUuid(raw, fieldName)
+    }
+
+    private fun validateProductInputs(
+        name: String,
+        calories: Double,
+        proteins: Double,
+        fats: Double,
+        carbs: Double,
+    ) {
+        if (name.isBlank()) {
+            throw Status.INVALID_ARGUMENT
+                .withDescription("Product name must not be blank")
+                .asException()
+        }
+        if (calories < 0.0 || proteins < 0.0 || fats < 0.0 || carbs < 0.0) {
+            throw Status.INVALID_ARGUMENT
+                .withDescription("Nutrition values per 100g must be non-negative")
+                .asException()
+        }
+    }
+
+    private fun normalizeVisibility(
+        raw: String,
+        defaultVisibility: String,
+    ): String {
+        val candidate = raw.trim().uppercase().ifBlank { defaultVisibility }
+        if (candidate !in setOf("PRIVATE", "PUBLIC", "LINK_ONLY")) {
+            throw Status.INVALID_ARGUMENT
+                .withDescription("Unsupported visibility: $raw")
+                .asException()
+        }
+        return candidate
     }
 
     private fun checkAdminOrServiceAccess() {

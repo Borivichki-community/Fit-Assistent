@@ -170,6 +170,11 @@ class AndroidRecipeGrpcSerializationTest {
             visibility = ContentVisibilityProto.CONTENT_VISIBILITY_LINK_ONLY,
             servingsCount = 2,
             ingredients = sampleRecipeDto.ingredients,
+            overrideNutrition = true,
+            caloriesPer100g = 195.5,
+            proteinsPer100g = 14.2,
+            fatsPer100g = 13.0,
+            carbsPer100g = 3.5,
         )
         assertEquals(updateReq, UpdateRecipeRequestMarshaller.parse(UpdateRecipeRequestMarshaller.stream(updateReq)))
 

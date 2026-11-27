@@ -45,3 +45,16 @@ data class AddEntryCommand(
     val foodName: String get() = nameSnapshot
     val quantityGrams: Double get() = weightGrams
 }
+
+data class UpdateEntryCommand(
+    val entryId: DiaryEntryId,
+    val userId: UserId,
+    val sourceType: EntrySourceType = EntrySourceType.PRODUCT,
+    val sourceId: SourceId? = null,
+    val nameSnapshot: String,
+    val weightGrams: Double,
+    val nutrition: NutritionSummary,
+    val mealType: MealType,
+    val recordedAt: Instant,
+    val cost: CostSnapshot? = null,
+)
