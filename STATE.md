@@ -5,6 +5,34 @@
 
 Обновлено: 2026-11-27
 
+### Визуальное выравнивание по макетам, региональные цены, выбор даты рациона и Drag-and-Drop в дневнике (2026-11-27)
+
+- **Активные Skills:** `contracts-proto-and-avro`, `spring-grpc-service`, `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification`.
+- **1. Регион расчёта цен (Proto → Backend → KMP → UI) и корректный расчёт KG/100G/UNIT:**
+  - `proto/nutritionist/profile/v1/profile.proto`: добавлено поле `region_id` (tag `11` в `ProfileProto`, tag `9` в `UpdateProfileRequest`).
+  - `proto/nutritionist/catalog/v1/catalog.proto`: добавлены поле `unit = 5` в `AveragePriceItem`, RPC `ListRegions`, сообщения `RegionItem`, `ListRegionsRequest`, `ListRegionsResponse`.
+  - `backend/profile-service`: миграция Liquibase `004-add-region-id.xml` (`ALTER TABLE profiles ADD COLUMN region_id VARCHAR(64)`), обновлены `ProfileEntity`, `UpsertProfileCommand`, `ProfileDtoMapper`.
+  - `backend/catalog-price-service`: добавлен `unit` в `AveragePriceResult` и `CatalogGrpcService.getAveragePrices`, реализован `CatalogGrpcService.listRegions`.
+  - `backend/recipe-ai-service`: `CatalogClient.toPricePer100gMinor` нормализует цену ингредиента с учётом единицы измерения (`KG -> * 10.0`, `100G/UNIT/PIECE -> * 100.0`).
+  - `:mobile:shared`: создан `Region` / `DefaultRegions`, `ProductPriceCalculator` (расчёт порции и пересчёт за 100 г для `KG`, `100G`, `UNIT`), Room v7 (`MIGRATION_6_7` + `schemas/.../7.json`), `regionId` передаётся из профиля в `CatalogCommandsFlowHandler`, `ProductDetailCommandsFlowHandler`, `RecipeDetailCommandsFlowHandler`, `AiRecipeCommandsFlowHandler`.
+  - `:mobile:androidApp`: добавлены `RegionPickerDialog`, строка «Регион расчёта цен» на `ProfileSuccessContent` и шаг выбора региона в онбординге `OnboardingBudgetStep`.
+- **2. Визуальное выравнивание экранов (`@fitapp_3`, `@fitapp_5`, `@fitapp_product`, `@fitapp_recipe`) и инсеты TopBar:**
+  - В `DetailDesignComponents.kt` добавлен `statusBarsPadding()` в `DetailTopBar` (устранено наложение на системные часы), удалена дублирующая кнопка лайка из `DetailTopBar` (оставлено одно сердце в `DetailTitleAndTagsHeader`), включён `softWrap = false` на мини-кнопках «Ред.» и 2 строки в блоке баланса.
+  - В `CatalogScreen` кнопки `+ Продукт` / `+ Рецепт` вынесены в компактную парную строку сразу под табами `Все блюда` / `Избранное`.
+- **3. Правила редактирования и шторка «В рацион»:**
+  - В рецепте (`RecipeDetailUpdate`, `RecipeDetailScreen`, `RecipeDetailSections`) запрещено ручное изменение КБЖУ (значения считаются только от ингредиентов), а редактирование каждой секции изолировано (`Заголовок/приём пищи`, `Порции`, `Состав и ингредиенты`, и отдельно «Рецепт и приготовление» — только описание, время готовки и шаги).
+  - В продукте (`ProductDetailScreen`, `ProductDetailSections`) разделены точечные редакторы названия, цены с единицей измерения (`KG`/`100G`/`UNIT`), ручного КБЖУ и описания/штрихкода.
+  - Создана шторка `AddToDiaryPickerSheet` с выбором даты (`Вчера`, `Сегодня`, `Завтра`, `DatePickerDialog`) и приёма пищи (`Завтрак`, `Обед`, `Ужин`, `Перекус/Другое`) через `DateFormatter.formatDateLabel`.
+- **4. Дневник: избранное и Drag-and-Drop по приёмам пищи:**
+  - Карточки `MealItemRow` в дневнике подключены к реальному переключению избранного через `DiaryEvent.Ui.ToggleFavorite` / `DiaryCommandsFlowHandler`.
+  - Реализовано перетаскивание карточки блюда долгим нажатием (`detectDragGesturesAfterLongPress`, плавающий оверлей и drop-зоны `MealSectionCard`) в другой слот времени (`DiaryEvent.Ui.MoveRecordToMeal` → `diaryRepository.updateEntry`).
+- **Верификация и деплой:**
+  - `buf lint proto` — код возврата `0`.
+  - `:backend:profile-service`, `:backend:catalog-price-service`, `:backend:recipe-ai-service`: `ktlintCheck`, `test` и `bootJar` — `BUILD SUCCESSFUL`.
+  - `:mobile:shared:allTests` (278 tests), `:mobile:androidApp:testDebugUnitTest` (104 tests), `:mobile:androidApp:assembleDebug` — `BUILD SUCCESSFUL`.
+  - Пересобраны и загружены в `fitassistant-cluster` (`kind`) Docker-образы `profile-service:latest`, `catalog-price-service:latest`, `recipe-ai-service:latest`; все поды `budget-nutritionist` в `1/1 Running`.
+  - E2E и визуальная сверка скриншотов на `emulator-5554`: выбор региона `Москва` в Профиле; `Каталог` (`Все блюда` и `Избранное`); `Детали блюда` (`Борщ с говядиной и фасолью` в регионе Москва — `Говядина оковалок мякоть 150 г = 112,20 ₽`, порция `630 г = 209,88 ₽`, изолированный редактор «Рецепт и приготовление», шторка `Добавить в рацион`, единое сердце и TopBar ниже часов); `Информация о продукте` (`Йогурт Epica`, редактируемое КБЖУ и цена); в `Дневнике` — переключение «В избранное» → «В избранном» и перетаскивание «Гречневая каша с куриным филе» из «Утренний слот» в «Дневной приём» (смена бейджа на «Обед»).
+
 ### Единый Каталог (@fitapp_3, @fitapp_5), упрощение шторки (@fitapp_4) и карточки продукта/рецепта (@fitapp_product, @fitapp_recipe) (2026-11-27)
 
 - **Активные Skills:** `contracts-proto-and-avro`, `spring-grpc-service`, `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification`.
