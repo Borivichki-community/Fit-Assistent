@@ -30,6 +30,9 @@ service CatalogService {
 
   // Публикация продукта в общий каталог (visibility = PUBLIC).
   rpc PublishProduct(PublishProductRequest) returns (PublishProductResponse);
+
+  // Получение списка активных регионов для расчёта цен.
+  rpc ListRegions(ListRegionsRequest) returns (ListRegionsResponse);
 }
 
 // Пищевая ценность продукта на 100 грамм (КБЖУ).
@@ -109,6 +112,7 @@ message AveragePriceItem {
   double average_price = 2;
   string currency = 3;
   int32 region_count = 4;
+  string unit = 5;
 }
 
 // Запрос средних цен для списка продуктов.
@@ -192,4 +196,18 @@ message PublishProductRequest {
 // Ответ с опубликованной карточкой продукта.
 message PublishProductResponse {
   ProductItem product = 1;
+}
+
+// Справочник региона для цен каталога.
+message RegionItem {
+  string id = 1;
+  string name = 2;
+}
+
+// Запрос списка активных регионов.
+message ListRegionsRequest {}
+
+// Ответ со списком активных регионов.
+message ListRegionsResponse {
+  repeated RegionItem regions = 1;
 }

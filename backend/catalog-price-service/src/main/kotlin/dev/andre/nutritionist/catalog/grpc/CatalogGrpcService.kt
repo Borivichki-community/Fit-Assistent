@@ -8,9 +8,12 @@ import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.GetProductResponse
+import com.budgetntr.proto.catalog.v1.ListRegionsRequest
+import com.budgetntr.proto.catalog.v1.ListRegionsResponse
 import com.budgetntr.proto.catalog.v1.ProductItem
 import com.budgetntr.proto.catalog.v1.PublishProductRequest
 import com.budgetntr.proto.catalog.v1.PublishProductResponse
+import com.budgetntr.proto.catalog.v1.RegionItem
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsResponse
 import com.budgetntr.proto.catalog.v1.UpdateProductRequest
@@ -137,6 +140,7 @@ class CatalogGrpcService(
                             .setAveragePrice(it.averagePrice.toDouble())
                             .setCurrency(it.currency)
                             .setRegionCount(it.regionCount)
+                            .setUnit(it.unit)
                             .build()
                     }
                 val response =
@@ -388,6 +392,28 @@ class CatalogGrpcService(
                 .withDescription("Invalid $fieldName format: $raw")
                 .asException()
         }
+
+    override suspend fun listRegions(request: ListRegionsRequest): ListRegionsResponse {
+        val auth = currentAuthContext()
+        val userId = auth.userId ?: "anonymous"
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            val regions =
+                catalogService
+                    .getActiveRegions()
+                    .sortedBy { it.name }
+                    .map { region ->
+                        RegionItem
+                            .newBuilder()
+                            .setId(region.id.toString())
+                            .setName(region.name)
+                            .build()
+                    }
+            ListRegionsResponse
+                .newBuilder()
+                .addAllRegions(regions)
+                .build()
+        }
+    }
 
     private fun parseOptionalUuid(
         raw: String,

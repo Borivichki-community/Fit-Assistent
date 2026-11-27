@@ -53,6 +53,7 @@ message ProfileProto {
   NutritionGoalProto nutrition_goal = 8;
   google.protobuf.Timestamp updated_at = 9;
   double weekly_budget = 10;
+  string region_id = 11;
 }
 
 message GetProfileRequest {
@@ -68,4 +69,5 @@ message UpdateProfileRequest {
   GoalTypeProto goal_type = 6;
   NutritionGoalProto nutrition_goal = 7;
   double weekly_budget = 8;
+  string region_id = 9;
 }

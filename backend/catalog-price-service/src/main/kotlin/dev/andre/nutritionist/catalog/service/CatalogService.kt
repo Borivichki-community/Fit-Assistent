@@ -20,6 +20,7 @@ data class AveragePriceResult(
     val averagePrice: BigDecimal,
     val currency: String,
     val regionCount: Int,
+    val unit: String = "KG",
 )
 
 @Service
@@ -246,6 +247,7 @@ class CatalogService(
                     averagePrice = avg,
                     currency = prices.first().currency,
                     regionCount = prices.size,
+                    unit = prices.first().unit.ifBlank { "KG" },
                 )
             }
         }

@@ -63,6 +63,7 @@ fun ProfileEntity.toProto(): ProfileProto =
         .setGoalType(goalType.toProto())
         .setNutritionGoal(nutritionGoal.toDomain().toProto())
         .setWeeklyBudget(weeklyBudget.toDouble())
+        .setRegionId(regionId.orEmpty())
         .setUpdatedAt(
             Timestamp
                 .newBuilder()
@@ -88,6 +89,7 @@ fun UpdateProfileRequest.toCommand(): UpsertProfileCommand {
         goalType = goalType.toDomain(),
         nutritionGoal = domainGoal,
         weeklyBudget = BigDecimal.valueOf(weeklyBudget).setScale(2, RoundingMode.HALF_UP),
+        regionId = regionId.takeIf { it.isNotBlank() },
     )
 }
 
@@ -102,6 +104,7 @@ fun ProfileEntity.updateFrom(
     goalType = command.goalType
     nutritionGoal = finalGoal.toEmbeddable()
     weeklyBudget = command.weeklyBudget
+    regionId = command.regionId
     updatedAt = Instant.now()
     return this
 }
@@ -118,6 +121,7 @@ fun UpsertProfileCommand.toNewEntity(finalGoal: NutritionGoal): ProfileEntity {
         goalType = goalType,
         nutritionGoal = finalGoal.toEmbeddable(),
         weeklyBudget = weeklyBudget,
+        regionId = regionId,
         createdAt = now,
         updatedAt = now,
     )
