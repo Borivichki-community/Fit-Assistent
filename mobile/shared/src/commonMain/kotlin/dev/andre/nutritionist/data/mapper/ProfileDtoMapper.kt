@@ -12,6 +12,7 @@ import dev.andre.nutritionist.domain.model.GoalType
 import dev.andre.nutritionist.domain.model.NutritionGoal
 import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.ProfileId
+import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.datetime.Instant
 
@@ -43,6 +44,7 @@ object ProfileDtoMapper {
             nutritionGoal = goalDomain,
             weeklyBudget = weeklyBudget,
             updatedAt = instant,
+            regionId = regionId.takeIf { it.isNotBlank() }?.let(::RegionId),
         )
     }
 
@@ -64,6 +66,7 @@ object ProfileDtoMapper {
             goalType = goalType.toProto(),
             nutritionGoal = goalProto,
             weeklyBudget = weeklyBudget,
+            regionId = regionId?.raw.orEmpty(),
         )
     }
 

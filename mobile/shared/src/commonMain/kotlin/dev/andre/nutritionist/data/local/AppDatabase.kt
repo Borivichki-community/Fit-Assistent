@@ -30,7 +30,7 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         FavoriteProductEntity::class,
         SavedRecipeEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

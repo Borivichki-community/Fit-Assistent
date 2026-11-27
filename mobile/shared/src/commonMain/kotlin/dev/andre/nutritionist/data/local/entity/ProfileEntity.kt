@@ -19,4 +19,5 @@ data class ProfileEntity(
     val targetWeightKg: Double,
     val weeklyBudget: Double,
     val updatedAtEpochMs: Long,
+    val regionId: String? = null,
 )

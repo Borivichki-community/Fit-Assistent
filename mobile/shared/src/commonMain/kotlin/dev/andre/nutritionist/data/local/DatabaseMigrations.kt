@@ -203,4 +203,10 @@ object DatabaseMigrations {
             )
         }
     }
+
+    val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `profiles` ADD COLUMN `regionId` TEXT")
+        }
+    }
 }

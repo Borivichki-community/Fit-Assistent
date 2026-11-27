@@ -13,4 +13,5 @@ data class Profile(
     val nutritionGoal: NutritionGoal,
     val weeklyBudget: Double,
     val updatedAt: Instant,
+    val regionId: RegionId? = null,
 )

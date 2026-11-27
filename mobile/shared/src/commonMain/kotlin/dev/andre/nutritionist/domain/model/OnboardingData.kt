@@ -13,4 +13,5 @@ data class OnboardingData(
     val activityLevel: ActivityLevel = ActivityLevel.MODERATE,
     val weeklyBudget: String = "5000",
     val goalType: GoalType = GoalType.LOSE_WEIGHT,
+    val regionId: RegionId? = null,
 )

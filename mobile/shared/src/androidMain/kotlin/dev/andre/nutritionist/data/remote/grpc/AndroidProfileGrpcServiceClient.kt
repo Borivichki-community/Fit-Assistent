@@ -143,6 +143,9 @@ internal object UpdateProfileRequestMarshaller : MethodDescriptor.Marshaller<Upd
         if (value.weeklyBudget != 0.0) {
             cos.writeDouble(8, value.weeklyBudget)
         }
+        if (value.regionId.isNotEmpty()) {
+            cos.writeString(9, value.regionId)
+        }
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -157,6 +160,7 @@ internal object UpdateProfileRequestMarshaller : MethodDescriptor.Marshaller<Upd
         var goalType = GoalTypeProto.GOAL_TYPE_UNSPECIFIED
         var nutritionGoal = NutritionGoalProto()
         var weeklyBudget = 0.0
+        var regionId = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -175,6 +179,7 @@ internal object UpdateProfileRequestMarshaller : MethodDescriptor.Marshaller<Upd
                     cis.popLimit(oldLimit)
                 }
                 (8 shl 3) or 1 -> weeklyBudget = cis.readDouble()
+                (9 shl 3) or 2 -> regionId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -188,6 +193,7 @@ internal object UpdateProfileRequestMarshaller : MethodDescriptor.Marshaller<Upd
             goalType = goalType,
             nutritionGoal = nutritionGoal,
             weeklyBudget = weeklyBudget,
+            regionId = regionId,
         )
     }
 }
@@ -214,6 +220,7 @@ internal object ProfileProtoMarshaller : MethodDescriptor.Marshaller<ProfileProt
             cos.writeByteArray(9, tbaos.toByteArray())
         }
         if (value.weeklyBudget != 0.0) cos.writeDouble(10, value.weeklyBudget)
+        if (value.regionId.isNotEmpty()) cos.writeString(11, value.regionId)
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -230,6 +237,7 @@ internal object ProfileProtoMarshaller : MethodDescriptor.Marshaller<ProfileProt
         var nutritionGoal = NutritionGoalProto()
         var updatedAt = TimestampProto()
         var weeklyBudget = 0.0
+        var regionId = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -255,6 +263,7 @@ internal object ProfileProtoMarshaller : MethodDescriptor.Marshaller<ProfileProt
                     cis.popLimit(oldLimit)
                 }
                 (10 shl 3) or 1 -> weeklyBudget = cis.readDouble()
+                (11 shl 3) or 2 -> regionId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -270,6 +279,7 @@ internal object ProfileProtoMarshaller : MethodDescriptor.Marshaller<ProfileProt
             nutritionGoal = nutritionGoal,
             updatedAt = updatedAt,
             weeklyBudget = weeklyBudget,
+            regionId = regionId,
         )
     }
 }

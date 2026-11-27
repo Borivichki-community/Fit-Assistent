@@ -7,8 +7,10 @@ import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import kotlinx.coroutines.CancellationException
@@ -58,6 +60,17 @@ class CatalogRepositoryImpl(
         regionId: RegionId?,
     ): Result<Map<ProductId, Money>> = withContext(dispatchers.io) {
         remoteDataSource.getAveragePrices(productIds, regionId)
+    }
+
+    override suspend fun getAveragePriceItems(
+        productIds: List<ProductId>,
+        regionId: RegionId?,
+    ): Result<Map<ProductId, Price>> = withContext(dispatchers.io) {
+        remoteDataSource.getAveragePriceItems(productIds, regionId)
+    }
+
+    override suspend fun listRegions(): Result<List<Region>> = withContext(dispatchers.io) {
+        remoteDataSource.listRegions()
     }
 
     override suspend fun createProduct(

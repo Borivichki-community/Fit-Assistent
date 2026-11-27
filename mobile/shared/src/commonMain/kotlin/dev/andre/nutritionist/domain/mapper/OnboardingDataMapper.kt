@@ -41,6 +41,7 @@ object OnboardingDataMapper {
             nutritionGoal = NutritionGoal.EMPTY,
             weeklyBudget = budget,
             updatedAt = updatedAt,
+            regionId = data.regionId,
         )
     }
 }

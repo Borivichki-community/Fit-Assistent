@@ -1,9 +1,12 @@
 package dev.andre.nutritionist.domain.repository
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
 import kotlinx.coroutines.flow.Flow
 
@@ -23,6 +26,15 @@ interface CatalogRepository {
     suspend fun getProduct(id: ProductId, regionId: RegionId? = null): Result<Product>
 
     suspend fun getAveragePrices(productIds: List<ProductId>, regionId: RegionId? = null): Result<Map<ProductId, Money>>
+
+    suspend fun getAveragePriceItems(
+        productIds: List<ProductId>,
+        regionId: RegionId? = null,
+    ): Result<Map<ProductId, Price>> = getAveragePrices(productIds, regionId).map { map ->
+        map.mapValues { (_, money) -> Price(amount = money, unit = "KG") }
+    }
+
+    suspend fun listRegions(): Result<List<Region>> = Result.success(DefaultRegions.ALL)
 
     suspend fun createProduct(
         product: Product,

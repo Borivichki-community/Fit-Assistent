@@ -6,6 +6,8 @@ import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.GetProductResponse
+import com.budgetntr.proto.catalog.v1.ListRegionsRequest
+import com.budgetntr.proto.catalog.v1.ListRegionsResponse
 import com.budgetntr.proto.catalog.v1.PublishProductRequest
 import com.budgetntr.proto.catalog.v1.PublishProductResponse
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
@@ -18,9 +20,12 @@ import dev.andre.nutritionist.data.mapper.CatalogDtoMapper.toUpdateProductReques
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
 import kotlinx.coroutines.withContext
 
@@ -31,6 +36,7 @@ interface CatalogGrpcServiceClient {
     suspend fun createProduct(request: CreateProductRequest): CreateProductResponse
     suspend fun updateProduct(request: UpdateProductRequest): UpdateProductResponse
     suspend fun publishProduct(request: PublishProductRequest): PublishProductResponse
+    suspend fun listRegions(request: ListRegionsRequest): ListRegionsResponse = ListRegionsResponse()
 }
 
 class CatalogGrpcRemoteDataSource(
@@ -92,6 +98,34 @@ class CatalogGrpcRemoteDataSource(
             response.prices.associate { item ->
                 ProductId(item.productId) to Money.fromRubles(item.averagePrice)
             }
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+    }
+
+    override suspend fun getAveragePriceItems(
+        productIds: List<ProductId>,
+        regionId: RegionId?,
+    ): Result<Map<ProductId, Price>> = withContext(dispatchers.io) {
+        runCatching {
+            val request = GetAveragePricesRequest(
+                productIds = productIds.map { it.raw },
+                regionId = regionId?.raw,
+            )
+            val response = client.getAveragePrices(request)
+            response.prices.associate { item ->
+                ProductId(item.productId) to Price(
+                    amount = Money.fromRubles(item.averagePrice),
+                    unit = item.unit.ifBlank { "KG" },
+                )
+            }
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+    }
+
+    override suspend fun listRegions(): Result<List<Region>> = withContext(dispatchers.io) {
+        runCatching {
+            val response = client.listRegions(ListRegionsRequest())
+            response.regions
+                .map { Region(id = RegionId(it.id), name = it.name) }
+                .ifEmpty { DefaultRegions.ALL }
         }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
     }
 

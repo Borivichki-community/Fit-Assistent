@@ -184,13 +184,24 @@ val presentationModule: Module = module {
             profileRepository = getOrNull(),
             userIdProvider = { getOrNull<UserIdProvider>()?.getUserId() },
             diaryInitialSeeder = getOrNull(),
+            catalogRepository = getOrNull(),
+            recipeRepository = getOrNull(),
+            recipeCatalogRepository = getOrNull(),
         )
     }
     factory { DiaryUiStateMapper() }
     factory { DiaryViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
 
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUpdate() }
-    factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeCommandsFlowHandler(get(), get(), get()) }
+    factory {
+        dev.andre.nutritionist.presentation.airecipe.AiRecipeCommandsFlowHandler(
+            generate = get(),
+            catalog = get(),
+            logRecipe = get(),
+            profileRepository = getOrNull(),
+            userIdProvider = getOrNull(),
+        )
+    }
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUiStateMapper() }
     factory { params -> dev.andre.nutritionist.presentation.airecipe.AiRecipeViewModel(params.get(), get(), get(), get()) }
 

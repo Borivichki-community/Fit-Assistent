@@ -8,9 +8,12 @@ import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.GetProductResponse
+import com.budgetntr.proto.catalog.v1.ListRegionsRequest
+import com.budgetntr.proto.catalog.v1.ListRegionsResponse
 import com.budgetntr.proto.catalog.v1.ProductItemProto
 import com.budgetntr.proto.catalog.v1.PublishProductRequest
 import com.budgetntr.proto.catalog.v1.PublishProductResponse
+import com.budgetntr.proto.catalog.v1.RegionItemProto
 import com.budgetntr.proto.catalog.v1.RegionalPriceItemProto
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsResponse
@@ -51,6 +54,10 @@ class AndroidCatalogGrpcServiceClient(
 
     override suspend fun publishProduct(request: PublishProductRequest): PublishProductResponse {
         return channel.unaryCall(publishProductMethod, request)
+    }
+
+    override suspend fun listRegions(request: ListRegionsRequest): ListRegionsResponse {
+        return channel.unaryCall(listRegionsMethod, request)
     }
 
     companion object {
@@ -102,6 +109,14 @@ class AndroidCatalogGrpcServiceClient(
                 .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "PublishProduct"))
                 .setRequestMarshaller(PublishProductRequestMarshaller)
                 .setResponseMarshaller(PublishProductResponseMarshaller)
+                .build()
+
+        val listRegionsMethod: MethodDescriptor<ListRegionsRequest, ListRegionsResponse> =
+            MethodDescriptor.newBuilder<ListRegionsRequest, ListRegionsResponse>()
+                .setType(MethodDescriptor.MethodType.UNARY)
+                .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "ListRegions"))
+                .setRequestMarshaller(ListRegionsRequestMarshaller)
+                .setResponseMarshaller(ListRegionsResponseMarshaller)
                 .build()
     }
 }
@@ -297,6 +312,7 @@ internal object GetAveragePricesResponseMarshaller : MethodDescriptor.Marshaller
             if (price.averagePrice != 0.0) itemCos.writeDouble(2, price.averagePrice)
             if (price.currency.isNotEmpty()) itemCos.writeString(3, price.currency)
             if (price.regionCount != 0) itemCos.writeInt32(4, price.regionCount)
+            if (price.unit.isNotEmpty()) itemCos.writeString(5, price.unit)
             itemCos.flush()
             cos.writeByteArray(1, itemBaos.toByteArray())
         }
@@ -318,6 +334,7 @@ internal object GetAveragePricesResponseMarshaller : MethodDescriptor.Marshaller
                     var averagePrice = 0.0
                     var currency = "RUB"
                     var regionCount = 0
+                    var unit = "KG"
                     while (true) {
                         val itemTag = itemCis.readTag()
                         if (itemTag == 0) break
@@ -326,6 +343,7 @@ internal object GetAveragePricesResponseMarshaller : MethodDescriptor.Marshaller
                             (2 shl 3) or 1 -> averagePrice = itemCis.readDouble()
                             (3 shl 3) or 2 -> currency = itemCis.readString()
                             (4 shl 3) or 0 -> regionCount = itemCis.readInt32()
+                            (5 shl 3) or 2 -> unit = itemCis.readString()
                             else -> itemCis.skipField(itemTag)
                         }
                     }
@@ -335,6 +353,7 @@ internal object GetAveragePricesResponseMarshaller : MethodDescriptor.Marshaller
                             averagePrice = averagePrice,
                             currency = currency,
                             regionCount = regionCount,
+                            unit = unit,
                         )
                     )
                 }
@@ -802,5 +821,57 @@ internal object PublishProductResponseMarshaller : MethodDescriptor.Marshaller<P
             }
         }
         return PublishProductResponse(product = product)
+    }
+}
+
+internal object ListRegionsRequestMarshaller : MethodDescriptor.Marshaller<ListRegionsRequest> {
+    override fun stream(value: ListRegionsRequest): InputStream = ByteArrayInputStream(ByteArray(0))
+
+    override fun parse(stream: InputStream): ListRegionsRequest = ListRegionsRequest()
+}
+
+internal object ListRegionsResponseMarshaller : MethodDescriptor.Marshaller<ListRegionsResponse> {
+    override fun stream(value: ListRegionsResponse): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        for (region in value.regions) {
+            val itemBaos = ByteArrayOutputStream()
+            val itemCos = CodedOutputStream.newInstance(itemBaos)
+            if (region.id.isNotEmpty()) itemCos.writeString(1, region.id)
+            if (region.name.isNotEmpty()) itemCos.writeString(2, region.name)
+            itemCos.flush()
+            cos.writeByteArray(1, itemBaos.toByteArray())
+        }
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): ListRegionsResponse {
+        val cis = CodedInputStream.newInstance(stream)
+        val regions = mutableListOf<RegionItemProto>()
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> {
+                    val itemBytes = cis.readByteArray()
+                    val itemCis = CodedInputStream.newInstance(itemBytes)
+                    var id = ""
+                    var name = ""
+                    while (true) {
+                        val itemTag = itemCis.readTag()
+                        if (itemTag == 0) break
+                        when (itemTag) {
+                            (1 shl 3) or 2 -> id = itemCis.readString()
+                            (2 shl 3) or 2 -> name = itemCis.readString()
+                            else -> itemCis.skipField(itemTag)
+                        }
+                    }
+                    regions.add(RegionItemProto(id = id, name = name))
+                }
+                else -> cis.skipField(tag)
+            }
+        }
+        return ListRegionsResponse(regions = regions)
     }
 }

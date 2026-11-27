@@ -71,6 +71,7 @@ data class AveragePriceItemProto(
     val averagePrice: Double = 0.0,
     val currency: String = "RUB",
     val regionCount: Int = 0,
+    val unit: String = "KG",
 )
 
 data class GetAveragePricesRequest(
@@ -132,4 +133,18 @@ data class PublishProductRequest(
 
 data class PublishProductResponse(
     val product: ProductItemProto = ProductItemProto(),
+)
+
+data class RegionItemProto(
+    val id: String = "",
+    val name: String = "",
+)
+
+class ListRegionsRequest {
+    override fun equals(other: Any?): Boolean = other is ListRegionsRequest
+    override fun hashCode(): Int = 0
+}
+
+data class ListRegionsResponse(
+    val regions: List<RegionItemProto> = emptyList(),
 )
