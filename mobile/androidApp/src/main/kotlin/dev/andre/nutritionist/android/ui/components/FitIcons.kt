@@ -1337,4 +1337,198 @@ object FitIcons {
             }
         }.build()
     }
+
+    val HeartOutline: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitHeartOutline",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 20.5f)
+                lineTo(10.55f, 19.18f)
+                curveTo(5.4f, 14.5f, 2f, 11.42f, 2f, 7.8f)
+                curveTo(2f, 5.0f, 4.2f, 3f, 7.0f, 3f)
+                curveTo(8.7f, 3f, 10.4f, 3.85f, 12f, 5.3f)
+                curveTo(13.6f, 3.85f, 15.3f, 3f, 17.0f, 3f)
+                curveTo(19.8f, 3f, 22f, 5.0f, 22f, 7.8f)
+                curveTo(22f, 11.42f, 18.6f, 14.5f, 13.45f, 19.18f)
+                close()
+            }
+        }.build()
+    }
+
+    val BookmarkOutline: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitBookmarkOutline",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(17f, 3f)
+                lineTo(7f, 3f)
+                curveTo(5.9f, 3f, 5f, 3.9f, 5f, 5f)
+                lineTo(5f, 21f)
+                lineTo(12f, 18f)
+                lineTo(19f, 21f)
+                lineTo(19f, 5f)
+                curveTo(19f, 3.9f, 18.1f, 3f, 17f, 3f)
+                close()
+            }
+        }.build()
+    }
+
+    val Sliders: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitSliders",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+            ) {
+                moveTo(4f, 6f)
+                lineTo(20f, 6f)
+                moveTo(4f, 12f)
+                lineTo(20f, 12f)
+                moveTo(4f, 18f)
+                lineTo(20f, 18f)
+            }
+            path(fill = SolidColor(Color.White)) {
+                moveTo(9f, 4f)
+                arcTo(2f, 2f, 0f, true, true, 9f, 8f)
+                arcTo(2f, 2f, 0f, true, true, 9f, 4f)
+                close()
+                moveTo(15f, 10f)
+                arcTo(2f, 2f, 0f, true, true, 15f, 14f)
+                arcTo(2f, 2f, 0f, true, true, 15f, 10f)
+                close()
+                moveTo(10f, 16f)
+                arcTo(2f, 2f, 0f, true, true, 10f, 20f)
+                arcTo(2f, 2f, 0f, true, true, 10f, 16f)
+                close()
+            }
+        }.build()
+    }
+
+    val CheckCircle: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitCheckCircle",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12f, 3f)
+                arcTo(9f, 9f, 0f, true, true, 12f, 21f)
+                arcTo(9f, 9f, 0f, true, true, 12f, 3f)
+                close()
+                moveTo(8.5f, 12.2f)
+                lineTo(11f, 14.7f)
+                lineTo(15.8f, 9.5f)
+            }
+        }.build()
+    }
+
+    val Rocket: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitRocket",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(14f, 4f)
+                curveTo(17f, 4f, 20f, 7f, 20f, 10f)
+                curveTo(18f, 13f, 15f, 15f, 12f, 16f)
+                lineTo(8f, 12f)
+                curveTo(9f, 9f, 11f, 6f, 14f, 4f)
+                close()
+                moveTo(6f, 16f)
+                lineTo(4f, 20f)
+                lineTo(8f, 18f)
+            }
+        }.build()
+    }
+
+    val Flag: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitFlag",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(5f, 21f)
+                lineTo(5f, 4f)
+                lineTo(19f, 4f)
+                lineTo(16.5f, 9f)
+                lineTo(19f, 14f)
+                lineTo(5f, 14f)
+            }
+        }.build()
+    }
+
+    val Barcode: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "FitBarcode",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+            ) {
+                moveTo(4f, 6f)
+                lineTo(4f, 18f)
+                moveTo(8f, 6f)
+                lineTo(8f, 18f)
+                moveTo(12f, 6f)
+                lineTo(12f, 18f)
+                moveTo(16f, 6f)
+                lineTo(16f, 18f)
+                moveTo(20f, 6f)
+                lineTo(20f, 18f)
+            }
+        }.build()
+    }
 }

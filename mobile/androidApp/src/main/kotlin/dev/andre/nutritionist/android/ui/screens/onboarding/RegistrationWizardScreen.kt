@@ -35,6 +35,8 @@ import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.android.ui.components.WizardNavButton
 import dev.andre.nutritionist.android.ui.components.WizardNavDirection
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
+import dev.andre.nutritionist.domain.model.DefaultRegions
+import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.validation.FieldValidationError
 import dev.andre.nutritionist.domain.validation.ProfileValidator
 import kotlinx.coroutines.launch
@@ -45,7 +47,7 @@ import kotlinx.coroutines.launch
  * Визард собирает физические параметры и цели питания:
  * - Шаг 0: Рост, вес, возраст, пол
  * - Шаг 1: Уровень физической активности
- * - Шаг 2: Недельный бюджет и рекомендации
+ * - Шаг 2: Недельный бюджет, регион и рекомендации
  * - Шаг 3: Выбор цели питания
  */
 @Composable
@@ -53,6 +55,7 @@ fun RegistrationWizardScreen(
     onFinish: (OnboardingData) -> Unit,
     modifier: Modifier = Modifier,
     initialData: OnboardingData = OnboardingData(),
+    regions: List<Region> = DefaultRegions.ALL,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = 0) { 4 }
@@ -121,6 +124,9 @@ fun RegistrationWizardScreen(
                                 if (budgetError != null) budgetError = null
                             },
                             budgetError = budgetError?.toMessageRes()?.let { stringResource(it) },
+                            selectedRegionId = data.regionId,
+                            regions = regions,
+                            onRegionSelected = { data = data.copy(regionId = it) },
                         )
                         3 -> OnboardingGoalStep(
                             selectedGoal = data.goalType,

@@ -45,11 +45,14 @@ import dev.andre.nutritionist.android.ui.dialogs.EditActivityDialog
 import dev.andre.nutritionist.android.ui.dialogs.EditBudgetDialog
 import dev.andre.nutritionist.android.ui.dialogs.EditGoalDialog
 import dev.andre.nutritionist.android.ui.dialogs.EditWeightDialog
+import dev.andre.nutritionist.android.ui.dialogs.RegionPickerDialog
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.domain.model.ActivityLevel
+import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.GoalType
 import dev.andre.nutritionist.domain.model.ProfileId
+import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.UserRole
 import dev.andre.nutritionist.presentation.profile.ProfileEditStatus
@@ -64,6 +67,7 @@ enum class ProfileEditField {
     ACTIVITY,
     GOAL,
     BUDGET,
+    REGION,
 }
 
 /**
@@ -73,6 +77,7 @@ enum class ProfileEditField {
 fun ProfileSuccessContent(
     profile: ProfileUiModel,
     modifier: Modifier = Modifier,
+    regions: List<Region> = DefaultRegions.ALL,
     onEditClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {},
     isLoggingOut: Boolean = false,
@@ -262,6 +267,37 @@ fun ProfileSuccessContent(
                     iconTint = extendedColors.infoAccent,
                     iconContainerColor = extendedColors.infoAccent.copy(alpha = 0.14f),
                     onClick = onEditClick,
+                )
+                HorizontalDivider(
+                    color = extendedColors.glassBorderLevel1,
+                    modifier = Modifier.padding(horizontal = Spacing.medium),
+                )
+                SettingsActionRow(
+                    icon = FitIcons.Wallet,
+                    title = stringResource(R.string.profile_label_region),
+                    subtitle = DefaultRegions.resolveName(profile.regionId, regions),
+                    iconTint = extendedColors.emeraldAccent,
+                    iconContainerColor = extendedColors.emeraldAccent.copy(alpha = 0.14f),
+                    trailingBadge = {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = extendedColors.emeraldAccent.copy(alpha = 0.14f),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.detail_edit_short),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = extendedColors.emeraldAccent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+                    },
+                    onClick = {
+                        if (profile.editStatus == ProfileEditStatus.IDLE || profile.editStatus == ProfileEditStatus.RETRY) {
+                            activeDialog = ProfileEditField.REGION
+                        }
+                    },
                 )
                 HorizontalDivider(
                     color = extendedColors.glassBorderLevel1,
@@ -477,6 +513,17 @@ fun ProfileSuccessContent(
                     onEvent(ProfileEvent.Ui.ChangeBudget(newBudget))
                     activeDialog = null
                 },
+            )
+        }
+        ProfileEditField.REGION -> {
+            RegionPickerDialog(
+                selectedRegionId = profile.regionId,
+                regions = regions,
+                onRegionSelected = { regionId ->
+                    onEvent(ProfileEvent.Ui.ChangeRegion(regionId))
+                    activeDialog = null
+                },
+                onDismiss = { activeDialog = null },
             )
         }
         null -> Unit

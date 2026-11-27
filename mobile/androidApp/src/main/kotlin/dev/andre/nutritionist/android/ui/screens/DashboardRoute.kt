@@ -115,6 +115,17 @@ fun DashboardRoute(
         onDeleteRecordClick = { recordId ->
             diaryViewModel.dispatch(DiaryEvent.Ui.DeleteRecord(recordId))
         },
+        onToggleFavoriteClick = { recordId ->
+            diaryViewModel.dispatch(DiaryEvent.Ui.ToggleFavorite(recordId))
+        },
+        onMoveRecordToMeal = { recordId, targetMealType ->
+            diaryViewModel.dispatch(
+                DiaryEvent.Ui.MoveRecordToMeal(
+                    recordId = recordId,
+                    targetMealType = targetMealType,
+                ),
+            )
+        },
         onAddMealClick = { mealType ->
             activeMealType = mealType
             addMealViewModel.dispatch(

@@ -16,7 +16,9 @@ import dev.andre.nutritionist.android.auth.AuthNews
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.navigation.AppDestination
+import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.presentation.profile.ProfileEvent
 import dev.andre.nutritionist.presentation.profile.ProfileNews
 import dev.andre.nutritionist.presentation.profile.ProfileViewModel
@@ -44,6 +46,7 @@ fun ProfileRoute(
     viewModel: ProfileViewModel = koinViewModel(),
     authViewModel: AuthViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
+    catalogRepository: CatalogRepository = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -51,6 +54,13 @@ fun ProfileRoute(
     val displayName = remember(authRepository) { authRepository.getUserDisplayName() }
     val email = remember(authRepository) { authRepository.getUserEmail() }
     var userRole by remember(authRepository) { mutableStateOf(authRepository.getUserRole()) }
+    var regions by remember { mutableStateOf(DefaultRegions.ALL) }
+
+    LaunchedEffect(Unit) {
+        catalogRepository.listRegions().onSuccess { loaded ->
+            if (loaded.isNotEmpty()) regions = loaded
+        }
+    }
 
     LaunchedEffect(userId, displayName, email, userRole) {
         viewModel.dispatch(
@@ -88,6 +98,7 @@ fun ProfileRoute(
         state = state,
         onEvent = viewModel::dispatch,
         modifier = modifier,
+        regions = regions,
         onLogoutClick = onLogoutClick,
         isLoggingOut = isLoggingOut,
         onCreateProfileClick = onCreateProfileClick,

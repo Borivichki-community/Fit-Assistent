@@ -1,10 +1,12 @@
 package dev.andre.nutritionist.android.ui.screens.productdetail
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailEvent
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiState
@@ -18,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], qualifiers = "w411dp-h915dp")
 class ProductDetailScreenTest {
 
     @get:Rule
@@ -49,9 +51,15 @@ class ProductDetailScreenTest {
         }
 
         composeTestRule.onNodeWithTag("product_save_button").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("product_add_to_diary_button").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("product_add_to_diary_button").performClick()
-        assertTrue(captured.contains(ProductDetailEvent.Ui.AddToDiaryClicked))
+        composeTestRule.onNodeWithTag("product_add_to_diary_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("product_add_to_diary_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("add_to_diary_confirm_btn")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.waitForIdle()
+        assertTrue(captured.any { it is ProductDetailEvent.Ui.AddToDiaryConfirmed })
     }
 
     @Test
@@ -74,6 +82,7 @@ class ProductDetailScreenTest {
             }
         }
 
+        composeTestRule.onNodeWithTag("product_title_edit_toggle").performClick()
         composeTestRule.onNodeWithTag("product_name_input").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("product_save_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("product_publish_button").performScrollTo().assertIsDisplayed()

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -41,6 +42,7 @@ import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
+import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 
 /**
  * Сворачиваемая секция приёма пищи в дизайне fitapp_1:
@@ -54,9 +56,16 @@ fun MealSectionCard(
     onToggleExpand: (MealType) -> Unit,
     onMealItemClick: (MealRecordId) -> Unit,
     onDeleteRecordClick: (MealRecordId) -> Unit = {},
+    onToggleFavoriteClick: (MealRecordId) -> Unit = {},
     onAiGenerateClick: (MealType) -> Unit = {},
     onQuickPresetClick: (MealType, String) -> Unit = { _, _ -> },
     onStubActionClick: () -> Unit = {},
+    isDropHighlighted: Boolean = false,
+    draggingRecordId: MealRecordId? = null,
+    onItemDragStart: (MealRecordUiModel, Offset) -> Unit = { _, _ -> },
+    onItemDragDelta: (Offset) -> Unit = {},
+    onItemDragEnd: () -> Unit = {},
+    onItemDragCancel: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -76,9 +85,28 @@ fun MealSectionCard(
     }
 
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (isDropHighlighted) {
+                    Modifier
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(extendedColors.emeraldAccent.copy(alpha = 0.09f))
+                        .padding(8.dp)
+                } else {
+                    Modifier
+                },
+            ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (isDropHighlighted) {
+            Text(
+                text = stringResource(R.string.diary_drop_here_hint),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = extendedColors.emeraldAccent,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+        }
         // Внешняя панель заголовка слота
         Row(
             modifier = Modifier
@@ -179,10 +207,15 @@ fun MealSectionCard(
                             entry = entry,
                             onClick = { onMealItemClick(entry.id) },
                             onDeleteClick = { onDeleteRecordClick(entry.id) },
-                            onFavoriteClick = onStubActionClick,
+                            onFavoriteClick = { onToggleFavoriteClick(entry.id) },
                             onCameraClick = onStubActionClick,
                             onEditClick = { onMealItemClick(entry.id) },
-                            onBookmarkClick = onStubActionClick,
+                            onBookmarkClick = { onToggleFavoriteClick(entry.id) },
+                            isDragging = draggingRecordId == entry.id,
+                            onDragStart = { pointerWindow -> onItemDragStart(entry, pointerWindow) },
+                            onDragDelta = onItemDragDelta,
+                            onDragEnd = onItemDragEnd,
+                            onDragCancel = onItemDragCancel,
                         )
                     }
                 }

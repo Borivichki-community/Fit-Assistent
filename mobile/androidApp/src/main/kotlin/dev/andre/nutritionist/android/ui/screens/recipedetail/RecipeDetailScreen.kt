@@ -1,51 +1,45 @@
 package dev.andre.nutritionist.android.ui.screens.recipedetail
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.DetailBottomActionsStack
+import dev.andre.nutritionist.android.ui.components.DetailHeroCard
+import dev.andre.nutritionist.android.ui.components.DetailNutritionMatrixSection
+import dev.andre.nutritionist.android.ui.components.DetailTitleAndTagsHeader
+import dev.andre.nutritionist.android.ui.components.DetailTopBar
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
-import dev.andre.nutritionist.android.ui.screens.productdetail.PortionStepperCard
+import dev.andre.nutritionist.android.ui.dialogs.AddToDiaryPickerSheet
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailEvent
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailUiState
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeDetailScreen(
     uiState: RecipeDetailUiState,
@@ -55,44 +49,30 @@ fun RecipeDetailScreen(
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
+    val coroutineScope = rememberCoroutineScope()
+
+    var isEditingTitle by remember(uiState.isCreateMode) {
+        mutableStateOf(uiState.isCreateMode)
+    }
+    var isEditingServings by remember { mutableStateOf(false) }
+    var isEditingCookingSteps by remember(uiState.isCreateMode) {
+        mutableStateOf(uiState.isCreateMode)
+    }
+    var showAddToDiarySheet by remember { mutableStateOf(false) }
+
+    val sharePlaceholderMsg = stringResource(R.string.detail_share)
+    val reportPlaceholderMsg = stringResource(R.string.detail_report_issue)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = FitIcons.ChevronLeft,
-                            contentDescription = stringResource(R.string.common_back),
-                        )
-                    }
-                },
-                title = {
-                    Text(
-                        text = uiState.headerTitle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                actions = {
-                    IconButton(
-                        onClick = { onEvent(RecipeDetailEvent.Ui.ToggleFavorite) },
-                        modifier = Modifier.testTag("recipe_favorite_button"),
-                    ) {
-                        Icon(
-                            imageVector = if (uiState.isFavorite) FitIcons.Bookmark else FitIcons.Heart,
-                            contentDescription = stringResource(
-                                if (uiState.isFavorite) R.string.detail_favorite_added else R.string.detail_favorite_add,
-                            ),
-                            tint = if (uiState.isFavorite) {
-                                extendedColors.emeraldAccent
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
+            DetailTopBar(
+                title = stringResource(R.string.recipe_detail_screen_title),
+                showMiniAvatarBadge = true,
+                onBackClick = onBackClick,
+                onShareClick = {
+                    coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
                 },
             )
         },
@@ -121,13 +101,14 @@ fun RecipeDetailScreen(
             }
 
             is RecipeDetailUiState.Content.Ready -> {
+                val halfPortionStep = (uiState.basePortionGrams * 0.5).coerceAtLeast(10.0)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     if (content.isSaving || content.isPublishing || content.isLoggingToDiary) {
                         LinearProgressIndicator(
@@ -136,62 +117,71 @@ fun RecipeDetailScreen(
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            Text(
-                                text = uiState.servingsLabel,
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                        }
-                        if (uiState.cookingTimeMinutes > 0) {
-                            Surface(
-                                shape = CircleShape,
-                                color = extendedColors.infoAccent.copy(alpha = 0.14f),
-                            ) {
-                                Text(
-                                    text = uiState.cookingTimeLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = extendedColors.infoAccent,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-                        if (uiState.isPublic) {
-                            Surface(
-                                shape = CircleShape,
-                                color = extendedColors.emeraldAccent.copy(alpha = 0.16f),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.detail_published_badge),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = extendedColors.emeraldAccent,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
-                    }
-
-                    PortionStepperCard(
-                        portionWeightLabel = uiState.portionWeightLabel,
-                        portionCaloriesLabel = uiState.portionCaloriesLabel,
-                        portionProteinsLabel = uiState.portionProteinsLabel,
-                        portionFatsLabel = uiState.portionFatsLabel,
-                        portionCarbsLabel = uiState.portionCarbsLabel,
-                        portionPriceLabel = uiState.portionCostLabel,
-                        dailyShareLabel = uiState.dailyShareLabel,
-                        per100gSummaryLabel = uiState.per100gSummaryLabel,
-                        onDelta = { delta -> onEvent(RecipeDetailEvent.Ui.PortionDelta(delta)) },
+                    // 1. Hero Photo Card
+                    DetailHeroCard(
+                        primaryBadgeText = "${uiState.servingsLabel} (${uiState.portionWeightLabel})",
+                        primaryBadgeHighlight = false,
+                        secondaryBadgeText = uiState.portionCostLabel,
+                        statusBadgeText = when {
+                            uiState.isPublic -> stringResource(R.string.detail_verified_badge)
+                            else -> stringResource(R.string.detail_private_badge)
+                        },
+                        isRecipe = true,
+                        showCameraButton = true,
+                        onCameraClick = {
+                            coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
+                        },
                     )
 
+                    // 2. Заголовок + Карандаш ТОЛЬКО для названия и категории приёма пищи + Единственный лайк
+                    DetailTitleAndTagsHeader(
+                        overline = uiState.headerOverline,
+                        title = uiState.headerTitle,
+                        isFavorite = uiState.isFavorite,
+                        tags = uiState.tags,
+                        onToggleFavorite = { onEvent(RecipeDetailEvent.Ui.ToggleFavorite) },
+                        favoriteButtonTag = "recipe_favorite_button",
+                        isEditable = uiState.isEditable,
+                        isEditingTitle = uiState.isEditable && isEditingTitle,
+                        editTitleTag = "recipe_title_edit_toggle",
+                        onEditTitleClick = {
+                            if (uiState.isEditable) {
+                                isEditingTitle = !isEditingTitle
+                            } else {
+                                onEvent(RecipeDetailEvent.Ui.ForkToMineClicked)
+                            }
+                        },
+                        editableTitleContent = {
+                            RecipeTitleAndMealEditorCard(uiState = uiState, onEvent = onEvent)
+                        },
+                    )
+
+                    // 3. Карточка размера порции (и правка кол-ва порций при нажатии Ред. внутри плажки)
+                    RecipePortionStepperCard(
+                        portionSummaryLabel = "${uiState.servingsLabel} (${uiState.portionWeightLabel})",
+                        multiplierLabel = uiState.portionMultiplierLabel,
+                        unitPriceLabel = uiState.portionUnitPriceLabel,
+                        isEditable = uiState.isEditable,
+                        isEditingServings = uiState.isEditable && isEditingServings,
+                        servingsLabel = uiState.servingsLabel,
+                        onToggleServingsEdit = { isEditingServings = !isEditingServings },
+                        onServingsDelta = { d -> onEvent(RecipeDetailEvent.Ui.ServingsDelta(d)) },
+                        onDecrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(-halfPortionStep)) },
+                        onIncrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(halfPortionStep)) },
+                    )
+
+                    // 4. Пищевая ценность (КБЖУ) 2x2 — в рецепте считается ТОЛЬКО из ингредиентов (без ручной правки!)
+                    DetailNutritionMatrixSection(
+                        matrix = uiState.nutritionMatrix,
+                        actionButtonLabel = null,
+                        onActionClick = null,
+                    )
+
+                    // 5. Состав и ингредиенты (точечная правка граммовок и добавление продуктов)
                     RecipeIngredientsCard(
                         ingredients = uiState.ingredients,
+                        ingredientsCountLabel = uiState.ingredientsCountLabel,
                         isEditable = uiState.isEditable,
-                        totalWeightLabel = uiState.totalWeightLabel,
-                        totalCostLabel = uiState.totalCostLabel,
                         onWeightDelta = { ing, delta ->
                             onEvent(
                                 RecipeDetailEvent.Ui.IngredientWeightChanged(
@@ -206,114 +196,123 @@ fun RecipeDetailScreen(
                         onAddClick = { onEvent(RecipeDetailEvent.Ui.AddIngredientClicked) },
                     )
 
+                    // 6. Рецепт и приготовление (ТОЛЬКО описание, время готовки и шаги!)
+                    RecipeCookingStepsCard(
+                        cookingTimeLabel = uiState.cookingTimeLabel,
+                        description = uiState.description,
+                        steps = uiState.cookingSteps,
+                        isEditable = uiState.isEditable,
+                        isEditingMetadata = uiState.isEditable && isEditingCookingSteps,
+                        onToggleEdit = {
+                            if (uiState.isEditable) {
+                                isEditingCookingSteps = !isEditingCookingSteps
+                            } else {
+                                onEvent(RecipeDetailEvent.Ui.ForkToMineClicked)
+                            }
+                        },
+                        editableContent = {
+                            RecipeCookingOnlyEditorSection(uiState = uiState, onEvent = onEvent)
+                        },
+                    )
+
+                    // 7. Нижний стек CTA кнопок
+                    val isBusy = content.isSaving || content.isPublishing || content.isLoggingToDiary
                     if (uiState.isEditable) {
-                        RecipeEditableFieldsSection(uiState = uiState, onEvent = onEvent)
-
-                        Button(
-                            onClick = { onEvent(RecipeDetailEvent.Ui.SaveClicked) },
-                            enabled = !content.isSaving,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = extendedColors.emeraldAccent,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                        DetailBottomActionsStack(
+                            primaryLabel = stringResource(R.string.detail_save_changes),
+                            primaryTag = "recipe_save_button",
+                            primaryEnabled = !isBusy,
+                            onPrimaryClick = { onEvent(RecipeDetailEvent.Ui.SaveClicked) },
+                            secondaryLeftLabel = stringResource(R.string.detail_add_to_diary),
+                            secondaryLeftIcon = FitIcons.Document,
+                            secondaryLeftTag = "recipe_add_to_diary_button",
+                            secondaryLeftEnabled = !isBusy,
+                            onSecondaryLeftClick = { showAddToDiarySheet = true },
+                            secondaryMidLabel = stringResource(
+                                if (uiState.isPublic) R.string.detail_published_badge else R.string.detail_publish,
                             ),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("recipe_save_button"),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.detail_save_changes),
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-
-                        if (!uiState.isPublic) {
-                            OutlinedButton(
-                                onClick = { onEvent(RecipeDetailEvent.Ui.PublishClicked) },
-                                enabled = !content.isPublishing,
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("recipe_publish_button"),
-                            ) {
-                                Text(stringResource(R.string.detail_publish))
-                            }
-                        }
+                            secondaryMidIcon = FitIcons.Rocket,
+                            secondaryMidTag = if (uiState.isPublic) null else "recipe_publish_button",
+                            secondaryMidEnabled = !isBusy && !uiState.isPublic,
+                            onSecondaryMidClick = { onEvent(RecipeDetailEvent.Ui.PublishClicked) },
+                            secondaryRightLabel = stringResource(R.string.detail_share),
+                            secondaryRightIcon = FitIcons.Share,
+                            onSecondaryRightClick = {
+                                coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
+                            },
+                            footerLabel = if (uiState.isDiaryEditMode) {
+                                stringResource(R.string.detail_delete_from_diary)
+                            } else {
+                                stringResource(R.string.detail_report_issue)
+                            },
+                            footerIsDanger = uiState.isDiaryEditMode,
+                            footerIcon = if (uiState.isDiaryEditMode) FitIcons.Trash else FitIcons.Flag,
+                            onFooterClick = {
+                                if (uiState.isDiaryEditMode) {
+                                    onEvent(RecipeDetailEvent.Ui.DeleteFromDiaryClicked)
+                                } else {
+                                    coroutineScope.launch { snackbarHostState.showSnackbar(reportPlaceholderMsg) }
+                                }
+                            },
+                        )
                     } else {
-                        if (uiState.description.isNotBlank() || uiState.instructions.isNotBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    if (uiState.description.isNotBlank()) {
-                                        Text(
-                                            text = uiState.description,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    }
-                                    if (uiState.instructions.isNotBlank()) {
-                                        Text(
-                                            text = stringResource(R.string.recipe_detail_instructions_label),
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Text(
-                                            text = uiState.instructions,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (!uiState.isOwnedByCurrentUser) {
-                                OutlinedButton(
-                                    onClick = { onEvent(RecipeDetailEvent.Ui.ForkToMineClicked) },
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("recipe_fork_button"),
-                                ) {
-                                    Text(stringResource(R.string.detail_clone_to_mine))
-                                }
-                            }
-                            Button(
-                                onClick = { onEvent(RecipeDetailEvent.Ui.AddToDiaryClicked) },
-                                enabled = !content.isLoggingToDiary,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = extendedColors.emeraldAccent,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                ),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("recipe_add_to_diary_button"),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.detail_add_to_diary),
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
+                        DetailBottomActionsStack(
+                            primaryLabel = stringResource(R.string.detail_add_to_diary),
+                            primaryTag = "recipe_add_to_diary_button",
+                            primaryEnabled = !isBusy,
+                            onPrimaryClick = { showAddToDiarySheet = true },
+                            secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
+                            secondaryLeftIcon = FitIcons.Copy,
+                            secondaryLeftTag = "recipe_fork_button",
+                            secondaryLeftEnabled = !isBusy && !uiState.isOwnedByCurrentUser,
+                            onSecondaryLeftClick = { onEvent(RecipeDetailEvent.Ui.ForkToMineClicked) },
+                            secondaryMidLabel = stringResource(
+                                if (uiState.isPublic) R.string.detail_published_badge else R.string.detail_publish,
+                            ),
+                            secondaryMidIcon = FitIcons.Rocket,
+                            secondaryMidTag = null,
+                            secondaryMidEnabled = false,
+                            onSecondaryMidClick = {},
+                            secondaryRightLabel = stringResource(R.string.detail_share),
+                            secondaryRightIcon = FitIcons.Share,
+                            onSecondaryRightClick = {
+                                coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
+                            },
+                            footerLabel = stringResource(R.string.detail_report_issue),
+                            footerIsDanger = false,
+                            footerIcon = FitIcons.Flag,
+                            onFooterClick = {
+                                coroutineScope.launch { snackbarHostState.showSnackbar(reportPlaceholderMsg) }
+                            },
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(18.dp))
                 }
             }
         }
+    }
+
+    if (showAddToDiarySheet) {
+        val summary = buildString {
+            append(uiState.portionWeightLabel)
+            append(" · ")
+            append(uiState.portionCaloriesLabel)
+            uiState.portionCostLabel?.let {
+                append(" · ")
+                append(it)
+            }
+        }
+        AddToDiaryPickerSheet(
+            itemTitle = uiState.headerTitle,
+            portionSummary = summary,
+            initialDateEpochMs = uiState.initialDateEpochMs,
+            initialMealType = uiState.selectedMealType,
+            onConfirm = { dateEpochMs, mealType ->
+                showAddToDiarySheet = false
+                onEvent(RecipeDetailEvent.Ui.AddToDiaryConfirmed(dateEpochMs = dateEpochMs, mealType = mealType))
+            },
+            onDismiss = { showAddToDiarySheet = false },
+        )
     }
 }

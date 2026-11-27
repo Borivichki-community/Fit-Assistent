@@ -68,6 +68,7 @@ fun RecipeDetailRoute(
                 is RecipeDetailNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
                 is RecipeDetailNews.DiaryEntryAdded -> onCompletedAndReturn()
                 is RecipeDetailNews.DiaryEntryUpdated -> onCompletedAndReturn()
+                RecipeDetailNews.DiaryEntryDeleted -> onCompletedAndReturn()
                 is RecipeDetailNews.SavedAndUpdated -> Unit
             }
         }
