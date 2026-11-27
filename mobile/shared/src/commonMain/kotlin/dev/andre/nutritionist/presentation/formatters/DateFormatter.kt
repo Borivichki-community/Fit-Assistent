@@ -94,6 +94,14 @@ object DateFormatter {
         }
     }
 
+    fun formatDateLabel(
+        epochMs: Long,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String {
+        val date = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(timeZone).date
+        return "${date.day} ${monthGenitive(date.month)} ${date.year}"
+    }
+
     fun formatMonthYear(
         epochMs: Long,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),

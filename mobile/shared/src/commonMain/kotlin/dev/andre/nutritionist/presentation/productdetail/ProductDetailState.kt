@@ -4,6 +4,7 @@ import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.NutritionGoal
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.UserId
@@ -20,6 +21,7 @@ data class ProductDetailState(
     val isVerified: Boolean = false,
     val isFavorite: Boolean = false,
     val dailyTargetCalories: Int = 2000,
+    val dailyGoal: NutritionGoal? = null,
     val name: String = "",
     val category: String = "OTHER",
     val barcode: String = "",

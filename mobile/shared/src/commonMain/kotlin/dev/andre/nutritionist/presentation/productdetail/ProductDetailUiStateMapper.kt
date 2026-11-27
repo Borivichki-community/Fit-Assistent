@@ -2,13 +2,13 @@ package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.calculator.NutritionCalculator
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
-import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
-import kotlin.math.roundToLong
+import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 
 class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDetailUiState> {
 
@@ -24,17 +24,24 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             carbs = carb100.coerceAtLeast(0.0),
         )
         val portion = NutritionCalculator.calculatePortion(per100g, state.portionGrams)
+        val effectiveGoal = state.dailyGoal?.takeIf { it.targetCalories > 0 }
+            ?: DetailNutritionMatrixMapper.defaultGoalForCalories(state.dailyTargetCalories)
+        val matrix = DetailNutritionMatrixMapper.build(portion = portion, goal = effectiveGoal)
 
-        val shareRatio = if (state.dailyTargetCalories > 0) {
-            portion.calories / state.dailyTargetCalories.toDouble()
+        val shareRatio = if (effectiveGoal.targetCalories > 0) {
+            portion.calories / effectiveGoal.targetCalories.toDouble()
         } else {
             0.0
         }
 
         val parsedPrice = ProductDetailUpdate.parseDecimal(state.priceInput)
         val portionPrice = if (parsedPrice != null && parsedPrice > 0.0) {
-            val minor = (parsedPrice * (state.portionGrams / 100.0) * 100.0).roundToLong().coerceAtLeast(0L)
-            MoneyFormatter.format(Money.fromMinor(minor))
+            val money = ProductPriceCalculator.calculatePortionCostFromRubles(
+                priceRubles = parsedPrice,
+                unit = state.priceUnit,
+                weightGrams = state.portionGrams,
+            )
+            MoneyFormatter.format(money)
         } else {
             null
         }
@@ -55,8 +62,21 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             else -> "Продукт"
         }
 
+        val overline = buildString {
+            append(state.category.ifBlank { "ПРОДУКТ" }.uppercase())
+            append(" · ИНГРЕДИЕНТ")
+        }
+
+        val tags = buildList {
+            add("#ПП")
+            if (per100g.proteins >= 10.0) add("Высокий белок")
+            if (per100g.carbs <= 5.0) add("Без сахара")
+            add(state.category.ifBlank { "Продукт" })
+        }
+
         return ProductDetailUiState(
             title = title,
+            categoryOverline = overline,
             isCreateMode = state.productId == null && state.mealRecordId == null,
             isEditable = state.isEditable,
             isOwnedByCurrentUser = state.isOwnedByCurrentUser,
@@ -77,6 +97,8 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             fatsInput = state.fatsInput,
             carbsInput = state.carbsInput,
             priceInput = state.priceInput,
+            priceUnit = ProductPriceCalculator.normalizeUnitCode(state.priceUnit),
+            priceBasisLabel = ProductPriceCalculator.formatBasisLabel(state.priceUnit),
             portionWeightLabel = NutritionFormatter.formatGram(state.portionGrams),
             portionGrams = state.portionGrams,
             portionCaloriesLabel = NutritionFormatter.formatCalories(portion.calories),
@@ -86,7 +108,10 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             portionPriceLabel = portionPrice,
             dailyShareLabel = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы",
             per100gSummaryLabel = "${cal100.toInt()} ккал / 100 г",
+            nutritionMatrix = matrix,
+            tags = tags,
             selectedMealType = state.targetMealType ?: MealType.LUNCH,
+            initialDateEpochMs = state.dateEpochMs,
             isDiaryEditMode = state.mealRecordId != null,
             content = uiContent,
         )

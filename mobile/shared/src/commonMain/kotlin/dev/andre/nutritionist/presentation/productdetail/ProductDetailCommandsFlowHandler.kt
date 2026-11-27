@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.productdetail
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.NutritionCalculator
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.EntrySourceType
@@ -69,11 +70,10 @@ class ProductDetailCommandsFlowHandler(
 
     private fun executeLoad(cmd: ProductDetailCommand.Load): Flow<ProductDetailEvent> = flow {
         val currentUserId = userIdProvider.getUserId()
-        val dailyTarget = currentUserId
-            ?.let { profileRepository.observeProfile(it).firstOrNull() }
-            ?.nutritionGoal
-            ?.targetCalories
-            ?: 2000
+        val profile = currentUserId?.let { profileRepository.observeProfile(it).firstOrNull() }
+        val profileGoal = profile?.nutritionGoal
+        val regionId = profile?.regionId
+        val dailyTarget = profileGoal?.targetCalories ?: 2000
         val mealRecord = cmd.mealRecordId?.let { diaryRepository.getEntryById(it) }
 
         val targetProductId = cmd.productId
@@ -85,13 +85,14 @@ class ProductDetailCommandsFlowHandler(
                     currentUserId = currentUserId,
                     isFavorite = false,
                     dailyTargetCalories = dailyTarget,
+                    dailyGoal = profileGoal,
                 ),
             )
             return@flow
         }
 
         val favoriteSnapshot = catalogRepository.getFavoriteProductById(targetProductId)
-        val remoteResult = catalogRepository.getProduct(targetProductId)
+        val remoteResult = catalogRepository.getProduct(targetProductId, regionId = regionId)
 
         val resolvedProduct = remoteResult.fold(
             onSuccess = { remote ->
@@ -120,6 +121,7 @@ class ProductDetailCommandsFlowHandler(
                 currentUserId = currentUserId,
                 isFavorite = favoriteSnapshot != null,
                 dailyTargetCalories = dailyTarget,
+                dailyGoal = profileGoal,
             ),
         )
     }
@@ -134,12 +136,16 @@ class ProductDetailCommandsFlowHandler(
     }
 
     private fun executeSave(cmd: ProductDetailCommand.Save): Flow<ProductDetailEvent> = flow {
+        val regionId = userIdProvider.getUserId()
+            ?.let { profileRepository.observeProfile(it).firstOrNull() }
+            ?.regionId
         val savedResult = when {
             cmd.existingProductId == null -> {
                 catalogRepository.createProduct(
                     product = cmd.product.copy(visibility = ContentVisibility.PRIVATE),
                     priceRubles = cmd.priceRubles,
                     unit = cmd.priceUnit,
+                    regionId = regionId,
                 )
             }
             cmd.isOwnedByUser -> {
@@ -147,6 +153,7 @@ class ProductDetailCommandsFlowHandler(
                     product = cmd.product,
                     priceRubles = cmd.priceRubles,
                     unit = cmd.priceUnit,
+                    regionId = regionId,
                 )
             }
             else -> {
@@ -154,6 +161,7 @@ class ProductDetailCommandsFlowHandler(
                     product = cmd.product.copy(visibility = ContentVisibility.PRIVATE),
                     priceRubles = cmd.priceRubles,
                     unit = cmd.priceUnit,
+                    regionId = regionId,
                 )
             }
         }
@@ -180,7 +188,7 @@ class ProductDetailCommandsFlowHandler(
                 nutritionPer100g = savedProduct.nutritionPer100g,
                 weightGrams = cmd.portionGrams,
             )
-            val portionCost = computePortionCost(cmd.priceRubles, cmd.portionGrams, cmd.originalMealRecord.cost)
+            val portionCost = computePortionCost(cmd.priceRubles, cmd.priceUnit, cmd.portionGrams, cmd.originalMealRecord.cost)
             val newRecord = cmd.originalMealRecord.copy(
                 sourceId = savedProduct.id.raw.ifBlank { cmd.originalMealRecord.sourceId },
                 nameSnapshot = savedProduct.name,
@@ -201,11 +209,15 @@ class ProductDetailCommandsFlowHandler(
     }
 
     private fun executePublish(cmd: ProductDetailCommand.Publish): Flow<ProductDetailEvent> = flow {
+        val regionId = userIdProvider.getUserId()
+            ?.let { profileRepository.observeProfile(it).firstOrNull() }
+            ?.regionId
         val result = if (cmd.existingProductId != null && cmd.isOwnedByUser) {
             val updateFirst = catalogRepository.updateProduct(
                 product = cmd.product,
                 priceRubles = cmd.priceRubles,
                 unit = cmd.priceUnit,
+                regionId = regionId,
             )
             val updated = updateFirst.getOrElse { err ->
                 if (err is CancellationException) throw err
@@ -218,6 +230,7 @@ class ProductDetailCommandsFlowHandler(
                 product = cmd.product.copy(visibility = ContentVisibility.PUBLIC),
                 priceRubles = cmd.priceRubles,
                 unit = cmd.priceUnit,
+                regionId = regionId,
             )
         }
 
@@ -236,9 +249,13 @@ class ProductDetailCommandsFlowHandler(
 
     private fun executeCloneToMine(product: Product): Flow<ProductDetailEvent> = flow {
         val currentUserId = userIdProvider.getUserId()
+        val regionId = currentUserId?.let { profileRepository.observeProfile(it).firstOrNull() }?.regionId
+        val primaryPrice = product.prices.firstOrNull()?.price
         val created = catalogRepository.createProduct(
             product = product.copy(visibility = ContentVisibility.PRIVATE),
-            priceRubles = product.prices.firstOrNull()?.price?.amount?.let { it.amountMinor / 100.0 },
+            priceRubles = primaryPrice?.amount?.let { it.amountMinor / 100.0 },
+            unit = primaryPrice?.unit ?: "100G",
+            regionId = regionId,
         ).getOrElse { err ->
             if (err is CancellationException) throw err
             product.copy(authorId = currentUserId, visibility = ContentVisibility.PRIVATE)
@@ -252,7 +269,7 @@ class ProductDetailCommandsFlowHandler(
             nutritionPer100g = cmd.product.nutritionPer100g,
             weightGrams = cmd.portionGrams,
         )
-        val cost = computePortionCost(cmd.priceRubles, cmd.portionGrams, null)
+        val cost = computePortionCost(cmd.priceRubles, cmd.priceUnit, cmd.portionGrams, null)
         val record = MealRecord(
             id = MealRecordId.generate(),
             mealType = cmd.mealType,
@@ -276,12 +293,16 @@ class ProductDetailCommandsFlowHandler(
 
     private fun computePortionCost(
         unitPriceRubles: Double?,
+        unit: String,
         portionGrams: Double,
         fallback: Money?,
     ): Money? {
         if (unitPriceRubles == null || unitPriceRubles <= 0.0) return fallback
-        val totalRubles = unitPriceRubles * (portionGrams / 100.0)
-        return Money.fromMinor((totalRubles * 100.0).roundToLong().coerceAtLeast(0L))
+        return ProductPriceCalculator.calculatePortionCostFromRubles(
+            priceRubles = unitPriceRubles,
+            unit = unit,
+            weightGrams = portionGrams,
+        )
     }
 
     private fun resolveRecordedAt(dateEpochMs: Long): Instant {

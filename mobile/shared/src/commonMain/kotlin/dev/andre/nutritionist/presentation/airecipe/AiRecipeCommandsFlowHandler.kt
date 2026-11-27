@@ -1,7 +1,10 @@
 package dev.andre.nutritionist.presentation.airecipe
 
+import dev.andre.nutritionist.domain.auth.UserIdProvider
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.TargetPeriod
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.usecase.GenerateBudgetMenuUseCase
@@ -13,15 +16,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import dev.andre.nutritionist.domain.repository.CatalogRepository
+import dev.andre.nutritionist.domain.repository.ProfileRepository
 
 class AiRecipeCommandsFlowHandler(
     private val generate: GenerateBudgetMenuUseCase,
     private val catalog: CatalogRepository,
     private val logRecipe: LogRecipeToDiaryUseCase,
+    private val profileRepository: ProfileRepository? = null,
+    private val userIdProvider: UserIdProvider? = null,
 ) : CommandsFlowHandler<AiRecipeCommand, AiRecipeEvent> {
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun handle(commands: Flow<AiRecipeCommand>): Flow<AiRecipeEvent> =
@@ -36,6 +43,9 @@ class AiRecipeCommandsFlowHandler(
                     } else {
                         prompt.targetBudgetRub
                     }
+                    val regionId: RegionId? = userIdProvider?.getUserId()
+                        ?.let { profileRepository?.observeProfile(it)?.firstOrNull() }
+                        ?.regionId
                     val params = GenerateBudgetMenuParams(
                         period = when (prompt.mealType) {
                             MealType.BREAKFAST -> TargetPeriod.BREAKFAST
@@ -48,6 +58,7 @@ class AiRecipeCommandsFlowHandler(
                         targetFatsGrams = nutrition.fats,
                         targetCarbsGrams = nutrition.carbs,
                         maxBudget = Money.fromRubles(budget.toDouble()),
+                        regionId = regionId,
                         userNote = listOf(prompt.query, prompt.dietaryPreference).filter(String::isNotBlank).joinToString(" "),
                     )
                     flow {
@@ -57,7 +68,10 @@ class AiRecipeCommandsFlowHandler(
                             MenuGenerationProgress.Initializing -> AiRecipeEvent.Internal.ProgressUpdated("Анализируем предпочтения и норму КБЖУ…", 0.25f)
                             is MenuGenerationProgress.StreamingDay -> AiRecipeEvent.Internal.ProgressUpdated("Подбираем ингредиенты по каталогу цен…", 0.65f)
                             is MenuGenerationProgress.Completed -> AiRecipeEvent.Internal.RecipeGenerated(
-                                withIngredientPrices(checkNotNull(progress.plan.meals.firstOrNull()) { "Сервис вернул пустой план питания" }).let { it.copy(instructions = it.instructions ?: progress.plan.cookingInstructions) },
+                                withIngredientPrices(
+                                    checkNotNull(progress.plan.meals.firstOrNull()) { "Сервис вернул пустой план питания" },
+                                    regionId = regionId,
+                                ).let { it.copy(instructions = it.instructions ?: progress.plan.cookingInstructions) },
                             )
                         }
                     }.catch { emit(AiRecipeEvent.Internal.GenerationFailed(it)) }.collect { emit(it) }
@@ -77,16 +91,20 @@ class AiRecipeCommandsFlowHandler(
                 }
             }
         }
-    private suspend fun withIngredientPrices(recipe: dev.andre.nutritionist.domain.model.Recipe): dev.andre.nutritionist.domain.model.Recipe {
+    private suspend fun withIngredientPrices(
+        recipe: dev.andre.nutritionist.domain.model.Recipe,
+        regionId: RegionId?,
+    ): dev.andre.nutritionist.domain.model.Recipe {
         val ids = recipe.ingredients.mapNotNull { it.productId }.distinct()
         if (ids.isEmpty()) return recipe
-        val prices = catalog.getAveragePrices(ids).getOrElse {
+        val prices = catalog.getAveragePriceItems(ids, regionId = regionId).getOrElse {
             if (it is CancellationException) throw it
             emptyMap()
         }
         return recipe.copy(ingredients = recipe.ingredients.map { ingredient ->
             val price = ingredient.productId?.let(prices::get)
-            ingredient.copy(cost = ingredient.cost ?: price?.times(ingredient.weightGrams / 1000.0))
+            val computed = price?.let { ProductPriceCalculator.calculatePortionCost(it, ingredient.weightGrams) }
+            ingredient.copy(cost = ingredient.cost ?: computed)
         })
     }
 }

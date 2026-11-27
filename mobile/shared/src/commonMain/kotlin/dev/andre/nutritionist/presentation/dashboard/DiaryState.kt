@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.presentation.dashboard
 
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.model.DailyNutritionUiModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
@@ -13,6 +15,8 @@ data class DiaryState(
     val dailySummary: DailyNutritionUiModel = DailyNutritionUiModel(),
     val expandedMeals: Set<MealType> = MealType.entries.toSet(),
     val loggedDatesInWeek: Set<LocalDate> = emptySet(),
+    val favoriteProductIds: Set<ProductId> = emptySet(),
+    val favoriteRecipeIds: Set<RecipeId> = emptySet(),
     val showCompleteProfileBanner: Boolean = false,
     val content: Content = Content.Loading,
 ) {

@@ -21,6 +21,8 @@ sealed interface DiaryEvent {
         data object Retry : Ui
         data class ToggleMealSection(val mealType: MealType) : Ui
         data class DeleteRecord(val id: MealRecordId) : Ui
+        data class ToggleFavorite(val id: MealRecordId) : Ui
+        data class MoveRecordToMeal(val recordId: MealRecordId, val targetMealType: MealType) : Ui
         data object ManualSyncClicked : Ui
     }
 
@@ -35,6 +37,13 @@ sealed interface DiaryEvent {
             val showCompleteProfileBanner: Boolean = false,
         ) : Internal
 
+        data class FavoritesUpdated(
+            val productIds: Set<dev.andre.nutritionist.domain.model.ProductId>,
+            val recipeIds: Set<dev.andre.nutritionist.domain.model.RecipeId>,
+        ) : Internal
+
+        data class FavoriteToggled(val isFavorite: Boolean) : Internal
+        data class RecordMoved(val targetMealType: MealType) : Internal
         data class SyncFinished(val syncedCount: Int) : Internal
         data class Failed(val error: Throwable) : Internal
     }

@@ -7,9 +7,13 @@ data class CatalogCardUiModel(
     val badgeLabel: String,
     val secondaryMetaLabel: String,
     val caloriesLabel: String,
+    val caloriesShortLabel: String = caloriesLabel,
     val priceLabel: String?,
+    val durationOrBasisLabel: String = secondaryMetaLabel,
     val macrosLabel: String,
     val dailyShareLabel: String,
+    val dailySharePercentLabel: String = dailyShareLabel,
+    val tags: List<String> = emptyList(),
     val isFavorite: Boolean,
 )
 
@@ -22,6 +26,7 @@ data class CatalogUiState(
     val isPickForDiaryMode: Boolean = false,
     val isPickIngredientMode: Boolean = false,
     val isOnline: Boolean = true,
+    val favoriteCount: Int = 0,
     val items: List<CatalogCardUiModel> = emptyList(),
     val content: Content = Content.Loading,
 ) {

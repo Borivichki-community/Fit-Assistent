@@ -2,9 +2,11 @@ package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 
 data class ProductDetailUiState(
     val title: String = "",
+    val categoryOverline: String = "ПРОДУКТ · ИНГРЕДИЕНТ",
     val isCreateMode: Boolean = false,
     val isEditable: Boolean = false,
     val isOwnedByCurrentUser: Boolean = false,
@@ -25,6 +27,8 @@ data class ProductDetailUiState(
     val fatsInput: String = "",
     val carbsInput: String = "",
     val priceInput: String = "",
+    val priceUnit: String = "100G",
+    val priceBasisLabel: String = "на 100 г",
     val portionWeightLabel: String = "100 г",
     val portionGrams: Double = 100.0,
     val portionCaloriesLabel: String = "0 ккал",
@@ -34,7 +38,10 @@ data class ProductDetailUiState(
     val portionPriceLabel: String? = null,
     val dailyShareLabel: String = "0% от суточной нормы",
     val per100gSummaryLabel: String = "0 ккал / 100 г",
+    val nutritionMatrix: DetailNutritionMatrixUiModel = DetailNutritionMatrixUiModel(),
+    val tags: List<String> = emptyList(),
     val selectedMealType: MealType = MealType.LUNCH,
+    val initialDateEpochMs: Long = 0L,
     val isDiaryEditMode: Boolean = false,
     val content: Content = Content.Loading,
 ) {

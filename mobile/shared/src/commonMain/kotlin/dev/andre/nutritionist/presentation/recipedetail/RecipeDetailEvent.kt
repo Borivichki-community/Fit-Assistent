@@ -4,6 +4,8 @@ import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionGoal
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
@@ -49,9 +51,14 @@ sealed interface RecipeDetailEvent {
         data object AddIngredientClicked : Ui
         data object ToggleFavorite : Ui
         data object AddToDiaryClicked : Ui
+        data class AddToDiaryConfirmed(
+            val dateEpochMs: Long,
+            val mealType: MealType,
+        ) : Ui
         data object ForkToMineClicked : Ui
         data object SaveClicked : Ui
         data object PublishClicked : Ui
+        data object DeleteFromDiaryClicked : Ui
         data object Retry : Ui
     }
 
@@ -63,12 +70,15 @@ sealed interface RecipeDetailEvent {
             val currentUserId: UserId?,
             val isFavorite: Boolean,
             val dailyTargetCalories: Int,
+            val dailyGoal: NutritionGoal? = null,
+            val ingredientPrices: Map<ProductId, Price> = emptyMap(),
         ) : Internal
 
         data class LoadFailed(val error: Throwable) : Internal
         data class IngredientPriceResolved(
             val productId: ProductId,
             val unitPrice: Money,
+            val price: Price = Price(amount = unitPrice, unit = "KG"),
         ) : Internal
 
         data class FavoriteToggled(val isFavorite: Boolean) : Internal
@@ -80,6 +90,7 @@ sealed interface RecipeDetailEvent {
         data class Published(val recipe: Recipe) : Internal
         data class Forked(val recipe: Recipe) : Internal
         data class AddedToDiary(val record: MealRecord) : Internal
+        data object DiaryEntryDeleted : Internal
         data class ActionFailed(val error: Throwable) : Internal
     }
 }

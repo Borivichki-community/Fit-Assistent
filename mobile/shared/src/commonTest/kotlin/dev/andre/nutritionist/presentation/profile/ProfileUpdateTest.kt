@@ -6,6 +6,7 @@ import dev.andre.nutritionist.domain.model.GoalType
 import dev.andre.nutritionist.domain.model.NutritionGoal
 import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.ProfileId
+import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.UserId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -245,6 +246,20 @@ class ProfileUpdateTest {
         assertEquals(1, next.commands.size)
         val command = next.commands.first() as ProfileCommand.UpdateProfile
         assertEquals(7500.0, command.profile.weeklyBudget)
+        assertEquals(testProfile.nutritionGoal, command.profile.nutritionGoal)
+    }
+
+    @Test
+    fun `ChangeRegion event produces UpdateProfile command with mutated regionId and preserves nutritionGoal`() {
+        val state = ProfileState(content = ProfileState.Content.Success(testProfile))
+        val moscowRegionId = RegionId("10000000-0000-0000-0000-000000000001")
+
+        val next = update.update(state, ProfileEvent.Ui.ChangeRegion(moscowRegionId))
+
+        assertEquals(true, next.state?.isSaving)
+        assertEquals(1, next.commands.size)
+        val command = next.commands.first() as ProfileCommand.UpdateProfile
+        assertEquals(moscowRegionId, command.profile.regionId)
         assertEquals(testProfile.nutritionGoal, command.profile.nutritionGoal)
     }
 }

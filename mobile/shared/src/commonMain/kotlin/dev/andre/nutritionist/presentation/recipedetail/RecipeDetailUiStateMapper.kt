@@ -3,9 +3,11 @@ package dev.andre.nutritionist.presentation.recipedetail
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import kotlin.math.roundToInt
 
 class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailUiState> {
@@ -22,8 +24,12 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             totalWeightGrams = totalWeight,
             portionWeightGrams = state.portionGrams,
         )
-        val shareRatio = if (state.dailyTargetCalories > 0) {
-            portionNutrition.calories / state.dailyTargetCalories.toDouble()
+        val effectiveGoal = state.dailyGoal?.takeIf { it.targetCalories > 0 }
+            ?: DetailNutritionMatrixMapper.defaultGoalForCalories(state.dailyTargetCalories)
+        val matrix = DetailNutritionMatrixMapper.build(portion = portionNutrition, goal = effectiveGoal)
+
+        val shareRatio = if (effectiveGoal.targetCalories > 0) {
+            portionNutrition.calories / effectiveGoal.targetCalories.toDouble()
         } else {
             0.0
         }
@@ -31,13 +37,16 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
         val ingredientUiModels = draft.ingredients.map { ing ->
             val factor = ing.weightGrams / 100.0
             val kcal = (ing.nutritionPer100g.calories * factor).roundToInt()
+            val p = NutritionFormatter.formatMacroValue(ing.nutritionPer100g.proteins * factor)
+            val f = NutritionFormatter.formatMacroValue(ing.nutritionPer100g.fats * factor)
+            val cb = NutritionFormatter.formatMacroValue(ing.nutritionPer100g.carbs * factor)
             val cost = ing.cost?.takeIf { it.amountMinor > 0L }?.let { MoneyFormatter.format(it) }
             RecipeIngredientUiModel(
                 id = ing.id,
                 name = ing.name,
                 weightGrams = ing.weightGrams,
                 weightLabel = NutritionFormatter.formatGram(ing.weightGrams),
-                nutritionSummaryLabel = "$kcal ккал • Б ${NutritionFormatter.formatMacroValue(ing.nutritionPer100g.proteins * factor)}г",
+                nutritionSummaryLabel = "$kcal ккал · Б: ${p} г · Ж: ${f} г · У: ${cb} г",
                 costLabel = cost,
             )
         }
@@ -58,9 +67,36 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             else -> "Рецепт"
         }
 
+        val basePortionGrams = if (totalWeight > 0.0 && state.servingsCount > 0) {
+            (totalWeight / state.servingsCount).coerceAtLeast(10.0)
+        } else {
+            100.0
+        }
+        val multiplierTenths = ((state.portionGrams / basePortionGrams).coerceAtLeast(0.1) * 10.0).roundToInt()
+        val multiplierLabel = "${multiplierTenths / 10}.${multiplierTenths % 10}"
+        val formattedPortionCost = portionCost?.let { MoneyFormatter.format(it) }
+        val steps = state.instructions
+            .lines()
+            .map { it.trim().replaceFirst(Regex("^\\d+[.)]\\s*"), "") }
+            .filter { it.isNotBlank() }
+
+        val mealTitle = when (state.targetMealType) {
+            MealType.BREAKFAST -> "ЗАВТРАК"
+            MealType.LUNCH -> "ОБЕД"
+            MealType.DINNER -> "УЖИН"
+            MealType.SNACK -> "ПЕРЕКУС"
+        }
+        val tags = buildList {
+            add("#ПП")
+            if (portionNutrition.proteins >= 15.0) add("Высокий белок")
+            if (state.cookingTimeMinutes in 1..15) add("Быстрое блюдо")
+            if (draft.ingredients.isNotEmpty()) add("${draft.ingredients.size} ингр.")
+        }
+
         return RecipeDetailUiState(
             title = state.title,
             headerTitle = headerTitle,
+            headerOverline = "РЕЦЕПТ · $mealTitle",
             isCreateMode = state.recipeId == null && state.mealRecordId == null,
             isEditable = state.isEditable,
             isOwnedByCurrentUser = state.isOwnedByCurrentUser,
@@ -69,11 +105,16 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             isDiaryEditMode = state.mealRecordId != null,
             description = state.description,
             instructions = state.instructions,
+            cookingSteps = steps,
+            tags = tags,
             selectedMealType = state.targetMealType,
+            initialDateEpochMs = state.dateEpochMs,
             cookingTimeMinutes = state.cookingTimeMinutes,
             cookingTimeLabel = if (state.cookingTimeMinutes > 0) "${state.cookingTimeMinutes} мин" else "Не указано",
             servingsCount = state.servingsCount,
             servingsLabel = formatServingsLabel(state.servingsCount),
+            basePortionGrams = basePortionGrams,
+            portionMultiplierLabel = multiplierLabel,
             totalWeightLabel = NutritionFormatter.formatGram(totalWeight),
             totalCostLabel = draft.estimatedCost.takeIf { it.amountMinor > 0L }?.let { MoneyFormatter.format(it) },
             portionGrams = state.portionGrams,
@@ -82,8 +123,10 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             portionProteinsLabel = NutritionFormatter.formatGram(portionNutrition.proteins),
             portionFatsLabel = NutritionFormatter.formatGram(portionNutrition.fats),
             portionCarbsLabel = NutritionFormatter.formatGram(portionNutrition.carbs),
-            portionCostLabel = portionCost?.let { MoneyFormatter.format(it) },
+            portionCostLabel = formattedPortionCost,
+            portionUnitPriceLabel = formattedPortionCost?.let { "$it / шт" },
             dailyShareLabel = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы",
+            nutritionMatrix = matrix,
             manualNutritionOverride = state.manualNutritionOverride,
             caloriesPer100gInput = state.caloriesPer100gInput,
             proteinsPer100gInput = state.proteinsPer100gInput,
@@ -91,8 +134,15 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             carbsPer100gInput = state.carbsPer100gInput,
             per100gSummaryLabel = "${draft.nutrition.calories.roundToInt()} ккал / 100 г",
             ingredients = ingredientUiModels,
+            ingredientsCountLabel = formatIngredientCount(ingredientUiModels.size),
             content = uiContent,
         )
+    }
+
+    private fun formatIngredientCount(count: Int): String = when {
+        count % 10 == 1 && count % 100 != 11 -> "$count компонент"
+        count % 10 in 2..4 && count % 100 !in 12..14 -> "$count компонента"
+        else -> "$count компонентов"
     }
 
     private fun formatServingsLabel(count: Int): String = when {

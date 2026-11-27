@@ -41,6 +41,7 @@ sealed interface ProductDetailCommand {
         val product: Product,
         val portionGrams: Double,
         val priceRubles: Double?,
+        val priceUnit: String,
         val mealType: MealType,
         val dateEpochMs: Long,
     ) : ProductDetailCommand

@@ -20,11 +20,11 @@ class RecipeDetailUpdateTest {
     private val mapper = RecipeDetailUiStateMapper()
 
     @Test
-    fun `Adding ingredient recalculates KBJU per 100g and total cost, and manual override takes precedence`() {
+    fun `Adding ingredient recalculates KBJU per 100g and KG cost, and manual KBJU cannot override`() {
         val init = requireNotNull(
             update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(isEditable = true)).state,
         )
-        val withTitle = requireNotNull(update.update(init, RecipeDetailEvent.Ui.TitleChanged("Овсянка с бананом")).state)
+        val withTitle = requireNotNull(update.update(init, RecipeDetailEvent.Ui.TitleChanged("Овсянка с говядиной")).state)
         val oats = Product(
             id = ProductId("p-oats"),
             name = "Овсянка",
@@ -32,29 +32,32 @@ class RecipeDetailUpdateTest {
             nutritionPer100g = NutritionFacts(350.0, 12.0, 6.0, 60.0),
             prices = listOf(RegionalPrice("rp", ProductId("p-oats"), RegionId("r"), Price(Money.fromRubles(30.0), "100G"))),
         )
-        val banana = Product(
-            id = ProductId("p-banana"),
-            name = "Банан",
-            category = "FRUITS",
-            nutritionPer100g = NutritionFacts(90.0, 1.0, 0.2, 22.0),
-            prices = listOf(RegionalPrice("rp2", ProductId("p-banana"), RegionId("r"), Price(Money.fromRubles(20.0), "100G"))),
+        val beef = Product(
+            id = ProductId("p-beef"),
+            name = "Говядина оковалок",
+            category = "MEAT",
+            nutritionPer100g = NutritionFacts(150.0, 20.0, 7.0, 0.0),
+            prices = listOf(RegionalPrice("rp2", ProductId("p-beef"), RegionId("r"), Price(Money.fromRubles(685.33), "KG"))),
         )
 
         val step1 = requireNotNull(update.update(withTitle, RecipeDetailEvent.Ui.IngredientAdded(oats, 100.0)).state)
-        val step2 = requireNotNull(update.update(step1, RecipeDetailEvent.Ui.IngredientAdded(banana, 100.0)).state)
+        val step2 = requireNotNull(update.update(step1, RecipeDetailEvent.Ui.IngredientAdded(beef, 150.0)).state)
 
         assertFalse(step2.manualNutritionOverride)
         val uiAuto = mapper.map(step2)
-        // Average of 350 and 90 over 200g = 220 kcal / 100g; cost = 30 + 20 = 50 RUB
-        assertEquals("220 ккал / 100 г", uiAuto.per100gSummaryLabel)
-        assertEquals("50 ₽", uiAuto.totalCostLabel)
-        assertEquals("200 г", uiAuto.totalWeightLabel)
+        // oats: 350 kcal, 30 RUB (100G); beef: 225 kcal, 685.33 * 0.15 = 102.80 RUB (KG)
+        // total = 575 kcal / 250g = 230 kcal / 100g; total cost = 132.80 RUB
+        assertEquals("230 ккал / 100 г", uiAuto.per100gSummaryLabel)
+        assertEquals("132,80 ₽", uiAuto.totalCostLabel)
+        assertEquals("250 г", uiAuto.totalWeightLabel)
+        assertEquals("102,80 ₽", uiAuto.ingredients[1].costLabel)
 
-        val overridden = requireNotNull(update.update(step2, RecipeDetailEvent.Ui.CaloriesChanged("310")).state)
-        assertTrue(overridden.manualNutritionOverride)
-        val draft = RecipeDetailUpdate.buildDraftRecipe(overridden)
-        assertEquals(310.0, draft.nutrition.calories)
-        assertTrue(draft.overrideNutrition)
+        val attemptOverride = update.update(step2, RecipeDetailEvent.Ui.CaloriesChanged("999"))
+        val stateAfterAttempt = attemptOverride.state ?: step2
+        assertFalse(stateAfterAttempt.manualNutritionOverride)
+        val draft = RecipeDetailUpdate.buildDraftRecipe(stateAfterAttempt)
+        assertEquals(230.0, draft.nutrition.calories)
+        assertFalse(draft.overrideNutrition)
     }
 
     @Test

@@ -27,4 +27,5 @@ data class MealRecordUiModel(
     val sourceType: EntrySourceType = EntrySourceType.UNSPECIFIED,
     val sourceId: String? = null,
     val weightGrams: Double = 0.0,
+    val isFavorite: Boolean = false,
 )

@@ -67,6 +67,7 @@ class ProductDetailUpdate :
             is ProductDetailEvent.Ui.FatsChanged -> ifEditable { copy(fatsInput = event.value) }
             is ProductDetailEvent.Ui.CarbsChanged -> ifEditable { copy(carbsInput = event.value) }
             is ProductDetailEvent.Ui.PriceChanged -> ifEditable { copy(priceInput = event.value) }
+            is ProductDetailEvent.Ui.PriceUnitChanged -> ifEditable { copy(priceUnit = event.unit) }
 
             is ProductDetailEvent.Ui.PortionDelta -> {
                 val updated = (state.portionGrams + event.deltaGrams).coerceIn(10.0, 2000.0)
@@ -100,8 +101,32 @@ class ProductDetailUpdate :
                         product = product,
                         portionGrams = state.portionGrams,
                         priceRubles = parseDecimal(state.priceInput),
+                        priceUnit = state.priceUnit,
                         mealType = mealType,
                         dateEpochMs = state.dateEpochMs,
+                    ),
+                )
+            }
+
+            is ProductDetailEvent.Ui.AddToDiaryConfirmed -> {
+                val ready = state.content as? ProductDetailState.Content.Ready ?: return
+                if (ready.isLoggingToDiary || state.name.isBlank()) return
+                val product = buildDraftProduct(state) ?: return
+                state {
+                    copy(
+                        targetMealType = event.mealType,
+                        dateEpochMs = event.dateEpochMs,
+                        content = ready.copy(isLoggingToDiary = true),
+                    )
+                }
+                commands(
+                    ProductDetailCommand.AddToDiary(
+                        product = product,
+                        portionGrams = state.portionGrams,
+                        priceRubles = parseDecimal(state.priceInput),
+                        priceUnit = state.priceUnit,
+                        mealType = event.mealType,
+                        dateEpochMs = event.dateEpochMs,
                     ),
                 )
             }
@@ -179,6 +204,7 @@ class ProductDetailUpdate :
                             isVerified = p.isVerified,
                             isFavorite = event.isFavorite,
                             dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
                             name = p.name,
                             category = p.category,
                             barcode = p.barcode.orEmpty(),
@@ -207,6 +233,7 @@ class ProductDetailUpdate :
                             currentUserId = event.currentUserId,
                             isFavorite = event.isFavorite,
                             dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
                             name = rec.nameSnapshot,
                             caloriesInput = NutritionFormatter.formatMacroValue(rec.nutrition.calories * factor),
                             proteinsInput = NutritionFormatter.formatMacroValue(rec.nutrition.proteins * factor),
@@ -224,6 +251,7 @@ class ProductDetailUpdate :
                         copy(
                             currentUserId = event.currentUserId,
                             dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
                             content = ProductDetailState.Content.Ready(),
                         )
                     }

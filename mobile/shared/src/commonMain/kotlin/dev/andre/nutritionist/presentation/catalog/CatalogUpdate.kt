@@ -291,7 +291,12 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             is CatalogEvent.Internal.DailyTargetLoaded -> {
-                state { copy(dailyTargetCalories = event.targetCalories.coerceAtLeast(1)) }
+                state {
+                    copy(
+                        dailyTargetCalories = event.targetCalories.coerceAtLeast(1),
+                        userRegionId = event.regionId,
+                    )
+                }
             }
 
             is CatalogEvent.Internal.OnlineLoaded -> {
@@ -301,6 +306,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                             onlineProducts = event.products,
                             onlineRecipes = event.recipes,
                             averagePrices = averagePrices + event.averagePrices,
+                            averagePriceItems = averagePriceItems + event.averagePriceItems,
                         )
                     }
                     return
@@ -322,6 +328,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         onlineProducts = event.products,
                         onlineRecipes = event.recipes,
                         averagePrices = averagePrices + event.averagePrices,
+                        averagePriceItems = averagePriceItems + event.averagePriceItems,
                         content = nextContent,
                     )
                 }

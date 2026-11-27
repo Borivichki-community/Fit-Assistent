@@ -2,11 +2,13 @@ package dev.andre.nutritionist.presentation.recipedetail
 
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
@@ -65,6 +67,7 @@ class RecipeDetailCommandsFlowHandler(
                         is RecipeDetailCommand.Save -> executeSave(cmd)
                         is RecipeDetailCommand.Publish -> executePublish(cmd)
                         is RecipeDetailCommand.AddToDiary -> executeAddToDiary(cmd)
+                        is RecipeDetailCommand.DeleteFromDiary -> executeDeleteFromDiary(cmd)
                     }
                 }
                 .collect { send(it) }
@@ -73,11 +76,10 @@ class RecipeDetailCommandsFlowHandler(
 
     private fun executeLoad(cmd: RecipeDetailCommand.Load): Flow<RecipeDetailEvent> = flow {
         val currentUserId = userIdProvider.getUserId()
-        val dailyTarget = currentUserId
-            ?.let { profileRepository.observeProfile(it).firstOrNull() }
-            ?.nutritionGoal
-            ?.targetCalories
-            ?: 2000
+        val profile = currentUserId?.let { profileRepository.observeProfile(it).firstOrNull() }
+        val profileGoal = profile?.nutritionGoal
+        val regionId = profile?.regionId
+        val dailyTarget = profileGoal?.targetCalories ?: 2000
         val mealRecord = cmd.mealRecordId?.let { diaryRepository.getEntryById(it) }
 
         val targetId = cmd.recipeId
@@ -90,6 +92,7 @@ class RecipeDetailCommandsFlowHandler(
                     currentUserId = currentUserId,
                     isFavorite = false,
                     dailyTargetCalories = dailyTarget,
+                    dailyGoal = profileGoal,
                 ),
             )
             return@flow
@@ -132,8 +135,8 @@ class RecipeDetailCommandsFlowHandler(
         }
 
         val productIds = resolvedRecipe?.ingredients?.mapNotNull { it.productId }?.distinct().orEmpty()
-        val priceMap: Map<ProductId, Money> = if (productIds.isNotEmpty()) {
-            catalogRepository.getAveragePrices(productIds)
+        val priceItemMap: Map<ProductId, Price> = if (productIds.isNotEmpty()) {
+            catalogRepository.getAveragePriceItems(productIds, regionId = regionId)
                 .getOrElse { err ->
                     if (err is CancellationException) throw err
                     emptyMap()
@@ -141,6 +144,7 @@ class RecipeDetailCommandsFlowHandler(
         } else {
             emptyMap()
         }
+        val priceMap: Map<ProductId, Money> = priceItemMap.mapValues { (_, price) -> price.amount }
 
         emit(
             RecipeDetailEvent.Internal.Loaded(
@@ -150,17 +154,28 @@ class RecipeDetailCommandsFlowHandler(
                 currentUserId = currentUserId,
                 isFavorite = savedSnapshot != null,
                 dailyTargetCalories = dailyTarget,
+                dailyGoal = profileGoal,
+                ingredientPrices = priceItemMap,
             ),
         )
     }
 
     private fun executeResolvePrice(productId: ProductId): Flow<RecipeDetailEvent> = flow {
-        val price = catalogRepository.getAveragePrices(listOf(productId))
+        val regionId = userIdProvider.getUserId()
+            ?.let { profileRepository.observeProfile(it).firstOrNull() }
+            ?.regionId
+        val price = catalogRepository.getAveragePriceItems(listOf(productId), regionId = regionId)
             .getOrElse { err ->
                 if (err is CancellationException) throw err
                 emptyMap()
             }[productId] ?: return@flow
-        emit(RecipeDetailEvent.Internal.IngredientPriceResolved(productId = productId, unitPrice = price))
+        emit(
+            RecipeDetailEvent.Internal.IngredientPriceResolved(
+                productId = productId,
+                unitPrice = price.amount,
+                price = price,
+            ),
+        )
     }
 
     private fun executeToggleFavorite(recipe: Recipe): Flow<RecipeDetailEvent> = flow {
@@ -322,6 +337,15 @@ class RecipeDetailCommandsFlowHandler(
             recordedAt = resolveRecordedAt(cmd.dateEpochMs),
         )
             .onSuccess { emit(RecipeDetailEvent.Internal.AddedToDiary(it)) }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+            }
+    }
+
+    private fun executeDeleteFromDiary(cmd: RecipeDetailCommand.DeleteFromDiary): Flow<RecipeDetailEvent> = flow {
+        diaryRepository.deleteEntry(cmd.mealRecordId)
+            .onSuccess { emit(RecipeDetailEvent.Internal.DiaryEntryDeleted) }
             .onFailure { err ->
                 if (err is CancellationException) throw err
                 emit(RecipeDetailEvent.Internal.ActionFailed(err))

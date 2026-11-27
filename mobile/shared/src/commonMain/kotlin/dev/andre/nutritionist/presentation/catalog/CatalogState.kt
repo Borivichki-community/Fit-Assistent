@@ -2,10 +2,12 @@ package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.model.RegionId
 
 enum class CatalogTab {
     ALL_DISHES,
@@ -50,9 +52,11 @@ data class CatalogState(
     val mealFilter: CatalogMealFilter = CatalogMealFilter.ALL,
     val isOnline: Boolean = true,
     val dailyTargetCalories: Int = 2000,
+    val userRegionId: RegionId? = null,
     val onlineProducts: List<Product> = emptyList(),
     val onlineRecipes: List<Recipe> = emptyList(),
     val averagePrices: Map<ProductId, Money> = emptyMap(),
+    val averagePriceItems: Map<ProductId, Price> = emptyMap(),
     val favoriteProducts: List<Product> = emptyList(),
     val favoriteRecipes: List<Recipe> = emptyList(),
     val favoriteProductIds: Set<ProductId> = emptySet(),

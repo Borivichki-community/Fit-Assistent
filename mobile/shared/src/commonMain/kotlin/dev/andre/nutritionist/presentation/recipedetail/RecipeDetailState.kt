@@ -5,6 +5,8 @@ import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionGoal
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
@@ -26,6 +28,7 @@ data class RecipeDetailState(
     val version: Long = 0L,
     val isFavorite: Boolean = false,
     val dailyTargetCalories: Int = 2000,
+    val dailyGoal: NutritionGoal? = null,
     val title: String = "",
     val description: String = "",
     val instructions: String = "",
@@ -33,6 +36,7 @@ data class RecipeDetailState(
     val cookingTimeMinutes: Int = 0,
     val ingredients: List<RecipeIngredient> = emptyList(),
     val ingredientUnitPrices: Map<ProductId, Money> = emptyMap(),
+    val ingredientPrices: Map<ProductId, Price> = emptyMap(),
     val portionGrams: Double = 100.0,
     val manualNutritionOverride: Boolean = false,
     val caloriesPer100gInput: String = "",

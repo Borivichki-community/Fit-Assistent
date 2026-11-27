@@ -38,4 +38,6 @@ sealed interface RecipeDetailCommand {
         val mealType: MealType,
         val dateEpochMs: Long,
     ) : RecipeDetailCommand
+
+    data class DeleteFromDiary(val mealRecordId: dev.andre.nutritionist.domain.model.MealRecordId) : RecipeDetailCommand
 }

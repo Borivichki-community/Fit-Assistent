@@ -2,9 +2,11 @@ package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RegionId
 
 sealed interface CatalogEvent {
 
@@ -37,12 +39,17 @@ sealed interface CatalogEvent {
 
     sealed interface Internal : CatalogEvent {
         data class ConnectivityChanged(val isConnected: Boolean) : Internal
-        data class DailyTargetLoaded(val targetCalories: Int) : Internal
+        data class DailyTargetLoaded(
+            val targetCalories: Int,
+            val regionId: RegionId? = null,
+        ) : Internal
+
         data class OnlineLoaded(
             val query: String,
             val products: List<Product>,
             val recipes: List<Recipe>,
             val averagePrices: Map<ProductId, Money>,
+            val averagePriceItems: Map<ProductId, Price> = emptyMap(),
         ) : Internal
 
         data class OnlineLoadFailed(val error: Throwable) : Internal

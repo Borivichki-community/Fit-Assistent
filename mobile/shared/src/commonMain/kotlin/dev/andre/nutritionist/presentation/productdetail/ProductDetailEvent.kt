@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.productdetail
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.NutritionGoal
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.UserId
@@ -32,11 +33,16 @@ sealed interface ProductDetailEvent {
         data class FatsChanged(val value: String) : Ui
         data class CarbsChanged(val value: String) : Ui
         data class PriceChanged(val value: String) : Ui
+        data class PriceUnitChanged(val unit: String) : Ui
         data class PortionDelta(val deltaGrams: Double) : Ui
         data class PortionSet(val grams: Double) : Ui
         data class MealTypeSelected(val mealType: MealType) : Ui
         data object ToggleFavorite : Ui
         data object AddToDiaryClicked : Ui
+        data class AddToDiaryConfirmed(
+            val dateEpochMs: Long,
+            val mealType: MealType,
+        ) : Ui
         data object CloneToMineClicked : Ui
         data object SaveClicked : Ui
         data object PublishClicked : Ui
@@ -50,6 +56,7 @@ sealed interface ProductDetailEvent {
             val currentUserId: UserId?,
             val isFavorite: Boolean,
             val dailyTargetCalories: Int,
+            val dailyGoal: NutritionGoal? = null,
         ) : Internal
 
         data class LoadFailed(val error: Throwable) : Internal

@@ -1,8 +1,10 @@
 package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.core.kotea.UiStateMapper
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
@@ -51,6 +53,7 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             isPickForDiaryMode = state.mode is CatalogLaunchMode.PickForDiary,
             isPickIngredientMode = state.mode is CatalogLaunchMode.PickIngredient,
             isOnline = state.isOnline,
+            favoriteCount = state.favoriteProductIds.size + state.favoriteRecipeIds.size,
             items = cards,
             content = uiContent,
         )
@@ -67,10 +70,16 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             cookingTimeMinutes > 0 -> "Готово за $cookingTimeMinutes мин"
             else -> "Рецепт"
         }
+        val durationLabel = if (cookingTimeMinutes > 0) "$cookingTimeMinutes мин" else "на 100 г"
         val priceLabel = estimatedCost.takeIf { it.amountMinor > 0L }?.let { MoneyFormatter.format(it) }
         val p = NutritionFormatter.formatMacroValue(nutrition.proteins)
         val f = NutritionFormatter.formatMacroValue(nutrition.fats)
         val cb = NutritionFormatter.formatMacroValue(nutrition.carbs)
+        val shareText = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы"
+        val recipeTags = buildList {
+            if (nutrition.proteins >= 15.0) add("#ПП")
+            if (nutrition.carbs <= 10.0) add("#Низкоуглеводное")
+        }
         return CatalogCardUiModel(
             id = id.raw,
             kind = CatalogItemKind.RECIPE,
@@ -78,9 +87,13 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             badgeLabel = badge,
             secondaryMetaLabel = mealType.toRussianTitle(),
             caloriesLabel = "${caloriesPer100g.toInt()} ккал / 100г",
+            caloriesShortLabel = "${caloriesPer100g.toInt()} ккал",
             priceLabel = priceLabel,
+            durationOrBasisLabel = durationLabel,
             macrosLabel = "Б: ${p}г • Ж: ${f}г • У: ${cb}г",
-            dailyShareLabel = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы",
+            dailyShareLabel = shareText,
+            dailySharePercentLabel = shareText,
+            tags = recipeTags,
             isFavorite = id in state.favoriteRecipeIds,
         )
     }
@@ -92,21 +105,38 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
         } else {
             0.0
         }
-        val price: Money? = state.averagePrices[id] ?: prices.firstOrNull()?.price?.amount
-        val priceLabel = price?.takeIf { it.amountMinor > 0L }?.let { MoneyFormatter.format(it) }
+        val price: Price? = state.averagePriceItems[id]
+            ?: prices.firstOrNull()?.price
+            ?: state.averagePrices[id]?.let { Price(amount = it, unit = "KG") }
+        val normalizedCost = price?.let { ProductPriceCalculator.per100gCost(it) }
+        val priceLabel = normalizedCost?.takeIf { it.amountMinor > 0L }?.let { MoneyFormatter.format(it) }
+        val basisLabel = when (price?.unit?.trim()?.uppercase()) {
+            "UNIT", "PIECE", "ШТ" -> "за 1 шт"
+            else -> "на 100 г"
+        }
         val p = NutritionFormatter.formatMacroValue(nutritionPer100g.proteins)
         val f = NutritionFormatter.formatMacroValue(nutritionPer100g.fats)
         val cb = NutritionFormatter.formatMacroValue(nutritionPer100g.carbs)
+        val shareText = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы"
+        val catLabel = category.ifBlank { "Продукт" }
+        val productTags = buildList {
+            add("#Продукт")
+            if (nutritionPer100g.proteins >= 15.0) add("#Высокий белок")
+        }
         return CatalogCardUiModel(
             id = id.raw,
             kind = CatalogItemKind.PRODUCT,
             title = name,
-            badgeLabel = category.ifBlank { "Продукт" },
-            secondaryMetaLabel = "на 100 г",
+            badgeLabel = catLabel,
+            secondaryMetaLabel = basisLabel,
             caloriesLabel = "${caloriesPer100g.toInt()} ккал / 100г",
+            caloriesShortLabel = "${caloriesPer100g.toInt()} ккал",
             priceLabel = priceLabel,
+            durationOrBasisLabel = basisLabel,
             macrosLabel = "Б: ${p}г • Ж: ${f}г • У: ${cb}г",
-            dailyShareLabel = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы",
+            dailyShareLabel = shareText,
+            dailySharePercentLabel = shareText,
+            tags = productTags,
             isFavorite = id in state.favoriteProductIds,
         )
     }

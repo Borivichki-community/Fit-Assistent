@@ -1,11 +1,13 @@
 package dev.andre.nutritionist.presentation.recipedetail
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
@@ -74,42 +76,27 @@ class RecipeDetailUpdate :
                 state { copy(portionGrams = (portionGrams + event.deltaGrams).coerceIn(10.0, 2000.0)) }
             }
 
-            is RecipeDetailEvent.Ui.CaloriesChanged -> ifEditable {
-                copy(manualNutritionOverride = true, caloriesPer100gInput = event.value)
-            }
-
-            is RecipeDetailEvent.Ui.ProteinsChanged -> ifEditable {
-                copy(manualNutritionOverride = true, proteinsPer100gInput = event.value)
-            }
-
-            is RecipeDetailEvent.Ui.FatsChanged -> ifEditable {
-                copy(manualNutritionOverride = true, fatsPer100gInput = event.value)
-            }
-
-            is RecipeDetailEvent.Ui.CarbsChanged -> ifEditable {
-                copy(manualNutritionOverride = true, carbsPer100gInput = event.value)
-            }
-
-            RecipeDetailEvent.Ui.ResetManualNutritionClicked -> ifEditable {
-                val recalculated = RecipeNutritionCalculator.calculateSummary(ingredients).nutritionPer100g
-                copy(
-                    manualNutritionOverride = false,
-                    caloriesPer100gInput = NutritionFormatter.formatMacroValue(recalculated.calories),
-                    proteinsPer100gInput = NutritionFormatter.formatMacroValue(recalculated.proteins),
-                    fatsPer100gInput = NutritionFormatter.formatMacroValue(recalculated.fats),
-                    carbsPer100gInput = NutritionFormatter.formatMacroValue(recalculated.carbs),
-                )
-            }
+            is RecipeDetailEvent.Ui.CaloriesChanged,
+            is RecipeDetailEvent.Ui.ProteinsChanged,
+            is RecipeDetailEvent.Ui.FatsChanged,
+            is RecipeDetailEvent.Ui.CarbsChanged,
+            RecipeDetailEvent.Ui.ResetManualNutritionClicked -> Unit
 
             is RecipeDetailEvent.Ui.IngredientAdded -> {
                 if (!state.isEditable) return
                 val product = event.product
                 val weight = event.weightGrams.coerceAtLeast(1.0)
-                val unitPrice = product.prices.firstOrNull()?.price?.amount
-                val updatedPrices = if (unitPrice != null) {
+                val priceObj = product.prices.firstOrNull()?.price
+                val unitPrice = priceObj?.amount
+                val updatedUnitPrices = if (unitPrice != null) {
                     state.ingredientUnitPrices + (product.id to unitPrice)
                 } else {
                     state.ingredientUnitPrices
+                }
+                val updatedPrices = if (priceObj != null) {
+                    state.ingredientPrices + (product.id to priceObj)
+                } else {
+                    state.ingredientPrices
                 }
                 val newIng = RecipeIngredient(
                     id = RecipeIngredientId(Uuid.random().toString()),
@@ -117,13 +104,11 @@ class RecipeDetailUpdate :
                     name = product.name,
                     weightGrams = weight,
                     nutritionPer100g = product.nutritionPer100g,
-                    cost = unitPrice?.let {
-                        Money.fromMinor((it.amountMinor * (weight / 100.0)).roundToLong())
-                    },
+                    cost = priceObj?.let { ProductPriceCalculator.calculatePortionCost(it, weight) },
                 )
                 val nextList = state.ingredients + newIng
-                applyIngredientsUpdate(nextList, updatedPrices)
-                if (unitPrice == null && product.id.raw.isNotBlank()) {
+                applyIngredientsUpdate(nextList, updatedUnitPrices, updatedPrices)
+                if (priceObj == null && product.id.raw.isNotBlank()) {
                     commands(RecipeDetailCommand.ResolveIngredientPrice(product.id))
                 }
             }
@@ -133,22 +118,23 @@ class RecipeDetailUpdate :
                 val newWeight = event.weightGrams.coerceIn(1.0, 5000.0)
                 val nextList = state.ingredients.map { ing ->
                     if (ing.id == event.ingredientId) {
-                        val unitPrice = ing.productId?.let { state.ingredientUnitPrices[it] }
-                        val cost = unitPrice?.let {
-                            Money.fromMinor((it.amountMinor * (newWeight / 100.0)).roundToLong())
+                        val priceObj = ing.productId?.let { pid ->
+                            state.ingredientPrices[pid]
+                                ?: state.ingredientUnitPrices[pid]?.let { Price(amount = it, unit = "KG") }
                         }
+                        val cost = priceObj?.let { ProductPriceCalculator.calculatePortionCost(it, newWeight) }
                         ing.copy(weightGrams = newWeight, cost = cost)
                     } else {
                         ing
                     }
                 }
-                applyIngredientsUpdate(nextList, state.ingredientUnitPrices)
+                applyIngredientsUpdate(nextList, state.ingredientUnitPrices, state.ingredientPrices)
             }
 
             is RecipeDetailEvent.Ui.IngredientRemoved -> {
                 if (!state.isEditable) return
                 val nextList = state.ingredients.filterNot { it.id == event.ingredientId }
-                applyIngredientsUpdate(nextList, state.ingredientUnitPrices)
+                applyIngredientsUpdate(nextList, state.ingredientUnitPrices, state.ingredientPrices)
             }
 
             RecipeDetailEvent.Ui.AddIngredientClicked -> {
@@ -173,6 +159,27 @@ class RecipeDetailUpdate :
                         portionGrams = state.portionGrams,
                         mealType = state.targetMealType,
                         dateEpochMs = state.dateEpochMs,
+                    ),
+                )
+            }
+
+            is RecipeDetailEvent.Ui.AddToDiaryConfirmed -> {
+                val ready = state.content as? RecipeDetailState.Content.Ready ?: return
+                if (ready.isLoggingToDiary || state.title.isBlank()) return
+                val updatedState = state.copy(
+                    targetMealType = event.mealType,
+                    dateEpochMs = event.dateEpochMs,
+                )
+                val draft = buildDraftRecipe(updatedState)
+                state {
+                    updatedState.copy(content = ready.copy(isLoggingToDiary = true))
+                }
+                commands(
+                    RecipeDetailCommand.AddToDiary(
+                        recipe = draft,
+                        portionGrams = updatedState.portionGrams,
+                        mealType = event.mealType,
+                        dateEpochMs = event.dateEpochMs,
                     ),
                 )
             }
@@ -225,6 +232,14 @@ class RecipeDetailUpdate :
                 )
             }
 
+            RecipeDetailEvent.Ui.DeleteFromDiaryClicked -> {
+                val mealId = state.mealRecordId ?: return
+                val ready = state.content as? RecipeDetailState.Content.Ready ?: return
+                if (ready.isSaving) return
+                state { copy(content = ready.copy(isSaving = true)) }
+                commands(RecipeDetailCommand.DeleteFromDiary(mealId))
+            }
+
             RecipeDetailEvent.Ui.Retry -> {
                 state { copy(content = RecipeDetailState.Content.Loading) }
                 commands(RecipeDetailCommand.Load(recipeId = state.recipeId, mealRecordId = state.mealRecordId))
@@ -239,19 +254,15 @@ class RecipeDetailUpdate :
                     } else {
                         r.nutrition
                     }
-                    val hasManualDiff = r.ingredients.isNotEmpty() && (
-                        kotlin.math.abs(r.nutrition.calories - computedPer100g.calories) > 1.0 ||
-                            kotlin.math.abs(r.nutrition.proteins - computedPer100g.proteins) > 0.5 ||
-                            kotlin.math.abs(r.nutrition.fats - computedPer100g.fats) > 0.5 ||
-                            kotlin.math.abs(r.nutrition.carbs - computedPer100g.carbs) > 0.5
-                        )
+                    val effectivePrices: Map<ProductId, Price> = event.ingredientPrices.ifEmpty {
+                        event.ingredientUnitPrices.mapValues { (_, money) -> Price(amount = money, unit = "KG") }
+                    }
                     val initialPortion = rec?.weightGrams?.takeIf { it > 0.0 }
                         ?: if (r.totalWeightGrams > 0.0 && r.servingsCount > 0) r.totalWeightGrams / r.servingsCount else 100.0
                     val updatedIngredients = r.ingredients.map { ing ->
-                        val unitPrice = ing.productId?.let { event.ingredientUnitPrices[it] }
-                        val cost = unitPrice?.let {
-                            Money.fromMinor((it.amountMinor * (ing.weightGrams / 100.0)).roundToLong())
-                        } ?: ing.cost
+                        val priceObj = ing.productId?.let { effectivePrices[it] }
+                        val cost = priceObj?.let { ProductPriceCalculator.calculatePortionCost(it, ing.weightGrams) }
+                            ?: ing.cost
                         ing.copy(cost = cost)
                     }
 
@@ -266,6 +277,7 @@ class RecipeDetailUpdate :
                             version = r.version,
                             isFavorite = event.isFavorite,
                             dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
                             title = r.title,
                             description = r.description.orEmpty(),
                             instructions = r.instructions.orEmpty(),
@@ -273,13 +285,14 @@ class RecipeDetailUpdate :
                             cookingTimeMinutes = r.cookingTimeMinutes.coerceAtLeast(0),
                             ingredients = updatedIngredients,
                             ingredientUnitPrices = event.ingredientUnitPrices,
+                            ingredientPrices = effectivePrices,
                             portionGrams = initialPortion,
                             targetMealType = rec?.mealType ?: r.mealType,
-                            manualNutritionOverride = hasManualDiff,
-                            caloriesPer100gInput = NutritionFormatter.formatMacroValue(r.nutrition.calories),
-                            proteinsPer100gInput = NutritionFormatter.formatMacroValue(r.nutrition.proteins),
-                            fatsPer100gInput = NutritionFormatter.formatMacroValue(r.nutrition.fats),
-                            carbsPer100gInput = NutritionFormatter.formatMacroValue(r.nutrition.carbs),
+                            manualNutritionOverride = false,
+                            caloriesPer100gInput = NutritionFormatter.formatMacroValue(computedPer100g.calories),
+                            proteinsPer100gInput = NutritionFormatter.formatMacroValue(computedPer100g.proteins),
+                            fatsPer100gInput = NutritionFormatter.formatMacroValue(computedPer100g.fats),
+                            carbsPer100gInput = NutritionFormatter.formatMacroValue(computedPer100g.carbs),
                             fallbackTotalWeightGrams = r.totalWeightGrams,
                             fallbackCostMinor = r.estimatedCost.amountMinor,
                             originalRecipe = r,
@@ -294,6 +307,7 @@ class RecipeDetailUpdate :
                             currentUserId = event.currentUserId,
                             isFavorite = event.isFavorite,
                             dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
                             title = rec.nameSnapshot,
                             portionGrams = rec.weightGrams.takeIf { it > 0.0 } ?: 100.0,
                             targetMealType = rec.mealType,
@@ -313,6 +327,7 @@ class RecipeDetailUpdate :
                         copy(
                             currentUserId = event.currentUserId,
                             dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
                             content = RecipeDetailState.Content.Ready(),
                         )
                     }
@@ -326,19 +341,24 @@ class RecipeDetailUpdate :
             }
 
             is RecipeDetailEvent.Internal.IngredientPriceResolved -> {
-                val nextPrices = state.ingredientUnitPrices + (event.productId to event.unitPrice)
+                val nextUnitPrices = state.ingredientUnitPrices + (event.productId to event.unitPrice)
+                val nextPrices = state.ingredientPrices + (event.productId to event.price)
                 val nextList = state.ingredients.map { ing ->
                     if (ing.productId == event.productId) {
                         ing.copy(
-                            cost = Money.fromMinor(
-                                (event.unitPrice.amountMinor * (ing.weightGrams / 100.0)).roundToLong(),
-                            ),
+                            cost = ProductPriceCalculator.calculatePortionCost(event.price, ing.weightGrams),
                         )
                     } else {
                         ing
                     }
                 }
-                state { copy(ingredientUnitPrices = nextPrices, ingredients = nextList) }
+                state {
+                    copy(
+                        ingredientUnitPrices = nextUnitPrices,
+                        ingredientPrices = nextPrices,
+                        ingredients = nextList,
+                    )
+                }
             }
 
             is RecipeDetailEvent.Internal.FavoriteToggled -> {
@@ -418,6 +438,14 @@ class RecipeDetailUpdate :
                 )
             }
 
+            RecipeDetailEvent.Internal.DiaryEntryDeleted -> {
+                state { copy(content = RecipeDetailState.Content.Ready()) }
+                news(
+                    RecipeDetailNews.DiaryEntryDeleted,
+                    RecipeDetailNews.ShowSnackbar("Блюдо удалено из дневника"),
+                )
+            }
+
             is RecipeDetailEvent.Internal.ActionFailed -> {
                 val message = event.error.message?.takeIf { it.isNotBlank() }
                     ?: "Не удалось выполнить операцию"
@@ -444,22 +472,21 @@ class RecipeDetailUpdate :
 
     private fun NextBuilder<RecipeDetailState, RecipeDetailCommand, RecipeDetailNews>.applyIngredientsUpdate(
         nextList: List<RecipeIngredient>,
-        nextPrices: Map<ProductId, Money>,
+        nextUnitPrices: Map<ProductId, Money>,
+        nextPrices: Map<ProductId, Price>,
     ) {
         val summary = RecipeNutritionCalculator.calculateSummary(nextList)
         state {
-            if (manualNutritionOverride) {
-                copy(ingredients = nextList, ingredientUnitPrices = nextPrices)
-            } else {
-                copy(
-                    ingredients = nextList,
-                    ingredientUnitPrices = nextPrices,
-                    caloriesPer100gInput = NutritionFormatter.formatMacroValue(summary.nutritionPer100g.calories),
-                    proteinsPer100gInput = NutritionFormatter.formatMacroValue(summary.nutritionPer100g.proteins),
-                    fatsPer100gInput = NutritionFormatter.formatMacroValue(summary.nutritionPer100g.fats),
-                    carbsPer100gInput = NutritionFormatter.formatMacroValue(summary.nutritionPer100g.carbs),
-                )
-            }
+            copy(
+                ingredients = nextList,
+                ingredientUnitPrices = nextUnitPrices,
+                ingredientPrices = nextPrices,
+                manualNutritionOverride = false,
+                caloriesPer100gInput = NutritionFormatter.formatMacroValue(summary.nutritionPer100g.calories),
+                proteinsPer100gInput = NutritionFormatter.formatMacroValue(summary.nutritionPer100g.proteins),
+                fatsPer100gInput = NutritionFormatter.formatMacroValue(summary.nutritionPer100g.fats),
+                carbsPer100gInput = NutritionFormatter.formatMacroValue(summary.nutritionPer100g.carbs),
+            )
         }
     }
 
@@ -472,22 +499,25 @@ class RecipeDetailUpdate :
                 s.fallbackTotalWeightGrams.coerceAtLeast(if (s.ingredients.isEmpty()) s.portionGrams else 0.0)
             }
 
-            val per100g = if (s.manualNutritionOverride || s.ingredients.isEmpty()) {
+            val per100g = if (s.ingredients.isNotEmpty()) {
+                summary.nutritionPer100g
+            } else {
                 NutritionFacts(
                     calories = parseDecimal(s.caloriesPer100gInput) ?: summary.nutritionPer100g.calories,
                     proteins = parseDecimal(s.proteinsPer100gInput) ?: summary.nutritionPer100g.proteins,
                     fats = parseDecimal(s.fatsPer100gInput) ?: summary.nutritionPer100g.fats,
                     carbs = parseDecimal(s.carbsPer100gInput) ?: summary.nutritionPer100g.carbs,
                 )
-            } else {
-                summary.nutritionPer100g
             }
 
             val totalCostMinor = if (s.ingredients.isNotEmpty()) {
                 val sumCost = s.ingredients.sumOf { ing ->
                     ing.cost?.amountMinor
-                        ?: ing.productId?.let { s.ingredientUnitPrices[it] }?.let { unit ->
-                            (unit.amountMinor * (ing.weightGrams / 100.0)).roundToLong()
+                        ?: ing.productId?.let { pid ->
+                            s.ingredientPrices[pid]
+                                ?: s.ingredientUnitPrices[pid]?.let { Price(amount = it, unit = "KG") }
+                        }?.let { priceObj ->
+                            ProductPriceCalculator.calculatePortionCost(priceObj, ing.weightGrams).amountMinor
                         }
                         ?: 0L
                 }
@@ -513,7 +543,7 @@ class RecipeDetailUpdate :
                 estimatedCost = Money.fromMinor(totalCostMinor),
                 cookingTimeMinutes = s.cookingTimeMinutes.coerceAtLeast(0),
                 version = s.version,
-                overrideNutrition = s.manualNutritionOverride || s.ingredients.isEmpty(),
+                overrideNutrition = false,
             )
         }
 

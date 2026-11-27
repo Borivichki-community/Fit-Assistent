@@ -3,12 +3,15 @@ package dev.andre.nutritionist.presentation.catalog
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.NutritionCalculator
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
@@ -138,12 +141,13 @@ class CatalogCommandsFlowHandler(
 
     private fun executeLoadDailyTarget(): Flow<CatalogEvent> = flow {
         val userId = userIdProvider.getUserId()
-        val target = userId
-            ?.let { profileRepository.observeProfile(it).firstOrNull() }
-            ?.nutritionGoal
-            ?.targetCalories
-            ?: return@flow
-        emit(CatalogEvent.Internal.DailyTargetLoaded(target))
+        val profile = userId?.let { profileRepository.observeProfile(it).firstOrNull() } ?: return@flow
+        emit(
+            CatalogEvent.Internal.DailyTargetLoaded(
+                targetCalories = profile.nutritionGoal.targetCalories,
+                regionId = profile.regionId,
+            ),
+        )
     }
 
     private fun executeOnlineSearch(cmd: CatalogCommand.SearchOnline): Flow<CatalogEvent> = flow {
@@ -151,12 +155,16 @@ class CatalogCommandsFlowHandler(
             emit(CatalogEvent.Internal.ConnectivityChanged(false))
             return@flow
         }
+        val regionId = userIdProvider.getUserId()
+            ?.let { profileRepository.observeProfile(it).firstOrNull() }
+            ?.regionId
         try {
             val result = coroutineScope {
                 val productsDeferred = if (cmd.filterType != CatalogFilterType.RECIPES) {
                     async {
                         catalogRepository.searchProducts(
                             query = cmd.query,
+                            regionId = regionId,
                             pageSize = 30,
                         )
                     }
@@ -200,8 +208,8 @@ class CatalogCommandsFlowHandler(
                         CatalogEvent.Internal.OnlineLoadFailed(primaryErr)
                     }
                 } else {
-                    val priceMap = if (products.isNotEmpty()) {
-                        catalogRepository.getAveragePrices(products.map(Product::id))
+                    val priceItems = if (products.isNotEmpty()) {
+                        catalogRepository.getAveragePriceItems(products.map(Product::id), regionId = regionId)
                             .getOrElse { error ->
                                 if (error is CancellationException) throw error
                                 emptyMap()
@@ -209,11 +217,13 @@ class CatalogCommandsFlowHandler(
                     } else {
                         emptyMap()
                     }
+                    val priceMap: Map<ProductId, Money> = priceItems.mapValues { (_, price) -> price.amount }
                     CatalogEvent.Internal.OnlineLoaded(
                         query = cmd.query,
                         products = products,
                         recipes = recipes,
                         averagePrices = priceMap,
+                        averagePriceItems = priceItems,
                     )
                 }
             }
@@ -230,8 +240,11 @@ class CatalogCommandsFlowHandler(
     }
 
     private fun executeToggleFavoriteProduct(product: Product): Flow<CatalogEvent> = flow {
+        val regionId = userIdProvider.getUserId()
+            ?.let { profileRepository.observeProfile(it).firstOrNull() }
+            ?.regionId
         val fullProduct = if (product.description == null && connectivityObserver.isConnected.value) {
-            catalogRepository.getProduct(product.id).getOrDefault(product)
+            catalogRepository.getProduct(product.id, regionId).getOrDefault(product)
         } else {
             product
         }
@@ -260,10 +273,16 @@ class CatalogCommandsFlowHandler(
             nutritionPer100g = product.nutritionPer100g,
             weightGrams = defaultWeightGrams,
         )
-        val unitPrice = product.prices.firstOrNull()?.price?.amount
-            ?: catalogRepository.getAveragePrices(listOf(product.id))
+        val regionId = userIdProvider.getUserId()
+            ?.let { profileRepository.observeProfile(it).firstOrNull() }
+            ?.regionId
+        val resolvedPrice: Price? = product.prices.firstOrNull()?.price
+            ?: catalogRepository.getAveragePriceItems(listOf(product.id), regionId = regionId)
                 .getOrNull()
                 ?.get(product.id)
+        val unitPrice = resolvedPrice?.let {
+            ProductPriceCalculator.calculatePortionCost(it, defaultWeightGrams)
+        }
 
         val record = MealRecord(
             id = MealRecordId.generate(),

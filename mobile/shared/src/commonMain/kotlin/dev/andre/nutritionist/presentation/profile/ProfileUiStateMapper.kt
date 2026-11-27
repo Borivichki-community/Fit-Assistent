@@ -2,11 +2,13 @@ package dev.andre.nutritionist.presentation.profile
 
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.ActivityLevel
+import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.Gender
 import dev.andre.nutritionist.domain.model.GoalType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.ProfileId
+import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.UserRole
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
@@ -50,6 +52,8 @@ data class ProfileUiModel(
     val rawActivityLevel: ActivityLevel = ActivityLevel.MODERATE,
     val rawGoalType: GoalType = GoalType.LOSE_WEIGHT,
     val rawWeeklyBudget: Double = 0.0,
+    val regionId: RegionId? = null,
+    val regionLabel: String = DefaultRegions.AVERAGE_LABEL,
     val editStatus: ProfileEditStatus = ProfileEditStatus.IDLE,
 )
 
@@ -106,6 +110,8 @@ class ProfileUiStateMapper : UiStateMapper<ProfileState, ProfileUiState> {
                             rawActivityLevel = draft.activityLevel,
                             rawGoalType = draft.goalType,
                             rawWeeklyBudget = draft.weeklyBudget,
+                            regionId = draft.regionId,
+                            regionLabel = DefaultRegions.resolveName(draft.regionId),
                             editStatus = when {
                                 !state.isSaving -> ProfileEditStatus.RETRY
                                 draft.weeklyBudget != content.profile.weeklyBudget || draft.nutritionGoal != dev.andre.nutritionist.domain.model.NutritionGoal.EMPTY -> ProfileEditStatus.SAVING_BUDGET
@@ -238,6 +244,8 @@ class ProfileUiStateMapper : UiStateMapper<ProfileState, ProfileUiState> {
             rawActivityLevel = activityLevel,
             rawGoalType = goalType,
             rawWeeklyBudget = weeklyBudget,
+            regionId = regionId,
+            regionLabel = DefaultRegions.resolveName(regionId),
         )
     }
 }
