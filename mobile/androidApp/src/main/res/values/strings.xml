@@ -416,4 +416,8 @@
     <string name="diary_next_month">Next month</string>
     <string name="diary_expand_calendar">Expand month calendar</string>
     <string name="diary_collapse_calendar">Collapse month calendar</string>
+    <string name="detail_add_to_plans">Add to my plans</string>
+    <string name="detail_plans_load_error">Could not load your plans</string>
+    <string name="detail_plans_empty">You have no meal plans yet</string>
+    <string name="detail_plan_first_day">Select plans and a meal for day one</string>
 </resources>

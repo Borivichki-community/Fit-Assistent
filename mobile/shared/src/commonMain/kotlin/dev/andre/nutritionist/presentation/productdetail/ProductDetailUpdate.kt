@@ -12,6 +12,8 @@ import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.RegionalPrice
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+
 class ProductDetailUpdate :
     DslUpdate<ProductDetailState, ProductDetailEvent, ProductDetailCommand, ProductDetailNews>() {
 
@@ -128,6 +130,7 @@ class ProductDetailUpdate :
                         priceUnit = state.priceUnit,
                         mealType = event.mealType,
                         dateEpochMs = event.dateEpochMs,
+                        additionalDatesEpochMs = event.additionalDatesEpochMs,
                     ),
                 )
             }
@@ -140,9 +143,17 @@ class ProductDetailUpdate :
                 commands(ProductDetailCommand.CloneToMine(product))
             }
 
-            ProductDetailEvent.Ui.SaveClicked -> {
+            ProductDetailEvent.Ui.OpenPlans -> {
+                state { copy(planPicker = DetailPlanPicker.Loading) }
+                commands(ProductDetailCommand.LoadPlans)
+            }
+
+            ProductDetailEvent.Ui.ClosePlans -> state { copy(planPicker = DetailPlanPicker.Closed) }
+
+            ProductDetailEvent.Ui.SaveClicked, is ProductDetailEvent.Ui.AddToPlansConfirmed -> {
+                val placement = (event as? ProductDetailEvent.Ui.AddToPlansConfirmed)?.placement
                 val ready = state.content as? ProductDetailState.Content.Ready ?: return
-                if (!state.isEditable || ready.isSaving) return
+                if ((placement == null && !state.isEditable) || ready.isSaving) return
                 if (state.name.isBlank()) {
                     news(ProductDetailNews.ShowSnackbar("Введите название продукта"))
                     return
@@ -160,6 +171,8 @@ class ProductDetailUpdate :
                         mealRecordId = state.mealRecordId,
                         originalMealRecord = state.originalMealRecord,
                         isFavorite = state.isFavorite,
+                        placement = placement,
+                        persistDraft = state.isEditable,
                     ),
                 )
             }
@@ -188,6 +201,15 @@ class ProductDetailUpdate :
             ProductDetailEvent.Ui.Retry -> {
                 state { copy(content = ProductDetailState.Content.Loading) }
                 commands(ProductDetailCommand.Load(productId = state.productId, mealRecordId = state.mealRecordId))
+            }
+
+            is ProductDetailEvent.Internal.PlansLoaded -> {
+                if (state.planPicker == DetailPlanPicker.Loading) state { copy(planPicker = event.picker) }
+            }
+
+            ProductDetailEvent.Internal.AddedToPlans -> {
+                state { copy(planPicker = DetailPlanPicker.Closed, content = ProductDetailState.Content.Ready()) }
+                news(ProductDetailNews.ShowSnackbar("Добавлено в мои планы"))
             }
 
             is ProductDetailEvent.Internal.Loaded -> {

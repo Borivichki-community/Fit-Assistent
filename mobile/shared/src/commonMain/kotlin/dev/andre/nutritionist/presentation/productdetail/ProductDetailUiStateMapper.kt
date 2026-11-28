@@ -74,6 +74,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
         }
 
         return ProductDetailUiState(
+            planPicker = state.planPicker,
             title = title,
             categoryOverline = overline,
             isCreateMode = state.productId == null && state.mealRecordId == null,

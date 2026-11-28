@@ -8,6 +8,9 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.UserId
 
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+
 sealed interface ProductDetailEvent {
 
     sealed interface Ui : ProductDetailEvent {
@@ -42,14 +45,20 @@ sealed interface ProductDetailEvent {
         data class AddToDiaryConfirmed(
             val dateEpochMs: Long,
             val mealType: MealType,
+            val additionalDatesEpochMs: List<Long> = emptyList(),
         ) : Ui
         data object CloneToMineClicked : Ui
+        data object OpenPlans : Ui
+        data object ClosePlans : Ui
+        data class AddToPlansConfirmed(val placement: MealPlanPlacement) : Ui
         data object SaveClicked : Ui
         data object PublishClicked : Ui
         data object Retry : Ui
     }
 
     sealed interface Internal : ProductDetailEvent {
+        data class PlansLoaded(val picker: DetailPlanPicker) : Internal
+        data object AddedToPlans : Internal
         data class Loaded(
             val product: Product?,
             val mealRecord: MealRecord?,

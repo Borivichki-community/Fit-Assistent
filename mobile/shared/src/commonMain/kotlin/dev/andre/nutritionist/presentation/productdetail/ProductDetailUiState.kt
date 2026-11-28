@@ -4,7 +4,10 @@ import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+
 data class ProductDetailUiState(
+    val planPicker: DetailPlanPicker = DetailPlanPicker.Closed,
     val title: String = "",
     val categoryOverline: String = "ПРОДУКТ · ИНГРЕДИЕНТ",
     val isCreateMode: Boolean = false,

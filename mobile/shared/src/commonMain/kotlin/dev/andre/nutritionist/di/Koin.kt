@@ -239,6 +239,7 @@ val presentationModule: Module = module {
         )
     }
 
+    factory { dev.andre.nutritionist.domain.usecase.PlaceFoodInMealPlansUseCase(get()) }
     factory { dev.andre.nutritionist.presentation.productdetail.ProductDetailUpdate() }
     factory {
         dev.andre.nutritionist.presentation.productdetail.ProductDetailCommandsFlowHandler(
@@ -247,6 +248,7 @@ val presentationModule: Module = module {
             profileRepository = get(),
             userIdProvider = getOrNull() ?: dev.andre.nutritionist.domain.auth.UserIdProvider { null },
             dispatchers = get(),
+            placeFoodInMealPlans = get(),
         )
     }
     factory { dev.andre.nutritionist.presentation.productdetail.ProductDetailUiStateMapper() }
@@ -269,6 +271,7 @@ val presentationModule: Module = module {
             logRecipeToDiaryUseCase = get(),
             userIdProvider = getOrNull() ?: dev.andre.nutritionist.domain.auth.UserIdProvider { null },
             dispatchers = get(),
+            placeFoodInMealPlans = get(),
         )
     }
     factory { dev.andre.nutritionist.presentation.recipedetail.RecipeDetailUiStateMapper() }

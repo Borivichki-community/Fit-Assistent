@@ -14,5 +14,7 @@ interface MealPlanRepository {
 
     suspend fun saveMealPlan(plan: MealPlanTemplate): Result<MealPlanTemplate>
 
+    suspend fun updateMealPlan(plan: MealPlanTemplate): Result<MealPlanTemplate> = saveMealPlan(plan)
+
     suspend fun deleteMealPlan(id: MealPlanTemplateId): Result<Unit>
 }

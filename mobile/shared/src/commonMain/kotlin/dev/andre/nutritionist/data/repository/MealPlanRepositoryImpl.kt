@@ -75,6 +75,13 @@ class MealPlanRepositoryImpl(
                 }
         }
 
+    override suspend fun updateMealPlan(plan: MealPlanTemplate): Result<MealPlanTemplate> =
+        withContext(dispatchers.io) {
+            remoteDataSource.updateMealPlan(plan, idempotencyKey = IdempotencyKey.generate().raw)
+                .onSuccess { cachePlan(it) }
+                .onFailure { if (it is CancellationException) throw it }
+        }
+
     override suspend fun deleteMealPlan(id: MealPlanTemplateId): Result<Unit> =
         withContext(dispatchers.io) {
             val idempotencyKey = IdempotencyKey.generate().raw

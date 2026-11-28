@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
@@ -35,6 +36,7 @@ import dev.andre.nutritionist.android.ui.components.DetailTopBar
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.dialogs.AddToDiaryPickerSheet
+import dev.andre.nutritionist.android.ui.dialogs.DetailPlanPickerDialog
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailEvent
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiState
@@ -170,12 +172,21 @@ fun ProductDetailScreen(
                     // 6. Нижний стек CTA кнопок
                     val isBusy = content.isSaving || content.isPublishing || content.isLoggingToDiary
                     if (uiState.isEditable) {
+                        if (!uiState.isCreateMode && !uiState.isDiaryEditMode) {
+                            TextButton(
+                                onClick = { onEvent(ProductDetailEvent.Ui.SaveClicked) },
+                                enabled = !isBusy,
+                                modifier = Modifier.fillMaxWidth().testTag("product_save_button"),
+                            ) { Text(stringResource(R.string.detail_save_changes)) }
+                        }
                         DetailBottomActionsStack(
-                            primaryLabel = stringResource(R.string.detail_save_changes),
-                            primaryTag = "product_save_button",
+                            primaryLabel = stringResource(if (uiState.isDiaryEditMode) R.string.detail_save_changes else R.string.detail_add_to_plans),
+                            primaryTag = if (uiState.isDiaryEditMode) "product_save_button" else "product_add_to_plans_button",
                             primaryEnabled = !isBusy,
-                            onPrimaryClick = { onEvent(ProductDetailEvent.Ui.SaveClicked) },
-                            secondaryLeftLabel = stringResource(R.string.detail_add_to_diary),
+                            onPrimaryClick = {
+                                onEvent(if (uiState.isDiaryEditMode) ProductDetailEvent.Ui.SaveClicked else ProductDetailEvent.Ui.OpenPlans)
+                            },
+                            secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
                             secondaryLeftIcon = FitIcons.Document,
                             secondaryLeftTag = "product_add_to_diary_button",
                             secondaryLeftEnabled = !isBusy,
@@ -201,15 +212,15 @@ fun ProductDetailScreen(
                         )
                     } else {
                         DetailBottomActionsStack(
-                            primaryLabel = stringResource(R.string.detail_add_to_diary),
-                            primaryTag = "product_add_to_diary_button",
+                            primaryLabel = stringResource(R.string.detail_add_to_plans),
+                            primaryTag = "product_add_to_plans_button",
                             primaryEnabled = !isBusy,
-                            onPrimaryClick = { showAddToDiarySheet = true },
+                            onPrimaryClick = { onEvent(ProductDetailEvent.Ui.OpenPlans) },
                             secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
                             secondaryLeftIcon = FitIcons.Copy,
-                            secondaryLeftTag = "product_clone_button",
-                            secondaryLeftEnabled = !isBusy && !uiState.isOwnedByCurrentUser,
-                            onSecondaryLeftClick = { onEvent(ProductDetailEvent.Ui.CloneToMineClicked) },
+                            secondaryLeftTag = "product_add_to_diary_button",
+                            secondaryLeftEnabled = !isBusy,
+                            onSecondaryLeftClick = { showAddToDiarySheet = true },
                             secondaryMidLabel = stringResource(R.string.detail_publish),
                             secondaryMidIcon = FitIcons.Rocket,
                             secondaryMidTag = null,
@@ -235,6 +246,15 @@ fun ProductDetailScreen(
         }
     }
 
+    DetailPlanPickerDialog(
+        picker = uiState.planPicker,
+        initialMeal = uiState.selectedMealType,
+        busy = (uiState.content as? ProductDetailUiState.Content.Ready)?.isSaving == true,
+        onConfirm = { onEvent(ProductDetailEvent.Ui.AddToPlansConfirmed(it)) },
+        onRetry = { onEvent(ProductDetailEvent.Ui.OpenPlans) },
+        onDismiss = { onEvent(ProductDetailEvent.Ui.ClosePlans) },
+    )
+
     if (showAddToDiarySheet) {
         val summary = buildString {
             append(uiState.portionWeightLabel)
@@ -250,9 +270,13 @@ fun ProductDetailScreen(
             portionSummary = summary,
             initialDateEpochMs = uiState.initialDateEpochMs,
             initialMealType = uiState.selectedMealType,
-            onConfirm = { dateEpochMs, mealType ->
+            onConfirm = { datesEpochMs, mealType ->
                 showAddToDiarySheet = false
-                onEvent(ProductDetailEvent.Ui.AddToDiaryConfirmed(dateEpochMs = dateEpochMs, mealType = mealType))
+                onEvent(ProductDetailEvent.Ui.AddToDiaryConfirmed(
+                    dateEpochMs = datesEpochMs.first(),
+                    mealType = mealType,
+                    additionalDatesEpochMs = datesEpochMs.drop(1),
+                ))
             },
             onDismiss = { showAddToDiarySheet = false },
         )

@@ -6,6 +6,8 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+
 sealed interface ProductDetailCommand {
     data class Load(
         val productId: ProductId?,
@@ -13,6 +15,8 @@ sealed interface ProductDetailCommand {
     ) : ProductDetailCommand
 
     data class ToggleFavorite(val product: Product) : ProductDetailCommand
+
+    data object LoadPlans : ProductDetailCommand
 
     data class Save(
         val existingProductId: ProductId?,
@@ -24,6 +28,8 @@ sealed interface ProductDetailCommand {
         val mealRecordId: MealRecordId?,
         val originalMealRecord: MealRecord?,
         val isFavorite: Boolean,
+        val placement: MealPlanPlacement? = null,
+        val persistDraft: Boolean = true,
     ) : ProductDetailCommand
 
     data class Publish(
@@ -44,5 +50,6 @@ sealed interface ProductDetailCommand {
         val priceUnit: String,
         val mealType: MealType,
         val dateEpochMs: Long,
+        val additionalDatesEpochMs: List<Long> = emptyList(),
     ) : ProductDetailCommand
 }

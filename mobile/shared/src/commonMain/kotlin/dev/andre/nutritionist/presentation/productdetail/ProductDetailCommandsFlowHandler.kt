@@ -33,6 +33,11 @@ import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+import dev.andre.nutritionist.domain.usecase.PlaceFoodInMealPlansUseCase
+import dev.andre.nutritionist.domain.usecase.PlannedFood
+import dev.andre.nutritionist.domain.usecase.PlannedFoodSource
+import dev.andre.nutritionist.presentation.model.loadDetailPlanPicker
+
 class ProductDetailCommandsFlowHandler(
     private val catalogRepository: CatalogRepository,
     private val diaryRepository: DiaryRepository,
@@ -41,6 +46,7 @@ class ProductDetailCommandsFlowHandler(
     private val dispatchers: CoroutineDispatchers,
     private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val placeFoodInMealPlans: PlaceFoodInMealPlansUseCase? = null,
 ) : CommandsFlowHandler<ProductDetailCommand, ProductDetailEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,6 +63,9 @@ class ProductDetailCommandsFlowHandler(
                 .flatMapMerge { cmd ->
                     when (cmd) {
                         is ProductDetailCommand.Load -> executeLoad(cmd)
+                        ProductDetailCommand.LoadPlans -> flow {
+                            emit(ProductDetailEvent.Internal.PlansLoaded(loadDetailPlanPicker(placeFoodInMealPlans, userIdProvider.getUserId())))
+                        }
                         is ProductDetailCommand.ToggleFavorite -> executeToggleFavorite(cmd.product)
                         is ProductDetailCommand.Save -> executeSave(cmd)
                         is ProductDetailCommand.Publish -> executePublish(cmd)
@@ -140,6 +149,7 @@ class ProductDetailCommandsFlowHandler(
             ?.let { profileRepository.observeProfile(it).firstOrNull() }
             ?.regionId
         val savedResult = when {
+            !cmd.persistDraft -> Result.success(cmd.product)
             cmd.existingProductId == null -> {
                 catalogRepository.createProduct(
                     product = cmd.product.copy(visibility = ContentVisibility.PRIVATE),
@@ -205,7 +215,35 @@ class ProductDetailCommandsFlowHandler(
                 }
         }
 
-        emit(ProductDetailEvent.Internal.Saved(product = savedProduct, updatedMealRecord = updatedRecord))
+        val placement = cmd.placement
+        if (placement != null) {
+            val user = userIdProvider.getUserId()
+            val place = placeFoodInMealPlans
+            val result = if (user != null && place != null) {
+                place(
+                    userId = user,
+                    food = PlannedFood(
+                        source = PlannedFoodSource.Product(savedProduct.id),
+                        name = savedProduct.name,
+                        grams = cmd.portionGrams,
+                        nutrition = NutritionCalculator.calculatePortion(savedProduct.nutritionPer100g, cmd.portionGrams),
+                        cost = computePortionCost(cmd.priceRubles, cmd.priceUnit, cmd.portionGrams, null),
+                    ),
+                    placement = placement,
+                )
+            } else {
+                Result.failure(IllegalStateException("Meal plans are unavailable"))
+            }
+            if (cmd.persistDraft) {
+            emit(ProductDetailEvent.Internal.Saved(product = savedProduct, updatedMealRecord = updatedRecord))
+            }
+            result.fold(
+                onSuccess = { emit(ProductDetailEvent.Internal.AddedToPlans) },
+                onFailure = { emit(ProductDetailEvent.Internal.ActionFailed(it)) },
+            )
+        } else {
+            emit(ProductDetailEvent.Internal.Saved(product = savedProduct, updatedMealRecord = updatedRecord))
+        }
     }
 
     private fun executePublish(cmd: ProductDetailCommand.Publish): Flow<ProductDetailEvent> = flow {
@@ -265,15 +303,47 @@ class ProductDetailCommandsFlowHandler(
     }
 
     private fun executeAddToDiary(cmd: ProductDetailCommand.AddToDiary): Flow<ProductDetailEvent> = flow {
+        val product = if (cmd.product.id.raw.isBlank()) {
+            val region = userIdProvider.getUserId()?.let { profileRepository.observeProfile(it).firstOrNull()?.regionId }
+            catalogRepository.createProduct(
+                product = cmd.product.copy(visibility = ContentVisibility.PRIVATE),
+                priceRubles = cmd.priceRubles,
+                unit = cmd.priceUnit,
+                regionId = region,
+            ).getOrElse { error ->
+                if (error is CancellationException) throw error
+                emit(ProductDetailEvent.Internal.ActionFailed(error))
+                return@flow
+            }.also { emit(ProductDetailEvent.Internal.Saved(product = it, updatedMealRecord = null)) }
+        } else {
+            cmd.product
+        }
         val nutrition = NutritionCalculator.calculatePortion(
             nutritionPer100g = cmd.product.nutritionPer100g,
             weightGrams = cmd.portionGrams,
         )
         val cost = computePortionCost(cmd.priceRubles, cmd.priceUnit, cmd.portionGrams, null)
+        val dates = (listOf(cmd.dateEpochMs) + cmd.additionalDatesEpochMs).distinct()
+        val saved = dates.map { dateEpochMs ->
+            saveDiaryRecord(cmd.copy(product = product), dateEpochMs, nutrition, cost).getOrElse { error ->
+                if (error is CancellationException) throw error
+                emit(ProductDetailEvent.Internal.ActionFailed(error))
+                return@flow
+            }
+        }
+        emit(ProductDetailEvent.Internal.AddedToDiary(saved.last()))
+    }
+
+    private suspend fun saveDiaryRecord(
+        cmd: ProductDetailCommand.AddToDiary,
+        dateEpochMs: Long,
+        nutrition: dev.andre.nutritionist.domain.model.NutritionFacts,
+        cost: Money?,
+    ): Result<MealRecord> {
         val record = MealRecord(
             id = MealRecordId.generate(),
             mealType = cmd.mealType,
-            recordedAt = resolveRecordedAt(cmd.dateEpochMs),
+            recordedAt = resolveRecordedAt(dateEpochMs),
             sourceType = EntrySourceType.PRODUCT,
             sourceId = cmd.product.id.raw.ifBlank { null },
             nameSnapshot = cmd.product.name,
@@ -283,12 +353,7 @@ class ProductDetailCommandsFlowHandler(
             idempotencyKey = IdempotencyKey.generate(),
             syncStatus = SyncStatus.PENDING,
         )
-        diaryRepository.addEntry(record)
-            .onSuccess { emit(ProductDetailEvent.Internal.AddedToDiary(it)) }
-            .onFailure { err ->
-                if (err is CancellationException) throw err
-                emit(ProductDetailEvent.Internal.ActionFailed(err))
-            }
+        return diaryRepository.addEntry(record)
     }
 
     private fun computePortionCost(
