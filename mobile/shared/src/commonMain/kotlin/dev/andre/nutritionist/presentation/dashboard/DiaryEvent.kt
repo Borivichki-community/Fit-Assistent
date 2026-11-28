@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.datetime.LocalDate
 
@@ -37,6 +38,7 @@ sealed interface DiaryEvent {
             val targetCalories: Int = balance.targetCalories,
             val loggedDatesInWeek: Set<LocalDate> = emptySet(),
             val showCompleteProfileBanner: Boolean = false,
+            val recipePortionWeights: Map<RecipeId, Double> = emptyMap(),
         ) : Internal
 
         data class FavoritesUpdated(

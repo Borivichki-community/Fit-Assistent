@@ -135,6 +135,19 @@ class DiaryCommandsFlowHandler(
                 diaryInitialSeeder?.ensureSeeded()
             }
 
+        val recipePortionWeights = combine(
+            recipeRepository?.observeSavedRecipes() ?: flowOf(emptyList()),
+            recipeCatalogRepository?.observeMyRecipes() ?: flowOf(emptyList()),
+        ) { saved, owned ->
+            (saved + owned).associate { recipe ->
+                recipe.id to (recipe.totalWeightGrams / recipe.servingsCount.coerceAtLeast(1))
+            }
+        }.catch { error ->
+            if (error is CancellationException) throw error
+            emit(emptyMap())
+        }
+        val recordsWithPortionWeights = combine(weekRecordsFlow, recipePortionWeights, ::Pair)
+
         val combinedFlow: Flow<DiaryEvent> = if (profileRepository != null && effectiveUserId != null) {
             channelFlow {
                 launch {
@@ -143,9 +156,9 @@ class DiaryCommandsFlowHandler(
                         .onFailure { if (it is CancellationException) throw it }
                 }
                 combine(
-                    weekRecordsFlow,
+                    recordsWithPortionWeights,
                     profileRepository.observeProfile(effectiveUserId),
-                ) { weekRecords, profile ->
+                ) { (weekRecords, portionWeights), profile ->
                     val dayRecords = weekRecords.filter {
                         it.recordedAt.toEpochMilliseconds() in dayStart..dayEnd
                     }
@@ -153,11 +166,12 @@ class DiaryCommandsFlowHandler(
                         dayRecords = dayRecords,
                         weekRecords = weekRecords,
                         profile = profile,
+                        recipePortionWeights = portionWeights,
                     )
                 }.collect { send(it) }
             }
         } else {
-            weekRecordsFlow.map { weekRecords ->
+            recordsWithPortionWeights.map { (weekRecords, portionWeights) ->
                 val dayRecords = weekRecords.filter {
                     it.recordedAt.toEpochMilliseconds() in dayStart..dayEnd
                 }
@@ -165,6 +179,7 @@ class DiaryCommandsFlowHandler(
                     dayRecords = dayRecords,
                     weekRecords = weekRecords,
                     profile = null,
+                    recipePortionWeights = portionWeights,
                 )
             }
         }
@@ -333,6 +348,7 @@ class DiaryCommandsFlowHandler(
         dayRecords: List<MealRecord>,
         weekRecords: List<MealRecord>,
         profile: Profile?,
+        recipePortionWeights: Map<RecipeId, Double>,
     ): DiaryEvent.Internal.RecordsLoaded {
         val effectiveGoal = profile?.nutritionGoal?.takeIf { it.targetCalories > 0 } ?: DEFAULT_GOAL
         val consumed = ConsumedNutrition(
@@ -359,6 +375,7 @@ class DiaryCommandsFlowHandler(
             targetCalories = effectiveGoal.targetCalories,
             loggedDatesInWeek = loggedDates,
             showCompleteProfileBanner = showBanner,
+            recipePortionWeights = recipePortionWeights,
         )
     }
 

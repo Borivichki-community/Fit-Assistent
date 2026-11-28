@@ -16,6 +16,7 @@ object MealRecordUiMapper {
     fun MealRecord.toUiModel(
         targetCalories: Int = 2000,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        recipePortionWeight: Double? = null,
     ): MealRecordUiModel {
         val proteins = NutritionFormatter.formatGram(nutrition.proteins)
         val fats = NutritionFormatter.formatGram(nutrition.fats)
@@ -31,7 +32,13 @@ object MealRecordUiMapper {
             0.0
         }
 
-        val portions = if (sourceType == EntrySourceType.PRODUCT) weightGrams / 100.0 else 1.0
+        val portionWeight = when (sourceType) {
+            EntrySourceType.PRODUCT -> 100.0
+            EntrySourceType.RECIPE -> recipePortionWeight
+            EntrySourceType.CUSTOM, EntrySourceType.UNSPECIFIED -> null
+        }
+        val portions = portionWeight?.takeIf { it.isFinite() && it > 0.0 }
+            ?.let { weightGrams / it } ?: 1.0
         return MealRecordUiModel(
             id = id,
             mealType = mealType,

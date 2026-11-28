@@ -155,6 +155,17 @@ class DiaryUpdateTest {
         assertEquals("/ 2 957", updatedState.dailySummary.caloriesTargetValue)
         assertEquals("3% от суточной нормы", updatedState.items.first().dailyBalanceShareLabel)
 
+        val recipe = epicaRecord().copy(sourceType = EntrySourceType.RECIPE, sourceId = "recipe-1", weightGrams = 375.0)
+        val recipeLoaded = update.update(
+            DiaryState(),
+            DiaryEvent.Internal.RecordsLoaded(
+                records = listOf(recipe),
+                balance = balance,
+                recipePortionWeights = mapOf(RecipeId("recipe-1") to 250.0),
+            ),
+        )
+        assertEquals("Порций: 1,5", recipeLoaded.state?.items?.single()?.portionsLabel)
+
         val emptyBalance = DailyNutritionBalanceCalculator.calculate(
             goal = NutritionGoal(2957, 170.0, 85.0, 378.0),
             consumed = ConsumedNutrition(0, 0.0, 0.0, 0.0),

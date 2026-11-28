@@ -126,6 +126,7 @@ class DiaryUpdate(
                     it.toUiModel(
                         targetCalories = event.targetCalories,
                         timeZone = timeZone,
+                        recipePortionWeight = it.sourceId?.let { id -> event.recipePortionWeights[RecipeId(id)] },
                     ).withFavoriteFlag(
                         favoriteProductIds = state.favoriteProductIds,
                         favoriteRecipeIds = state.favoriteRecipeIds,
