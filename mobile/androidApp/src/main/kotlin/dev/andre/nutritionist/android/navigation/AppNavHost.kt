@@ -66,9 +66,9 @@ fun AppNavHost(
 ) {
     val navigateTab: (AppDestination) -> Unit = { destination ->
         navController.navigate(destination.route) {
-            popUpTo(AppDestination.Dashboard.route) { saveState = true }
+            popUpTo(AppDestination.Dashboard.route) { saveState = destination != AppDestination.Dashboard }
             launchSingleTop = true
-            restoreState = true
+            restoreState = destination != AppDestination.Dashboard
         }
     }
     val currentEntry by navController.currentBackStackEntryAsState()
@@ -194,11 +194,6 @@ fun AppNavHost(
                         )
                     }
                     navController.navigate(dest.route)
-                },
-                onNavigateToProfile = {
-                    navController.navigate(AppDestination.Profile.route) {
-                        launchSingleTop = true
-                    }
                 },
                 onNavigateToRegistration = {
                     navController.navigate(AppDestination.Registration.route)
@@ -528,11 +523,6 @@ fun AppNavHost(
                 currentDestination = AppDestination.Statistics,
                 isAiRecipeVisible = isAiRecipeVisible,
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
-                onNavigateToProfile = {
-                    navController.navigate(AppDestination.Profile.route) {
-                        launchSingleTop = true
-                    }
-                },
                 onNavigateToRegistration = {
                     navController.navigate(AppDestination.Registration.route)
                 },

@@ -194,7 +194,7 @@ fun ProfileSuccessContent(
                     annotatedValue = weightAnnotated,
                     icon = FitIcons.WeightScale,
                     accentColor = extendedColors.infoAccent,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(144.dp),
                     onClick = { if (profile.editStatus == ProfileEditStatus.IDLE || profile.editStatus == ProfileEditStatus.RETRY) activeDialog = ProfileEditField.WEIGHT },
                 )
                 MetricCard(
@@ -205,7 +205,7 @@ fun ProfileSuccessContent(
                     subtitle = profile.activitySubtitle.ifBlank { null },
                     icon = FitIcons.Lightning,
                     accentColor = extendedColors.activityAccent,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(144.dp),
                     onClick = { if (profile.editStatus == ProfileEditStatus.IDLE || profile.editStatus == ProfileEditStatus.RETRY) activeDialog = ProfileEditField.ACTIVITY },
                 )
             }
@@ -223,7 +223,7 @@ fun ProfileSuccessContent(
                     subtitleColor = extendedColors.emeraldAccent,
                     icon = FitIcons.Target,
                     accentColor = extendedColors.emeraldAccent,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(144.dp),
                     onClick = { if (profile.editStatus == ProfileEditStatus.IDLE || profile.editStatus == ProfileEditStatus.RETRY) activeDialog = ProfileEditField.GOAL },
                 )
                 MetricCard(
@@ -233,7 +233,7 @@ fun ProfileSuccessContent(
                     subtitle = budgetSubtitle,
                     icon = FitIcons.Wallet,
                     accentColor = extendedColors.budgetAccent,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(144.dp),
                     onClick = { if (profile.editStatus == ProfileEditStatus.IDLE || profile.editStatus == ProfileEditStatus.RETRY) activeDialog = ProfileEditField.BUDGET },
                 )
             }
