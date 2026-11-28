@@ -36,37 +36,44 @@ class AppAuthIntentProvider(
     override suspend fun createAuthIntent(
         idpHint: String?,
         prompt: String?,
-    ): Intent = withContext(dispatchers.io) {
-        val serviceConfig = fetchConfiguration()
-        val codeVerifier = CodeVerifierUtil.generateRandomCodeVerifier()
+    ): Intent = authService.getAuthorizationRequestIntent(createAuthRequest(idpHint, prompt))
 
-        val requestBuilder = AuthorizationRequest.Builder(
-            serviceConfig,
-            authConfig.clientId,
-            ResponseTypeValues.CODE,
-            authConfig.redirectUri,
-        )
-            .setScope(authConfig.scope)
-            .setCodeVerifier(codeVerifier)
+    internal suspend fun createAuthRequest(idpHint: String?, prompt: String?): AuthorizationRequest =
+        withContext(dispatchers.io) {
+            val serviceConfig = fetchConfiguration().forAuthFlow(prompt)
+            val codeVerifier = CodeVerifierUtil.generateRandomCodeVerifier()
 
-        val additionalParams = mutableMapOf<String, String>()
-        if (!idpHint.isNullOrBlank()) {
-            additionalParams["kc_idp_hint"] = idpHint
+            val requestBuilder = AuthorizationRequest.Builder(
+                serviceConfig,
+                authConfig.clientId,
+                ResponseTypeValues.CODE,
+                authConfig.redirectUri,
+            )
+                .setScope(authConfig.scope)
+                .setCodeVerifier(codeVerifier)
+
+            val additionalParams = mutableMapOf<String, String>()
+            if (!idpHint.isNullOrBlank()) {
+                additionalParams["kc_idp_hint"] = idpHint
+            }
+
+            if (!prompt.isNullOrBlank() && prompt != "create") {
+                requestBuilder.setPrompt(prompt)
+            }
+
+            if (additionalParams.isNotEmpty()) {
+                requestBuilder.setAdditionalParameters(additionalParams)
+            }
+
+            requestBuilder.build()
         }
 
-        if (prompt == "create") {
-            additionalParams["kc_action"] = "register"
-            requestBuilder.setPrompt("login")
-        } else if (!prompt.isNullOrBlank()) {
-            requestBuilder.setPrompt(prompt)
-        }
-
-        if (additionalParams.isNotEmpty()) {
-            requestBuilder.setAdditionalParameters(additionalParams)
-        }
-
-        val authRequest = requestBuilder.build()
-        authService.getAuthorizationRequestIntent(authRequest)
+    private fun AuthorizationServiceConfiguration.forAuthFlow(prompt: String?): AuthorizationServiceConfiguration {
+        if (prompt != "create") return this
+        val registrationUri = authorizationEndpoint.buildUpon()
+            .path(authorizationEndpoint.path.orEmpty().substringBeforeLast('/') + "/registrations")
+            .build()
+        return AuthorizationServiceConfiguration(registrationUri, tokenEndpoint)
     }
 
     private suspend fun fetchConfiguration(): AuthorizationServiceConfiguration =

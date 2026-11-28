@@ -99,7 +99,7 @@ fun AppNavHost(
         composable(AppDestination.Auth.route) {
             LoginRoute(
                 onLoginSuccess = {
-                    navController.navigate(AppDestination.Dashboard.route) {
+                    navController.navigate(AppDestination.PostAuth.route) {
                         popUpTo(AppDestination.Auth.route) { inclusive = true }
                     }
                 },
@@ -109,11 +109,22 @@ fun AppNavHost(
                 viewModel = authViewModel,
             )
         }
+        composable(AppDestination.PostAuth.route) {
+            PostAuthRoute(
+                authRepository = authRepository,
+                onDestination = { destination ->
+                    navController.navigate(destination.route) {
+                        popUpTo(AppDestination.PostAuth.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
         composable(AppDestination.SignUp.route) {
             SignUpRoute(
                 onRegistrationSuccess = { _ ->
                     navController.navigate(AppDestination.RoleSelection.route) {
-                        popUpTo(AppDestination.SignUp.route) { inclusive = true }
+                        popUpTo(AppDestination.Auth.route) { inclusive = true }
                     }
                 },
                 onNavigateBack = {

@@ -49,7 +49,6 @@ val authModule = module {
         AuthRepositoryImpl(
             authStorage = get(),
             tokenExchanger = get(),
-            authService = get(),
             dispatchers = get(),
             authConfig = get(),
         )

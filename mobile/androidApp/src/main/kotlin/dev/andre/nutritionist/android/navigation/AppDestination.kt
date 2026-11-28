@@ -9,6 +9,7 @@ import dev.andre.nutritionist.presentation.catalog.CatalogTab
 sealed class AppDestination(val route: String) {
     data object Auth : AppDestination("auth")
     data object SignUp : AppDestination("sign_up")
+    data object PostAuth : AppDestination("post_auth")
     data object RoleSelection : AppDestination("role_selection")
     data object Registration : AppDestination("registration")
     data class AiRecipe(val mealType: MealType, val dateEpochMs: Long, val targetCalories: Int) :

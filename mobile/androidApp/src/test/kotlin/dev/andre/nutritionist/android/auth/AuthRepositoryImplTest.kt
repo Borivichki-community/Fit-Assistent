@@ -1,20 +1,18 @@
 package dev.andre.nutritionist.android.auth
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import dev.andre.nutritionist.android.fake.FakeAuthStorage
 import dev.andre.nutritionist.android.fake.FakeTokenExchanger
 import dev.andre.nutritionist.android.fake.TestCoroutineDispatchers
 import dev.andre.nutritionist.domain.model.UserRole
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationRequest
 import net.openid.appauth.AuthorizationResponse
-import net.openid.appauth.AuthorizationService
 import net.openid.appauth.AuthorizationServiceConfiguration
 import net.openid.appauth.ResponseTypeValues
 import net.openid.appauth.TokenResponse
@@ -36,7 +34,6 @@ class AuthRepositoryImplTest {
     private lateinit var fakeStorage: FakeAuthStorage
     private lateinit var fakeTokenExchanger: FakeTokenExchanger
     private lateinit var dispatchers: TestCoroutineDispatchers
-    private lateinit var authService: AuthorizationService
     private lateinit var repository: AuthRepositoryImpl
 
     private val authConfig = AuthConfig()
@@ -47,16 +44,13 @@ class AuthRepositoryImplTest {
 
     @Before
     fun setUp() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
         fakeStorage = FakeAuthStorage()
         fakeTokenExchanger = FakeTokenExchanger()
         dispatchers = TestCoroutineDispatchers()
-        authService = AuthorizationService(context)
 
         repository = AuthRepositoryImpl(
             authStorage = fakeStorage,
             tokenExchanger = fakeTokenExchanger,
-            authService = authService,
             dispatchers = dispatchers,
             authConfig = authConfig,
         )
@@ -315,7 +309,6 @@ class AuthRepositoryImplTest {
         val repo = AuthRepositoryImpl(
             authStorage = storageWithSession,
             tokenExchanger = fakeTokenExchanger,
-            authService = authService,
             dispatchers = dispatchers,
         )
 
@@ -348,7 +341,6 @@ class AuthRepositoryImplTest {
         val repo = AuthRepositoryImpl(
             authStorage = storageWithRole,
             tokenExchanger = fakeTokenExchanger,
-            authService = authService,
             dispatchers = dispatchers,
         )
 
@@ -453,11 +445,20 @@ class AuthRepositoryImplTest {
             .build()
         fakeTokenExchanger.tokenResponseToReturn = refreshReq
 
-        val result = repository.forceRefresh()
+        fakeTokenExchanger.exceptionToThrow = AuthorizationException.GeneralErrors.NETWORK_ERROR
+        assertTrue(repository.forceRefresh("initial-jwt").isFailure)
+        assertTrue(repository.isAuthenticated())
+        assertEquals("initial-jwt", repository.getAccessToken())
+        fakeTokenExchanger.exceptionToThrow = null
 
-        assertTrue(result.isSuccess)
-        assertEquals("refreshed-jwt", result.getOrNull())
+        val first = async { repository.forceRefresh("initial-jwt") }
+        val second = async { repository.forceRefresh("initial-jwt") }
+
+        assertEquals("refreshed-jwt", first.await().getOrThrow())
+        assertEquals("refreshed-jwt", second.await().getOrThrow())
+        assertEquals(3, fakeTokenExchanger.exchangeCallCount)
         assertEquals("refreshed-jwt", repository.getAccessToken())
+        assertTrue(repository.isAuthenticated())
     }
 
     @Test
