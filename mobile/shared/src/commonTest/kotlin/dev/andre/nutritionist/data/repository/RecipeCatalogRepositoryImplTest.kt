@@ -96,6 +96,17 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
+    fun `editing a saved recipe uses a new mutation key`() = runTest {
+        val original = createRecipe(id = "edit-key", title = "Первый вариант", version = 0L)
+        val saved = repository.saveRecipe(original, create = false).getOrThrow()
+        val edited = repository.saveRecipe(saved.copy(title = "Новый вариант"), create = false).getOrThrow()
+
+        assertEquals("Новый вариант", edited.title)
+        assertEquals(2, remoteDataSource.updateRecipeKeys.distinct().size)
+        assertTrue(remoteDataSource.createRecipeKeys.isEmpty())
+    }
+
+    @Test
     fun `saveRecipe offline preserves PENDING status and reuses idempotencyKey on subsequent sync`() = runTest {
         remoteDataSource.shouldFail = DomainError.NetworkUnavailable("No connection")
         val recipe = createRecipe(id = "offline-rec-1", title = "Омлет с сыром", version = 0L)

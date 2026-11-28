@@ -82,7 +82,15 @@ class RecipeDetailCommandsFlowHandler(
         val dailyTarget = profileGoal?.targetCalories ?: 2000
         val mealRecord = cmd.mealRecordId?.let { diaryRepository.getEntryById(it) }
 
-        val targetId = cmd.recipeId
+        val requestedId = cmd.recipeId
+        val personalCopy = if (cmd.isEditable && requestedId != null && currentUserId != null) {
+            recipeCatalogRepository.observeMyRecipes().firstOrNull()?.firstOrNull {
+                it.authorId == currentUserId && it.originRecipeId == requestedId
+            }
+        } else {
+            null
+        }
+        val targetId = personalCopy?.id ?: requestedId
         if (targetId == null) {
             emit(
                 RecipeDetailEvent.Internal.Loaded(
@@ -223,7 +231,7 @@ class RecipeDetailCommandsFlowHandler(
             cmd.recipe
         }
 
-        val saved = recipeCatalogRepository.saveRecipe(targetToSave)
+        val saved = recipeCatalogRepository.saveRecipe(targetToSave, create = cmd.isCreateMode)
             .getOrElse { err ->
                 if (err is CancellationException) throw err
                 emit(RecipeDetailEvent.Internal.ActionFailed(err))
@@ -299,7 +307,7 @@ class RecipeDetailCommandsFlowHandler(
             cmd.recipe.copy(visibility = ContentVisibility.PUBLIC)
         }
 
-        val saved = recipeCatalogRepository.saveRecipe(prepared)
+        val saved = recipeCatalogRepository.saveRecipe(prepared, create = prepared.id.raw.isBlank())
             .getOrElse { err ->
                 if (err is CancellationException) throw err
                 emit(RecipeDetailEvent.Internal.ActionFailed(err))

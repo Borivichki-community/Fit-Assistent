@@ -10,6 +10,7 @@ sealed interface RecipeDetailCommand {
     data class Load(
         val recipeId: RecipeId?,
         val mealRecordId: dev.andre.nutritionist.domain.model.MealRecordId?,
+        val isEditable: Boolean = false,
     ) : RecipeDetailCommand
 
     data class ResolveIngredientPrice(val productId: ProductId) : RecipeDetailCommand

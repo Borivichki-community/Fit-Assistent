@@ -58,7 +58,7 @@ class RecipeDetailUpdate :
                             content = RecipeDetailState.Content.Loading,
                         )
                     }
-                    commands(RecipeDetailCommand.Load(recipeId = event.recipeId, mealRecordId = event.mealRecordId))
+                    commands(RecipeDetailCommand.Load(recipeId = event.recipeId, mealRecordId = event.mealRecordId, isEditable = event.isEditable))
                 }
             }
 
@@ -275,7 +275,7 @@ class RecipeDetailUpdate :
 
             RecipeDetailEvent.Ui.Retry -> {
                 state { copy(content = RecipeDetailState.Content.Loading) }
-                commands(RecipeDetailCommand.Load(recipeId = state.recipeId, mealRecordId = state.mealRecordId))
+                commands(RecipeDetailCommand.Load(recipeId = state.recipeId, mealRecordId = state.mealRecordId, isEditable = state.isEditable))
             }
 
             is RecipeDetailEvent.Internal.Loaded -> {
