@@ -12,7 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,6 +55,7 @@ fun MealSectionCard(
     onMealItemClick: (MealRecordId) -> Unit,
     onDeleteRecordClick: (MealRecordId) -> Unit = {},
     onToggleFavoriteClick: (MealRecordId) -> Unit = {},
+    showDeleteHint: Boolean = false,
     isDropHighlighted: Boolean = false,
     draggingRecordId: MealRecordId? = null,
     onItemDragStart: (MealRecordUiModel, Offset) -> Unit = { _, _ -> },
@@ -189,13 +195,14 @@ fun MealSectionCard(
 
         if (meal.isExpanded && meal.entries.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                meal.entries.forEach { entry ->
+                meal.entries.forEachIndexed { index, entry ->
                     MealItemRow(
                         entry = entry,
                         onClick = { onMealItemClick(entry.id) },
                         onDeleteClick = { onDeleteRecordClick(entry.id) },
                         onFavoriteClick = { onToggleFavoriteClick(entry.id) },
                         onScalePortion = { onScaleMeal(entry.id, it) },
+                        showDeleteHint = showDeleteHint && index == 0,
                         isDragging = draggingRecordId == entry.id,
                         onDragStart = { pointerWindow -> onItemDragStart(entry, pointerWindow) },
                         onDragDelta = onItemDragDelta,
@@ -206,22 +213,82 @@ fun MealSectionCard(
             }
         }
         if (meal.isExpanded && meal.type == MealType.BREAKFAST && meal.entries.isEmpty()) {
+            EmptyBreakfastCard(
+                onGenerate = onGenerateBreakfast,
+                onCreateManually = { onAddMealClick(meal.type) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyBreakfastCard(
+    onGenerate: () -> Unit,
+    onCreateManually: () -> Unit,
+) {
+    val tokens = FitThemeTokens.colors
+    val accent = tokens.emeraldAccent
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, tokens.glassBorderLevel1),
+    ) {
+        Column(
+            modifier = Modifier
+                .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.07f), Color.Transparent)))
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.size(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = accent.copy(alpha = 0.10f),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
             ) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(stringResource(R.string.diary_empty_ai_subtitle))
-                    Column {
-                        TextButton(onClick = onGenerateBreakfast) {
-                            Text(stringResource(R.string.diary_btn_ai_generate))
-                        }
-                        TextButton(onClick = { onAddMealClick(meal.type) }) {
-                            Text(stringResource(R.string.diary_btn_create_manually))
-                        }
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(FitIcons.MealForkKnife, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
                 }
+            }
+            Text(
+                text = stringResource(R.string.diary_empty_ai_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(R.string.diary_empty_ai_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Button(
+                onClick = onGenerate,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color(0xFF05140E)),
+            ) {
+                Icon(FitIcons.Sparkle, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text(
+                    text = stringResource(R.string.diary_btn_ai_generate),
+                    modifier = Modifier.padding(start = 8.dp),
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            OutlinedButton(
+                onClick = onCreateManually,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                border = BorderStroke(1.dp, tokens.glassBorderLevel1),
+            ) {
+                Text(stringResource(R.string.diary_btn_create_manually))
             }
         }
     }

@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import dev.andre.nutritionist.android.R
@@ -185,7 +187,7 @@ class MainScreenTest {
         assertEquals(listOf(MealRecordId("seed-epica-lunch-1") to 0.5), scaleEvents)
         composeTestRule.onNodeWithText("3% от суточной нормы").performScrollTo().assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("delete_meal_seed-epica-lunch-1").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("meal_item_seed-epica-lunch-1").performScrollTo().performTouchInput { swipeLeft() }
         assertEquals(MealRecordId("seed-epica-lunch-1"), deletedId)
     }
 

@@ -216,12 +216,14 @@ fun MainScreen(
                     .padding(horizontal = Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                val firstPopulatedSection = state.mealSections.firstOrNull { it.isExpanded && it.entries.isNotEmpty() }
                 state.mealSections.forEach { meal ->
                     MealSectionCard(
                         meal = meal,
                         onAddMealClick = onAddMealClick,
                         onScaleMeal = onScaleMeal,
                         onGenerateBreakfast = onGenerateBreakfast,
+                        showDeleteHint = meal == firstPopulatedSection,
                         onToggleExpand = onToggleMealSection,
                         onMealItemClick = onMealItemClick,
                         onDeleteRecordClick = onDeleteRecordClick,
