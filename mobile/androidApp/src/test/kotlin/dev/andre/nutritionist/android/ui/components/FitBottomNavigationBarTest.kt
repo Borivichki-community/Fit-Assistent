@@ -45,9 +45,10 @@ class FitBottomNavigationBarTest {
         val bounds = tabs.map { (tag, _) ->
             compose.onNodeWithTag("bottom_nav_$tag").assertIsDisplayed().getUnclippedBoundsInRoot()
         }
-        assertTrue(bounds.zipWithNext().all { (left, right) -> left.center.x < right.center.x })
-        assertEquals((bounds.first().center.x.value + bounds.last().center.x.value) / 2, bounds[2].center.x.value, 1f)
-        assertTrue(bounds[2].height > bounds[1].height)
+        val centers = bounds.map { (it.left.value + it.right.value) / 2 }
+        assertTrue(centers.zipWithNext().all { (left, right) -> left < right })
+        assertEquals((centers.first() + centers.last()) / 2, centers[2], 1f)
+        assertTrue(bounds[2].bottom - bounds[2].top > bounds[1].bottom - bounds[1].top)
 
         for ((tag, expected) in tabs) {
             compose.onNodeWithTag("bottom_nav_$tag").performClick().assertIsSelected()
