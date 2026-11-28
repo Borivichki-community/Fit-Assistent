@@ -236,9 +236,8 @@ fun CatalogScreen(
                                 ) { item ->
                                     CatalogItemCard(
                                         item = item,
-                                        showFavoriteToggle = !uiState.isPickIngredientMode,
-                                        showDailyBalanceBar = uiState.activeTab == CatalogTab.FAVORITES,
-                                        showFavoritesQuickActions = uiState.activeTab == CatalogTab.FAVORITES && isBrowseMode,
+                                        showFavoriteToggle = !uiState.isPickIngredientMode && uiState.activeTab != CatalogTab.FAVORITES,
+                                        compact = uiState.activeTab == CatalogTab.FAVORITES,
                                         onClick = { onEvent(CatalogEvent.Ui.ItemClicked(item.id, item.kind)) },
                                         onToggleFavorite = { onEvent(CatalogEvent.Ui.ToggleFavorite(item.id, item.kind)) },
                                     )

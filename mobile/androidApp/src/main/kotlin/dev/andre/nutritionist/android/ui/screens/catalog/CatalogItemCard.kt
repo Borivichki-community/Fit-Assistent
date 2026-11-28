@@ -42,11 +42,9 @@ import dev.andre.nutritionist.presentation.catalog.CatalogItemKind
 internal fun CatalogItemCard(
     item: CatalogCardUiModel,
     showFavoriteToggle: Boolean,
-    showDailyBalanceBar: Boolean,
-    showFavoritesQuickActions: Boolean,
+    compact: Boolean = false,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
-    onQuickEditClick: () -> Unit = onClick,
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -66,8 +64,8 @@ internal fun CatalogItemCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(if (compact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 10.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -76,7 +74,7 @@ internal fun CatalogItemCard(
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -164,57 +162,11 @@ internal fun CatalogItemCard(
                 CatalogDishAvatar(
                     kind = item.kind,
                     isFavorite = item.isFavorite,
+                    compact = compact,
                 )
             }
 
-            if (showDailyBalanceBar) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(extendedColors.emeraldAccent),
-                            )
-                            Text(
-                                text = stringResource(R.string.diary_balance_share_title),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = item.dailySharePercentLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            color = extendedColors.emeraldAccent,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(color = extendedColors.glassBorderLevel1)
+            if (!compact) HorizontalDivider(color = extendedColors.glassBorderLevel1)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -247,19 +199,6 @@ internal fun CatalogItemCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (showFavoritesQuickActions) {
-                        MiniCircleIconButton(
-                            icon = FitIcons.Camera,
-                            contentDescription = stringResource(R.string.btn_quick_camera),
-                            onClick = onClick,
-                        )
-                        MiniCircleIconButton(
-                            icon = FitIcons.Edit,
-                            contentDescription = stringResource(R.string.diary_edit),
-                            onClick = onQuickEditClick,
-                        )
-                    }
-
                     if (showFavoriteToggle) {
                         val borderColor = if (item.isFavorite) {
                             extendedColors.emeraldAccent.copy(alpha = 0.4f)
@@ -346,35 +285,12 @@ private fun CatalogTagPill(
     }
 }
 
-@Composable
-private fun MiniCircleIconButton(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    val extendedColors = FitThemeTokens.colors
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-        modifier = Modifier.size(28.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp),
-            )
-        }
-    }
-}
 
 @Composable
 private fun CatalogDishAvatar(
     kind: CatalogItemKind,
     isFavorite: Boolean,
+    compact: Boolean,
 ) {
     val extendedColors = FitThemeTokens.colors
     val accent = if (kind == CatalogItemKind.RECIPE) {
@@ -390,7 +306,7 @@ private fun CatalogDishAvatar(
             color = if (isFavorite) accent.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.12f),
         ),
         shadowElevation = 6.dp,
-        modifier = Modifier.size(78.dp),
+        modifier = Modifier.size(if (compact) 52.dp else 78.dp),
     ) {
         Box(
             modifier = Modifier
