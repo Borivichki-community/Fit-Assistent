@@ -30,4 +30,5 @@ data class MealRecordUiModel(
     val isFavorite: Boolean = false,
     val portionsLabel: String = "",
     val portionWeight: Double? = null,
+    val canScalePortions: Boolean = false,
 )

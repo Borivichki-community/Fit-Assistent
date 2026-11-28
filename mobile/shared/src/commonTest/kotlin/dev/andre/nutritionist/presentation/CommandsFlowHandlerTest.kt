@@ -314,6 +314,13 @@ class CommandsFlowHandlerTest {
                 assertEquals(5600.0, satLoaded.weeklyBudget)
                 assertEquals(setOf(LocalDate(2026, 11, 7)), satLoaded.loggedDatesInWeek)
 
+                commands.emit(DiaryCommand.ScaleRecord(satLoaded.records.single().id, 0.5, 100.0))
+                runCurrent()
+                val scaled = assertIs<DiaryEvent.Internal.RecordsLoaded>(awaitItem())
+                assertEquals(180.0, scaled.records.single().weightGrams)
+                assertEquals(118, scaled.balance.consumedCalories)
+                assertEquals(Money.fromMinor(13154L), scaled.totalCost)
+
                 // Переключение на другой день (воскресенье 8 ноября, без записей)
                 commands.emit(DiaryCommand.ObserveDate(sunNov8Ms, userId))
                 runCurrent()

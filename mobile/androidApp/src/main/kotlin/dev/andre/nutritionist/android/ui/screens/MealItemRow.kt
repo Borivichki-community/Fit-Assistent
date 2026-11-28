@@ -283,7 +283,7 @@ fun MealItemRow(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelMedium,
                 )
-                if (entry.portionWeight != null) {
+                if (entry.canScalePortions) {
                     TextButton(
                         onClick = { onScalePortion(-0.5) },
                         modifier = Modifier.testTag("decrease_portions_${entry.id.raw}"),

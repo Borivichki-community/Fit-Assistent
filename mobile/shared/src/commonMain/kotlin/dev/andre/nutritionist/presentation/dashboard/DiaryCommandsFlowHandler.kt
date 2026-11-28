@@ -328,8 +328,16 @@ class DiaryCommandsFlowHandler(
     private fun executeScaleRecord(command: DiaryCommand.ScaleRecord): Flow<DiaryEvent> = flow {
         val record = diaryRepository.getEntryById(command.recordId) ?: return@flow
         if (record.weightGrams <= 0.0 || !command.delta.isFinite()) return@flow
-        val nextWeight = (record.weightGrams / command.portionWeight + command.delta)
-            .coerceIn(0.5, 20.0) * command.portionWeight
+        val portionWeight = command.portionWeight ?: record.sourceId?.let { id ->
+            val recipe = recipeCatalogRepository?.getRecipeById(RecipeId(id))?.getOrNull()
+            recipe?.let { it.totalWeightGrams / it.servingsCount.coerceAtLeast(1) }
+        }
+        if (portionWeight == null || !portionWeight.isFinite() || portionWeight <= 0.0) {
+            emit(DiaryEvent.Internal.Failed(IllegalStateException("Не удалось определить вес порции рецепта")))
+            return@flow
+        }
+        val nextWeight = (record.weightGrams / portionWeight + command.delta)
+            .coerceIn(0.5, 20.0) * portionWeight
         if (nextWeight == record.weightGrams) return@flow
         val factor = nextWeight / record.weightGrams
         diaryRepository.updateEntry(record.copy(

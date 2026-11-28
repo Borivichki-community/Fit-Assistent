@@ -106,8 +106,8 @@ class DiaryUpdate(
             }
 
             is DiaryEvent.Ui.ScaleRecord -> {
-                val weight = state.items.firstOrNull { it.id == event.recordId }?.portionWeight ?: return
-                commands(DiaryCommand.ScaleRecord(event.recordId, event.delta, weight))
+                val entry = state.items.firstOrNull { it.id == event.recordId && it.canScalePortions } ?: return
+                commands(DiaryCommand.ScaleRecord(event.recordId, event.delta, entry.portionWeight))
             }
 
             is DiaryEvent.Ui.MoveRecordToMeal -> {
