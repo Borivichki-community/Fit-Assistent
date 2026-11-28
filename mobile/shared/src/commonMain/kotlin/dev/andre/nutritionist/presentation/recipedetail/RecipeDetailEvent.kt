@@ -31,7 +31,7 @@ sealed interface RecipeDetailEvent {
         data class MealTypeSelected(val mealType: MealType) : Ui
         data class CookingTimeChanged(val minutes: Int) : Ui
         data class ServingsDelta(val delta: Int) : Ui
-        data class PortionDelta(val deltaGrams: Double) : Ui
+        data class PortionDelta(val delta: Double) : Ui
         data class CaloriesChanged(val value: String) : Ui
         data class ProteinsChanged(val value: String) : Ui
         data class FatsChanged(val value: String) : Ui
@@ -49,6 +49,7 @@ sealed interface RecipeDetailEvent {
 
         data class IngredientRemoved(val ingredientId: RecipeIngredientId) : Ui
         data object UndoRemoveIngredient : Ui
+        data class IngredientClicked(val ingredientId: RecipeIngredientId) : Ui
         data object AddIngredientClicked : Ui
         data object ToggleFavorite : Ui
         data object AddToDiaryClicked : Ui

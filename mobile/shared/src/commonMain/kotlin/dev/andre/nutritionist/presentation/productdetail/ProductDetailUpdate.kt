@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
@@ -67,7 +68,7 @@ class ProductDetailUpdate :
             is ProductDetailEvent.Ui.FatsChanged -> ifEditable { copy(fatsInput = event.value) }
             is ProductDetailEvent.Ui.CarbsChanged -> ifEditable { copy(carbsInput = event.value) }
             is ProductDetailEvent.Ui.PriceChanged -> ifEditable { copy(priceInput = event.value) }
-            is ProductDetailEvent.Ui.PriceUnitChanged -> ifEditable { copy(priceUnit = event.unit) }
+            is ProductDetailEvent.Ui.PriceUnitChanged -> Unit
 
             is ProductDetailEvent.Ui.PortionDelta -> {
                 val updated = (state.portionGrams + event.deltaGrams).coerceIn(10.0, 2000.0)
@@ -217,8 +218,8 @@ class ProductDetailUpdate :
                             proteinsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.proteins),
                             fatsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.fats),
                             carbsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.carbs),
-                            priceInput = primaryPrice?.amount?.let { formatRublesInput(it) }.orEmpty(),
-                            priceUnit = primaryPrice?.unit ?: "100G",
+                            priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) }.orEmpty(),
+                            priceUnit = "100G",
                             portionGrams = initialPortion,
                             targetMealType = rec?.mealType ?: targetMealType,
                             originalProduct = p,
@@ -280,7 +281,7 @@ class ProductDetailUpdate :
                         visibility = saved.visibility,
                         originalProduct = saved,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
-                        priceInput = primaryPrice?.amount?.let { formatRublesInput(it) } ?: priceInput,
+                        priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) } ?: priceInput,
                         content = ProductDetailState.Content.Ready(),
                     )
                 }

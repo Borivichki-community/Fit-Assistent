@@ -11,6 +11,7 @@ data class RecipeIngredientUiModel(
     val weightLabel: String,
     val nutritionSummaryLabel: String,
     val costLabel: String?,
+    val canOpenProduct: Boolean = false,
 )
 
 data class RecipeDetailUiState(
@@ -34,7 +35,8 @@ data class RecipeDetailUiState(
     val servingsCount: Int = 1,
     val servingsLabel: String = "1 порция",
     val basePortionGrams: Double = 100.0,
-    val portionMultiplierLabel: String = "1.0",
+    val portionMultiplierLabel: String = "1",
+    val portionSummaryLabel: String = "1 × 0 г",
     val totalWeightLabel: String = "0 г",
     val totalCostLabel: String? = null,
     val portionGrams: Double = 100.0,

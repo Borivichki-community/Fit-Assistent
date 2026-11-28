@@ -37,7 +37,8 @@ data class RecipeDetailState(
     val ingredients: List<RecipeIngredient> = emptyList(),
     val ingredientUnitPrices: Map<ProductId, Money> = emptyMap(),
     val ingredientPrices: Map<ProductId, Price> = emptyMap(),
-    val portionGrams: Double = 100.0,
+    val portionGrams: Double = 0.0,
+    val draftPortionMultiplier: Double = 1.0,
     val manualNutritionOverride: Boolean = false,
     val caloriesPer100gInput: String = "",
     val proteinsPer100gInput: String = "",
@@ -50,6 +51,13 @@ data class RecipeDetailState(
     val lastRemovedIngredient: RemovedIngredientSnapshot? = null,
     val content: Content = Content.Loading,
 ) {
+    val isCreating: Boolean
+        get() = recipeId == null && mealRecordId == null
+
+    val basePortionGrams: Double
+        get() = (if (ingredients.isEmpty()) fallbackTotalWeightGrams else ingredients.sumOf { it.weightGrams }) /
+            servingsCount.coerceAtLeast(1)
+
     val isOwnedByCurrentUser: Boolean
         get() = recipeId == null || (currentUserId != null && authorId == currentUserId)
 

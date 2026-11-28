@@ -70,7 +70,7 @@ class ProductDetailUpdateTest {
             nutritionPer100g = NutritionFacts(330.0, 12.6, 3.3, 62.0),
             authorId = UserId("usr-1"),
             visibility = ContentVisibility.PRIVATE,
-            prices = listOf(RegionalPrice("rp-1", ProductId("p-1"), RegionId("r-1"), Price(Money.fromRubles(45.0), "100G"))),
+            prices = listOf(RegionalPrice("rp-1", ProductId("p-1"), RegionId("r-1"), Price(Money.fromRubles(450.0), "KG"))),
         )
         val rec = MealRecord(
             id = MealRecordId("m-1"),
@@ -100,10 +100,16 @@ class ProductDetailUpdateTest {
                 ),
             ).state,
         )
-        assertFalse(mapper.map(ready).isCreateMode)
+        val ui = mapper.map(ready)
+        assertFalse(ui.isCreateMode)
+        assertEquals("на 100 г", ui.priceBasisLabel)
+        assertEquals("67,50 ₽", ui.portionPriceLabel)
+        assertFalse("#ПП" in ui.tags)
+        assertEquals(null, update.update(ready, ProductDetailEvent.Ui.PriceUnitChanged("KG")).state)
         val savedAttempt = update.update(ready, ProductDetailEvent.Ui.SaveClicked)
         val cmd = assertIs<ProductDetailCommand.Save>(savedAttempt.commands.single())
         assertEquals(rec.id, cmd.mealRecordId)
         assertTrue(cmd.isOwnedByUser)
+        assertEquals("100G", cmd.priceUnit)
     }
 }

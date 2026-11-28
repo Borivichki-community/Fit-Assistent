@@ -77,7 +77,6 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
         val cb = NutritionFormatter.formatMacroValue(nutrition.carbs)
         val shareText = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы"
         val recipeTags = buildList {
-            if (nutrition.proteins >= 15.0) add("#ПП")
             if (nutrition.carbs <= 10.0) add("#Низкоуглеводное")
         }
         return CatalogCardUiModel(

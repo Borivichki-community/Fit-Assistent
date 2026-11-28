@@ -2,8 +2,10 @@ package dev.andre.nutritionist.android.ui.screens.productdetail
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -88,5 +90,26 @@ class ProductDetailScreenTest {
         composeTestRule.onNodeWithTag("product_publish_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("product_publish_button").performClick()
         assertTrue(captured.contains(ProductDetailEvent.Ui.PublishClicked))
+    }
+    @Test
+    fun `create product opens fields and fixes price basis at 100g`() {
+        composeTestRule.setContent {
+            FitAssistantTheme {
+                ProductDetailScreen(
+                    uiState = ProductDetailUiState(
+                        isCreateMode = true,
+                        isEditable = true,
+                        content = ProductDetailUiState.Content.Ready(),
+                    ),
+                    onEvent = {},
+                    onBackClick = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("product_title_edit_toggle").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("product_name_input").assertIsDisplayed()
+        assertTrue(composeTestRule.onAllNodes(hasText("на 100 г")).fetchSemanticsNodes().isNotEmpty())
+        composeTestRule.onNodeWithText("1 кг", substring = true).assertDoesNotExist()
     }
 }

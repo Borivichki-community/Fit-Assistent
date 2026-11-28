@@ -101,7 +101,6 @@ fun RecipeDetailScreen(
             }
 
             is RecipeDetailUiState.Content.Ready -> {
-                val halfPortionStep = (uiState.basePortionGrams * 0.5).coerceAtLeast(10.0)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -158,7 +157,7 @@ fun RecipeDetailScreen(
 
                     // 3. Карточка размера порции (и правка кол-ва порций при нажатии Ред. внутри плажки)
                     RecipePortionStepperCard(
-                        portionSummaryLabel = "${uiState.servingsLabel} (${uiState.portionWeightLabel})",
+                        portionSummaryLabel = uiState.portionSummaryLabel,
                         multiplierLabel = uiState.portionMultiplierLabel,
                         unitPriceLabel = uiState.portionUnitPriceLabel,
                         isEditable = uiState.isEditable,
@@ -166,8 +165,8 @@ fun RecipeDetailScreen(
                         servingsLabel = uiState.servingsLabel,
                         onToggleServingsEdit = { isEditingServings = !isEditingServings },
                         onServingsDelta = { d -> onEvent(RecipeDetailEvent.Ui.ServingsDelta(d)) },
-                        onDecrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(-halfPortionStep)) },
-                        onIncrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(halfPortionStep)) },
+                        onDecrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(-0.5)) },
+                        onIncrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(0.5)) },
                     )
 
                     // 4. Пищевая ценность (КБЖУ) 2x2 — в рецепте считается ТОЛЬКО из ингредиентов (без ручной правки!)
@@ -182,6 +181,7 @@ fun RecipeDetailScreen(
                         ingredients = uiState.ingredients,
                         ingredientsCountLabel = uiState.ingredientsCountLabel,
                         isEditable = uiState.isEditable,
+                        onIngredientClick = { onEvent(RecipeDetailEvent.Ui.IngredientClicked(it.id)) },
                         onWeightDelta = { ing, delta ->
                             onEvent(
                                 RecipeDetailEvent.Ui.IngredientWeightChanged(

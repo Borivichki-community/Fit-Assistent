@@ -43,6 +43,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             val cost = ing.cost?.takeIf { it.amountMinor > 0L }?.let { MoneyFormatter.format(it) }
             RecipeIngredientUiModel(
                 id = ing.id,
+                canOpenProduct = ing.productId != null,
                 name = ing.name,
                 weightGrams = ing.weightGrams,
                 weightLabel = NutritionFormatter.formatGram(ing.weightGrams),
@@ -67,13 +68,9 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             else -> "Рецепт"
         }
 
-        val basePortionGrams = if (totalWeight > 0.0 && state.servingsCount > 0) {
-            (totalWeight / state.servingsCount).coerceAtLeast(10.0)
-        } else {
-            100.0
-        }
-        val multiplierTenths = ((state.portionGrams / basePortionGrams).coerceAtLeast(0.1) * 10.0).roundToInt()
-        val multiplierLabel = "${multiplierTenths / 10}.${multiplierTenths % 10}"
+        val basePortionGrams = state.basePortionGrams
+        val multiplier = if (basePortionGrams > 0.0) state.portionGrams / basePortionGrams else 1.0
+        val multiplierLabel = NutritionFormatter.formatMacroValue(multiplier)
         val formattedPortionCost = portionCost?.let { MoneyFormatter.format(it) }
         val steps = state.instructions
             .lines()
@@ -87,7 +84,6 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             MealType.SNACK -> "ПЕРЕКУС"
         }
         val tags = buildList {
-            add("#ПП")
             if (portionNutrition.proteins >= 15.0) add("Высокий белок")
             if (state.cookingTimeMinutes in 1..15) add("Быстрое блюдо")
             if (draft.ingredients.isNotEmpty()) add("${draft.ingredients.size} ингр.")
@@ -115,6 +111,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             servingsLabel = formatServingsLabel(state.servingsCount),
             basePortionGrams = basePortionGrams,
             portionMultiplierLabel = multiplierLabel,
+            portionSummaryLabel = "$multiplierLabel × ${NutritionFormatter.formatGram(state.portionGrams)}",
             totalWeightLabel = NutritionFormatter.formatGram(totalWeight),
             totalCostLabel = draft.estimatedCost.takeIf { it.amountMinor > 0L }?.let { MoneyFormatter.format(it) },
             portionGrams = state.portionGrams,
@@ -124,7 +121,11 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             portionFatsLabel = NutritionFormatter.formatGram(portionNutrition.fats),
             portionCarbsLabel = NutritionFormatter.formatGram(portionNutrition.carbs),
             portionCostLabel = formattedPortionCost,
-            portionUnitPriceLabel = formattedPortionCost?.let { "$it / шт" },
+            portionUnitPriceLabel = RecipeNutritionCalculator.calculatePortionCost(
+                totalCost = draft.estimatedCost,
+                totalWeightGrams = totalWeight,
+                portionWeightGrams = 100.0,
+            )?.let { "${MoneyFormatter.format(it)} / 100 г" },
             dailyShareLabel = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы",
             nutritionMatrix = matrix,
             manualNutritionOverride = state.manualNutritionOverride,

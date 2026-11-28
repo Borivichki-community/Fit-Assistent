@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +82,7 @@ internal fun PortionStepperCard(
     isEditable: Boolean,
     isEditingPrice: Boolean,
     onTogglePriceEdit: () -> Unit,
+    showEditAction: Boolean,
     onDelta: (Double) -> Unit,
     priceEditorContent: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -148,35 +148,37 @@ internal fun PortionStepperCard(
                             color = extendedColors.emeraldAccent,
                         )
                     }
-                    Surface(
-                        onClick = onTogglePriceEdit,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    if (showEditAction) {
+                        Surface(
+                            onClick = onTogglePriceEdit,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
                         ) {
-                            Icon(
-                                imageVector = FitIcons.Edit,
-                                contentDescription = null,
-                                tint = extendedColors.emeraldAccent,
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (isEditable && isEditingPrice) R.string.detail_done_mini else R.string.detail_edit_mini,
-                                ),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = FitIcons.Edit,
+                                    contentDescription = null,
+                                    tint = extendedColors.emeraldAccent,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (isEditable && isEditingPrice) R.string.detail_done_mini else R.string.detail_edit_mini,
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
                         }
                     }
                 }
@@ -219,20 +221,10 @@ internal fun ProductPriceEditorCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FilterChip(
-                selected = uiState.priceUnit == "100G",
-                onClick = { onEvent(ProductDetailEvent.Ui.PriceUnitChanged("100G")) },
-                label = { Text(stringResource(R.string.detail_price_unit_100g)) },
-            )
-            FilterChip(
-                selected = uiState.priceUnit == "KG",
-                onClick = { onEvent(ProductDetailEvent.Ui.PriceUnitChanged("KG")) },
-                label = { Text(stringResource(R.string.detail_price_unit_kg)) },
-            )
-            FilterChip(
-                selected = uiState.priceUnit == "UNIT",
-                onClick = { onEvent(ProductDetailEvent.Ui.PriceUnitChanged("UNIT")) },
-                label = { Text(stringResource(R.string.detail_price_unit_unit)) },
+            Text(
+                text = uiState.priceBasisLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -332,6 +324,7 @@ internal fun ProductDescriptionSection(
     uiState: ProductDetailUiState,
     isEditingMetadata: Boolean,
     onToggleEdit: () -> Unit,
+    showEditAction: Boolean,
     onEvent: (ProductDetailEvent.Ui) -> Unit,
     onVerifyBarcode: () -> Unit,
 ) {
@@ -362,35 +355,37 @@ internal fun ProductDescriptionSection(
                 )
             }
 
-            Surface(
-                onClick = onToggleEdit,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+            if (showEditAction) {
+                Surface(
+                    onClick = onToggleEdit,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
                 ) {
-                    Icon(
-                        imageVector = FitIcons.Edit,
-                        contentDescription = null,
-                        tint = extendedColors.emeraldAccent,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Text(
-                        text = stringResource(
-                            if (isEditingMetadata) R.string.detail_done_mini else R.string.detail_edit_mini,
-                        ),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = FitIcons.Edit,
+                            contentDescription = null,
+                            tint = extendedColors.emeraldAccent,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isEditingMetadata) R.string.detail_done_mini else R.string.detail_edit_mini,
+                            ),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }

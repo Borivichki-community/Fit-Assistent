@@ -146,13 +146,13 @@ fun ProductDetailScreen(
                         isEditable = uiState.isEditable,
                         isEditingTitle = uiState.isEditable && isEditingTitle,
                         editTitleTag = "product_title_edit_toggle",
-                        onEditTitleClick = {
+                        onEditTitleClick = if (uiState.isCreateMode) null else ({
                             if (uiState.isEditable) {
                                 isEditingTitle = !isEditingTitle
                             } else {
                                 onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
                             }
-                        },
+                        }),
                         editableTitleContent = {
                             ProductTitleEditorCard(uiState = uiState, onEvent = onEvent)
                         },
@@ -165,6 +165,7 @@ fun ProductDetailScreen(
                         per100gSummaryLabel = uiState.per100gSummaryLabel,
                         isEditable = uiState.isEditable,
                         isEditingPrice = uiState.isEditable && isEditingPrice,
+                        showEditAction = !uiState.isCreateMode,
                         onTogglePriceEdit = {
                             if (uiState.isEditable) {
                                 isEditingPrice = !isEditingPrice
@@ -181,7 +182,7 @@ fun ProductDetailScreen(
                     // 4. Пищевая ценность (КБЖУ) 2x2 матрица + правка ТОЛЬКО КБЖУ при нажатии «Изменить»
                     DetailNutritionMatrixSection(
                         matrix = uiState.nutritionMatrix,
-                        actionButtonLabel = if (uiState.isEditable) {
+                        actionButtonLabel = if (uiState.isEditable && !uiState.isCreateMode) {
                             stringResource(
                                 if (isEditingNutrition) R.string.detail_done_mini else R.string.detail_edit_short,
                             )
@@ -205,6 +206,7 @@ fun ProductDetailScreen(
                     ProductDescriptionSection(
                         uiState = uiState,
                         isEditingMetadata = uiState.isEditable && isEditingDescription,
+                        showEditAction = !uiState.isCreateMode,
                         onToggleEdit = {
                             if (uiState.isEditable) {
                                 isEditingDescription = !isEditingDescription

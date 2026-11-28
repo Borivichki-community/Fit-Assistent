@@ -18,6 +18,7 @@ import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailEvent
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailNews
@@ -34,6 +35,7 @@ fun RecipeDetailRoute(
     dateEpochMs: Long = 0L,
     pickedIngredient: Product? = null,
     onPickedIngredientConsumed: () -> Unit = {},
+    onNavigateToIngredient: (ProductId) -> Unit = {},
     onNavigateToPickIngredient: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onCompletedAndReturn: () -> Unit = {},
@@ -71,6 +73,7 @@ fun RecipeDetailRoute(
     LaunchedEffect(viewModel, undoLabel) {
         viewModel.news.collect { news ->
             when (news) {
+                is RecipeDetailNews.NavigateToIngredient -> onNavigateToIngredient(news.productId)
                 RecipeDetailNews.NavigateToPickIngredient -> onNavigateToPickIngredient()
                 is RecipeDetailNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
                 is RecipeDetailNews.ShowUndoRemoveIngredient -> {

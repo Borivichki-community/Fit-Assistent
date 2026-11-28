@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.recipedetail
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -289,6 +290,7 @@ internal fun RecipeIngredientsCard(
     ingredients: List<RecipeIngredientUiModel>,
     ingredientsCountLabel: String,
     isEditable: Boolean,
+    onIngredientClick: (RecipeIngredientUiModel) -> Unit,
     onWeightDelta: (RecipeIngredientUiModel, Double) -> Unit,
     onRemove: (RecipeIngredientUiModel) -> Unit,
     onAddClick: () -> Unit,
@@ -359,7 +361,9 @@ internal fun RecipeIngredientsCard(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).then(
+                                    if (ing.canOpenProduct) Modifier.clickable { onIngredientClick(ing) } else Modifier,
+                                ),
                                 verticalAlignment = Alignment.Top,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {

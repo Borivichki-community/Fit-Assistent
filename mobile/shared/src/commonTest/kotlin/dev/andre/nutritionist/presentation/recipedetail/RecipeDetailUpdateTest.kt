@@ -24,6 +24,8 @@ class RecipeDetailUpdateTest {
         val init = requireNotNull(
             update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(isEditable = true)).state,
         )
+        assertEquals("0 г", mapper.map(init).portionWeightLabel)
+        assertEquals("0 г", mapper.map(init).totalWeightLabel)
         val withTitle = requireNotNull(update.update(init, RecipeDetailEvent.Ui.TitleChanged("Овсянка с говядиной")).state)
         val oats = Product(
             id = ProductId("p-oats"),
@@ -50,6 +52,16 @@ class RecipeDetailUpdateTest {
         assertEquals("230 ккал / 100 г", uiAuto.per100gSummaryLabel)
         assertEquals("132,80 ₽", uiAuto.totalCostLabel)
         assertEquals("250 г", uiAuto.totalWeightLabel)
+        assertEquals("250 г", uiAuto.portionWeightLabel)
+        assertEquals("53,12 ₽ / 100 г", uiAuto.portionUnitPriceLabel)
+        assertFalse("#ПП" in uiAuto.tags)
+        val increment = RecipeDetailEvent.Ui.PortionDelta(0.5)
+        val oneAndHalf = requireNotNull(update.update(step2, increment).state)
+        val two = requireNotNull(update.update(oneAndHalf, increment).state)
+        assertEquals(375.0, oneAndHalf.portionGrams)
+        assertEquals(500.0, two.portionGrams)
+        val ingredientClick = RecipeDetailEvent.Ui.IngredientClicked(step2.ingredients.last().id)
+        assertEquals(listOf(RecipeDetailNews.NavigateToIngredient(beef.id)), update.update(step2, ingredientClick).news)
         assertEquals("102,80 ₽", uiAuto.ingredients[1].costLabel)
 
         val attemptOverride = update.update(step2, RecipeDetailEvent.Ui.CaloriesChanged("999"))

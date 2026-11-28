@@ -3,6 +3,7 @@ package dev.andre.nutritionist.android.ui.screens.recipedetail
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
@@ -51,6 +52,7 @@ class RecipeDetailScreenTest {
                                 weightLabel = "200 г",
                                 nutritionSummaryLabel = "242 ккал • Б 34г",
                                 costLabel = "120 ₽",
+                                canOpenProduct = true,
                             ),
                         ),
                         content = RecipeDetailUiState.Content.Ready(),
@@ -61,6 +63,8 @@ class RecipeDetailScreenTest {
             }
         }
 
+        composeTestRule.onNodeWithText("Творог 5%").performScrollTo().performClick()
+        assertTrue(captured.contains(RecipeDetailEvent.Ui.IngredientClicked(RecipeIngredientId("ing-1"))))
         composeTestRule.onNodeWithTag("recipe_add_ingredient_btn").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("recipe_add_ingredient_btn").performClick()
         assertTrue(captured.contains(RecipeDetailEvent.Ui.AddIngredientClicked))

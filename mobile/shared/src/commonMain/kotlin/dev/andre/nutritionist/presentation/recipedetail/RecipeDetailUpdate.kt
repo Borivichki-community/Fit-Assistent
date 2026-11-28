@@ -37,7 +37,7 @@ class RecipeDetailUpdate :
                             mealRecordId = null,
                             targetMealType = event.mealType ?: MealType.LUNCH,
                             dateEpochMs = event.dateEpochMs,
-                            portionGrams = initialPortion,
+                            portionGrams = 0.0,
                             caloriesPer100gInput = "0",
                             proteinsPer100gInput = "0",
                             fatsPer100gInput = "0",
@@ -69,11 +69,16 @@ class RecipeDetailUpdate :
             is RecipeDetailEvent.Ui.CookingTimeChanged -> ifEditable { copy(cookingTimeMinutes = event.minutes.coerceAtLeast(0)) }
 
             is RecipeDetailEvent.Ui.ServingsDelta -> ifEditable {
-                copy(servingsCount = (servingsCount + event.delta).coerceIn(1, 20))
+                val updated = copy(servingsCount = (servingsCount + event.delta).coerceIn(1, 20))
+                if (isCreating) updated.copy(portionGrams = updated.basePortionGrams * draftPortionMultiplier) else updated
             }
 
             is RecipeDetailEvent.Ui.PortionDelta -> {
-                state { copy(portionGrams = (portionGrams + event.deltaGrams).coerceIn(10.0, 2000.0)) }
+                if (state.basePortionGrams <= 0.0) return
+                state {
+                    val multiplier = (portionGrams / basePortionGrams + event.delta).coerceIn(0.5, 20.0)
+                    copy(portionGrams = basePortionGrams * multiplier, draftPortionMultiplier = multiplier)
+                }
             }
 
             is RecipeDetailEvent.Ui.CaloriesChanged,
@@ -158,6 +163,11 @@ class RecipeDetailUpdate :
                 state { copy(lastRemovedIngredient = null) }
                 applyIngredientsUpdate(restoredList, state.ingredientUnitPrices, state.ingredientPrices)
                 news(RecipeDetailNews.ShowSnackbar("Ингредиент возвращён"))
+            }
+
+            is RecipeDetailEvent.Ui.IngredientClicked -> {
+                val productId = state.ingredients.firstOrNull { it.id == event.ingredientId }?.productId ?: return
+                news(RecipeDetailNews.NavigateToIngredient(productId))
             }
 
             RecipeDetailEvent.Ui.AddIngredientClicked -> {
@@ -503,6 +513,7 @@ class RecipeDetailUpdate :
         state {
             copy(
                 ingredients = nextList,
+                portionGrams = if (isCreating) summary.totalWeightGrams / servingsCount * draftPortionMultiplier else portionGrams,
                 ingredientUnitPrices = nextUnitPrices,
                 ingredientPrices = nextPrices,
                 manualNutritionOverride = false,
@@ -520,7 +531,7 @@ class RecipeDetailUpdate :
             val totalWeight = if (summary.totalWeightGrams > 0.0) {
                 summary.totalWeightGrams
             } else {
-                s.fallbackTotalWeightGrams.coerceAtLeast(if (s.ingredients.isEmpty()) s.portionGrams else 0.0)
+                s.fallbackTotalWeightGrams
             }
 
             val per100g = if (s.ingredients.isNotEmpty()) {

@@ -504,6 +504,9 @@ fun AppNavHost(
                 dateEpochMs = date,
                 pickedIngredient = pendingPickedIngredient,
                 onPickedIngredientConsumed = { pendingPickedIngredient = null },
+                onNavigateToIngredient = { productId ->
+                    navController.navigate(AppDestination.ProductDetail(productId = productId.raw, isEditable = false).route)
+                },
                 onNavigateToPickIngredient = {
                     navController.navigate(
                         AppDestination.Catalog(

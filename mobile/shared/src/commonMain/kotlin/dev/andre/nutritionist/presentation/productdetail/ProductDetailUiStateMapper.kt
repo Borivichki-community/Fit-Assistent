@@ -68,7 +68,6 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
         }
 
         val tags = buildList {
-            add("#ПП")
             if (per100g.proteins >= 10.0) add("Высокий белок")
             if (per100g.carbs <= 5.0) add("Без сахара")
             add(state.category.ifBlank { "Продукт" })
@@ -97,8 +96,6 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             fatsInput = state.fatsInput,
             carbsInput = state.carbsInput,
             priceInput = state.priceInput,
-            priceUnit = ProductPriceCalculator.normalizeUnitCode(state.priceUnit),
-            priceBasisLabel = ProductPriceCalculator.formatBasisLabel(state.priceUnit),
             portionWeightLabel = NutritionFormatter.formatGram(state.portionGrams),
             portionGrams = state.portionGrams,
             portionCaloriesLabel = NutritionFormatter.formatCalories(portion.calories),
