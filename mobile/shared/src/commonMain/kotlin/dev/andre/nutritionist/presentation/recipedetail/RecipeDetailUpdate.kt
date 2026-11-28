@@ -133,8 +133,31 @@ class RecipeDetailUpdate :
 
             is RecipeDetailEvent.Ui.IngredientRemoved -> {
                 if (!state.isEditable) return
-                val nextList = state.ingredients.filterNot { it.id == event.ingredientId }
+                val index = state.ingredients.indexOfFirst { it.id == event.ingredientId }
+                if (index < 0) return
+                val removed = state.ingredients[index]
+                val nextList = state.ingredients.toMutableList().apply { removeAt(index) }
                 applyIngredientsUpdate(nextList, state.ingredientUnitPrices, state.ingredientPrices)
+                state {
+                    copy(
+                        lastRemovedIngredient = RecipeDetailState.RemovedIngredientSnapshot(
+                            ingredient = removed,
+                            index = index,
+                        ),
+                    )
+                }
+                news(RecipeDetailNews.ShowUndoRemoveIngredient("Ингредиент «${removed.name}» удалён"))
+            }
+
+            RecipeDetailEvent.Ui.UndoRemoveIngredient -> {
+                if (!state.isEditable) return
+                val snapshot = state.lastRemovedIngredient ?: return
+                val restoredList = state.ingredients.toMutableList().apply {
+                    add(snapshot.index.coerceIn(0, size), snapshot.ingredient)
+                }
+                state { copy(lastRemovedIngredient = null) }
+                applyIngredientsUpdate(restoredList, state.ingredientUnitPrices, state.ingredientPrices)
+                news(RecipeDetailNews.ShowSnackbar("Ингредиент возвращён"))
             }
 
             RecipeDetailEvent.Ui.AddIngredientClicked -> {
@@ -439,9 +462,10 @@ class RecipeDetailUpdate :
             }
 
             RecipeDetailEvent.Internal.DiaryEntryDeleted -> {
+                val deleted = state.originalMealRecord
                 state { copy(content = RecipeDetailState.Content.Ready()) }
                 news(
-                    RecipeDetailNews.DiaryEntryDeleted,
+                    RecipeDetailNews.DiaryEntryDeleted(deleted),
                     RecipeDetailNews.ShowSnackbar("Блюдо удалено из дневника"),
                 )
             }

@@ -247,4 +247,25 @@ class MainScreenTest {
             clickedMeals,
         )
     }
+
+    @Test
+    fun `expanding month calendar allows switching months and picking a date`() {
+        var selectedEpoch: Long? = null
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = true) {
+                MainScreen(
+                    state = sampleEpicaUiState(),
+                    onDaySelected = { selectedEpoch = it },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("calendar_expand_toggle").performClick()
+        composeTestRule.onNodeWithTag("calendar_month_grid").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("calendar_prev_week").performClick()
+        composeTestRule.onNodeWithText("Октябрь 2026").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("calendar_month_day_2026-10-15").performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(selectedEpoch != null && selectedEpoch != satNov7Ms)
+    }
 }

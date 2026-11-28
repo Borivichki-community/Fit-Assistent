@@ -48,6 +48,7 @@ sealed interface RecipeDetailEvent {
         ) : Ui
 
         data class IngredientRemoved(val ingredientId: RecipeIngredientId) : Ui
+        data object UndoRemoveIngredient : Ui
         data object AddIngredientClicked : Ui
         data object ToggleFavorite : Ui
         data object AddToDiaryClicked : Ui

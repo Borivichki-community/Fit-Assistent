@@ -408,4 +408,9 @@
     <string name="detail_price_unit_kg">per 1 kg</string>
     <string name="detail_price_unit_unit">per 1 pc</string>
     <string name="diary_drop_here_hint">Drop to move here</string>
+    <string name="common_undo">Undo</string>
+    <string name="diary_prev_month">Previous month</string>
+    <string name="diary_next_month">Next month</string>
+    <string name="diary_expand_calendar">Expand month calendar</string>
+    <string name="diary_collapse_calendar">Collapse month calendar</string>
 </resources>

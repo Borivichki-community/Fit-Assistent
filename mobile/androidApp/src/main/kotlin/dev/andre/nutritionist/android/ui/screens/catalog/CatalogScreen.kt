@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -153,10 +154,7 @@ fun CatalogScreen(
                     }
 
                     if (isBrowseMode) {
-                        CatalogInlineCreateRow(
-                            onCreateProduct = { onEvent(CatalogEvent.Ui.CreateProductClicked) },
-                            onCreateRecipe = { onEvent(CatalogEvent.Ui.AddCustomDishClicked) },
-                        )
+                        Spacer(modifier = Modifier.height(0.dp))
                     }
 
                     if (filtersExpanded && !uiState.isPickIngredientMode) {
@@ -229,7 +227,7 @@ fun CatalogScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .testTag("catalog_items_list"),
-                                contentPadding = PaddingValues(bottom = 18.dp),
+                                contentPadding = PaddingValues(bottom = if (isBrowseMode) 84.dp else 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 items(
@@ -247,6 +245,52 @@ fun CatalogScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            if (isBrowseMode) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedButton(
+                        onClick = { onEvent(CatalogEvent.Ui.CreateProductClicked) },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("catalog_create_product_btn"),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.catalog_add_product),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                    Button(
+                        onClick = { onEvent(CatalogEvent.Ui.AddCustomDishClicked) },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = extendedColors.emeraldAccent,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("catalog_create_recipe_btn"),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.catalog_add_custom_dish),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
                     }
                 }
             }
@@ -611,65 +655,6 @@ private fun CatalogOfflineCard(
                 ) {
                     Text(stringResource(R.string.catalog_offline_switch_favorites))
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CatalogInlineCreateRow(
-    onCreateProduct: () -> Unit,
-    onCreateRecipe: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val extendedColors = FitThemeTokens.colors
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Surface(
-            onClick = onCreateProduct,
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-            modifier = Modifier
-                .weight(1f)
-                .height(36.dp)
-                .testTag("catalog_create_product_btn"),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = stringResource(R.string.catalog_add_product),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                )
-            }
-        }
-        Surface(
-            onClick = onCreateRecipe,
-            shape = RoundedCornerShape(14.dp),
-            color = extendedColors.emeraldAccent.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.35f)),
-            modifier = Modifier
-                .weight(1f)
-                .height(36.dp)
-                .testTag("catalog_create_recipe_btn"),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = stringResource(R.string.catalog_add_custom_dish),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                    ),
-                    color = extendedColors.emeraldAccent,
-                    maxLines = 1,
-                )
             }
         }
     }

@@ -8,7 +8,9 @@ import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ConsumedNutrition
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.EntrySourceType
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.NutritionGoal
@@ -21,6 +23,7 @@ import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RegionalPrice
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.DiaryRepository
@@ -48,6 +51,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 class DiaryCommandsFlowHandler(
     private val diaryRepository: DiaryRepository,
@@ -73,6 +78,7 @@ class DiaryCommandsFlowHandler(
                     is DiaryCommand.ObserveDate -> observeChannel.send(command)
                     DiaryCommand.ObserveFavorites -> favoritesChannel.trySend(Unit)
                     is DiaryCommand.DeleteRecord,
+                    is DiaryCommand.RestoreRecord,
                     is DiaryCommand.ToggleFavorite,
                     is DiaryCommand.MoveRecordToMeal,
                     DiaryCommand.SyncPending -> actionChannel.send(command)
@@ -100,6 +106,7 @@ class DiaryCommandsFlowHandler(
                 .flatMapMerge { command ->
                     when (command) {
                         is DiaryCommand.DeleteRecord -> executeDelete(command)
+                        is DiaryCommand.RestoreRecord -> executeRestore(command)
                         is DiaryCommand.ToggleFavorite -> executeToggleFavorite(command)
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
@@ -117,9 +124,13 @@ class DiaryCommandsFlowHandler(
     ): Flow<DiaryEvent> {
         val (dayStart, dayEnd) = DateFormatter.dayRangeEpochMs(dateEpochMs, timeZone)
         val (weekStart, weekEnd) = DateFormatter.weekRangeEpochMs(dateEpochMs, timeZone)
+        val (monthGridStart, monthGridEnd) = DateFormatter.monthGridRangeEpochMs(dateEpochMs, timeZone)
         val effectiveUserId = commandUserId ?: userIdProvider()
 
-        val weekRecordsFlow = diaryRepository.observeDailyRecords(weekStart, weekEnd)
+        val weekRecordsFlow = diaryRepository.observeDailyRecords(
+            minOf(weekStart, monthGridStart),
+            maxOf(weekEnd, monthGridEnd),
+        )
             .onStart {
                 diaryInitialSeeder?.ensureSeeded()
             }
@@ -184,7 +195,28 @@ class DiaryCommandsFlowHandler(
     }
 
     private fun executeDelete(command: DiaryCommand.DeleteRecord): Flow<DiaryEvent> = flow {
+        val snapshot = diaryRepository.getEntryById(command.id)
         diaryRepository.deleteEntry(command.id)
+            .onSuccess {
+                if (snapshot != null) {
+                    emit(DiaryEvent.Internal.RecordDeleted(snapshot))
+                }
+            }
+            .onFailure { error ->
+                if (error is CancellationException) throw error
+                emit(DiaryEvent.Internal.Failed(error))
+            }
+    }.flowOn(dispatchers.io)
+
+    @OptIn(ExperimentalUuidApi::class)
+    private fun executeRestore(command: DiaryCommand.RestoreRecord): Flow<DiaryEvent> = flow {
+        val freshRecord = command.record.copy(
+            id = MealRecordId(Uuid.random().toString()),
+            idempotencyKey = IdempotencyKey(Uuid.random().toString()),
+            syncStatus = SyncStatus.PENDING,
+        )
+        diaryRepository.addEntry(freshRecord)
+            .onSuccess { emit(DiaryEvent.Internal.RecordRestored) }
             .onFailure { error ->
                 if (error is CancellationException) throw error
                 emit(DiaryEvent.Internal.Failed(error))

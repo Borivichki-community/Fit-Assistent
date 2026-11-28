@@ -5,6 +5,19 @@
 
 Обновлено: 2026-11-27
 
+### Декомпозиция коммитов, Undo-удаление, месячный календарь, нижние кнопки Каталога и правка дубля порций (2026-11-27)
+
+- **Git-история (`feature/KAN-92-recipe-product-card`):** предыдущие незакомиченные изменения разбиты на 5 атомарных коммитов (`156ab9c`..`bcf15d3`).
+- **1. Убрано дублирование количества порций (`RecipeDetailScreen.kt`):** на hero-карточке рецепта оставлен только вес порции (`uiState.portionWeightLabel`), а строка «1 порция (...)» выводится один раз в секции `RecipePortionStepperCard`.
+- **2. Undo-уведомление («Вернуть») при удалении:**
+  - В Дневнике (`DiaryUpdate`, `DiaryCommandsFlowHandler`, `DiaryState`, `DiaryNews`, `DiaryEvent`, `DiaryCommand`, `DashboardRoute`): удаление записи сохраняет снимок и показывает Snackbar с кнопкой «Вернуть» (`ShowUndoDeleteRecord` → `RestoreRecord`), а при удалении записи с экрана деталей рецепта (`RecipeDetailNews.DiaryEntryDeleted`, `AppNavHost`) Undo также доступен после возврата в Дневник.
+  - В Рецепте (`RecipeDetailUpdate`, `RecipeDetailState`, `RecipeDetailEvent`, `RecipeDetailNews`, `RecipeDetailRoute`): удаление ингредиента сохраняет `RemovedIngredientSnapshot` с исходным индексом и выводит Snackbar «Ингредиент «...» удалён» с кнопкой «Вернуть» (`UndoRemoveIngredient`).
+- **3. Кнопки создания в Каталоге (`CatalogScreen.kt`):** кнопки `+ Продукт` и `+ Рецепт` перенесены обратно в нижнюю правую часть экрана каталога поверх списка с отступом `LazyColumn`.
+- **4. Разворачиваемый календарь по месяцам в Дневнике (`DateFormatter.kt`, `DayOfWeekUiModel.kt`, `DashboardWeekStreakBar.kt`, `MainScreen.kt`):**
+  - Добавлены `CalendarMonthDayUiModel`, `DateFormatter.shiftMonthsEpochMs`, `DateFormatter.monthGridRangeEpochMs`, `DateFormatter.monthGrid`; `DiaryCommandsFlowHandler` расширяет наблюдение отметок активности (`loggedDates`) на диапазон сетки месяца.
+  - Нажатие на заголовок месяца («Ноябрь 2026 ⌄») плавно разворачивает полный календарь на месяц со стрелками переключения месяцев (`<` / `>`), точками дней с записями и выбором любой даты.
+- **Верификация:** `:mobile:shared:allTests`, `:mobile:androidApp:testDebugUnitTest` и `:mobile:androidApp:assembleDebug` (`BUILD SUCCESSFUL`), включая новые тесты `DiaryUpdateTest`, `RecipeDetailUpdateTest`, `CatalogScreenTest`, `MainScreenTest`; E2E-проверка на эмуляторе `emulator-5554` (разворачивание Ноябрь → Октябрь 2026, Snackbar «Вернуть» при удалении блюда и ингредиента + «Ингредиент возвращён», нижние кнопки `+ Продукт` / `+ Рецепт`, отсутствие дублирования «1 порция» на блюде).
+
 ### Визуальное выравнивание по макетам, региональные цены, выбор даты рациона и Drag-and-Drop в дневнике (2026-11-27)
 
 - **Активные Skills:** `contracts-proto-and-avro`, `spring-grpc-service`, `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification`.

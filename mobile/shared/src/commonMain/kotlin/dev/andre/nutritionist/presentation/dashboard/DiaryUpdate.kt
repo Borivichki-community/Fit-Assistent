@@ -85,6 +85,22 @@ class DiaryUpdate(
                 commands(DiaryCommand.DeleteRecord(event.id))
             }
 
+            DiaryEvent.Ui.UndoDeleteRecord -> {
+                val record = state.lastDeletedRecord ?: return
+                state { copy(lastDeletedRecord = null) }
+                commands(DiaryCommand.RestoreRecord(record))
+            }
+
+            is DiaryEvent.Ui.ShowExternalDeletedRecord -> {
+                state { copy(lastDeletedRecord = event.record) }
+                news(
+                    DiaryNews.ShowUndoDeleteRecord(
+                        message = "Блюдо «${event.record.nameSnapshot}» удалено",
+                        record = event.record,
+                    ),
+                )
+            }
+
             is DiaryEvent.Ui.ToggleFavorite -> {
                 commands(DiaryCommand.ToggleFavorite(event.id))
             }
@@ -163,6 +179,20 @@ class DiaryUpdate(
                     MealType.SNACK -> "Перекус"
                 }
                 news(DiaryNews.ShowSnackbar("Перенесено в: $mealTitle"))
+            }
+
+            is DiaryEvent.Internal.RecordDeleted -> {
+                state { copy(lastDeletedRecord = event.record) }
+                news(
+                    DiaryNews.ShowUndoDeleteRecord(
+                        message = "Блюдо «${event.record.nameSnapshot}» удалено",
+                        record = event.record,
+                    ),
+                )
+            }
+
+            DiaryEvent.Internal.RecordRestored -> {
+                news(DiaryNews.ShowSnackbar("Блюдо восстановлено"))
             }
 
             is DiaryEvent.Internal.SyncFinished -> {

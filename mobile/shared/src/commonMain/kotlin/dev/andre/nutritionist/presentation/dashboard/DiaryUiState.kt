@@ -5,6 +5,7 @@ import dev.andre.nutritionist.presentation.model.DailyNutritionUiModel
 import dev.andre.nutritionist.presentation.model.DayOfWeekUiModel
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
+import kotlinx.datetime.LocalDate
 
 data class DiaryUiState(
     val selectedDateEpochMs: Long = 0L,
@@ -12,6 +13,7 @@ data class DiaryUiState(
     val monthYearLabel: String = "",
     val weekNumberLabel: String = "",
     val weekDays: List<DayOfWeekUiModel> = emptyList(),
+    val loggedDates: Set<LocalDate> = emptySet(),
     val activePlans: List<ActivePlanChipUiModel> = emptyList(),
     val items: List<MealRecordUiModel> = emptyList(),
     val mealSections: List<DiaryMealSectionUiModel> = emptyList(),

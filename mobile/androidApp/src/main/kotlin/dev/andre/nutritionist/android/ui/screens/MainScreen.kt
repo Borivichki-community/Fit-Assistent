@@ -183,11 +183,13 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(Spacing.small))
 
-            // 1. Календарь недели с переключением дней и недель (< / >)
+            // 1. Календарь недели с возможностью развернуть на весь месяц и выбрать дату
             DashboardWeekStreakBar(
                 monthYearLabel = state.monthYearLabel,
                 weekNumberLabel = state.weekNumberLabel,
                 weekDays = state.weekDays,
+                selectedDateEpochMs = state.selectedDateEpochMs,
+                loggedDates = state.loggedDates,
                 onDaySelected = onDaySelected,
                 onPreviousWeekClick = onPreviousWeekClick,
                 onNextWeekClick = onNextWeekClick,

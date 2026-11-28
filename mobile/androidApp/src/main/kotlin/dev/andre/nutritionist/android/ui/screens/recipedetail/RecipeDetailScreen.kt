@@ -117,9 +117,9 @@ fun RecipeDetailScreen(
                         )
                     }
 
-                    // 1. Hero Photo Card
+                    // 1. Hero Photo Card (без дублирования количества порций — показываем вес и стоимость)
                     DetailHeroCard(
-                        primaryBadgeText = "${uiState.servingsLabel} (${uiState.portionWeightLabel})",
+                        primaryBadgeText = uiState.portionWeightLabel,
                         primaryBadgeHighlight = false,
                         secondaryBadgeText = uiState.portionCostLabel,
                         statusBadgeText = when {

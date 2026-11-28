@@ -268,4 +268,23 @@ class DiaryUpdateTest {
         val completed = update.update(loadedState, DiaryEvent.Internal.RecordMoved(MealType.DINNER))
         assertEquals(listOf(DiaryNews.ShowSnackbar("Перенесено в: Ужин")), completed.news)
     }
+
+    @Test
+    fun `RecordDeleted stores snapshot and UndoDeleteRecord restores record`() {
+        val record = epicaRecord("rec-undo-1")
+        val deleted = update.update(DiaryState(), DiaryEvent.Internal.RecordDeleted(record))
+        val afterDelete = requireNotNull(deleted.state)
+        assertEquals(record, afterDelete.lastDeletedRecord)
+        assertEquals(
+            listOf(DiaryNews.ShowUndoDeleteRecord("Блюдо «Йогурт Epica» удалено", record)),
+            deleted.news,
+        )
+
+        val undone = update.update(afterDelete, DiaryEvent.Ui.UndoDeleteRecord)
+        assertEquals(null, undone.state?.lastDeletedRecord)
+        assertEquals(listOf(DiaryCommand.RestoreRecord(record)), undone.commands)
+
+        val restored = update.update(requireNotNull(undone.state), DiaryEvent.Internal.RecordRestored)
+        assertEquals(listOf(DiaryNews.ShowSnackbar("Блюдо восстановлено")), restored.news)
+    }
 }

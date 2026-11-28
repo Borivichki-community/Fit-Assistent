@@ -40,6 +40,7 @@ import dev.andre.nutritionist.android.ui.screens.recipedetail.RecipeDetailRoute
 import dev.andre.nutritionist.android.ui.screens.role.RoleSelectionRoute
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Product
@@ -68,6 +69,7 @@ fun AppNavHost(
     val authState by authViewModel.state.collectAsStateWithLifecycle()
     val isLoggingOut = authState.content is AuthUiState.Content.Loading
     var pendingPickedIngredient by remember { mutableStateOf<Product?>(null) }
+    var pendingDeletedMealRecord by remember { mutableStateOf<MealRecord?>(null) }
     val destinationRoute = when (startDestination) {
         is AppDestination -> startDestination.route
         is String -> startDestination
@@ -138,6 +140,8 @@ fun AppNavHost(
         composable(AppDestination.Dashboard.route) {
             DashboardRoute(
                 isAiRecipeVisible = isAiRecipeVisible,
+                pendingDeletedRecord = pendingDeletedMealRecord,
+                onPendingDeletedRecordConsumed = { pendingDeletedMealRecord = null },
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
                 onNavigateToCatalog = { tab, mealType, dateEpochMs ->
                     navController.navigate(
@@ -197,7 +201,7 @@ fun AppNavHost(
             val diary: DiaryViewModel = koinViewModel(viewModelStoreOwner = diaryEntry)
             val diaryState by diary.state.collectAsStateWithLifecycle()
             AiRecipeRoute(
-                dev.andre.nutritionist.domain.model.MealType.valueOf(requireNotNull(args.getString("slot"))),
+                MealType.valueOf(requireNotNull(args.getString("slot"))),
                 requireNotNull(args.getString("date")).toLong(),
                 requireNotNull(args.getString("calories")).toInt(),
                 onBackClick = { navController.popBackStack() },
@@ -510,6 +514,7 @@ fun AppNavHost(
                 },
                 onBackClick = { navController.popBackStack() },
                 onCompletedAndReturn = { navController.popBackStack() },
+                onDiaryRecordDeleted = { deletedRecord -> pendingDeletedMealRecord = deletedRecord },
             )
         }
         composable(AppDestination.Statistics.route) {

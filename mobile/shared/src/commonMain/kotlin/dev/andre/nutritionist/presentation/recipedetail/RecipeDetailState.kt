@@ -47,10 +47,16 @@ data class RecipeDetailState(
     val fallbackCostMinor: Long = 0L,
     val originalRecipe: Recipe? = null,
     val originalMealRecord: MealRecord? = null,
+    val lastRemovedIngredient: RemovedIngredientSnapshot? = null,
     val content: Content = Content.Loading,
 ) {
     val isOwnedByCurrentUser: Boolean
         get() = recipeId == null || (currentUserId != null && authorId == currentUserId)
+
+    data class RemovedIngredientSnapshot(
+        val ingredient: RecipeIngredient,
+        val index: Int,
+    )
 
     sealed interface Content {
         data object Loading : Content

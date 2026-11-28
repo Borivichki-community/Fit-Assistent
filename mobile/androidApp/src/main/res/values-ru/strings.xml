@@ -408,4 +408,9 @@
     <string name="detail_price_unit_kg">за 1 кг</string>
     <string name="detail_price_unit_unit">за 1 шт</string>
     <string name="diary_drop_here_hint">Отпустите, чтобы перенести сюда</string>
+    <string name="common_undo">Вернуть</string>
+    <string name="diary_prev_month">Предыдущий месяц</string>
+    <string name="diary_next_month">Следующий месяц</string>
+    <string name="diary_expand_calendar">Развернуть календарь на месяц</string>
+    <string name="diary_collapse_calendar">Свернуть календарь</string>
 </resources>

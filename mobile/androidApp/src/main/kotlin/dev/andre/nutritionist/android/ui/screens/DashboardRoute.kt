@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,10 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.navigation.AppDestination
+import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.UserId
@@ -42,6 +47,8 @@ fun DashboardRoute(
     onNavigateToCatalog: (CatalogTab, MealType, Long) -> Unit = { _, _, _ -> },
     onEditMealRecord: (MealRecordUiModel, Long) -> Unit = { _, _ -> },
     isAiRecipeVisible: Boolean = false,
+    pendingDeletedRecord: MealRecord? = null,
+    onPendingDeletedRecordConsumed: () -> Unit = {},
     onAddMealClick: (MealType) -> Unit = {},
     onMealItemClick: (MealRecordId) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -52,6 +59,7 @@ fun DashboardRoute(
     val currentUserId = authRepository.getUserId() ?: UserId("testuser")
     val initialEpochMs = androidx.compose.runtime.saveable.rememberSaveable { Clock.System.now().toEpochMilliseconds() }
     val snackbarHostState = remember { SnackbarHostState() }
+    val undoLabel = stringResource(R.string.common_undo)
     var activeMealType by remember { mutableStateOf<MealType?>(null) }
 
     var initialized by androidx.compose.runtime.saveable.rememberSaveable(currentUserId) { mutableStateOf(false) }
@@ -66,10 +74,27 @@ fun DashboardRoute(
         )
     }
 
-    LaunchedEffect(diaryViewModel) {
+    LaunchedEffect(pendingDeletedRecord) {
+        if (pendingDeletedRecord != null) {
+            diaryViewModel.dispatch(DiaryEvent.Ui.ShowExternalDeletedRecord(pendingDeletedRecord))
+            onPendingDeletedRecordConsumed()
+        }
+    }
+
+    LaunchedEffect(diaryViewModel, undoLabel) {
         diaryViewModel.news.collect { news ->
             when (news) {
                 is DiaryNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
+                is DiaryNews.ShowUndoDeleteRecord -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = news.message,
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        diaryViewModel.dispatch(DiaryEvent.Ui.UndoDeleteRecord)
+                    }
+                }
             }
         }
     }

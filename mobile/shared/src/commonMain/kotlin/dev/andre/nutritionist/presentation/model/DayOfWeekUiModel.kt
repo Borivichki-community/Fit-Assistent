@@ -17,6 +17,19 @@ data class DayOfWeekUiModel(
 )
 
 /**
+ * UI-модель ячейки дня в развёрнутом месячном календаре дневника.
+ */
+data class CalendarMonthDayUiModel(
+    val date: LocalDate,
+    val dateEpochMs: Long,
+    val dayNumberLabel: String,
+    val isCurrentMonth: Boolean,
+    val isSelected: Boolean = false,
+    val isToday: Boolean = false,
+    val hasLoggedMeals: Boolean = false,
+)
+
+/**
  * UI-модель секции приёма пищи на экране дневника.
  */
 data class DiaryMealSectionUiModel(

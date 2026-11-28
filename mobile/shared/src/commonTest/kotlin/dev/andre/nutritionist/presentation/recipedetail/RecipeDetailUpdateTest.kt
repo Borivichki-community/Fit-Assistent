@@ -78,4 +78,46 @@ class RecipeDetailUpdateTest {
         val cmd = res.commands.single() as RecipeDetailCommand.Publish
         assertFalse(cmd.isOwnedByUser)
     }
+
+    @Test
+    fun `IngredientRemoved emits Undo news and UndoRemoveIngredient restores ingredient at original index`() {
+        val init = requireNotNull(
+            update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(isEditable = true)).state,
+        )
+        val oats = Product(
+            id = ProductId("p-oats"),
+            name = "Овсянка",
+            category = "GRAINS",
+            nutritionPer100g = NutritionFacts(350.0, 12.0, 6.0, 60.0),
+            prices = listOf(RegionalPrice("rp", ProductId("p-oats"), RegionId("r"), Price(Money.fromRubles(30.0), "100G"))),
+        )
+        val banana = Product(
+            id = ProductId("p-banana"),
+            name = "Банан",
+            category = "FRUITS",
+            nutritionPer100g = NutritionFacts(90.0, 1.0, 0.2, 22.0),
+            prices = listOf(RegionalPrice("rp2", ProductId("p-banana"), RegionId("r"), Price(Money.fromRubles(20.0), "100G"))),
+        )
+
+        val withOats = requireNotNull(update.update(init, RecipeDetailEvent.Ui.IngredientAdded(oats, 100.0)).state)
+        val withBoth = requireNotNull(update.update(withOats, RecipeDetailEvent.Ui.IngredientAdded(banana, 100.0)).state)
+        assertEquals(2, withBoth.ingredients.size)
+        val oatsId = withBoth.ingredients.first().id
+
+        val removed = update.update(withBoth, RecipeDetailEvent.Ui.IngredientRemoved(oatsId))
+        val afterRemove = requireNotNull(removed.state)
+        assertEquals(1, afterRemove.ingredients.size)
+        assertEquals("Банан", afterRemove.ingredients.single().name)
+        assertEquals(
+            listOf(RecipeDetailNews.ShowUndoRemoveIngredient("Ингредиент «Овсянка» удалён")),
+            removed.news,
+        )
+
+        val undone = update.update(afterRemove, RecipeDetailEvent.Ui.UndoRemoveIngredient)
+        val afterUndo = requireNotNull(undone.state)
+        assertEquals(2, afterUndo.ingredients.size)
+        assertEquals("Овсянка", afterUndo.ingredients[0].name)
+        assertEquals("Банан", afterUndo.ingredients[1].name)
+        assertEquals(null, afterUndo.lastRemovedIngredient)
+    }
 }

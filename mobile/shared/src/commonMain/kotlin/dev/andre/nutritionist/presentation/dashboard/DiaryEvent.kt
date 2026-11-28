@@ -21,6 +21,8 @@ sealed interface DiaryEvent {
         data object Retry : Ui
         data class ToggleMealSection(val mealType: MealType) : Ui
         data class DeleteRecord(val id: MealRecordId) : Ui
+        data object UndoDeleteRecord : Ui
+        data class ShowExternalDeletedRecord(val record: MealRecord) : Ui
         data class ToggleFavorite(val id: MealRecordId) : Ui
         data class MoveRecordToMeal(val recordId: MealRecordId, val targetMealType: MealType) : Ui
         data object ManualSyncClicked : Ui
@@ -44,6 +46,8 @@ sealed interface DiaryEvent {
 
         data class FavoriteToggled(val isFavorite: Boolean) : Internal
         data class RecordMoved(val targetMealType: MealType) : Internal
+        data class RecordDeleted(val record: MealRecord) : Internal
+        data object RecordRestored : Internal
         data class SyncFinished(val syncedCount: Int) : Internal
         data class Failed(val error: Throwable) : Internal
     }

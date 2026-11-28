@@ -63,6 +63,7 @@ class DiaryUiStateMapper(
             monthYearLabel = monthYearLabel,
             weekNumberLabel = weekNumberLabel,
             weekDays = weekDays,
+            loggedDates = state.loggedDatesInWeek,
             activePlans = DEFAULT_PLAN_CHIPS,
             items = state.items,
             mealSections = mealSections,

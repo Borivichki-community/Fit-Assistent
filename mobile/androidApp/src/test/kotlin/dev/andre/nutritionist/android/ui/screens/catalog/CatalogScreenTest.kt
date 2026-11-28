@@ -96,5 +96,9 @@ class CatalogScreenTest {
         composeTestRule.onNodeWithText("Овсяноблин с сыром").assertIsDisplayed()
         composeTestRule.onNodeWithTag("catalog_item_rec-1").performClick()
         assertTrue(captured.contains(CatalogEvent.Ui.ItemClicked("rec-1", CatalogItemKind.RECIPE)))
+        composeTestRule.onNodeWithTag("catalog_create_product_btn").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag("catalog_create_recipe_btn").assertIsDisplayed().performClick()
+        assertTrue(captured.contains(CatalogEvent.Ui.CreateProductClicked))
+        assertTrue(captured.contains(CatalogEvent.Ui.AddCustomDishClicked))
     }
 }
