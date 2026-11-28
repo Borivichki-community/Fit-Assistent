@@ -135,6 +135,11 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
         if (value.pageToken.isNotEmpty()) cos.writeString(8, value.pageToken)
         value.maxProteins?.let { cos.writeDouble(9, it) }
         value.sortBy?.let { cos.writeString(10, it) }
+        value.minFats?.let { cos.writeDouble(11, it) }
+        value.maxFats?.let { cos.writeDouble(12, it) }
+        value.minCarbs?.let { cos.writeDouble(13, it) }
+        value.maxCarbs?.let { cos.writeDouble(14, it) }
+        if (value.source != 0) cos.writeEnum(15, value.source)
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -152,6 +157,11 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
         var maxProteins: Double? = null
         var sortBy: String? = null
 
+        var minFats: Double? = null
+        var maxFats: Double? = null
+        var minCarbs: Double? = null
+        var maxCarbs: Double? = null
+        var source = 0
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -166,6 +176,11 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
                 (8 shl 3) or 2 -> pageToken = cis.readString()
                 (9 shl 3) or 1 -> maxProteins = cis.readDouble()
                 (10 shl 3) or 2 -> sortBy = cis.readString()
+                (11 shl 3) or 1 -> minFats = cis.readDouble()
+                (12 shl 3) or 1 -> maxFats = cis.readDouble()
+                (13 shl 3) or 1 -> minCarbs = cis.readDouble()
+                (14 shl 3) or 1 -> maxCarbs = cis.readDouble()
+                (15 shl 3) -> source = cis.readEnum()
                 else -> cis.skipField(tag)
             }
         }
@@ -180,6 +195,11 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
             pageToken = pageToken,
             maxProteins = maxProteins,
             sortBy = sortBy,
+            minFats = minFats,
+            maxFats = maxFats,
+            minCarbs = minCarbs,
+            maxCarbs = maxCarbs,
+            source = source,
         )
     }
 }

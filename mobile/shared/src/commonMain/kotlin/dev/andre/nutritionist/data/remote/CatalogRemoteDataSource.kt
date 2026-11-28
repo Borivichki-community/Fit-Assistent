@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.remote
 
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.Money
@@ -20,6 +21,11 @@ interface CatalogRemoteDataSource {
         regionId: RegionId? = null,
         pageSize: Int = 20,
         pageToken: String = "",
+        minFats: Double? = null,
+        maxFats: Double? = null,
+        minCarbs: Double? = null,
+        maxCarbs: Double? = null,
+        source: CatalogSearchSource = CatalogSearchSource.ALL,
     ): Result<Pair<List<Product>, String>>
 
     suspend fun getProduct(id: ProductId, regionId: RegionId? = null): Result<Product>

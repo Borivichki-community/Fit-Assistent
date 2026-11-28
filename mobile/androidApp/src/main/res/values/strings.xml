@@ -332,9 +332,9 @@
     <string name="catalog_tab_all">All dishes</string>
     <string name="catalog_tab_favorites">Favorites</string>
     <string name="catalog_search_placeholder">Search dishes, calories or products...</string>
-    <string name="catalog_filter_all">All</string>
-    <string name="catalog_filter_recipes">Recipes</string>
-    <string name="catalog_filter_products">Products</string>
+    <string name="catalog_filter_all">Food</string>
+    <string name="catalog_filter_recipes">Recipe</string>
+    <string name="catalog_filter_products">Product</string>
     <string name="catalog_meal_all">Any meal</string>
     <string name="catalog_offline_title">No internet connection</string>
     <string name="catalog_offline_subtitle">Global catalog search requires internet. Your saved items are available offline.</string>
@@ -420,4 +420,19 @@
     <string name="detail_plans_load_error">Could not load your plans</string>
     <string name="detail_plans_empty">You have no meal plans yet</string>
     <string name="detail_plan_first_day">Select plans and a meal for day one</string>
+    <string name="catalog_source_all">All</string>
+    <string name="catalog_source_system">System</string>
+    <string name="catalog_source_mine">Mine</string>
+    <string name="catalog_source_community">Community</string>
+    <string name="catalog_nutrition_filters">Nutrition filters</string>
+    <string name="catalog_nutrition_basis">Values per 100 g</string>
+    <string name="catalog_macro_calories">Calories</string>
+    <string name="catalog_macro_proteins">Protein</string>
+    <string name="catalog_macro_fats">Fat</string>
+    <string name="catalog_macro_carbs">Carbohydrates</string>
+    <string name="catalog_filter_min">From</string>
+    <string name="catalog_filter_max">To</string>
+    <string name="catalog_filter_invalid">Enter non-negative numbers. The upper bound must be at least the lower bound.</string>
+    <string name="catalog_filter_apply">Apply</string>
+    <string name="catalog_filter_clear">Clear ranges</string>
 </resources>

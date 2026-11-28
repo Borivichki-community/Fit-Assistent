@@ -11,6 +11,7 @@ import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeSearchCriteria
 import dev.andre.nutritionist.domain.network.ConnectivityObserver
 import dev.andre.nutritionist.domain.repository.CatalogRepository
+import dev.andre.nutritionist.domain.repository.CatalogSearchHistoryRepository
 import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.repository.RecipeRepository
@@ -42,10 +43,12 @@ class CatalogCommandsFlowHandler(
     private val userIdProvider: UserIdProvider,
     private val dispatchers: CoroutineDispatchers,
     private val debounceMillis: Long = DEFAULT_DEBOUNCE_MILLIS,
+    private val historyRepository: CatalogSearchHistoryRepository? = null,
 ) : CommandsFlowHandler<CatalogCommand, CatalogEvent> {
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     override fun handle(commands: Flow<CatalogCommand>): Flow<CatalogEvent> = channelFlow {
+        val queryHistoryChannel = Channel<String>(Channel.CONFLATED)
         val searchChannel = Channel<CatalogCommand.SearchOnline>(Channel.UNLIMITED)
         val actionChannel = Channel<CatalogCommand>(Channel.UNLIMITED)
         val connectivityChannel = Channel<Unit>(Channel.CONFLATED)
@@ -57,12 +60,14 @@ class CatalogCommandsFlowHandler(
                     CatalogCommand.ObserveConnectivity -> connectivityChannel.trySend(Unit)
                     CatalogCommand.ObserveFavorites -> favoritesChannel.trySend(Unit)
                     is CatalogCommand.SearchOnline -> searchChannel.send(cmd)
+                    is CatalogCommand.RecordSearchQuery -> queryHistoryChannel.send(cmd.query)
                     CatalogCommand.LoadDailyTarget,
                     is CatalogCommand.ToggleFavoriteProduct,
                     is CatalogCommand.ToggleFavoriteRecipe,
                     -> actionChannel.send(cmd)
                 }
             }
+            queryHistoryChannel.close()
             searchChannel.close()
             actionChannel.close()
             connectivityChannel.close()
@@ -91,10 +96,25 @@ class CatalogCommandsFlowHandler(
         }
 
         launch {
+            queryHistoryChannel.receiveAsFlow()
+                .debounce(debounceMillis)
+                .collect { query ->
+                    if (query.isNotBlank()) {
+                        val userId = userIdProvider.getUserId()
+                        if (userId != null) {
+                            runCatching { historyRepository?.record(userId, query) }
+                                .onFailure { if (it is CancellationException) throw it }
+                        }
+                    }
+                }
+        }
+
+        launch {
             searchChannel.receiveAsFlow()
                 .debounce { cmd -> if (cmd.forceRefresh) 0L else debounceMillis }
                 .distinctUntilChanged { old, new ->
-                    !new.forceRefresh && old.query == new.query && old.filterType == new.filterType
+                    !new.forceRefresh && old.query == new.query && old.filterType == new.filterType &&
+                        old.nutrition == new.nutrition && old.source == new.source
                 }
                 .flatMapLatest { cmd -> executeOnlineSearch(cmd) }
                 .collect { send(it) }
@@ -110,6 +130,7 @@ class CatalogCommandsFlowHandler(
                         CatalogCommand.ObserveConnectivity,
                         CatalogCommand.ObserveFavorites,
                         is CatalogCommand.SearchOnline,
+                        is CatalogCommand.RecordSearchQuery,
                         -> flow { }
                     }
                 }
@@ -142,6 +163,15 @@ class CatalogCommandsFlowHandler(
                     async {
                         catalogRepository.searchProducts(
                             query = cmd.query,
+                            minCalories = cmd.nutrition.minCalories,
+                            maxCalories = cmd.nutrition.maxCalories,
+                            minProteins = cmd.nutrition.minProteins,
+                            maxProteins = cmd.nutrition.maxProteins,
+                            minFats = cmd.nutrition.minFats,
+                            maxFats = cmd.nutrition.maxFats,
+                            minCarbs = cmd.nutrition.minCarbs,
+                            maxCarbs = cmd.nutrition.maxCarbs,
+                            source = cmd.source,
                             regionId = regionId,
                             pageSize = 30,
                         )
@@ -154,6 +184,8 @@ class CatalogCommandsFlowHandler(
                         recipeCatalogRepository.searchPublicRecipes(
                             RecipeSearchCriteria(
                                 query = cmd.query,
+                                nutrition = cmd.nutrition,
+                                source = cmd.source,
                                 pageSize = 30,
                             ),
                         )

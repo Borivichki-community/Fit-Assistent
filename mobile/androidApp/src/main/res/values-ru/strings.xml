@@ -332,9 +332,9 @@
     <string name="catalog_tab_all">Все блюда</string>
     <string name="catalog_tab_favorites">Избранное</string>
     <string name="catalog_search_placeholder">Поиск блюд, калорий или продуктов...</string>
-    <string name="catalog_filter_all">Все</string>
-    <string name="catalog_filter_recipes">Рецепты</string>
-    <string name="catalog_filter_products">Продукты</string>
+    <string name="catalog_filter_all">Рацион</string>
+    <string name="catalog_filter_recipes">Рецепт</string>
+    <string name="catalog_filter_products">Продукт</string>
     <string name="catalog_meal_all">Любой приём</string>
     <string name="catalog_offline_title">Нет подключения к интернету</string>
     <string name="catalog_offline_subtitle">Поиск по общему каталогу доступен только онлайн. Ваши сохранённые блюда работают офлайн.</string>
@@ -420,4 +420,19 @@
     <string name="detail_plans_load_error">Не удалось загрузить планы</string>
     <string name="detail_plans_empty">У вас пока нет планов питания</string>
     <string name="detail_plan_first_day">Выберите планы и приём пищи для первого дня</string>
+    <string name="catalog_source_all">Все</string>
+    <string name="catalog_source_system">Системные</string>
+    <string name="catalog_source_mine">Мои</string>
+    <string name="catalog_source_community">Общие</string>
+    <string name="catalog_nutrition_filters">Фильтры КБЖУ</string>
+    <string name="catalog_nutrition_basis">Значения на 100 г</string>
+    <string name="catalog_macro_calories">Калории</string>
+    <string name="catalog_macro_proteins">Белки</string>
+    <string name="catalog_macro_fats">Жиры</string>
+    <string name="catalog_macro_carbs">Углеводы</string>
+    <string name="catalog_filter_min">От</string>
+    <string name="catalog_filter_max">До</string>
+    <string name="catalog_filter_invalid">Введите неотрицательные числа. Верхняя граница должна быть не меньше нижней.</string>
+    <string name="catalog_filter_apply">Применить</string>
+    <string name="catalog_filter_clear">Сбросить диапазоны</string>
 </resources>

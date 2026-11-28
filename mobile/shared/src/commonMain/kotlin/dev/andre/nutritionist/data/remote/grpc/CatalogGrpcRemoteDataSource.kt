@@ -19,6 +19,7 @@ import dev.andre.nutritionist.data.mapper.CatalogDtoMapper.toDomain
 import dev.andre.nutritionist.data.mapper.CatalogDtoMapper.toUpdateProductRequest
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.Money
@@ -54,6 +55,11 @@ class CatalogGrpcRemoteDataSource(
         regionId: RegionId?,
         pageSize: Int,
         pageToken: String,
+        minFats: Double?,
+        maxFats: Double?,
+        minCarbs: Double?,
+        maxCarbs: Double?,
+        source: CatalogSearchSource,
     ): Result<Pair<List<Product>, String>> = withContext(dispatchers.io) {
         runCatching {
             val request = SearchProductsRequest(
@@ -66,6 +72,11 @@ class CatalogGrpcRemoteDataSource(
                 regionId = regionId?.raw,
                 pageSize = pageSize,
                 pageToken = pageToken,
+            minFats = minFats,
+            maxFats = maxFats,
+            minCarbs = minCarbs,
+            maxCarbs = maxCarbs,
+            source = source.wireValue,
             )
             val response = client.searchProducts(request)
             val products = response.products.map { it.toDomain() }

@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.recipe.infrastructure.grpc
 
+import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchCriteria
+import dev.andre.nutritionist.recipe.persistence.repository.RecipeSourceFilter
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessResponse
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
@@ -81,6 +83,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.grpc.server.GlobalServerInterceptor
 import org.springframework.grpc.server.service.GrpcService
 import org.springframework.stereotype.Component
+import java.math.BigDecimal
 import java.util.UUID
 import javax.net.ssl.SSLPeerUnverifiedException
 import javax.security.auth.x500.X500Principal
@@ -177,6 +180,24 @@ class RecipeGrpcService(
                         pageSize = request.pageSize,
                         pageToken = request.pageToken.takeIf { it.isNotBlank() },
                         authContext = auth,
+                        sourceAndBounds = RecipeSearchCriteria(
+                            source = when (request.source) {
+                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.RECIPE_SOURCE_FILTER_SYSTEM -> RecipeSourceFilter.SYSTEM
+                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.RECIPE_SOURCE_FILTER_MINE -> RecipeSourceFilter.MINE
+                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.RECIPE_SOURCE_FILTER_COMMUNITY -> RecipeSourceFilter.COMMUNITY
+                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.RECIPE_SOURCE_FILTER_UNSPECIFIED,
+                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.UNRECOGNIZED,
+                                -> RecipeSourceFilter.ALL
+                            },
+                            minCalories = if (request.hasMinCalories()) BigDecimal.valueOf(request.minCalories) else null,
+                            maxCalories = if (request.hasMaxCalories()) BigDecimal.valueOf(request.maxCalories) else null,
+                            minProteins = if (request.hasMinProteins()) BigDecimal.valueOf(request.minProteins) else null,
+                            maxProteins = if (request.hasMaxProteins()) BigDecimal.valueOf(request.maxProteins) else null,
+                            minFats = if (request.hasMinFats()) BigDecimal.valueOf(request.minFats) else null,
+                            maxFats = if (request.hasMaxFats()) BigDecimal.valueOf(request.maxFats) else null,
+                            minCarbs = if (request.hasMinCarbs()) BigDecimal.valueOf(request.minCarbs) else null,
+                            maxCarbs = if (request.hasMaxCarbs()) BigDecimal.valueOf(request.maxCarbs) else null,
+                        ),
                     )
                 SearchRecipesResponse
                     .newBuilder()

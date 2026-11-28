@@ -4,12 +4,14 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import dev.andre.nutritionist.data.local.dao.CatalogSearchHistoryDao
 import dev.andre.nutritionist.data.local.dao.FavoriteProductDao
 import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
 import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
 import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.dao.ProfileDao
 import dev.andre.nutritionist.data.local.dao.SavedRecipeDao
+import dev.andre.nutritionist.data.local.entity.CatalogSearchEntryEntity
 import dev.andre.nutritionist.data.local.entity.FavoriteProductEntity
 import dev.andre.nutritionist.data.local.entity.LocalMealPlanEntity
 import dev.andre.nutritionist.data.local.entity.LocalMealPlanItemEntity
@@ -29,8 +31,9 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         LocalMealPlanItemEntity::class,
         FavoriteProductEntity::class,
         SavedRecipeEntity::class,
+        CatalogSearchEntryEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -41,6 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun localMealPlanDao(): LocalMealPlanDao
     abstract fun favoriteProductDao(): FavoriteProductDao
     abstract fun savedRecipeDao(): SavedRecipeDao
+    abstract fun catalogSearchHistoryDao(): CatalogSearchHistoryDao
 }
 
 @Suppress("KotlinNoActualForExpect")

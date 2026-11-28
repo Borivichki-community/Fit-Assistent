@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.fake
 
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
@@ -26,6 +27,11 @@ class FakeCatalogRemoteDataSource : CatalogRemoteDataSource {
         regionId: RegionId?,
         pageSize: Int,
         pageToken: String,
+        minFats: Double?,
+        maxFats: Double?,
+        minCarbs: Double?,
+        maxCarbs: Double?,
+        source: CatalogSearchSource,
     ): Result<Pair<List<Product>, String>> {
         shouldFail?.let { return Result.failure(it) }
         val filtered = products.values.filter { product ->

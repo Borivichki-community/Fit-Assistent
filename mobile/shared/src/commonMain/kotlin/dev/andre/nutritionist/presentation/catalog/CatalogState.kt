@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.CatalogNutritionFilter
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
@@ -50,6 +52,9 @@ data class CatalogState(
     val query: String = "",
     val filterType: CatalogFilterType = CatalogFilterType.ALL,
     val mealFilter: CatalogMealFilter = CatalogMealFilter.ALL,
+    val nutritionFilter: CatalogNutritionFilter = CatalogNutritionFilter(),
+    val source: CatalogSearchSource = CatalogSearchSource.ALL,
+    val filterSheet: CatalogFilterSheet = CatalogFilterSheet.Closed,
     val isOnline: Boolean = true,
     val dailyTargetCalories: Int = 2000,
     val userRegionId: RegionId? = null,

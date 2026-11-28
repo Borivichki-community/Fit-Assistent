@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
@@ -19,6 +20,12 @@ sealed interface CatalogEvent {
         data object SwitchToFavoritesClicked : Ui
         data class QueryChanged(val query: String) : Ui
         data object ClearQuery : Ui
+        data object OpenFilters : Ui
+        data object CloseFilters : Ui
+        data object ApplyNutritionFilters : Ui
+        data object ClearNutritionFilters : Ui
+        data class NutritionInputChanged(val field: CatalogNutritionField, val value: String) : Ui
+        data class SourceSelected(val source: CatalogSearchSource) : Ui
         data class FilterTypeSelected(val filterType: CatalogFilterType) : Ui
         data class MealFilterSelected(val mealFilter: CatalogMealFilter) : Ui
         data class ItemClicked(

@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.catalog
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
 import dev.andre.nutritionist.presentation.catalog.CatalogCardUiModel
 import dev.andre.nutritionist.presentation.catalog.CatalogEvent
+import dev.andre.nutritionist.presentation.catalog.CatalogFilterSheet
 import dev.andre.nutritionist.presentation.catalog.CatalogItemKind
 import dev.andre.nutritionist.presentation.catalog.CatalogLaunchMode
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
@@ -32,6 +34,30 @@ class CatalogScreenTest {
     @After
     fun teardown() {
         stopKoin()
+    }
+
+    @Test
+    fun `type filters are visible and advanced filters open`() {
+        val current = mutableStateOf(CatalogUiState(content = CatalogUiState.Content.Empty))
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = false) {
+                CatalogScreen(
+                    uiState = current.value,
+                    onEvent = { event ->
+                        if (event == CatalogEvent.Ui.OpenFilters) {
+                            current.value = current.value.copy(filterSheet = CatalogFilterSheet.Editing(emptyMap()))
+                        }
+                    },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("catalog_filter_all").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("catalog_filter_products").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("catalog_filter_recipes").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("catalog_advanced_filters").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("catalog_filters_toggle").performClick()
+        composeTestRule.onNodeWithTag("catalog_nutrition_MIN_CALORIES").assertIsDisplayed()
     }
 
     @Test

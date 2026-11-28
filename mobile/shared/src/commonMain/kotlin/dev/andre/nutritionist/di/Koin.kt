@@ -11,6 +11,7 @@ import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.dao.ProfileDao
 import dev.andre.nutritionist.data.local.dao.SavedRecipeDao
 import dev.andre.nutritionist.data.repository.CatalogRepositoryImpl
+import dev.andre.nutritionist.data.repository.CatalogSearchHistoryRepositoryImpl
 import dev.andre.nutritionist.data.repository.CoachingRepositoryImpl
 import dev.andre.nutritionist.data.repository.DiaryRepositoryImpl
 import dev.andre.nutritionist.data.repository.MealPlanRepositoryImpl
@@ -20,6 +21,7 @@ import dev.andre.nutritionist.data.repository.RecipeRepositoryImpl
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.coroutines.DefaultCoroutineDispatchers
+import dev.andre.nutritionist.domain.repository.CatalogSearchHistoryRepository
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.CoachingRepository
 import dev.andre.nutritionist.domain.repository.DiaryRepository
@@ -103,6 +105,9 @@ val localDataModule: Module = module {
 }
 
 val dataModule: Module = module {
+    single<CatalogSearchHistoryRepository> {
+        CatalogSearchHistoryRepositoryImpl(get<AppDatabase>().catalogSearchHistoryDao())
+    }
     single<ProfileRepository> {
         ProfileRepositoryImpl(
             dao = get(),
@@ -224,8 +229,9 @@ val presentationModule: Module = module {
             recipeRepository = get(),
             profileRepository = get(),
             connectivityObserver = get(),
-            userIdProvider = getOrNull() ?: dev.andre.nutritionist.domain.auth.UserIdProvider { null },
+            userIdProvider = getOrNull() ?: UserIdProvider { null },
             dispatchers = get(),
+            historyRepository = get(),
         )
     }
     factory { dev.andre.nutritionist.presentation.catalog.CatalogUiStateMapper() }
@@ -244,7 +250,7 @@ val presentationModule: Module = module {
             catalogRepository = get(),
             diaryRepository = get(),
             profileRepository = get(),
-            userIdProvider = getOrNull() ?: dev.andre.nutritionist.domain.auth.UserIdProvider { null },
+            userIdProvider = getOrNull() ?: UserIdProvider { null },
             dispatchers = get(),
             placeFoodInMealPlans = get(),
         )
@@ -267,7 +273,7 @@ val presentationModule: Module = module {
             diaryRepository = get(),
             profileRepository = get(),
             logRecipeToDiaryUseCase = get(),
-            userIdProvider = getOrNull() ?: dev.andre.nutritionist.domain.auth.UserIdProvider { null },
+            userIdProvider = getOrNull() ?: UserIdProvider { null },
             dispatchers = get(),
             placeFoodInMealPlans = get(),
         )

@@ -25,6 +25,20 @@ class ProductSearchRepositoryImpl(
 
         val predicates = mutableListOf<Predicate>()
 
+        val author = root.get<String>("authorId")
+        val system = cb.isNull(author)
+        val rank = cb.selectCase<Int>().`when`(system, 0).otherwise(1)
+        val publicVisibility = cb.equal(root.get<String>("visibility"), "PUBLIC")
+        when (criteria.source) {
+            CatalogSourceFilter.ALL -> Unit
+            CatalogSourceFilter.SYSTEM -> predicates.add(system)
+            CatalogSourceFilter.MINE -> predicates.add(criteria.currentUserId?.let { cb.equal(author, it) } ?: cb.disjunction())
+            CatalogSourceFilter.COMMUNITY -> {
+                predicates.add(cb.and(cb.isNotNull(author), publicVisibility))
+                criteria.currentUserId?.let { predicates.add(cb.notEqual(author, it)) }
+            }
+        }
+
         if (!criteria.includeAllForAdmin) {
             val publicVisibility = cb.equal(root.get<String>("visibility"), "PUBLIC")
             val userId = criteria.currentUserId?.takeIf { it.isNotBlank() }
@@ -57,6 +71,11 @@ class ProductSearchRepositoryImpl(
             predicates.add(cb.lessThanOrEqualTo(root.get("proteinsPer100g"), it))
         }
 
+        criteria.minFats?.let { predicates.add(cb.greaterThanOrEqualTo(root.get("fatsPer100g"), it)) }
+        criteria.maxFats?.let { predicates.add(cb.lessThanOrEqualTo(root.get("fatsPer100g"), it)) }
+        criteria.minCarbs?.let { predicates.add(cb.greaterThanOrEqualTo(root.get("carbsPer100g"), it)) }
+        criteria.maxCarbs?.let { predicates.add(cb.lessThanOrEqualTo(root.get("carbsPer100g"), it)) }
+
         val sortColName =
             when (criteria.sortBy.lowercase()) {
                 "calories" -> "caloriesPer100g"
@@ -67,10 +86,12 @@ class ProductSearchRepositoryImpl(
         val cursor = KeysetCursor.fromPageToken(criteria.pageToken)
         if (cursor != null) {
             val idPath: Path<UUID> = root.get("id")
+            val cursorRank = if (cursor.sortValue.startsWith("rank1:")) 1 else 0
+            val cursorSort = cursor.sortValue.removePrefix("rank0:").removePrefix("rank1:")
             val keysetPredicate =
                 when (sortColName) {
                     "caloriesPer100g", "proteinsPer100g" -> {
-                        val sortValueNum = cursor.sortValue.toBigDecimalOrNull() ?: BigDecimal.ZERO
+                        val sortValueNum = cursorSort.toBigDecimalOrNull() ?: BigDecimal.ZERO
                         val colPath: Path<BigDecimal> = root.get(sortColName)
                         cb.or(
                             cb.greaterThan(colPath, sortValueNum),
@@ -84,20 +105,21 @@ class ProductSearchRepositoryImpl(
                     else -> {
                         val colPath: Path<String> = root.get("name")
                         cb.or(
-                            cb.greaterThan(colPath, cursor.sortValue),
+                            cb.greaterThan(colPath, cursorSort),
                             cb.and(
-                                cb.equal(colPath, cursor.sortValue),
+                                cb.equal(colPath, cursorSort),
                                 cb.greaterThan(idPath, cursor.lastId),
                             ),
                         )
                     }
                 }
-            predicates.add(keysetPredicate)
+            predicates.add(cb.or(cb.greaterThan(rank, cursorRank), cb.and(cb.equal(rank, cursorRank), keysetPredicate)))
         }
 
         cq.where(*predicates.toTypedArray())
 
         cq.orderBy(
+            cb.asc(rank),
             cb.asc(root.get<Any>(sortColName)),
             cb.asc(root.get<UUID>("id")),
         )
@@ -120,7 +142,7 @@ class ProductSearchRepositoryImpl(
                         else -> lastItem.name
                     }
                 val lastId = checkNotNull(lastItem.id) { "Product id cannot be null" }
-                KeysetCursor(sortValue = sortValue, lastId = lastId).toPageToken()
+                KeysetCursor(sortValue = "rank${if (lastItem.authorId == null) 0 else 1}:$sortValue", lastId = lastId).toPageToken()
             } else {
                 ""
             }

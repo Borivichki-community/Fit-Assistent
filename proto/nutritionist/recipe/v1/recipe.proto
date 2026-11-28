@@ -364,6 +364,23 @@ message SearchRecipesRequest {
   ContentVisibility visibility = 3;
   int32 page_size = 4;
   string page_token = 5;
+  optional double min_calories = 6;
+  optional double max_calories = 7;
+  optional double min_proteins = 8;
+  optional double max_proteins = 9;
+  optional double min_fats = 10;
+  optional double max_fats = 11;
+  optional double min_carbs = 12;
+  optional double max_carbs = 13;
+  RecipeSourceFilter source = 14;
+}
+
+// RecipeSourceFilter selects recipes by author.
+enum RecipeSourceFilter {
+  RECIPE_SOURCE_FILTER_UNSPECIFIED = 0;
+  RECIPE_SOURCE_FILTER_SYSTEM = 1;
+  RECIPE_SOURCE_FILTER_MINE = 2;
+  RECIPE_SOURCE_FILTER_COMMUNITY = 3;
 }
 
 // SearchRecipesResponse contains matching recipes and next page token.

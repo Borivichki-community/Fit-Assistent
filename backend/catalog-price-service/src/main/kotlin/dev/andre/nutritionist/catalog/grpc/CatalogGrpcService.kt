@@ -25,6 +25,7 @@ import dev.andre.nutritionist.catalog.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.catalog.coroutines.DefaultCoroutineDispatchers
 import dev.andre.nutritionist.catalog.grpc.mapper.toProto
 import dev.andre.nutritionist.catalog.grpc.security.currentAuthContext
+import dev.andre.nutritionist.catalog.persistence.repository.CatalogSourceFilter
 import dev.andre.nutritionist.catalog.persistence.repository.ProductSearchCriteria
 import dev.andre.nutritionist.catalog.service.CatalogService
 import io.grpc.Status
@@ -243,6 +244,18 @@ class CatalogGrpcService(
                 sortBy = if (request.hasSortBy() && request.sortBy.isNotBlank()) request.sortBy else "name",
                 currentUserId = auth.userId,
                 includeAllForAdmin = auth.isAdmin,
+                minFats = if (request.hasMinFats()) BigDecimal.valueOf(request.minFats) else null,
+                maxFats = if (request.hasMaxFats()) BigDecimal.valueOf(request.maxFats) else null,
+                minCarbs = if (request.hasMinCarbs()) BigDecimal.valueOf(request.minCarbs) else null,
+                maxCarbs = if (request.hasMaxCarbs()) BigDecimal.valueOf(request.maxCarbs) else null,
+                source = when (request.source) {
+                    com.budgetntr.proto.catalog.v1.CatalogSourceFilter.CATALOG_SOURCE_FILTER_SYSTEM -> CatalogSourceFilter.SYSTEM
+                    com.budgetntr.proto.catalog.v1.CatalogSourceFilter.CATALOG_SOURCE_FILTER_MINE -> CatalogSourceFilter.MINE
+                    com.budgetntr.proto.catalog.v1.CatalogSourceFilter.CATALOG_SOURCE_FILTER_COMMUNITY -> CatalogSourceFilter.COMMUNITY
+                    com.budgetntr.proto.catalog.v1.CatalogSourceFilter.CATALOG_SOURCE_FILTER_UNSPECIFIED,
+                    com.budgetntr.proto.catalog.v1.CatalogSourceFilter.UNRECOGNIZED,
+                    -> CatalogSourceFilter.ALL
+                },
             )
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {

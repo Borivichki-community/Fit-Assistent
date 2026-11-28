@@ -34,6 +34,7 @@ class RecipeCatalogService(
         pageSize: Int,
         pageToken: String?,
         authContext: AuthContext,
+        sourceAndBounds: RecipeSearchCriteria = RecipeSearchCriteria(),
     ): KeysetSearchResult<RecipeEntity> {
         val currentUserId = authContext.userId
         val allowedRecipeIds =
@@ -52,7 +53,7 @@ class RecipeCatalogService(
                 ?.removePrefix("CONTENT_VISIBILITY_")
 
         val criteria =
-            RecipeSearchCriteria(
+            sourceAndBounds.copy(
                 query = query,
                 authorType = parsedAuthorType,
                 visibility = parsedVisibility,
