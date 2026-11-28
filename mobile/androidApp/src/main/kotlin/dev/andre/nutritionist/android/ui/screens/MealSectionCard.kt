@@ -144,24 +144,22 @@ fun MealSectionCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (meal.type != MealType.BREAKFAST || meal.entries.isNotEmpty()) {
-                    Surface(
-                        onClick = { onAddMealClick(meal.type) },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                        modifier = Modifier
-                            .size(28.dp)
-                            .testTag("add_meal_${meal.type.name}"),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = FitIcons.Plus,
-                                contentDescription = "+",
-                                tint = extendedColors.emeraldAccent,
-                                modifier = Modifier.size(15.dp),
-                            )
-                        }
+                Surface(
+                    onClick = { onAddMealClick(meal.type) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
+                    modifier = Modifier
+                        .size(28.dp)
+                        .testTag("add_meal_${meal.type.name}"),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = FitIcons.Plus,
+                            contentDescription = "+",
+                            tint = extendedColors.emeraldAccent,
+                            modifier = Modifier.size(15.dp),
+                        )
                     }
                 }
 

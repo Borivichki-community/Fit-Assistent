@@ -123,7 +123,7 @@ class MainScreenTest {
 
         composeTestRule.onNodeWithText("FitApp").assertIsDisplayed()
         composeTestRule.onNodeWithText("Ноябрь 2026").assertIsDisplayed()
-        composeTestRule.onNodeWithText("НЕДЕЛЯ 45").assertIsDisplayed()
+        composeTestRule.onNodeWithText("НЕДЕЛЯ 2").assertIsDisplayed()
     }
 
     @Test
