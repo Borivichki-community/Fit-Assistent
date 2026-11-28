@@ -39,6 +39,14 @@ class CatalogUpdateTest {
     )
 
     @Test
+    fun `Catalog does not generate a healthy hashtag for protein-rich recipes`() {
+        val recipe = sampleRecipe().copy(nutrition = NutritionFacts(220.0, 20.0, 8.0, 8.0))
+        val state = CatalogState(activeTab = CatalogTab.ALL_DISHES, onlineRecipes = listOf(recipe))
+
+        assertEquals(listOf("#Низкоуглеводное"), mapper.map(state).items.single().tags)
+    }
+
+    @Test
     fun `Init offline on ALL_DISHES enters Offline state and skips SearchOnline`() {
         val initial = CatalogState(isOnline = false)
         val result = update.update(
