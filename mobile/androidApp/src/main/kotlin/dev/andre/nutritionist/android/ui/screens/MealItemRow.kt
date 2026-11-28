@@ -34,7 +34,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -62,9 +61,6 @@ fun MealItemRow(
     onClick: () -> Unit,
     onDeleteClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
-    onCameraClick: () -> Unit = {},
-    onEditClick: () -> Unit = {},
-    onBookmarkClick: () -> Unit = {},
     isDragging: Boolean = false,
     onDragStart: (Offset) -> Unit = {},
     onDragDelta: (Offset) -> Unit = {},
@@ -279,105 +275,11 @@ fun MealItemRow(
             HorizontalDivider(color = extendedColors.glassBorderLevel1)
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                    ) {
-                        Text(
-                            text = entry.mealTypeLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        )
-                    }
-
-                    Surface(
-                        shape = CircleShape,
-                        color = extendedColors.emeraldAccent.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.25f)),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.diary_tag_healthy),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = extendedColors.emeraldAccent,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SmallCircleIconAction(
-                        icon = FitIcons.Camera,
-                        contentDescription = stringResource(R.string.btn_quick_camera),
-                        onClick = onCameraClick,
-                    )
-                    SmallCircleIconAction(
-                        icon = FitIcons.Edit,
-                        contentDescription = stringResource(R.string.diary_edit),
-                        onClick = onEditClick,
-                    )
-                    val favBorderColor = if (entry.isFavorite) {
-                        extendedColors.emeraldAccent.copy(alpha = 0.4f)
-                    } else {
-                        extendedColors.glassBorderLevel1
-                    }
-                    val favContentColor = if (entry.isFavorite) {
-                        extendedColors.emeraldAccent
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    Surface(
-                        onClick = onBookmarkClick,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, favBorderColor),
-                        modifier = Modifier.testTag("meal_favorite_bookmark_${entry.id.raw}"),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            Icon(
-                                imageVector = FitIcons.Bookmark,
-                                contentDescription = null,
-                                tint = favContentColor,
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (entry.isFavorite) R.string.diary_btn_in_favorites else R.string.detail_favorite_add,
-                                ),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = favContentColor,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
+            Text(
+                text = entry.portionsLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -390,31 +292,6 @@ private fun DotSeparator() {
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.outlineVariant),
     )
-}
-
-@Composable
-private fun SmallCircleIconAction(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    val extendedColors = FitThemeTokens.colors
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-        modifier = Modifier.size(28.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp),
-            )
-        }
-    }
 }
 
 @Composable

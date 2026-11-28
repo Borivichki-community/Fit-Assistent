@@ -65,7 +65,7 @@ class DiaryUiStateMapperTest {
         val uiState = mapper.map(state)
 
         assertEquals("Ноябрь 2026", uiState.monthYearLabel)
-        assertEquals("НЕДЕЛЯ 45", uiState.weekNumberLabel)
+        assertEquals("НЕДЕЛЯ 2", uiState.weekNumberLabel)
         assertEquals(7, uiState.weekDays.size)
         assertTrue(uiState.weekDays[5].isSelected)
         assertTrue(uiState.weekDays[5].hasLoggedMeals)

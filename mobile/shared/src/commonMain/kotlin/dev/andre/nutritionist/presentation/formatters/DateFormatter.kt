@@ -111,12 +111,13 @@ object DateFormatter {
         return "${monthNominative(date.month)} ${date.year}"
     }
 
-    fun formatIsoWeekLabel(
+    fun formatMonthWeekLabel(
         epochMs: Long,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
     ): String {
         val date = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(timeZone).date
-        val weekNumber = isoWeekNumber(date)
+        val firstOfMonth = LocalDate(date.year, date.month, 1)
+        val weekNumber = (date.day - 1 + dayOffsetFromMonday(firstOfMonth.dayOfWeek)) / 7 + 1
         return "НЕДЕЛЯ $weekNumber"
     }
 
@@ -191,14 +192,6 @@ object DateFormatter {
                 hasLoggedMeals = datesWithMeals.contains(dayDate),
             )
         }
-    }
-
-    internal fun isoWeekNumber(date: LocalDate): Int {
-        val thursday = date.plus(3 - dayOffsetFromMonday(date.dayOfWeek), DateTimeUnit.DAY)
-        val jan4 = LocalDate(thursday.year, Month.JANUARY, 4)
-        val firstThursday = jan4.plus(3 - dayOffsetFromMonday(jan4.dayOfWeek), DateTimeUnit.DAY)
-        val daysDiff = thursday.toEpochDays() - firstThursday.toEpochDays()
-        return (daysDiff / 7L).toInt() + 1
     }
 
     private fun dayOffsetFromMonday(dayOfWeek: DayOfWeek): Int = when (dayOfWeek) {

@@ -221,8 +221,9 @@ class MainScreenTest {
 
         composeTestRule.onAllNodesWithText("0").onFirst().performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("0%").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_ai_title)).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_snack_title)).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_ai_title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_snack_title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_dinner_title)).assertDoesNotExist()
     }
 
     @Test

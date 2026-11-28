@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.mappers
 
+import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.SyncStatus
@@ -52,6 +53,7 @@ object MealRecordUiMapper {
             sourceType = sourceType,
             sourceId = sourceId,
             weightGrams = weightGrams,
+            portionsLabel = "Порций: ${NutritionFormatter.formatMacroValue(if (sourceType == EntrySourceType.PRODUCT) weightGrams / 100.0 else 1.0)}",
         )
     }
 

@@ -162,12 +162,6 @@ fun DashboardRoute(
             )
             onAddMealClick(mealType)
         },
-        onAiGenerateClick = { mealType ->
-            addMealViewModel.dispatch(
-                AddMealEvent.Ui.Open(mealType, uiState.selectedDateEpochMs, uiState.dailySummary.dailyTargetCalories),
-            )
-            addMealViewModel.dispatch(AddMealEvent.Ui.AiGenerateClicked)
-        },
         onMealItemClick = { recordId ->
             val entry = uiState.mealSections
                 .asSequence()
