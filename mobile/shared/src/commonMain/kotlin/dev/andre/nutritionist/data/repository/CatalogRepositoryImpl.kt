@@ -5,9 +5,12 @@ import dev.andre.nutritionist.data.mapper.FavoriteProductEntityMapper.toDomain
 import dev.andre.nutritionist.data.mapper.FavoriteProductEntityMapper.toFavoriteEntity
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import kotlinx.coroutines.CancellationException
@@ -58,6 +61,69 @@ class CatalogRepositoryImpl(
     ): Result<Map<ProductId, Money>> = withContext(dispatchers.io) {
         remoteDataSource.getAveragePrices(productIds, regionId)
     }
+
+    override suspend fun getAveragePriceItems(
+        productIds: List<ProductId>,
+        regionId: RegionId?,
+    ): Result<Map<ProductId, Price>> = withContext(dispatchers.io) {
+        remoteDataSource.getAveragePriceItems(productIds, regionId)
+    }
+
+    override suspend fun listRegions(): Result<List<Region>> = withContext(dispatchers.io) {
+        remoteDataSource.listRegions()
+    }
+
+    override suspend fun createProduct(
+        product: Product,
+        priceRubles: Double?,
+        unit: String,
+        regionId: RegionId?,
+    ): Result<Product> = withContext(dispatchers.io) {
+        remoteDataSource.createProduct(product, priceRubles, unit, regionId)
+    }
+
+    override suspend fun updateProduct(
+        product: Product,
+        priceRubles: Double?,
+        unit: String,
+        regionId: RegionId?,
+    ): Result<Product> = withContext(dispatchers.io) {
+        remoteDataSource.updateProduct(product, priceRubles, unit, regionId)
+            .onSuccess { updated ->
+                if (favoriteProductDao.existsById(updated.id.raw)) {
+                    favoriteProductDao.upsert(updated.toFavoriteEntity())
+                }
+            }
+    }
+
+    override suspend fun publishProduct(
+        productId: ProductId,
+        visibility: ContentVisibility,
+    ): Result<Product> = withContext(dispatchers.io) {
+        remoteDataSource.publishProduct(productId, visibility)
+            .onSuccess { published ->
+                if (favoriteProductDao.existsById(published.id.raw)) {
+                    favoriteProductDao.upsert(published.toFavoriteEntity())
+                }
+            }
+    }
+
+    override suspend fun getFavoriteProductById(id: ProductId): Product? =
+        withContext(dispatchers.io) {
+            favoriteProductDao.getById(id.raw)?.toDomain()
+        }
+
+    override suspend fun saveFavoriteProductSnapshot(product: Product): Result<Unit> =
+        withContext(dispatchers.io) {
+            try {
+                favoriteProductDao.upsert(product.toFavoriteEntity())
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
 
     override suspend fun toggleFavoriteProduct(product: Product): Result<Boolean> =
         withContext(dispatchers.io) {

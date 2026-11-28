@@ -184,29 +184,96 @@ val presentationModule: Module = module {
             profileRepository = getOrNull(),
             userIdProvider = { getOrNull<UserIdProvider>()?.getUserId() },
             diaryInitialSeeder = getOrNull(),
+            catalogRepository = getOrNull(),
+            recipeRepository = getOrNull(),
+            recipeCatalogRepository = getOrNull(),
         )
     }
     factory { DiaryUiStateMapper() }
     factory { DiaryViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
 
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUpdate() }
-    factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeCommandsFlowHandler(get(), get(), get()) }
+    factory {
+        dev.andre.nutritionist.presentation.airecipe.AiRecipeCommandsFlowHandler(
+            generate = get(),
+            catalog = get(),
+            logRecipe = get(),
+            profileRepository = getOrNull(),
+            userIdProvider = getOrNull(),
+        )
+    }
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUiStateMapper() }
     factory { params -> dev.andre.nutritionist.presentation.airecipe.AiRecipeViewModel(params.get(), get(), get(), get()) }
 
     factory { AddMealUpdate() }
-    factory {
-        AddMealCommandsFlowHandler(
-            catalogRepository = get(),
-            recipeCatalogRepository = get(),
-            diaryRepository = get(),
-            logRecipeToDiaryUseCase = get(),
-            dispatchers = get(),
-        )
-    }
+    factory { AddMealCommandsFlowHandler() }
     factory { AddMealUiStateMapper() }
     factory {
         AddMealViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+
+    factory { dev.andre.nutritionist.presentation.catalog.CatalogUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.catalog.CatalogCommandsFlowHandler(
+            catalogRepository = get(),
+            recipeCatalogRepository = get(),
+            recipeRepository = get(),
+            diaryRepository = get(),
+            profileRepository = get(),
+            logRecipeToDiaryUseCase = get(),
+            connectivityObserver = get(),
+            userIdProvider = getOrNull() ?: dev.andre.nutritionist.domain.auth.UserIdProvider { null },
+            dispatchers = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.catalog.CatalogUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.catalog.CatalogViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+
+    factory { dev.andre.nutritionist.presentation.productdetail.ProductDetailUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.productdetail.ProductDetailCommandsFlowHandler(
+            catalogRepository = get(),
+            diaryRepository = get(),
+            profileRepository = get(),
+            userIdProvider = getOrNull() ?: dev.andre.nutritionist.domain.auth.UserIdProvider { null },
+            dispatchers = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.productdetail.ProductDetailUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.productdetail.ProductDetailViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+
+    factory { dev.andre.nutritionist.presentation.recipedetail.RecipeDetailUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.recipedetail.RecipeDetailCommandsFlowHandler(
+            recipeCatalogRepository = get(),
+            recipeRepository = get(),
+            catalogRepository = get(),
+            diaryRepository = get(),
+            profileRepository = get(),
+            logRecipeToDiaryUseCase = get(),
+            userIdProvider = getOrNull() ?: dev.andre.nutritionist.domain.auth.UserIdProvider { null },
+            dispatchers = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.recipedetail.RecipeDetailUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.recipedetail.RecipeDetailViewModel(
             update = get(),
             commandsFlowHandler = get(),
             uiStateMapper = get(),

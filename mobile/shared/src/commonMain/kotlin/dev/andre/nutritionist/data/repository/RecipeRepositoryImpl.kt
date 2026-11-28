@@ -87,6 +87,29 @@ class RecipeRepositoryImpl(
             }
         }
 
+    override suspend fun toggleFavoriteRecipe(recipe: Recipe): Result<Boolean> =
+        withContext(dispatchers.io) {
+            try {
+                val alreadySaved = savedRecipeDao.existsById(recipe.id.raw)
+                if (alreadySaved) {
+                    savedRecipeDao.deleteById(recipe.id.raw)
+                    Result.success(false)
+                } else {
+                    savedRecipeDao.upsert(recipe.toSavedEntity())
+                    Result.success(true)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    override suspend fun getSavedRecipeById(id: RecipeId): Recipe? =
+        withContext(dispatchers.io) {
+            savedRecipeDao.getById(id.raw)?.toDomain()
+        }
+
     override fun observeSavedRecipes(): Flow<List<Recipe>> =
         savedRecipeDao.observeAll()
             .distinctUntilChanged()

@@ -1,9 +1,12 @@
 package dev.andre.nutritionist.fake
 
+import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.RegionalPrice
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +68,63 @@ class FakeCatalogRepository : CatalogRepository {
         }.toMap()
 
         return Result.success(result)
+    }
+
+    override suspend fun createProduct(
+        product: Product,
+        priceRubles: Double?,
+        unit: String,
+        regionId: RegionId?,
+    ): Result<Product> {
+        shouldThrow?.let { return Result.failure(it) }
+        val newId = if (product.id.raw.isBlank()) ProductId("created-${products.size + 1}") else product.id
+        val prices = priceRubles?.let {
+            listOf(RegionalPrice("p-${newId.raw}", newId, regionId ?: RegionId("reg-1"), Price(Money.fromRubles(it), unit)))
+        } ?: product.prices
+        val created = product.copy(id = newId, prices = prices)
+        products[newId] = created
+        return Result.success(created)
+    }
+
+    override suspend fun updateProduct(
+        product: Product,
+        priceRubles: Double?,
+        unit: String,
+        regionId: RegionId?,
+    ): Result<Product> {
+        shouldThrow?.let { return Result.failure(it) }
+        val prices = priceRubles?.let {
+            listOf(RegionalPrice("p-${product.id.raw}", product.id, regionId ?: RegionId("reg-1"), Price(Money.fromRubles(it), unit)))
+        } ?: product.prices
+        val updated = product.copy(prices = prices)
+        products[product.id] = updated
+        if (favoritesFlow.value.any { it.id == product.id }) {
+            favoritesFlow.value = favoritesFlow.value.map { if (it.id == product.id) updated else it }
+        }
+        return Result.success(updated)
+    }
+
+    override suspend fun publishProduct(
+        productId: ProductId,
+        visibility: ContentVisibility,
+    ): Result<Product> {
+        shouldThrow?.let { return Result.failure(it) }
+        val existing = products[productId] ?: return Result.failure(NoSuchElementException("Product $productId not found"))
+        val published = existing.copy(visibility = visibility)
+        products[productId] = published
+        if (favoritesFlow.value.any { it.id == productId }) {
+            favoritesFlow.value = favoritesFlow.value.map { if (it.id == productId) published else it }
+        }
+        return Result.success(published)
+    }
+
+    override suspend fun getFavoriteProductById(id: ProductId): Product? =
+        favoritesFlow.value.firstOrNull { it.id == id }
+
+    override suspend fun saveFavoriteProductSnapshot(product: Product): Result<Unit> {
+        shouldThrow?.let { return Result.failure(it) }
+        favoritesFlow.value = listOf(product) + favoritesFlow.value.filterNot { it.id == product.id }
+        return Result.success(Unit)
     }
 
     override suspend fun toggleFavoriteProduct(product: Product): Result<Boolean> {

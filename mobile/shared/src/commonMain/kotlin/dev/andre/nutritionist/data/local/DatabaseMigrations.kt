@@ -157,4 +157,56 @@ object DatabaseMigrations {
             )
         }
     }
+
+    val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `favorite_products` ADD COLUMN `barcode` TEXT")
+            connection.execSQL("ALTER TABLE `favorite_products` ADD COLUMN `description` TEXT")
+            connection.execSQL("ALTER TABLE `favorite_products` ADD COLUMN `manufacturer` TEXT")
+            connection.execSQL("ALTER TABLE `favorite_products` ADD COLUMN `country` TEXT")
+            connection.execSQL("ALTER TABLE `favorite_products` ADD COLUMN `shelf_life` TEXT")
+            connection.execSQL("ALTER TABLE `favorite_products` ADD COLUMN `storage_conditions` TEXT")
+            connection.execSQL("ALTER TABLE `favorite_products` ADD COLUMN `author_id` TEXT")
+            connection.execSQL(
+                "ALTER TABLE `favorite_products` ADD COLUMN `visibility` TEXT NOT NULL DEFAULT 'PUBLIC'",
+            )
+            connection.execSQL(
+                "ALTER TABLE `favorite_products` ADD COLUMN `is_verified` INTEGER NOT NULL DEFAULT 0",
+            )
+            connection.execSQL(
+                "ALTER TABLE `favorite_products` ADD COLUMN `price_unit` TEXT NOT NULL DEFAULT '100G'",
+            )
+            connection.execSQL(
+                "ALTER TABLE `favorite_products` ADD COLUMN `currency` TEXT NOT NULL DEFAULT 'RUB'",
+            )
+
+            connection.execSQL(
+                "ALTER TABLE `saved_recipes` ADD COLUMN `author_type` TEXT NOT NULL DEFAULT 'USER'",
+            )
+            connection.execSQL("ALTER TABLE `saved_recipes` ADD COLUMN `author_id` TEXT")
+            connection.execSQL("ALTER TABLE `saved_recipes` ADD COLUMN `origin_recipe_id` TEXT")
+            connection.execSQL("ALTER TABLE `saved_recipes` ADD COLUMN `description` TEXT")
+            connection.execSQL(
+                "ALTER TABLE `saved_recipes` ADD COLUMN `visibility` TEXT NOT NULL DEFAULT 'PRIVATE'",
+            )
+            connection.execSQL(
+                "ALTER TABLE `saved_recipes` ADD COLUMN `servings_count` INTEGER NOT NULL DEFAULT 1",
+            )
+            connection.execSQL(
+                "ALTER TABLE `saved_recipes` ADD COLUMN `total_weight_grams` REAL NOT NULL DEFAULT 0.0",
+            )
+            connection.execSQL(
+                "ALTER TABLE `saved_recipes` ADD COLUMN `cooking_time_minutes` INTEGER NOT NULL DEFAULT 0",
+            )
+            connection.execSQL(
+                "ALTER TABLE `saved_recipes` ADD COLUMN `version` INTEGER NOT NULL DEFAULT 0",
+            )
+        }
+    }
+
+    val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `profiles` ADD COLUMN `regionId` TEXT")
+        }
+    }
 }

@@ -33,7 +33,7 @@ class DiaryUiStateMapper(
             epochMs = effectiveDateEpochMs,
             timeZone = timeZone,
         )
-        val weekNumberLabel = DateFormatter.formatIsoWeekLabel(
+        val weekNumberLabel = DateFormatter.formatMonthWeekLabel(
             epochMs = effectiveDateEpochMs,
             timeZone = timeZone,
         )
@@ -63,6 +63,7 @@ class DiaryUiStateMapper(
             monthYearLabel = monthYearLabel,
             weekNumberLabel = weekNumberLabel,
             weekDays = weekDays,
+            loggedDates = state.loggedDatesInWeek,
             activePlans = DEFAULT_PLAN_CHIPS,
             items = state.items,
             mealSections = mealSections,

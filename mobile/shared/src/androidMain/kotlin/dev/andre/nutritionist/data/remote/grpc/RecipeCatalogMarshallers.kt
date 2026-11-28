@@ -665,6 +665,11 @@ internal object UpdateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Upda
         }
         if (value.servingsCount != 0) cos.writeInt32(6, value.servingsCount)
         for (ing in value.ingredients) cos.writeByteArray(7, RecipeCatalogWireCodec.ingredientToBytes(ing))
+        if (value.overrideNutrition) cos.writeBool(8, value.overrideNutrition)
+        if (value.caloriesPer100g != 0.0) cos.writeDouble(9, value.caloriesPer100g)
+        if (value.proteinsPer100g != 0.0) cos.writeDouble(10, value.proteinsPer100g)
+        if (value.fatsPer100g != 0.0) cos.writeDouble(11, value.fatsPer100g)
+        if (value.carbsPer100g != 0.0) cos.writeDouble(12, value.carbsPer100g)
     }
 
     override fun parse(stream: InputStream): UpdateRecipeRequest {
@@ -676,6 +681,11 @@ internal object UpdateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Upda
         var visibility = ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED
         var servingsCount = 1
         val ingredients = mutableListOf<RecipeIngredientDtoProto>()
+        var overrideNutrition = false
+        var caloriesPer100g = 0.0
+        var proteinsPer100g = 0.0
+        var fatsPer100g = 0.0
+        var carbsPer100g = 0.0
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -687,10 +697,28 @@ internal object UpdateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Upda
                 (5 shl 3) or 0 -> visibility = ContentVisibilityProto.fromValue(cis.readInt32())
                 (6 shl 3) or 0 -> servingsCount = cis.readInt32()
                 (7 shl 3) or 2 -> ingredients.add(RecipeCatalogWireCodec.ingredientFromBytes(cis.readByteArray()))
+                (8 shl 3) or 0 -> overrideNutrition = cis.readBool()
+                (9 shl 3) or 1 -> caloriesPer100g = cis.readDouble()
+                (10 shl 3) or 1 -> proteinsPer100g = cis.readDouble()
+                (11 shl 3) or 1 -> fatsPer100g = cis.readDouble()
+                (12 shl 3) or 1 -> carbsPer100g = cis.readDouble()
                 else -> cis.skipField(tag)
             }
         }
-        return UpdateRecipeRequest(recipeId, title, description, instructions, visibility, servingsCount, ingredients)
+        return UpdateRecipeRequest(
+            recipeId = recipeId,
+            title = title,
+            description = description,
+            instructions = instructions,
+            visibility = visibility,
+            servingsCount = servingsCount,
+            ingredients = ingredients,
+            overrideNutrition = overrideNutrition,
+            caloriesPer100g = caloriesPer100g,
+            proteinsPer100g = proteinsPer100g,
+            fatsPer100g = fatsPer100g,
+            carbsPer100g = carbsPer100g,
+        )
     }
 }
 

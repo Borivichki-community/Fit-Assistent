@@ -61,6 +61,22 @@ data class AddEntryResponse(
     val entry: DiaryEntryItemProto = DiaryEntryItemProto(),
 )
 
+data class UpdateEntryRequest(
+    val entryId: String = "",
+    val mealType: String = "",
+    val recordedAt: TimestampProto = TimestampProto(),
+    val sourceType: EntrySourceTypeProto = EntrySourceTypeProto.ENTRY_SOURCE_TYPE_UNSPECIFIED,
+    val sourceId: String? = null,
+    val nameSnapshot: String = "",
+    val weightGrams: Double = 0.0,
+    val nutrition: NutritionSummaryProto = NutritionSummaryProto(),
+    val cost: CostSnapshotProto? = null,
+)
+
+data class UpdateEntryResponse(
+    val entry: DiaryEntryItemProto = DiaryEntryItemProto(),
+)
+
 data class MealNutritionSummaryProto(
     val mealType: String = "",
     val nutrition: NutritionSummaryProto = NutritionSummaryProto(),

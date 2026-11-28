@@ -1,14 +1,17 @@
 package dev.andre.nutritionist.data.mapper
 
 import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
+import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RecipeIngredient
 import dev.andre.nutritionist.domain.model.RecipeIngredientId
+import dev.andre.nutritionist.domain.model.UserId
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -17,7 +20,14 @@ object SavedRecipeEntityMapper {
     fun SavedRecipeEntity.toDomain(): Recipe = Recipe(
         id = RecipeId(id),
         title = title,
+        authorType = RecipeAuthorType.entries.firstOrNull { it.name == authorType } ?: RecipeAuthorType.USER,
+        authorId = authorId?.takeIf { it.isNotBlank() }?.let(::UserId),
+        originRecipeId = originRecipeId?.takeIf { it.isNotBlank() }?.let(::RecipeId),
+        description = description,
         mealType = mealType.toMealType(),
+        visibility = ContentVisibility.entries.firstOrNull { it.name == visibility } ?: ContentVisibility.PRIVATE,
+        servingsCount = servingsCount.coerceAtLeast(1),
+        totalWeightGrams = totalWeightGrams,
         nutrition = NutritionFacts(
             calories = calories,
             proteins = proteins,
@@ -25,8 +35,10 @@ object SavedRecipeEntityMapper {
             carbs = carbs,
         ),
         estimatedCost = Money.fromMinor(costMinor),
+        cookingTimeMinutes = cookingTimeMinutes,
         ingredients = decodeIngredientsJson(ingredientsJson),
         instructions = instructions.takeIf { it.isNotEmpty() },
+        version = version,
         updatedAt = Instant.fromEpochMilliseconds(savedAt),
     )
 
@@ -46,6 +58,15 @@ object SavedRecipeEntityMapper {
         ingredientsJson = encodeIngredientsJson(ingredients),
         instructions = instructions.orEmpty(),
         savedAt = savedAt.toEpochMilliseconds(),
+        authorType = authorType.name,
+        authorId = authorId?.raw,
+        originRecipeId = originRecipeId?.raw,
+        description = description,
+        visibility = visibility.name,
+        servingsCount = servingsCount.coerceAtLeast(1),
+        totalWeightGrams = totalWeightGrams,
+        cookingTimeMinutes = cookingTimeMinutes,
+        version = version,
     )
 
     internal fun encodeIngredientsJson(ingredients: List<RecipeIngredient>): String =

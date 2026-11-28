@@ -60,6 +60,7 @@ data class ProfileProto(
     val nutritionGoal: NutritionGoalProto = NutritionGoalProto(),
     val updatedAt: TimestampProto = TimestampProto(),
     val weeklyBudget: Double = 0.0,
+    val regionId: String = "",
 )
 
 data class GetProfileRequest(
@@ -75,4 +76,5 @@ data class UpdateProfileRequest(
     val goalType: GoalTypeProto = GoalTypeProto.GOAL_TYPE_UNSPECIFIED,
     val nutritionGoal: NutritionGoalProto = NutritionGoalProto(),
     val weeklyBudget: Double = 0.0,
+    val regionId: String = "",
 )

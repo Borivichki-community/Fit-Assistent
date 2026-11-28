@@ -4,6 +4,7 @@ import dev.andre.nutritionist.domain.model.ActivityLevel
 import dev.andre.nutritionist.domain.model.GoalType
 import dev.andre.nutritionist.domain.model.OnboardingData
 import dev.andre.nutritionist.domain.model.Profile
+import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.UserRole
 
@@ -40,6 +41,7 @@ sealed interface ProfileEvent {
         data class ChangeActivity(val activityLevel: ActivityLevel) : Ui
         data class ChangeGoal(val goalType: GoalType) : Ui
         data class ChangeBudget(val weeklyBudget: Double) : Ui
+        data class ChangeRegion(val regionId: RegionId?) : Ui
 
         data class NameChanged(val name: String) : Ui
         data class AgeChanged(val age: String) : Ui

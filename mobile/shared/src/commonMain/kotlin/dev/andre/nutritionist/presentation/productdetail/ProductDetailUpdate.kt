@@ -1,0 +1,420 @@
+package dev.andre.nutritionist.presentation.productdetail
+
+import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
+import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.Price
+import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.RegionalPrice
+import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+
+class ProductDetailUpdate :
+    DslUpdate<ProductDetailState, ProductDetailEvent, ProductDetailCommand, ProductDetailNews>() {
+
+    override fun NextBuilder<ProductDetailState, ProductDetailCommand, ProductDetailNews>.update(
+        event: ProductDetailEvent,
+    ) {
+        when (event) {
+            is ProductDetailEvent.Ui.Init -> {
+                val initialWeight = event.initialWeightGrams?.takeIf { it > 0.0 } ?: 100.0
+                if (event.productId == null && event.mealRecordId == null) {
+                    state {
+                        ProductDetailState(
+                            productId = null,
+                            isEditable = true,
+                            mealRecordId = null,
+                            targetMealType = event.mealType,
+                            dateEpochMs = event.dateEpochMs,
+                            visibility = ContentVisibility.PRIVATE,
+                            caloriesInput = "0",
+                            proteinsInput = "0",
+                            fatsInput = "0",
+                            carbsInput = "0",
+                            portionGrams = initialWeight,
+                            content = ProductDetailState.Content.Ready(),
+                        )
+                    }
+                    commands(ProductDetailCommand.Load(productId = null, mealRecordId = null))
+                } else {
+                    state {
+                        ProductDetailState(
+                            productId = event.productId,
+                            isEditable = event.isEditable,
+                            mealRecordId = event.mealRecordId,
+                            targetMealType = event.mealType,
+                            dateEpochMs = event.dateEpochMs,
+                            portionGrams = initialWeight,
+                            content = ProductDetailState.Content.Loading,
+                        )
+                    }
+                    commands(ProductDetailCommand.Load(productId = event.productId, mealRecordId = event.mealRecordId))
+                }
+            }
+
+            is ProductDetailEvent.Ui.NameChanged -> ifEditable { copy(name = event.value) }
+            is ProductDetailEvent.Ui.CategoryChanged -> ifEditable { copy(category = event.value) }
+            is ProductDetailEvent.Ui.BarcodeChanged -> ifEditable { copy(barcode = event.value) }
+            is ProductDetailEvent.Ui.DescriptionChanged -> ifEditable { copy(description = event.value) }
+            is ProductDetailEvent.Ui.ManufacturerChanged -> ifEditable { copy(manufacturer = event.value) }
+            is ProductDetailEvent.Ui.CountryChanged -> ifEditable { copy(country = event.value) }
+            is ProductDetailEvent.Ui.ShelfLifeChanged -> ifEditable { copy(shelfLife = event.value) }
+            is ProductDetailEvent.Ui.StorageConditionsChanged -> ifEditable { copy(storageConditions = event.value) }
+            is ProductDetailEvent.Ui.CaloriesChanged -> ifEditable { copy(caloriesInput = event.value) }
+            is ProductDetailEvent.Ui.ProteinsChanged -> ifEditable { copy(proteinsInput = event.value) }
+            is ProductDetailEvent.Ui.FatsChanged -> ifEditable { copy(fatsInput = event.value) }
+            is ProductDetailEvent.Ui.CarbsChanged -> ifEditable { copy(carbsInput = event.value) }
+            is ProductDetailEvent.Ui.PriceChanged -> ifEditable { copy(priceInput = event.value) }
+            is ProductDetailEvent.Ui.PriceUnitChanged -> Unit
+
+            is ProductDetailEvent.Ui.PortionDelta -> {
+                val updated = (state.portionGrams + event.deltaGrams).coerceIn(10.0, 2000.0)
+                state { copy(portionGrams = updated) }
+            }
+
+            is ProductDetailEvent.Ui.PortionSet -> {
+                if (event.grams > 0.0) {
+                    state { copy(portionGrams = event.grams.coerceIn(1.0, 5000.0)) }
+                }
+            }
+
+            is ProductDetailEvent.Ui.MealTypeSelected -> {
+                state { copy(targetMealType = event.mealType) }
+            }
+
+            ProductDetailEvent.Ui.ToggleFavorite -> {
+                val draftProduct = buildDraftProduct(state) ?: return
+                state { copy(isFavorite = !isFavorite) }
+                commands(ProductDetailCommand.ToggleFavorite(draftProduct))
+            }
+
+            ProductDetailEvent.Ui.AddToDiaryClicked -> {
+                val ready = state.content as? ProductDetailState.Content.Ready ?: return
+                if (ready.isLoggingToDiary || state.name.isBlank()) return
+                val product = buildDraftProduct(state) ?: return
+                val mealType = state.targetMealType ?: dev.andre.nutritionist.domain.model.MealType.LUNCH
+                state { copy(content = ready.copy(isLoggingToDiary = true)) }
+                commands(
+                    ProductDetailCommand.AddToDiary(
+                        product = product,
+                        portionGrams = state.portionGrams,
+                        priceRubles = parseDecimal(state.priceInput),
+                        priceUnit = state.priceUnit,
+                        mealType = mealType,
+                        dateEpochMs = state.dateEpochMs,
+                    ),
+                )
+            }
+
+            is ProductDetailEvent.Ui.AddToDiaryConfirmed -> {
+                val ready = state.content as? ProductDetailState.Content.Ready ?: return
+                if (ready.isLoggingToDiary || state.name.isBlank()) return
+                val product = buildDraftProduct(state) ?: return
+                state {
+                    copy(
+                        targetMealType = event.mealType,
+                        dateEpochMs = event.dateEpochMs,
+                        content = ready.copy(isLoggingToDiary = true),
+                    )
+                }
+                commands(
+                    ProductDetailCommand.AddToDiary(
+                        product = product,
+                        portionGrams = state.portionGrams,
+                        priceRubles = parseDecimal(state.priceInput),
+                        priceUnit = state.priceUnit,
+                        mealType = event.mealType,
+                        dateEpochMs = event.dateEpochMs,
+                    ),
+                )
+            }
+
+            ProductDetailEvent.Ui.CloneToMineClicked -> {
+                val ready = state.content as? ProductDetailState.Content.Ready ?: return
+                if (ready.isSaving) return
+                val product = buildDraftProduct(state) ?: return
+                state { copy(content = ready.copy(isSaving = true)) }
+                commands(ProductDetailCommand.CloneToMine(product))
+            }
+
+            ProductDetailEvent.Ui.SaveClicked -> {
+                val ready = state.content as? ProductDetailState.Content.Ready ?: return
+                if (!state.isEditable || ready.isSaving) return
+                if (state.name.isBlank()) {
+                    news(ProductDetailNews.ShowSnackbar("Введите название продукта"))
+                    return
+                }
+                val product = buildDraftProduct(state) ?: return
+                state { copy(content = ready.copy(isSaving = true)) }
+                commands(
+                    ProductDetailCommand.Save(
+                        existingProductId = state.productId,
+                        isOwnedByUser = state.isOwnedByCurrentUser,
+                        product = product,
+                        priceRubles = parseDecimal(state.priceInput),
+                        priceUnit = state.priceUnit,
+                        portionGrams = state.portionGrams,
+                        mealRecordId = state.mealRecordId,
+                        originalMealRecord = state.originalMealRecord,
+                        isFavorite = state.isFavorite,
+                    ),
+                )
+            }
+
+            ProductDetailEvent.Ui.PublishClicked -> {
+                val ready = state.content as? ProductDetailState.Content.Ready ?: return
+                if (!state.isEditable || ready.isPublishing) return
+                if (state.name.isBlank()) {
+                    news(ProductDetailNews.ShowSnackbar("Введите название продукта перед публикацией"))
+                    return
+                }
+                val product = buildDraftProduct(state) ?: return
+                state { copy(content = ready.copy(isPublishing = true)) }
+                commands(
+                    ProductDetailCommand.Publish(
+                        existingProductId = state.productId,
+                        isOwnedByUser = state.isOwnedByCurrentUser,
+                        product = product,
+                        priceRubles = parseDecimal(state.priceInput),
+                        priceUnit = state.priceUnit,
+                        isFavorite = state.isFavorite,
+                    ),
+                )
+            }
+
+            ProductDetailEvent.Ui.Retry -> {
+                state { copy(content = ProductDetailState.Content.Loading) }
+                commands(ProductDetailCommand.Load(productId = state.productId, mealRecordId = state.mealRecordId))
+            }
+
+            is ProductDetailEvent.Internal.Loaded -> {
+                val p = event.product
+                val rec = event.mealRecord
+                if (p != null) {
+                    val primaryPrice = p.prices.firstOrNull()?.price
+                    val initialPortion = rec?.weightGrams?.takeIf { it > 0.0 } ?: state.portionGrams
+                    state {
+                        copy(
+                            productId = p.id,
+                            currentUserId = event.currentUserId,
+                            authorId = p.authorId,
+                            visibility = p.visibility,
+                            isVerified = p.isVerified,
+                            isFavorite = event.isFavorite,
+                            dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
+                            name = p.name,
+                            category = p.category,
+                            barcode = p.barcode.orEmpty(),
+                            description = p.description.orEmpty(),
+                            manufacturer = p.manufacturer.orEmpty(),
+                            country = p.country.orEmpty(),
+                            shelfLife = p.shelfLife.orEmpty(),
+                            storageConditions = p.storageConditions.orEmpty(),
+                            caloriesInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.calories),
+                            proteinsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.proteins),
+                            fatsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.fats),
+                            carbsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.carbs),
+                            priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) }.orEmpty(),
+                            priceUnit = "100G",
+                            portionGrams = initialPortion,
+                            targetMealType = rec?.mealType ?: targetMealType,
+                            originalProduct = p,
+                            originalMealRecord = rec,
+                            content = ProductDetailState.Content.Ready(),
+                        )
+                    }
+                } else if (rec != null) {
+                    val factor = if (rec.weightGrams > 0.0) 100.0 / rec.weightGrams else 1.0
+                    state {
+                        copy(
+                            currentUserId = event.currentUserId,
+                            isFavorite = event.isFavorite,
+                            dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
+                            name = rec.nameSnapshot,
+                            caloriesInput = NutritionFormatter.formatMacroValue(rec.nutrition.calories * factor),
+                            proteinsInput = NutritionFormatter.formatMacroValue(rec.nutrition.proteins * factor),
+                            fatsInput = NutritionFormatter.formatMacroValue(rec.nutrition.fats * factor),
+                            carbsInput = NutritionFormatter.formatMacroValue(rec.nutrition.carbs * factor),
+                            priceInput = rec.cost?.let { formatRublesInput(it * factor) }.orEmpty(),
+                            portionGrams = rec.weightGrams.takeIf { it > 0.0 } ?: 100.0,
+                            targetMealType = rec.mealType,
+                            originalMealRecord = rec,
+                            content = ProductDetailState.Content.Ready(),
+                        )
+                    }
+                } else {
+                    state {
+                        copy(
+                            currentUserId = event.currentUserId,
+                            dailyTargetCalories = event.dailyTargetCalories.coerceAtLeast(1),
+                            dailyGoal = event.dailyGoal,
+                            content = ProductDetailState.Content.Ready(),
+                        )
+                    }
+                }
+            }
+
+            is ProductDetailEvent.Internal.LoadFailed -> {
+                val message = event.error.message?.takeIf { it.isNotBlank() }
+                    ?: "Не удалось загрузить продукт"
+                state { copy(content = ProductDetailState.Content.Error(message)) }
+            }
+
+            is ProductDetailEvent.Internal.FavoriteToggled -> {
+                state { copy(isFavorite = event.isFavorite) }
+                val msg = if (event.isFavorite) "Добавлено в избранное" else "Удалено из избранного"
+                news(ProductDetailNews.ShowSnackbar(msg))
+            }
+
+            is ProductDetailEvent.Internal.Saved -> {
+                val saved = event.product
+                val primaryPrice = saved.prices.firstOrNull()?.price
+                state {
+                    copy(
+                        productId = saved.id,
+                        authorId = saved.authorId ?: currentUserId,
+                        visibility = saved.visibility,
+                        originalProduct = saved,
+                        originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
+                        priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) } ?: priceInput,
+                        content = ProductDetailState.Content.Ready(),
+                    )
+                }
+                if (event.updatedMealRecord != null) {
+                    news(
+                        ProductDetailNews.DiaryEntryUpdated(event.updatedMealRecord),
+                        ProductDetailNews.ShowSnackbar("Изменения сохранены"),
+                    )
+                } else {
+                    news(
+                        ProductDetailNews.SavedAndUpdated(saved.id),
+                        ProductDetailNews.ShowSnackbar("Продукт сохранён"),
+                    )
+                }
+            }
+
+            is ProductDetailEvent.Internal.Published -> {
+                val published = event.product
+                state {
+                    copy(
+                        productId = published.id,
+                        authorId = published.authorId ?: currentUserId,
+                        visibility = published.visibility,
+                        originalProduct = published,
+                        content = ProductDetailState.Content.Ready(),
+                    )
+                }
+                news(ProductDetailNews.ShowSnackbar("Продукт опубликован в общий каталог"))
+            }
+
+            is ProductDetailEvent.Internal.Cloned -> {
+                val cloned = event.product
+                state {
+                    copy(
+                        productId = cloned.id,
+                        isEditable = true,
+                        authorId = cloned.authorId ?: currentUserId,
+                        visibility = cloned.visibility,
+                        isFavorite = true,
+                        originalProduct = cloned,
+                        content = ProductDetailState.Content.Ready(),
+                    )
+                }
+                news(ProductDetailNews.ShowSnackbar("Добавлено в «Избранное» для редактирования"))
+            }
+
+            is ProductDetailEvent.Internal.AddedToDiary -> {
+                state { copy(content = ProductDetailState.Content.Ready()) }
+                news(
+                    ProductDetailNews.DiaryEntryAdded(event.record),
+                    ProductDetailNews.ShowSnackbar("Добавлено в рацион"),
+                )
+            }
+
+            is ProductDetailEvent.Internal.ActionFailed -> {
+                val message = event.error.message?.takeIf { it.isNotBlank() }
+                    ?: "Не удалось выполнить операцию"
+                state {
+                    copy(
+                        content = if (content is ProductDetailState.Content.Ready) {
+                            ProductDetailState.Content.Ready()
+                        } else {
+                            content
+                        },
+                    )
+                }
+                news(ProductDetailNews.ShowSnackbar(message))
+            }
+        }
+    }
+
+    private inline fun NextBuilder<ProductDetailState, ProductDetailCommand, ProductDetailNews>.ifEditable(
+        transform: ProductDetailState.() -> ProductDetailState,
+    ) {
+        if (!state.isEditable) return
+        state(transform)
+    }
+
+    private fun buildDraftProduct(s: ProductDetailState): Product? {
+        val calories = parseDecimal(s.caloriesInput) ?: s.originalProduct?.nutritionPer100g?.calories ?: 0.0
+        val proteins = parseDecimal(s.proteinsInput) ?: s.originalProduct?.nutritionPer100g?.proteins ?: 0.0
+        val fats = parseDecimal(s.fatsInput) ?: s.originalProduct?.nutritionPer100g?.fats ?: 0.0
+        val carbs = parseDecimal(s.carbsInput) ?: s.originalProduct?.nutritionPer100g?.carbs ?: 0.0
+        val id = s.productId ?: ProductId("")
+        val parsedPrice = parseDecimal(s.priceInput)
+        val prices = if (parsedPrice != null && parsedPrice > 0.0) {
+            listOf(
+                RegionalPrice(
+                    id = s.originalProduct?.prices?.firstOrNull()?.id ?: "",
+                    productId = id,
+                    regionId = s.originalProduct?.prices?.firstOrNull()?.regionId ?: RegionId(""),
+                    price = Price(amount = Money.fromRubles(parsedPrice), unit = s.priceUnit),
+                ),
+            )
+        } else {
+            s.originalProduct?.prices.orEmpty()
+        }
+
+        return Product(
+            id = id,
+            name = s.name.trim(),
+            barcode = s.barcode.trim().ifEmpty { null },
+            category = s.category.trim().ifEmpty { "OTHER" },
+            nutritionPer100g = NutritionFacts(
+                calories = calories.coerceAtLeast(0.0),
+                proteins = proteins.coerceAtLeast(0.0),
+                fats = fats.coerceAtLeast(0.0),
+                carbs = carbs.coerceAtLeast(0.0),
+            ),
+            prices = prices,
+            authorId = s.authorId,
+            visibility = s.visibility,
+            description = s.description.trim().ifEmpty { null },
+            manufacturer = s.manufacturer.trim().ifEmpty { null },
+            country = s.country.trim().ifEmpty { null },
+            shelfLife = s.shelfLife.trim().ifEmpty { null },
+            storageConditions = s.storageConditions.trim().ifEmpty { null },
+            isVerified = s.isVerified,
+        )
+    }
+
+    companion object {
+        fun parseDecimal(raw: String): Double? =
+            raw.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+
+        private fun formatRublesInput(money: Money): String {
+            val whole = money.amountMinor / 100L
+            val cents = (money.amountMinor % 100L).toInt()
+            return if (cents == 0) {
+                whole.toString()
+            } else {
+                "$whole.${cents.toString().padStart(2, '0')}"
+            }
+        }
+    }
+}

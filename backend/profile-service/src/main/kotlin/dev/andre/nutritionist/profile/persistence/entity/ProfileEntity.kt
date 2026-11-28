@@ -41,6 +41,8 @@ class ProfileEntity(
     var nutritionGoal: NutritionGoalEmbeddable, // mutable by design: JPA managed entity
     @Column(name = "weekly_budget", nullable = false, precision = 10, scale = 2)
     var weeklyBudget: BigDecimal, // mutable by design: JPA managed entity
+    @Column(name = "region_id", length = 64)
+    var regionId: String? = null, // mutable by design: JPA managed entity
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)

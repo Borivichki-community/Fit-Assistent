@@ -1,0 +1,71 @@
+package dev.andre.nutritionist.android.ui.screens.productdetail
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.presentation.productdetail.ProductDetailEvent
+import dev.andre.nutritionist.presentation.productdetail.ProductDetailNews
+import dev.andre.nutritionist.presentation.productdetail.ProductDetailViewModel
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun ProductDetailRoute(
+    productId: ProductId? = null,
+    isEditable: Boolean = false,
+    mealRecordId: MealRecordId? = null,
+    initialWeightGrams: Double? = null,
+    mealType: MealType? = null,
+    dateEpochMs: Long = 0L,
+    onBackClick: () -> Unit = {},
+    onCompletedAndReturn: () -> Unit = {},
+    modifier: Modifier = Modifier,
+    viewModel: ProductDetailViewModel = koinViewModel(),
+) {
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var initialized by rememberSaveable(productId?.raw, mealRecordId?.raw, isEditable) { mutableStateOf(false) }
+
+    LaunchedEffect(productId, isEditable, mealRecordId, initialWeightGrams, mealType, dateEpochMs) {
+        if (initialized) return@LaunchedEffect
+        initialized = true
+        viewModel.dispatch(
+            ProductDetailEvent.Ui.Init(
+                productId = productId,
+                isEditable = isEditable,
+                mealRecordId = mealRecordId,
+                initialWeightGrams = initialWeightGrams,
+                mealType = mealType,
+                dateEpochMs = dateEpochMs,
+            ),
+        )
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.news.collect { news ->
+            when (news) {
+                is ProductDetailNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
+                is ProductDetailNews.DiaryEntryAdded -> onCompletedAndReturn()
+                is ProductDetailNews.DiaryEntryUpdated -> onCompletedAndReturn()
+                is ProductDetailNews.SavedAndUpdated -> Unit
+            }
+        }
+    }
+
+    ProductDetailScreen(
+        uiState = uiState,
+        onEvent = viewModel::dispatch,
+        onBackClick = onBackClick,
+        snackbarHostState = snackbarHostState,
+        modifier = modifier,
+    )
+}

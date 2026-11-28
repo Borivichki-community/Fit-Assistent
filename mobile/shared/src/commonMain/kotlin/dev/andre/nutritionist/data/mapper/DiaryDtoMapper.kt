@@ -9,6 +9,7 @@ import com.budgetntr.proto.diary.v1.GetRangeRequest
 import com.budgetntr.proto.diary.v1.GetRangeResponse
 import com.budgetntr.proto.diary.v1.MoneyProto
 import com.budgetntr.proto.diary.v1.NutritionSummaryProto
+import com.budgetntr.proto.diary.v1.UpdateEntryRequest
 import com.budgetntr.proto.profile.v1.TimestampProto
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
@@ -27,30 +28,50 @@ object DiaryDtoMapper {
     fun MealRecord.toAddEntryRequest(): AddEntryRequest = AddEntryRequest(
         entryId = id.raw,
         mealType = mealType.name,
-        recordedAt = TimestampProto(
-            seconds = recordedAt.epochSeconds,
-            nanos = recordedAt.nanosecondsOfSecond,
-        ),
-        sourceType = when (sourceType) {
-            EntrySourceType.PRODUCT -> EntrySourceTypeProto.ENTRY_SOURCE_TYPE_PRODUCT
-            EntrySourceType.RECIPE -> EntrySourceTypeProto.ENTRY_SOURCE_TYPE_RECIPE
-            EntrySourceType.CUSTOM -> EntrySourceTypeProto.ENTRY_SOURCE_TYPE_CUSTOM
-            EntrySourceType.UNSPECIFIED -> EntrySourceTypeProto.ENTRY_SOURCE_TYPE_UNSPECIFIED
-        },
+        recordedAt = recordedAt.toProtoTimestamp(),
+        sourceType = sourceType.toProto(),
         sourceId = sourceId,
         nameSnapshot = nameSnapshot,
         weightGrams = weightGrams,
-        nutrition = NutritionSummaryProto(
-            calories = nutrition.calories.roundToInt(),
-            proteins = nutrition.proteins,
-            fats = nutrition.fats,
-            carbs = nutrition.carbs,
-        ),
-        cost = CostSnapshotProto(
-            total = MoneyProto(
-                amountMinor = cost?.amountMinor ?: 0L,
-                currencyCode = Money.CURRENCY_RUB,
-            ),
+        nutrition = toNutritionProto(),
+        cost = toCostProto(),
+    )
+
+    fun MealRecord.toUpdateEntryRequest(): UpdateEntryRequest = UpdateEntryRequest(
+        entryId = id.raw,
+        mealType = mealType.name,
+        recordedAt = recordedAt.toProtoTimestamp(),
+        sourceType = sourceType.toProto(),
+        sourceId = sourceId,
+        nameSnapshot = nameSnapshot,
+        weightGrams = weightGrams,
+        nutrition = toNutritionProto(),
+        cost = cost?.let { toCostProto() },
+    )
+
+    private fun Instant.toProtoTimestamp(): TimestampProto = TimestampProto(
+        seconds = epochSeconds,
+        nanos = nanosecondsOfSecond,
+    )
+
+    private fun EntrySourceType.toProto(): EntrySourceTypeProto = when (this) {
+        EntrySourceType.PRODUCT -> EntrySourceTypeProto.ENTRY_SOURCE_TYPE_PRODUCT
+        EntrySourceType.RECIPE -> EntrySourceTypeProto.ENTRY_SOURCE_TYPE_RECIPE
+        EntrySourceType.CUSTOM -> EntrySourceTypeProto.ENTRY_SOURCE_TYPE_CUSTOM
+        EntrySourceType.UNSPECIFIED -> EntrySourceTypeProto.ENTRY_SOURCE_TYPE_UNSPECIFIED
+    }
+
+    private fun MealRecord.toNutritionProto(): NutritionSummaryProto = NutritionSummaryProto(
+        calories = nutrition.calories.roundToInt(),
+        proteins = nutrition.proteins,
+        fats = nutrition.fats,
+        carbs = nutrition.carbs,
+    )
+
+    private fun MealRecord.toCostProto(): CostSnapshotProto = CostSnapshotProto(
+        total = MoneyProto(
+            amountMinor = cost?.amountMinor ?: 0L,
+            currencyCode = Money.CURRENCY_RUB,
         ),
     )
 

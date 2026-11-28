@@ -1,13 +1,24 @@
 package dev.andre.nutritionist.presentation.addmeal
 
-import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
 
 /**
- * Разовые UI-события меню выбора блюда (@fitapp_4).
+ * Разовые UI-события шторки добавления приёма пищи (@fitapp_4).
  */
 sealed interface AddMealNews {
-    data class NavigateToAiGenerator(val mealType: dev.andre.nutritionist.domain.model.MealType, val dateEpochMs: Long, val targetCalories: Int) : AddMealNews
+    data class NavigateToAiGenerator(
+        val mealType: MealType,
+        val dateEpochMs: Long,
+        val targetCalories: Int,
+    ) : AddMealNews
+
+    data class NavigateToCatalog(
+        val initialTab: CatalogTab,
+        val mealType: MealType,
+        val dateEpochMs: Long,
+    ) : AddMealNews
+
     data object Dismiss : AddMealNews
-    data class MealAdded(val record: MealRecord) : AddMealNews
     data class ShowSnackbar(val message: String) : AddMealNews
 }

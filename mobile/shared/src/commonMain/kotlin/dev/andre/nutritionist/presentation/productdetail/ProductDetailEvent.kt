@@ -1,0 +1,74 @@
+package dev.andre.nutritionist.presentation.productdetail
+
+import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.NutritionGoal
+import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.UserId
+
+sealed interface ProductDetailEvent {
+
+    sealed interface Ui : ProductDetailEvent {
+        data class Init(
+            val productId: ProductId? = null,
+            val isEditable: Boolean = false,
+            val mealRecordId: MealRecordId? = null,
+            val initialWeightGrams: Double? = null,
+            val mealType: MealType? = null,
+            val dateEpochMs: Long = 0L,
+        ) : Ui
+
+        data class NameChanged(val value: String) : Ui
+        data class CategoryChanged(val value: String) : Ui
+        data class BarcodeChanged(val value: String) : Ui
+        data class DescriptionChanged(val value: String) : Ui
+        data class ManufacturerChanged(val value: String) : Ui
+        data class CountryChanged(val value: String) : Ui
+        data class ShelfLifeChanged(val value: String) : Ui
+        data class StorageConditionsChanged(val value: String) : Ui
+        data class CaloriesChanged(val value: String) : Ui
+        data class ProteinsChanged(val value: String) : Ui
+        data class FatsChanged(val value: String) : Ui
+        data class CarbsChanged(val value: String) : Ui
+        data class PriceChanged(val value: String) : Ui
+        data class PriceUnitChanged(val unit: String) : Ui
+        data class PortionDelta(val deltaGrams: Double) : Ui
+        data class PortionSet(val grams: Double) : Ui
+        data class MealTypeSelected(val mealType: MealType) : Ui
+        data object ToggleFavorite : Ui
+        data object AddToDiaryClicked : Ui
+        data class AddToDiaryConfirmed(
+            val dateEpochMs: Long,
+            val mealType: MealType,
+        ) : Ui
+        data object CloneToMineClicked : Ui
+        data object SaveClicked : Ui
+        data object PublishClicked : Ui
+        data object Retry : Ui
+    }
+
+    sealed interface Internal : ProductDetailEvent {
+        data class Loaded(
+            val product: Product?,
+            val mealRecord: MealRecord?,
+            val currentUserId: UserId?,
+            val isFavorite: Boolean,
+            val dailyTargetCalories: Int,
+            val dailyGoal: NutritionGoal? = null,
+        ) : Internal
+
+        data class LoadFailed(val error: Throwable) : Internal
+        data class FavoriteToggled(val isFavorite: Boolean) : Internal
+        data class Saved(
+            val product: Product,
+            val updatedMealRecord: MealRecord?,
+        ) : Internal
+
+        data class Published(val product: Product) : Internal
+        data class Cloned(val product: Product) : Internal
+        data class AddedToDiary(val record: MealRecord) : Internal
+        data class ActionFailed(val error: Throwable) : Internal
+    }
+}

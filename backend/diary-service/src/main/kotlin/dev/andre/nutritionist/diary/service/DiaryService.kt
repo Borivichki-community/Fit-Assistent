@@ -2,9 +2,12 @@ package dev.andre.nutritionist.diary.service
 
 import dev.andre.nutritionist.diary.domain.calculator.DiaryNutritionAggregator
 import dev.andre.nutritionist.diary.domain.model.AddEntryCommand
+import dev.andre.nutritionist.diary.domain.model.CostSnapshot
 import dev.andre.nutritionist.diary.domain.model.DailyEntries
 import dev.andre.nutritionist.diary.domain.model.DiaryEntry
 import dev.andre.nutritionist.diary.domain.model.DiaryEntryId
+import dev.andre.nutritionist.diary.domain.model.NutritionSummary
+import dev.andre.nutritionist.diary.domain.model.UpdateEntryCommand
 import dev.andre.nutritionist.diary.domain.model.UserId
 import dev.andre.nutritionist.diary.domain.repository.DiaryRepository
 import dev.andre.nutritionist.diary.outbox.DiaryOutboxRepository
@@ -23,23 +26,39 @@ class DiaryService(
         command: AddEntryCommand,
         traceparent: String? = null,
     ): DiaryEntry {
-        require(command.nameSnapshot.isNotBlank() && command.nameSnapshot.length <= 255) { "Invalid name_snapshot" }
-        require(command.weightGrams.isFinite() && command.weightGrams > 0 && command.weightGrams <= 9_999_999.999) {
-            "Invalid weight_grams"
-        }
-        require(command.nutrition.calories in 0..99_999) { "Invalid calories" }
-        listOf(command.nutrition.proteins, command.nutrition.fats, command.nutrition.carbs).forEach {
-            require(it.isFinite() && it in 0.0..9_999.99) { "Invalid nutrition value" }
-        }
-        command.cost?.let { cost ->
-            require(cost.total.amountMinor in 0..9_999_999_999L) { "Invalid total cost" }
-            require((cost.unitPrice == null) == (cost.priceBasisMilligrams == null)) { "Incomplete price basis" }
-            cost.unitPrice?.let { require(it.amountMinor >= 0) { "Invalid unit price" } }
-            cost.priceBasisMilligrams?.let { require(it > 0) { "Invalid price basis" } }
-        }
+        validatePayload(command.nameSnapshot, command.weightGrams, command.nutrition, command.cost)
         val entry = repository.add(command)
         outbox.append(entry, traceparent)
         return entry
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    fun updateEntry(command: UpdateEntryCommand): DiaryEntry {
+        validatePayload(command.nameSnapshot, command.weightGrams, command.nutrition, command.cost)
+        return repository.update(command)
+            ?: throw NoSuchElementException("Diary entry not found")
+    }
+
+    private fun validatePayload(
+        nameSnapshot: String,
+        weightGrams: Double,
+        nutrition: NutritionSummary,
+        cost: CostSnapshot?,
+    ) {
+        require(nameSnapshot.isNotBlank() && nameSnapshot.length <= 255) { "Invalid name_snapshot" }
+        require(weightGrams.isFinite() && weightGrams > 0 && weightGrams <= 9_999_999.999) {
+            "Invalid weight_grams"
+        }
+        require(nutrition.calories in 0..99_999) { "Invalid calories" }
+        listOf(nutrition.proteins, nutrition.fats, nutrition.carbs).forEach {
+            require(it.isFinite() && it in 0.0..9_999.99) { "Invalid nutrition value" }
+        }
+        cost?.let { c ->
+            require(c.total.amountMinor in 0..9_999_999_999L) { "Invalid total cost" }
+            require((c.unitPrice == null) == (c.priceBasisMilligrams == null)) { "Incomplete price basis" }
+            c.unitPrice?.let { require(it.amountMinor >= 0) { "Invalid unit price" } }
+            c.priceBasisMilligrams?.let { require(it > 0) { "Invalid price basis" } }
+        }
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

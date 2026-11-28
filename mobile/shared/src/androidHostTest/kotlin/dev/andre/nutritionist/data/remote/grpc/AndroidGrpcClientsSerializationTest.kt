@@ -2,14 +2,20 @@ package dev.andre.nutritionist.data.remote.grpc
 
 import com.budgetntr.proto.catalog.v1.AveragePriceItemProto
 import com.budgetntr.proto.catalog.v1.CatalogNutritionFactsProto
+import com.budgetntr.proto.catalog.v1.CreateProductRequest
+import com.budgetntr.proto.catalog.v1.CreateProductResponse
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.GetProductResponse
 import com.budgetntr.proto.catalog.v1.ProductItemProto
+import com.budgetntr.proto.catalog.v1.PublishProductRequest
+import com.budgetntr.proto.catalog.v1.PublishProductResponse
 import com.budgetntr.proto.catalog.v1.RegionalPriceItemProto
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsResponse
+import com.budgetntr.proto.catalog.v1.UpdateProductRequest
+import com.budgetntr.proto.catalog.v1.UpdateProductResponse
 import com.budgetntr.proto.diary.v1.AddEntryRequest
 import com.budgetntr.proto.diary.v1.AddEntryResponse
 import com.budgetntr.proto.diary.v1.CostSnapshotProto
@@ -22,6 +28,8 @@ import com.budgetntr.proto.diary.v1.GetDailyEntriesResponse
 import com.budgetntr.proto.diary.v1.MealNutritionSummaryProto
 import com.budgetntr.proto.diary.v1.MoneyProto
 import com.budgetntr.proto.diary.v1.NutritionSummaryProto
+import com.budgetntr.proto.diary.v1.UpdateEntryRequest
+import com.budgetntr.proto.diary.v1.UpdateEntryResponse
 import com.budgetntr.proto.profile.v1.TimestampProto
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanResponse
@@ -266,5 +274,92 @@ class AndroidGrpcClientsSerializationTest {
         val respStream = GenerateWeekMenuResponseMarshaller.stream(response)
         val deserializedResp = GenerateWeekMenuResponseMarshaller.parse(respStream)
         assertEquals(response, deserializedResp)
+    }
+
+    @Test
+    fun catalog_createUpdatePublishProduct_roundtripSerialization() {
+        val nutrition = CatalogNutritionFactsProto(120.0, 18.0, 3.0, 2.0)
+        val item = ProductItemProto(
+            id = "p-10",
+            name = "Творог 3%",
+            barcode = "460000123",
+            category = "DAIRY",
+            nutrition = nutrition,
+            version = 1L,
+            authorId = "usr-1",
+            visibility = "PRIVATE",
+            description = "Натуральный творог",
+            manufacturer = "Ферма",
+            country = "Россия",
+            shelfLife = "7 дней",
+            storageConditions = "+2..+6 C",
+            isVerified = true,
+        )
+        val createReq = CreateProductRequest(
+            name = "Творог 3%",
+            barcode = "460000123",
+            category = "DAIRY",
+            nutrition = nutrition,
+            visibility = "PRIVATE",
+            description = "Натуральный творог",
+            manufacturer = "Ферма",
+            country = "Россия",
+            shelfLife = "7 дней",
+            storageConditions = "+2..+6 C",
+            price = 120.0,
+            currency = "RUB",
+            unit = "100G",
+            regionId = "reg-msk",
+        )
+        assertEquals(createReq, CreateProductRequestMarshaller.parse(CreateProductRequestMarshaller.stream(createReq)))
+        val createResp = CreateProductResponse(product = item)
+        assertEquals(createResp, CreateProductResponseMarshaller.parse(CreateProductResponseMarshaller.stream(createResp)))
+
+        val updateReq = UpdateProductRequest(
+            productId = "p-10",
+            name = "Творог 5%",
+            category = "DAIRY",
+            nutrition = nutrition,
+            visibility = "PUBLIC",
+            price = 135.0,
+        )
+        assertEquals(updateReq, UpdateProductRequestMarshaller.parse(UpdateProductRequestMarshaller.stream(updateReq)))
+        val updateResp = UpdateProductResponse(product = item)
+        assertEquals(updateResp, UpdateProductResponseMarshaller.parse(UpdateProductResponseMarshaller.stream(updateResp)))
+
+        val publishReq = PublishProductRequest(productId = "p-10", visibility = "PUBLIC")
+        assertEquals(publishReq, PublishProductRequestMarshaller.parse(PublishProductRequestMarshaller.stream(publishReq)))
+        val publishResp = PublishProductResponse(product = item.copy(visibility = "PUBLIC"))
+        assertEquals(publishResp, PublishProductResponseMarshaller.parse(PublishProductResponseMarshaller.stream(publishResp)))
+    }
+
+    @Test
+    fun diary_updateEntry_roundtripSerialization() {
+        val req = UpdateEntryRequest(
+            entryId = "entry-upd-1",
+            mealType = "DINNER",
+            recordedAt = TimestampProto(1700000000L, 0),
+            sourceType = EntrySourceTypeProto.ENTRY_SOURCE_TYPE_RECIPE,
+            sourceId = "rec-9",
+            nameSnapshot = "Борщ домашний",
+            weightGrams = 320.0,
+            nutrition = NutritionSummaryProto(240, 12.0, 7.5, 29.0),
+            cost = CostSnapshotProto(total = MoneyProto(9800L, "RUB")),
+        )
+        assertEquals(req, UpdateEntryRequestMarshaller.parse(UpdateEntryRequestMarshaller.stream(req)))
+        val resp = UpdateEntryResponse(
+            entry = DiaryEntryItemProto(
+                id = "entry-upd-1",
+                mealType = "DINNER",
+                sourceType = EntrySourceTypeProto.ENTRY_SOURCE_TYPE_RECIPE,
+                sourceId = "rec-9",
+                nameSnapshot = "Борщ домашний",
+                weightGrams = 320.0,
+                nutrition = NutritionSummaryProto(240, 12.0, 7.5, 29.0),
+                recordedAt = TimestampProto(1700000000L, 0),
+                cost = CostSnapshotProto(total = MoneyProto(9800L, "RUB")),
+            ),
+        )
+        assertEquals(resp, UpdateEntryResponseMarshaller.parse(UpdateEntryResponseMarshaller.stream(resp)))
     }
 }

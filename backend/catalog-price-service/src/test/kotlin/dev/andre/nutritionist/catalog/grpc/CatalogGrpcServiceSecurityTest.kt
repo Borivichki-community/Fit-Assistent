@@ -1,8 +1,13 @@
 package dev.andre.nutritionist.catalog.grpc
 
 import com.budgetntr.proto.catalog.v1.CatalogServiceGrpcKt
+import com.budgetntr.proto.catalog.v1.CreateProductRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetProductRequest
+import com.budgetntr.proto.catalog.v1.NutritionFacts
+import com.budgetntr.proto.catalog.v1.PublishProductRequest
+import com.budgetntr.proto.catalog.v1.SearchProductsRequest
+import com.budgetntr.proto.catalog.v1.UpdateProductRequest
 import com.budgetntr.proto.catalog.v1.UpsertPriceRequest
 import dev.andre.nutritionist.catalog.AbstractPostgresIntegrationTest
 import dev.andre.nutritionist.catalog.grpc.interceptor.GrpcExceptionInterceptor
@@ -258,5 +263,102 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
             assertEquals(testProduct.id.toString(), avgPrice.productId)
             assertEquals(100.00, avgPrice.averagePrice, 0.001)
             assertEquals(1, avgPrice.regionCount)
+        }
+
+    @Test
+    fun `user can create update publish product and visibility filters private products`() =
+        runTest {
+            val authorClient = stubWithAuth(userId = "author_user_1", roles = "ROLE_USER")
+            val otherClient = stubWithAuth(userId = "other_user_2", roles = "ROLE_USER")
+
+            val createReq =
+                CreateProductRequest
+                    .newBuilder()
+                    .setName("Домашний творог")
+                    .setCategory("DAIRY")
+                    .setNutrition(
+                        NutritionFacts
+                            .newBuilder()
+                            .setCaloriesPer100G(120.0)
+                            .setProteinsPer100G(18.0)
+                            .setFatsPer100G(3.0)
+                            .setCarbsPer100G(2.0)
+                            .build(),
+                    ).setVisibility("PRIVATE")
+                    .setDescription("Свежий фермерский")
+                    .setManufacturer("Ферма")
+                    .setCountry("Россия")
+                    .setPrice(140.0)
+                    .setCurrency("RUB")
+                    .setUnit("PACK")
+                    .build()
+            val created = authorClient.createProduct(createReq).product
+
+            assertEquals("author_user_1", created.authorId)
+            assertEquals("PRIVATE", created.visibility)
+            assertEquals("Свежий фермерский", created.description)
+            assertEquals("Ферма", created.manufacturer)
+            assertEquals("Россия", created.country)
+            assertEquals(1, created.pricesCount)
+
+            // Author sees private product in search, other user does not
+            val authorSearch =
+                authorClient.searchProducts(SearchProductsRequest.newBuilder().setQuery("Домашний творог").build())
+            assertTrue(authorSearch.productsList.any { it.id == created.id })
+
+            val otherSearchBefore =
+                otherClient.searchProducts(SearchProductsRequest.newBuilder().setQuery("Домашний творог").build())
+            assertTrue(otherSearchBefore.productsList.none { it.id == created.id })
+
+            // Other user cannot update or publish author's product
+            var deniedUpdate: StatusException? = null
+            try {
+                otherClient.updateProduct(
+                    UpdateProductRequest
+                        .newBuilder()
+                        .setProductId(created.id)
+                        .setName("Взлом")
+                        .setCategory("DAIRY")
+                        .setNutrition(created.nutrition)
+                        .build(),
+                )
+            } catch (e: StatusException) {
+                deniedUpdate = e
+            }
+            assertEquals(Status.Code.PERMISSION_DENIED, deniedUpdate?.status?.code)
+
+            // Author updates and publishes product
+            val updateReq =
+                UpdateProductRequest
+                    .newBuilder()
+                    .setProductId(created.id)
+                    .setName("Домашний творог 3%")
+                    .setCategory("DAIRY")
+                    .setNutrition(
+                        NutritionFacts
+                            .newBuilder()
+                            .setCaloriesPer100G(115.0)
+                            .setProteinsPer100G(18.5)
+                            .setFatsPer100G(3.0)
+                            .setCarbsPer100G(2.0)
+                            .build(),
+                    ).setDescription("Обновлённое описание")
+                    .build()
+            val updated = authorClient.updateProduct(updateReq).product
+            assertEquals("Домашний творог 3%", updated.name)
+            assertEquals(115.0, updated.nutrition.caloriesPer100G, 0.001)
+
+            val publishReq =
+                PublishProductRequest
+                    .newBuilder()
+                    .setProductId(created.id)
+                    .setVisibility("PUBLIC")
+                    .build()
+            val published = authorClient.publishProduct(publishReq).product
+            assertEquals("PUBLIC", published.visibility)
+
+            val otherSearchAfter =
+                otherClient.searchProducts(SearchProductsRequest.newBuilder().setQuery("Домашний творог").build())
+            assertTrue(otherSearchAfter.productsList.any { it.id == created.id })
         }
 }

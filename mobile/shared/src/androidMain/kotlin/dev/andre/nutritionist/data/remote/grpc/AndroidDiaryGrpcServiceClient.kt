@@ -14,6 +14,8 @@ import com.budgetntr.proto.diary.v1.GetRangeResponse
 import com.budgetntr.proto.diary.v1.MealNutritionSummaryProto
 import com.budgetntr.proto.diary.v1.MoneyProto
 import com.budgetntr.proto.diary.v1.NutritionSummaryProto
+import com.budgetntr.proto.diary.v1.UpdateEntryRequest
+import com.budgetntr.proto.diary.v1.UpdateEntryResponse
 import com.budgetntr.proto.profile.v1.TimestampProto
 import com.google.protobuf.CodedInputStream
 import com.google.protobuf.CodedOutputStream
@@ -28,7 +30,17 @@ class AndroidDiaryGrpcServiceClient(
 ) : DiaryGrpcServiceClient {
 
     override suspend fun addEntry(request: AddEntryRequest, idempotencyKey: String?): AddEntryResponse {
-        val options = if (!idempotencyKey.isNullOrBlank()) {
+        val options = idempotencyOptions(idempotencyKey)
+        return channel.unaryCall(addEntryMethod, request, options)
+    }
+
+    override suspend fun updateEntry(request: UpdateEntryRequest, idempotencyKey: String?): UpdateEntryResponse {
+        val options = idempotencyOptions(idempotencyKey)
+        return channel.unaryCall(updateEntryMethod, request, options)
+    }
+
+    private fun idempotencyOptions(idempotencyKey: String?): io.grpc.CallOptions =
+        if (!idempotencyKey.isNullOrBlank()) {
             io.grpc.CallOptions.DEFAULT.withOption(
                 dev.andre.nutritionist.data.remote.grpc.interceptors.UnifiedGrpcClientInterceptor.IDEMPOTENCY_KEY_CALL_OPTION,
                 idempotencyKey,
@@ -36,8 +48,6 @@ class AndroidDiaryGrpcServiceClient(
         } else {
             io.grpc.CallOptions.DEFAULT
         }
-        return channel.unaryCall(addEntryMethod, request, options)
-    }
 
     override suspend fun getDailyEntries(request: GetDailyEntriesRequest): GetDailyEntriesResponse {
         return channel.unaryCall(getDailyEntriesMethod, request)
@@ -60,6 +70,14 @@ class AndroidDiaryGrpcServiceClient(
                 .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "AddEntry"))
                 .setRequestMarshaller(AddEntryRequestMarshaller)
                 .setResponseMarshaller(AddEntryResponseMarshaller)
+                .build()
+
+        val updateEntryMethod: MethodDescriptor<UpdateEntryRequest, UpdateEntryResponse> =
+            MethodDescriptor.newBuilder<UpdateEntryRequest, UpdateEntryResponse>()
+                .setType(MethodDescriptor.MethodType.UNARY)
+                .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "UpdateEntry"))
+                .setRequestMarshaller(UpdateEntryRequestMarshaller)
+                .setResponseMarshaller(UpdateEntryResponseMarshaller)
                 .build()
 
         val getDailyEntriesMethod: MethodDescriptor<GetDailyEntriesRequest, GetDailyEntriesResponse> =
@@ -263,6 +281,62 @@ internal object AddEntryResponseMarshaller : MethodDescriptor.Marshaller<AddEntr
             }
         }
         return AddEntryResponse(entry = entry)
+    }
+}
+
+internal object UpdateEntryRequestMarshaller : MethodDescriptor.Marshaller<UpdateEntryRequest> {
+    override fun stream(value: UpdateEntryRequest): InputStream {
+        val equivalent = AddEntryRequest(
+            entryId = value.entryId,
+            mealType = value.mealType,
+            recordedAt = value.recordedAt,
+            sourceType = value.sourceType,
+            sourceId = value.sourceId,
+            nameSnapshot = value.nameSnapshot,
+            weightGrams = value.weightGrams,
+            nutrition = value.nutrition,
+            cost = value.cost ?: CostSnapshotProto(),
+        )
+        return AddEntryRequestMarshaller.stream(equivalent)
+    }
+
+    override fun parse(stream: InputStream): UpdateEntryRequest {
+        val parsed = AddEntryRequestMarshaller.parse(stream)
+        return UpdateEntryRequest(
+            entryId = parsed.entryId,
+            mealType = parsed.mealType,
+            recordedAt = parsed.recordedAt,
+            sourceType = parsed.sourceType,
+            sourceId = parsed.sourceId,
+            nameSnapshot = parsed.nameSnapshot,
+            weightGrams = parsed.weightGrams,
+            nutrition = parsed.nutrition,
+            cost = if (parsed.cost.total.amountMinor != 0L) parsed.cost else null,
+        )
+    }
+}
+
+internal object UpdateEntryResponseMarshaller : MethodDescriptor.Marshaller<UpdateEntryResponse> {
+    override fun stream(value: UpdateEntryResponse): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        cos.writeByteArray(1, DiaryItemMarshallerHelper.toByteArray(value.entry))
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): UpdateEntryResponse {
+        val cis = CodedInputStream.newInstance(stream)
+        var entry = DiaryEntryItemProto()
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> entry = DiaryItemMarshallerHelper.fromByteArray(cis.readByteArray())
+                else -> cis.skipField(tag)
+            }
+        }
+        return UpdateEntryResponse(entry = entry)
     }
 }
 

@@ -7,4 +7,9 @@ import kotlinx.coroutines.flow.StateFlow
  */
 interface ConnectivityObserver {
     val isConnected: StateFlow<Boolean>
+
+    /**
+     * Актуальная синхронная проверка состояния сети (без ожидания колбэка ОС).
+     */
+    fun checkConnectivityNow(): Boolean = isConnected.value
 }

@@ -32,6 +32,14 @@ class FakeDiaryRemoteDataSource : DiaryRemoteDataSource {
         return Result.success(record)
     }
 
+    override suspend fun updateEntry(record: MealRecord): Result<MealRecord> {
+        val error = shouldFail
+        if (error != null) return Result.failure(error)
+        val idx = sentRecords.indexOfFirst { it.id == record.id }
+        if (idx >= 0) sentRecords[idx] = record else sentRecords.add(record)
+        return Result.success(record)
+    }
+
     override suspend fun getDailyEntries(
         date: String,
         timeZone: String,

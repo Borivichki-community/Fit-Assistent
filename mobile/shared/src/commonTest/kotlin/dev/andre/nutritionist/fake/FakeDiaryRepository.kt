@@ -42,6 +42,15 @@ class FakeDiaryRepository : DiaryRepository {
         return Result.success(record)
     }
 
+    override suspend fun updateEntry(record: MealRecord): Result<MealRecord> {
+        shouldFailAddEntry?.let { return Result.failure(it) }
+        recordsFlow.value = recordsFlow.value.map { if (it.id == record.id) record else it }
+        return Result.success(record)
+    }
+
+    override suspend fun getEntryById(id: MealRecordId): MealRecord? =
+        recordsFlow.value.firstOrNull { it.id == id && it.syncStatus != SyncStatus.DELETED_PENDING }
+
     override fun observeDailyRecords(fromEpochMs: Long, toEpochMs: Long): Flow<List<MealRecord>> =
         recordsFlow.map { records ->
             records.filter { record ->

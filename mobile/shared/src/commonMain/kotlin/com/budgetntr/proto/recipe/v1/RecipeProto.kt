@@ -341,6 +341,11 @@ data class UpdateRecipeRequest(
     val visibility: ContentVisibilityProto = ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED,
     val servingsCount: Int = 1,
     val ingredients: List<RecipeIngredientDtoProto> = emptyList(),
+    val overrideNutrition: Boolean = false,
+    val caloriesPer100g: Double = 0.0,
+    val proteinsPer100g: Double = 0.0,
+    val fatsPer100g: Double = 0.0,
+    val carbsPer100g: Double = 0.0,
 )
 
 data class UpdateRecipeResponse(

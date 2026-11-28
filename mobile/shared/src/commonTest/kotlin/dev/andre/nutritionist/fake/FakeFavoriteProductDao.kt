@@ -35,6 +35,11 @@ class FakeFavoriteProductDao : FavoriteProductDao {
         return items.containsKey(id)
     }
 
+    override suspend fun getById(id: String): FavoriteProductEntity? {
+        shouldThrow?.let { throw it }
+        return items[id]
+    }
+
     private fun emitSorted() {
         itemsFlow.value = items.values.sortedByDescending { it.savedAt }
     }

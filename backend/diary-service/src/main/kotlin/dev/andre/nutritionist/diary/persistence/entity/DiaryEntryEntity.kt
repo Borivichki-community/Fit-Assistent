@@ -37,40 +37,40 @@ class DiaryEntryEntity(
     val idempotencyKey: IdempotencyKey,
     @field:Enumerated(EnumType.STRING)
     @field:Column(name = "source_type", nullable = false, length = 32)
-    val sourceType: EntrySourceType = EntrySourceType.PRODUCT,
+    var sourceType: EntrySourceType = EntrySourceType.PRODUCT, // mutable by design: JPA managed entity
     @field:Column(name = "source_id")
-    val sourceId: UUID? = null,
+    var sourceId: UUID? = null, // mutable by design: JPA managed entity
     @field:Column(name = "name_snapshot", nullable = false, length = 255)
-    val nameSnapshot: String,
+    var nameSnapshot: String, // mutable by design: JPA managed entity
     @field:Column(name = "weight_grams", nullable = false, precision = 10, scale = 3)
-    val weightGrams: BigDecimal,
+    var weightGrams: BigDecimal, // mutable by design: JPA managed entity
     @field:Column(name = "calories", nullable = false, precision = 7, scale = 2)
-    val calories: BigDecimal,
+    var calories: BigDecimal, // mutable by design: JPA managed entity
     @field:Column(name = "proteins", nullable = false, precision = 6, scale = 2)
-    val proteins: BigDecimal,
+    var proteins: BigDecimal, // mutable by design: JPA managed entity
     @field:Column(name = "fats", nullable = false, precision = 6, scale = 2)
-    val fats: BigDecimal,
+    var fats: BigDecimal, // mutable by design: JPA managed entity
     @field:Column(name = "carbs", nullable = false, precision = 6, scale = 2)
-    val carbs: BigDecimal,
+    var carbs: BigDecimal, // mutable by design: JPA managed entity
     @field:Enumerated(EnumType.STRING)
     @field:Column(name = "meal_type", nullable = false, length = 20)
-    val mealType: MealType,
+    var mealType: MealType, // mutable by design: JPA managed entity
     @field:Column(name = "recorded_at", nullable = false)
-    val recordedAt: Instant,
+    var recordedAt: Instant, // mutable by design: JPA managed entity
     @field:Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     val createdAt: Instant? = null,
     @field:Column(name = "price", precision = 10, scale = 2)
-    val price: BigDecimal? = null,
+    var price: BigDecimal? = null, // mutable by design: JPA managed entity
     @field:Column(name = "unit_price_minor")
-    val unitPriceMinor: Long? = null,
+    var unitPriceMinor: Long? = null, // mutable by design: JPA managed entity
     @field:Column(name = "price_basis_milligrams")
-    val priceBasisMilligrams: Long? = null,
+    var priceBasisMilligrams: Long? = null, // mutable by design: JPA managed entity
     @field:Column(name = "food_item_id")
-    val foodItemId: UUID? = null,
+    var foodItemId: UUID? = null, // mutable by design: JPA managed entity
     @field:Column(name = "food_name")
-    val foodName: String? = null,
+    var foodName: String? = null, // mutable by design: JPA managed entity
     @field:Column(name = "quantity_grams", precision = 10, scale = 3)
-    val quantityGrams: BigDecimal? = null,
+    var quantityGrams: BigDecimal? = null, // mutable by design: JPA managed entity
 ) {
     constructor(
         id: DiaryEntryId,

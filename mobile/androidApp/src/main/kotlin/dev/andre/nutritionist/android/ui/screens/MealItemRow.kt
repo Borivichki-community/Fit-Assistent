@@ -3,6 +3,7 @@ package dev.andre.nutritionist.android.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +22,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +53,7 @@ import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 /**
  * Карточка добавленного блюда/товара в слоте приёма пищи по макету fitapp_1.
  * Отображает реальные расчёты из [MealRecordUiModel]: КБЖУ, стоимость, время и долю в дневном балансе.
+ * Поддерживает перетаскивание в другой приём пищи после долгого зажатия.
  */
 @Composable
 fun MealItemRow(
@@ -47,23 +61,50 @@ fun MealItemRow(
     onClick: () -> Unit,
     onDeleteClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
-    onCameraClick: () -> Unit = {},
-    onEditClick: () -> Unit = {},
-    onBookmarkClick: () -> Unit = {},
+    isDragging: Boolean = false,
+    onDragStart: (Offset) -> Unit = {},
+    onDragDelta: (Offset) -> Unit = {},
+    onDragEnd: () -> Unit = {},
+    onDragCancel: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
     val shadowElevation = if (extendedColors.isDark) 0.dp else 2.dp
+    val haptics = LocalHapticFeedback.current
+    var boundsInWindow by remember { mutableStateOf(Rect.Zero) }
+    val currentDragStart by rememberUpdatedState(onDragStart)
+    val currentDragDelta by rememberUpdatedState(onDragDelta)
+    val currentDragEnd by rememberUpdatedState(onDragEnd)
+    val currentDragCancel by rememberUpdatedState(onDragCancel)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .onGloballyPositioned { coords -> boundsInWindow = coords.boundsInWindow() }
+            .pointerInput(entry.id) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { localOffset ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        currentDragStart(boundsInWindow.topLeft + localOffset)
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        currentDragDelta(dragAmount)
+                    },
+                    onDragEnd = { currentDragEnd() },
+                    onDragCancel = { currentDragCancel() },
+                )
+            }
+            .alpha(if (isDragging) 0.35f else 1f)
             .clickable(onClick = onClick)
             .testTag("meal_item_${entry.id.raw}"),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
+        border = BorderStroke(
+            width = if (isDragging) 1.5.dp else 1.dp,
+            color = if (isDragging) extendedColors.emeraldAccent else extendedColors.glassBorderLevel1,
+        ),
         shadowElevation = shadowElevation,
     ) {
         Column(
@@ -98,10 +139,15 @@ fun MealItemRow(
                         Icon(
                             imageVector = FitIcons.Heart,
                             contentDescription = stringResource(R.string.diary_favorite),
-                            tint = extendedColors.emeraldAccent,
+                            tint = if (entry.isFavorite) {
+                                extendedColors.emeraldAccent
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                            },
                             modifier = Modifier
                                 .size(16.dp)
-                                .clickable(onClick = onFavoriteClick),
+                                .clickable(onClick = onFavoriteClick)
+                                .testTag("meal_favorite_heart_${entry.id.raw}"),
                         )
                     }
 
@@ -229,92 +275,11 @@ fun MealItemRow(
             HorizontalDivider(color = extendedColors.glassBorderLevel1)
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                    ) {
-                        Text(
-                            text = entry.mealTypeLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        )
-                    }
-
-                    Surface(
-                        shape = CircleShape,
-                        color = extendedColors.emeraldAccent.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.25f)),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.diary_tag_healthy),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = extendedColors.emeraldAccent,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SmallCircleIconAction(
-                        icon = FitIcons.Camera,
-                        contentDescription = stringResource(R.string.btn_quick_camera),
-                        onClick = onCameraClick,
-                    )
-                    SmallCircleIconAction(
-                        icon = FitIcons.Edit,
-                        contentDescription = stringResource(R.string.diary_edit),
-                        onClick = onEditClick,
-                    )
-                    Surface(
-                        onClick = onBookmarkClick,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.3f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            Icon(
-                                imageVector = FitIcons.Bookmark,
-                                contentDescription = null,
-                                tint = extendedColors.emeraldAccent,
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.diary_btn_in_favorites),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = extendedColors.emeraldAccent,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
+            Text(
+                text = entry.portionsLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -327,31 +292,6 @@ private fun DotSeparator() {
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.outlineVariant),
     )
-}
-
-@Composable
-private fun SmallCircleIconAction(
-    icon: ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    val extendedColors = FitThemeTokens.colors
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-        modifier = Modifier.size(28.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(14.dp),
-            )
-        }
-    }
 }
 
 @Composable

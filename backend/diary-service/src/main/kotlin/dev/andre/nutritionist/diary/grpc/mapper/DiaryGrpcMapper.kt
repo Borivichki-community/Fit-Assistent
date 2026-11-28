@@ -3,6 +3,7 @@ package dev.andre.nutritionist.diary.grpc.mapper
 import com.budgetntr.proto.diary.v1.AddEntryRequest
 import com.budgetntr.proto.diary.v1.DiaryEntryItem
 import com.budgetntr.proto.diary.v1.DiaryEntryProto
+import com.budgetntr.proto.diary.v1.UpdateEntryRequest
 import com.google.protobuf.Timestamp
 import dev.andre.nutritionist.diary.domain.model.AddEntryCommand
 import dev.andre.nutritionist.diary.domain.model.CostSnapshot
@@ -15,6 +16,7 @@ import dev.andre.nutritionist.diary.domain.model.MealType
 import dev.andre.nutritionist.diary.domain.model.Money
 import dev.andre.nutritionist.diary.domain.model.NutritionSummary
 import dev.andre.nutritionist.diary.domain.model.SourceId
+import dev.andre.nutritionist.diary.domain.model.UpdateEntryCommand
 import dev.andre.nutritionist.diary.domain.model.UserId
 import org.springframework.stereotype.Component
 import java.time.LocalDate
@@ -66,16 +68,51 @@ class DiaryGrpcMapper {
                 ),
             mealType = MealType.valueOf(request.mealType),
             recordedAt = Instant.fromEpochSeconds(request.recordedAt.seconds, request.recordedAt.nanos),
-            cost =
-                request.takeIf { it.hasCost() }?.cost?.let {
-                    CostSnapshot(
-                        total = Money(it.total.amountMinor),
-                        unitPrice = if (it.hasUnitPrice()) Money(it.unitPrice.amountMinor) else null,
-                        priceBasisMilligrams = it.takeIf { cost -> cost.hasPriceBasisMilligrams() }?.priceBasisMilligrams,
-                    )
-                },
+            cost = extractCostSnapshot(request.takeIf { it.hasCost() }?.cost),
         )
     }
+
+    fun toUpdateCommand(
+        request: UpdateEntryRequest,
+        userId: UserId,
+    ): UpdateEntryCommand =
+        UpdateEntryCommand(
+            entryId = DiaryEntryId(UUID.fromString(request.entryId)),
+            userId = userId,
+            sourceType = mapSourceType(request.sourceType),
+            sourceId =
+                request
+                    .takeIf { it.hasSourceId() && it.sourceId.isNotBlank() }
+                    ?.let { SourceId(UUID.fromString(it.sourceId)) },
+            nameSnapshot = request.nameSnapshot,
+            weightGrams = request.weightGrams,
+            nutrition =
+                NutritionSummary(
+                    request.nutrition.calories,
+                    request.nutrition.proteins,
+                    request.nutrition.fats,
+                    request.nutrition.carbs,
+                ),
+            mealType = MealType.valueOf(request.mealType),
+            recordedAt = Instant.fromEpochSeconds(request.recordedAt.seconds, request.recordedAt.nanos),
+            cost = extractCostSnapshot(request.takeIf { it.hasCost() }?.cost),
+        )
+
+    private fun mapSourceType(sourceType: EntrySourceTypeProto): EntrySourceType =
+        when (sourceType) {
+            EntrySourceTypeProto.ENTRY_SOURCE_TYPE_RECIPE -> EntrySourceType.RECIPE
+            EntrySourceTypeProto.ENTRY_SOURCE_TYPE_CUSTOM -> EntrySourceType.CUSTOM
+            else -> EntrySourceType.PRODUCT
+        }
+
+    private fun extractCostSnapshot(cost: CostSnapshotProto?): CostSnapshot? =
+        cost?.let {
+            CostSnapshot(
+                total = Money(it.total.amountMinor),
+                unitPrice = if (it.hasUnitPrice()) Money(it.unitPrice.amountMinor) else null,
+                priceBasisMilligrams = it.takeIf { c -> c.hasPriceBasisMilligrams() }?.priceBasisMilligrams,
+            )
+        }
 
     fun toProto(entry: DiaryEntry): DiaryEntryItem {
         val builder =

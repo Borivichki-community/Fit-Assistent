@@ -8,10 +8,13 @@ import com.budgetntr.proto.diary.v1.GetDailyEntriesRequest
 import com.budgetntr.proto.diary.v1.GetDailyEntriesResponse
 import com.budgetntr.proto.diary.v1.GetRangeRequest
 import com.budgetntr.proto.diary.v1.GetRangeResponse
+import com.budgetntr.proto.diary.v1.UpdateEntryRequest
+import com.budgetntr.proto.diary.v1.UpdateEntryResponse
 import dev.andre.nutritionist.data.mapper.DiaryDtoMapper.toAddEntryRequest
 import dev.andre.nutritionist.data.mapper.DiaryDtoMapper.toDomain
 import dev.andre.nutritionist.data.mapper.DiaryDtoMapper.toGetDailyEntriesRequest
 import dev.andre.nutritionist.data.mapper.DiaryDtoMapper.toGetRangeRequest
+import dev.andre.nutritionist.data.mapper.DiaryDtoMapper.toUpdateEntryRequest
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.MealRecord
@@ -21,6 +24,7 @@ import kotlinx.coroutines.withContext
 
 interface DiaryGrpcServiceClient {
     suspend fun addEntry(request: AddEntryRequest, idempotencyKey: String? = null): AddEntryResponse
+    suspend fun updateEntry(request: UpdateEntryRequest, idempotencyKey: String? = null): UpdateEntryResponse
     suspend fun getDailyEntries(request: GetDailyEntriesRequest): GetDailyEntriesResponse
     suspend fun getRange(request: GetRangeRequest): GetRangeResponse
     suspend fun deleteMeal(request: DeleteMealRequest): DeleteMealResponse
@@ -37,6 +41,15 @@ class DiaryGrpcRemoteDataSource(
             runGrpc {
                 val request = record.toAddEntryRequest()
                 val response = client.addEntry(request, record.idempotencyKey.raw)
+                response.entry.toDomain()
+            }
+        }
+
+    override suspend fun updateEntry(record: MealRecord): Result<MealRecord> =
+        withContext(dispatchers.io) {
+            runGrpc {
+                val request = record.toUpdateEntryRequest()
+                val response = client.updateEntry(request, dev.andre.nutritionist.domain.model.IdempotencyKey.generate().raw)
                 response.entry.toDomain()
             }
         }

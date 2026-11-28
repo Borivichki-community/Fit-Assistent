@@ -94,7 +94,7 @@ class CatalogClient(
                                 .build()
                         read { getAveragePrices(query, headers) }.pricesList
                     }.filter { it.regionCount > 0 && it.averagePrice >= 0 }
-                    .associate { it.productId to (it.averagePrice * 10).toLong().coerceAtLeast(1L) }
+                    .associate { it.productId to toPricePer100gMinor(it.averagePrice, it.unit) }
             val ranked =
                 products
                     .mapNotNull { product ->
@@ -192,7 +192,7 @@ class CatalogClient(
                         } catch (_: Exception) {
                             emptyList()
                         }
-                    }.associate { it.productId to (it.averagePrice * 10).toLong().coerceAtLeast(1L) }
+                    }.associate { it.productId to toPricePer100gMinor(it.averagePrice, it.unit) }
 
             val candidates =
                 allProducts.map { product ->
@@ -209,6 +209,18 @@ class CatalogClient(
                 }
             candidates.take(35)
         }
+
+    private fun toPricePer100gMinor(
+        averagePriceRubles: Double,
+        unit: String,
+    ): Long {
+        val multiplier =
+            when (unit.trim().uppercase()) {
+                "100G", "100Г", "UNIT", "PIECE", "ШТ" -> 100.0
+                else -> 10.0
+            }
+        return (averagePriceRubles * multiplier).toLong().coerceAtLeast(1L)
+    }
 
     private suspend fun <T> read(call: suspend CatalogServiceGrpcKt.CatalogServiceCoroutineStub.() -> T): T =
         retry.executeSuspendFunction { stub.withDeadlineAfter(settings.catalogDeadline.toMillis(), TimeUnit.MILLISECONDS).call() }

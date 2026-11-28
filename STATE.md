@@ -3,7 +3,85 @@
 > Этот файл читается агентом **перед началом любой задачи**.
 > Обновляется после каждого завершённого этапа.
 
-Обновлено: 2026-11-27
+Обновлено: 2026-11-28
+
+### KAN-92 — Волна 1
+
+- Повторная E2E-проверка на `emulator-5554` пройдена после восстановления готовности локальных сервисов. Создан новый тестовый аккаунт через ссылку Register на форме Keycloak, заполнен онбординг. Проверены неделя месяца, пустые слоты, счётчик порций и цена на 100 г, форма нового продукта, масштабирование рецепта 0 → 100 → 150 → 200 г и переход из ингредиента в карточку продукта. Падений приложения в crash-буфере нет. Кнопка регистрации приложения открывает форму входа Keycloak, исправление входит в KAN-91.
+
+- Skills `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification`. Для диагностики Gradle применён `diagnose-build-failure`.
+- Исходные правки Undo, месячного календаря и кнопок каталога уже зафиксированы в `258ddf6`. Дневник доработан в `0a2d615`.
+- Номер недели соответствует строке месячной сетки с понедельника, включая шестую строку. В пустых слотах остаётся кнопка добавления. Количество порций продукта рассчитано по 100 г. Для локально доступного рецепта база равна весу рецепта, делённому на число его порций. При отсутствии данных о базе показывается одна порция на запись.
+- Карточки продукта и рецепта используют цену на 100 г. В форме нового продукта поля открыты сразу. Вес черновика рецепта зависит от состава и выбранного множителя. Нажатие на ингредиент с идентификатором продукта открывает его карточку. Основной коммит карточек — `f89d5ea`.
+- Финальный Gradle-прогон завершился `BUILD SUCCESSFUL`: `:mobile:shared:allTests` — 281 тест, `:mobile:androidApp:testDebugUnitTest` — 106 тестов, `:mobile:androidApp:assembleDebug` — APK собран. Локальный init-скрипт в `build/kan92-test-home` перенёс временные файлы Robolectric в проект и включил SQLite `NATIVE` для shared из-за отказа Windows при распаковке `sqlite4java.dll`.
+- Финальный debug APK установлен на `emulator-5554` после перезапуска Android для восстановления Package Manager. Запуск через `SplashActivity` успешен, в crash-буфере logcat нет падений процесса приложения. Keycloak в локальном kind-кластере не проходит startup probe, и проброс порта завершается с `connection refused` внутри pod. Полный E2E после входа остаётся открытым.
+
+### Декомпозиция коммитов, Undo-удаление, месячный календарь, нижние кнопки Каталога и правка дубля порций (2026-11-27)
+
+- **Git-история (`feature/KAN-92-recipe-product-card`):** предыдущие незакомиченные изменения разбиты на 5 атомарных коммитов (`156ab9c`..`bcf15d3`).
+- **1. Убрано дублирование количества порций (`RecipeDetailScreen.kt`):** на hero-карточке рецепта оставлен только вес порции (`uiState.portionWeightLabel`), а строка «1 порция (...)» выводится один раз в секции `RecipePortionStepperCard`.
+- **2. Undo-уведомление («Вернуть») при удалении:**
+  - В Дневнике (`DiaryUpdate`, `DiaryCommandsFlowHandler`, `DiaryState`, `DiaryNews`, `DiaryEvent`, `DiaryCommand`, `DashboardRoute`): удаление записи сохраняет снимок и показывает Snackbar с кнопкой «Вернуть» (`ShowUndoDeleteRecord` → `RestoreRecord`), а при удалении записи с экрана деталей рецепта (`RecipeDetailNews.DiaryEntryDeleted`, `AppNavHost`) Undo также доступен после возврата в Дневник.
+  - В Рецепте (`RecipeDetailUpdate`, `RecipeDetailState`, `RecipeDetailEvent`, `RecipeDetailNews`, `RecipeDetailRoute`): удаление ингредиента сохраняет `RemovedIngredientSnapshot` с исходным индексом и выводит Snackbar «Ингредиент «...» удалён» с кнопкой «Вернуть» (`UndoRemoveIngredient`).
+- **3. Кнопки создания в Каталоге (`CatalogScreen.kt`):** кнопки `+ Продукт` и `+ Рецепт` перенесены обратно в нижнюю правую часть экрана каталога поверх списка с отступом `LazyColumn`.
+- **4. Разворачиваемый календарь по месяцам в Дневнике (`DateFormatter.kt`, `DayOfWeekUiModel.kt`, `DashboardWeekStreakBar.kt`, `MainScreen.kt`):**
+  - Добавлены `CalendarMonthDayUiModel`, `DateFormatter.shiftMonthsEpochMs`, `DateFormatter.monthGridRangeEpochMs`, `DateFormatter.monthGrid`; `DiaryCommandsFlowHandler` расширяет наблюдение отметок активности (`loggedDates`) на диапазон сетки месяца.
+  - Нажатие на заголовок месяца («Ноябрь 2026 ⌄») плавно разворачивает полный календарь на месяц со стрелками переключения месяцев (`<` / `>`), точками дней с записями и выбором любой даты.
+- **Верификация:** `:mobile:shared:allTests`, `:mobile:androidApp:testDebugUnitTest` и `:mobile:androidApp:assembleDebug` (`BUILD SUCCESSFUL`), включая новые тесты `DiaryUpdateTest`, `RecipeDetailUpdateTest`, `CatalogScreenTest`, `MainScreenTest`; E2E-проверка на эмуляторе `emulator-5554` (разворачивание Ноябрь → Октябрь 2026, Snackbar «Вернуть» при удалении блюда и ингредиента + «Ингредиент возвращён», нижние кнопки `+ Продукт` / `+ Рецепт`, отсутствие дублирования «1 порция» на блюде).
+
+### Визуальное выравнивание по макетам, региональные цены, выбор даты рациона и Drag-and-Drop в дневнике (2026-11-27)
+
+- **Активные Skills:** `contracts-proto-and-avro`, `spring-grpc-service`, `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification`.
+- **1. Регион расчёта цен (Proto → Backend → KMP → UI) и корректный расчёт KG/100G/UNIT:**
+  - `proto/nutritionist/profile/v1/profile.proto`: добавлено поле `region_id` (tag `11` в `ProfileProto`, tag `9` в `UpdateProfileRequest`).
+  - `proto/nutritionist/catalog/v1/catalog.proto`: добавлены поле `unit = 5` в `AveragePriceItem`, RPC `ListRegions`, сообщения `RegionItem`, `ListRegionsRequest`, `ListRegionsResponse`.
+  - `backend/profile-service`: миграция Liquibase `004-add-region-id.xml` (`ALTER TABLE profiles ADD COLUMN region_id VARCHAR(64)`), обновлены `ProfileEntity`, `UpsertProfileCommand`, `ProfileDtoMapper`.
+  - `backend/catalog-price-service`: добавлен `unit` в `AveragePriceResult` и `CatalogGrpcService.getAveragePrices`, реализован `CatalogGrpcService.listRegions`.
+  - `backend/recipe-ai-service`: `CatalogClient.toPricePer100gMinor` нормализует цену ингредиента с учётом единицы измерения (`KG -> * 10.0`, `100G/UNIT/PIECE -> * 100.0`).
+  - `:mobile:shared`: создан `Region` / `DefaultRegions`, `ProductPriceCalculator` (расчёт порции и пересчёт за 100 г для `KG`, `100G`, `UNIT`), Room v7 (`MIGRATION_6_7` + `schemas/.../7.json`), `regionId` передаётся из профиля в `CatalogCommandsFlowHandler`, `ProductDetailCommandsFlowHandler`, `RecipeDetailCommandsFlowHandler`, `AiRecipeCommandsFlowHandler`.
+  - `:mobile:androidApp`: добавлены `RegionPickerDialog`, строка «Регион расчёта цен» на `ProfileSuccessContent` и шаг выбора региона в онбординге `OnboardingBudgetStep`.
+- **2. Визуальное выравнивание экранов (`@fitapp_3`, `@fitapp_5`, `@fitapp_product`, `@fitapp_recipe`) и инсеты TopBar:**
+  - В `DetailDesignComponents.kt` добавлен `statusBarsPadding()` в `DetailTopBar` (устранено наложение на системные часы), удалена дублирующая кнопка лайка из `DetailTopBar` (оставлено одно сердце в `DetailTitleAndTagsHeader`), включён `softWrap = false` на мини-кнопках «Ред.» и 2 строки в блоке баланса.
+  - В `CatalogScreen` кнопки `+ Продукт` / `+ Рецепт` вынесены в компактную парную строку сразу под табами `Все блюда` / `Избранное`.
+- **3. Правила редактирования и шторка «В рацион»:**
+  - В рецепте (`RecipeDetailUpdate`, `RecipeDetailScreen`, `RecipeDetailSections`) запрещено ручное изменение КБЖУ (значения считаются только от ингредиентов), а редактирование каждой секции изолировано (`Заголовок/приём пищи`, `Порции`, `Состав и ингредиенты`, и отдельно «Рецепт и приготовление» — только описание, время готовки и шаги).
+  - В продукте (`ProductDetailScreen`, `ProductDetailSections`) разделены точечные редакторы названия, цены с единицей измерения (`KG`/`100G`/`UNIT`), ручного КБЖУ и описания/штрихкода.
+  - Создана шторка `AddToDiaryPickerSheet` с выбором даты (`Вчера`, `Сегодня`, `Завтра`, `DatePickerDialog`) и приёма пищи (`Завтрак`, `Обед`, `Ужин`, `Перекус/Другое`) через `DateFormatter.formatDateLabel`.
+- **4. Дневник: избранное и Drag-and-Drop по приёмам пищи:**
+  - Карточки `MealItemRow` в дневнике подключены к реальному переключению избранного через `DiaryEvent.Ui.ToggleFavorite` / `DiaryCommandsFlowHandler`.
+  - Реализовано перетаскивание карточки блюда долгим нажатием (`detectDragGesturesAfterLongPress`, плавающий оверлей и drop-зоны `MealSectionCard`) в другой слот времени (`DiaryEvent.Ui.MoveRecordToMeal` → `diaryRepository.updateEntry`).
+- **Верификация и деплой:**
+  - `buf lint proto` — код возврата `0`.
+  - `:backend:profile-service`, `:backend:catalog-price-service`, `:backend:recipe-ai-service`: `ktlintCheck`, `test` и `bootJar` — `BUILD SUCCESSFUL`.
+  - `:mobile:shared:allTests` (278 tests), `:mobile:androidApp:testDebugUnitTest` (104 tests), `:mobile:androidApp:assembleDebug` — `BUILD SUCCESSFUL`.
+  - Пересобраны и загружены в `fitassistant-cluster` (`kind`) Docker-образы `profile-service:latest`, `catalog-price-service:latest`, `recipe-ai-service:latest`; все поды `budget-nutritionist` в `1/1 Running`.
+  - E2E и визуальная сверка скриншотов на `emulator-5554`: выбор региона `Москва` в Профиле; `Каталог` (`Все блюда` и `Избранное`); `Детали блюда` (`Борщ с говядиной и фасолью` в регионе Москва — `Говядина оковалок мякоть 150 г = 112,20 ₽`, порция `630 г = 209,88 ₽`, изолированный редактор «Рецепт и приготовление», шторка `Добавить в рацион`, единое сердце и TopBar ниже часов); `Информация о продукте` (`Йогурт Epica`, редактируемое КБЖУ и цена); в `Дневнике` — переключение «В избранное» → «В избранном» и перетаскивание «Гречневая каша с куриным филе» из «Утренний слот» в «Дневной приём» (смена бейджа на «Обед»).
+
+### Единый Каталог (@fitapp_3, @fitapp_5), упрощение шторки (@fitapp_4) и карточки продукта/рецепта (@fitapp_product, @fitapp_recipe) (2026-11-27)
+
+- **Активные Skills:** `contracts-proto-and-avro`, `spring-grpc-service`, `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification`.
+- **Proto-контракты (`buf lint` OK):**
+  - `proto/nutritionist/catalog/v1/catalog.proto`: расширен `ProductItem` полями 9–16 (`author_id`, `visibility`, `description`, `manufacturer`, `country`, `shelf_life`, `storage_conditions`, `is_verified`), добавлены RPC `CreateProduct`, `UpdateProduct`, `PublishProduct`.
+  - `proto/nutritionist/recipe/v1/recipe.proto`: в `UpdateRecipeRequest` добавлены поля 8–12 (`override_nutrition`, `calories_per_100g`, `proteins_per_100g`, `fats_per_100g`, `carbs_per_100g`).
+  - `proto/nutritionist/diary/v1/diary.proto`: добавлен RPC `UpdateEntry`.
+- **Backend (Spring Boot 4):**
+  - `catalog-price-service`: добавлена миграция Liquibase `004-product-author-visibility.xml` (колонки `author_id`, `visibility`, `description`, `manufacturer`, `country`, `shelf_life`, `storage_conditions`, `is_verified`, индекс `idx_products_visibility_author`), методы `createUserProduct`, `updateUserProduct`, `publishUserProduct`, фильтр `PUBLIC` / `author_id == currentUserId` в поиске и проверке приватного чтения, инвалидация Redis-кэша; исправлено добавление новой региональной цены в `product.prices`.
+  - `recipe-ai-service`: поддержка `overrideNutrition` в `RecipeCatalogService.updateRecipe` и `RecipeGrpcService`, инвалидация Redis-кэша.
+  - `diary-service`: добавлен `UpdateEntry` (идемпотентность с `IdempotencyScope`, обновление веса, КБЖУ, цены и снимка названия в `diary_entries`).
+- **Mobile `:mobile:shared` (KMP + KoTEA + Room v6):**
+  - Обновлены `CatalogProto`, `RecipeProto`, `DiaryProto`, gRPC-маршаллеры и клиенты, доменные модели `Product`/`Recipe`, репозитории и `Fake*`-реализации в `commonTest`.
+  - Миграция Room `5 -> 6` (`MIGRATION_5_6`, экспортирована схема `6.json`) для расширенных офлайн-таблиц избранных продуктов и сохранённых рецептов.
+  - `AddMeal` (`@fitapp_4`): убран встроенный поиск, добавлен переход в Каталог (`OpenCatalogAllClicked` / `SavedFoodClicked` → `NavigateToCatalog`).
+  - Созданы KoTEA-фичи и unit-тесты: `catalog` (`Catalog*`, режимы `Browse` / `PickForDiary` / `PickIngredient`, онлайн-поиск на «Все блюда» и офлайн-поиск на «Избранном»), `productdetail` (`ProductDetail*`, автопересчёт КБЖУ/цены порции, создание/редактирование/клонирование/публикация и обновление записи дневника), `recipedetail` (`RecipeDetail*`, степперы ингредиентов, добавление ингредиента через Каталог, автоматический расчёт и ручная корректировка КБЖУ, fork/save/publish).
+  - Улучшен `ConnectivityObserver` / `AndroidConnectivityObserver` (`checkConnectivityNow()`, немедленный сброс в `onLost`) и `CatalogCommandsFlowHandler` для корректного отображения офлайн-заглушки при отсутствии сети.
+- **Mobile `:mobile:androidApp` (Jetpack Compose):**
+  - Упрощён `AddMealBottomSheet` (`@fitapp_4`), добавлены экраны `CatalogRoute`/`CatalogScreen` (`@fitapp_3`/`@fitapp_5`), `ProductDetailRoute`/`ProductDetailScreen` (`@fitapp_product`), `RecipeDetailRoute`/`RecipeDetailScreen` (`@fitapp_recipe`), редактирование позиций из `MealSectionCard`, обновлены `AppDestination` / `AppNavHost` и ресурсы `values/values-ru`.
+- **Верификация и деплой в `kind`:**
+  - `buf lint` — код возврата `0`.
+  - `:backend:catalog-price-service:ktlintCheck` + `CatalogGrpcServiceSecurityTest`, `:backend:recipe-ai-service:ktlintCheck` + `RecipeCatalogGrpcIntegrationTest`, `:backend:diary-service:ktlintCheck` + `DiaryGrpcServiceIntegrationTest` — `BUILD SUCCESSFUL`.
+  - `:mobile:shared:allTests` (271 tests, 59 suites, 0 failures), `:mobile:androidApp:testDebugUnitTest` (104 tests, 19 suites, 0 failures), `:mobile:androidApp:assembleDebug` — `BUILD SUCCESSFUL`.
+  - Собраны runtime Docker-образы (`Dockerfile.runtime`) для `catalog-price-service`, `recipe-ai-service`, `diary-service`, загружены в `fitassistant-cluster`, выкачены в namespace `budget-nutritionist`; в логах `catalog-price-service` подтверждено применение `004-product-author-visibility`.
+  - Проведена сквозная E2E-проверка на эмуляторе `emulator-5554` (OAuth Keycloak `testuser` → `@fitapp_4` без инлайн-поиска → Каталог `PickForDiary` и добавление `Апельсины сладкие` → редактирование порции до `200 г` и обновление `diary_db.diary_entries` → офлайн-экран `All dishes` и переход в `Favorites` с отключённым Wi-Fi/Data → fork системного борща, добавление ингредиента `Авокадо Хасс спелое`, сохранение и публикация в `recipe_db.recipes` (`PUBLIC`) → создание, сохранение и публикация `ProteinBarE2E` (`360/30/10/35`, `250 ₽`) в `catalog_db.products` (`PUBLIC`) и поиск в Каталоге; `FATAL EXCEPTION` в `logcat` отсутствуют).
 
 ### E2E-настройка и проверка «Тренер ↔ Клиент» + mTLS дневника в kind (2026-11-27)
 

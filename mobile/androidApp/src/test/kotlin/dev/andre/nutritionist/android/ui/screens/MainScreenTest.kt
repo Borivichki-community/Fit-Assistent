@@ -123,7 +123,7 @@ class MainScreenTest {
 
         composeTestRule.onNodeWithText("FitApp").assertIsDisplayed()
         composeTestRule.onNodeWithText("Ноябрь 2026").assertIsDisplayed()
-        composeTestRule.onNodeWithText("НЕДЕЛЯ 45").assertIsDisplayed()
+        composeTestRule.onNodeWithText("НЕДЕЛЯ 2").assertIsDisplayed()
     }
 
     @Test
@@ -178,6 +178,7 @@ class MainScreenTest {
         composeTestRule.onNodeWithText("Йогурт Epica").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("85 ккал").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("95 ₽").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Порций: 1,3").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("3% от суточной нормы").performScrollTo().assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("delete_meal_seed-epica-lunch-1").performScrollTo().performClick()
@@ -201,6 +202,7 @@ class MainScreenTest {
             }
         }
 
+        composeTestRule.onNodeWithText("НЕДЕЛЯ 2").assertIsDisplayed()
         composeTestRule.onNodeWithTag("calendar_prev_week").performClick()
         assertTrue(prevClicked)
 
@@ -212,7 +214,7 @@ class MainScreenTest {
     }
 
     @Test
-    fun `empty day displays zero metrics and compact slot placeholders`() {
+    fun `empty day displays zero metrics without slot placeholders`() {
         composeTestRule.setContent {
             FitAssistantTheme {
                 MainScreen(state = sampleEpicaUiState(withEpicaRecord = false))
@@ -221,8 +223,9 @@ class MainScreenTest {
 
         composeTestRule.onAllNodesWithText("0").onFirst().performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("0%").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_ai_title)).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_snack_title)).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_ai_title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_snack_title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_dinner_title)).assertDoesNotExist()
     }
 
     @Test
@@ -246,5 +249,26 @@ class MainScreenTest {
             listOf(MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER, MealType.SNACK),
             clickedMeals,
         )
+    }
+
+    @Test
+    fun `expanding month calendar allows switching months and picking a date`() {
+        var selectedEpoch: Long? = null
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = true) {
+                MainScreen(
+                    state = sampleEpicaUiState(),
+                    onDaySelected = { selectedEpoch = it },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("calendar_expand_toggle").performClick()
+        composeTestRule.onNodeWithTag("calendar_month_grid").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("calendar_prev_week").performClick()
+        composeTestRule.onNodeWithText("Октябрь 2026").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("calendar_month_day_2026-10-15").performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(selectedEpoch != null && selectedEpoch != satNov7Ms)
     }
 }

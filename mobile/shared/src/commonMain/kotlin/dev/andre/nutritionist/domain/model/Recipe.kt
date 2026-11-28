@@ -45,4 +45,5 @@ data class Recipe(
     val version: Long = 0L,
     val createdAt: Instant? = null,
     val updatedAt: Instant? = null,
+    val overrideNutrition: Boolean = false,
 )

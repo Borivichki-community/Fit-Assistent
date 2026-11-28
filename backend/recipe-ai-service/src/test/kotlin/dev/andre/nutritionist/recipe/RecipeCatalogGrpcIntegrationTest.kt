@@ -256,4 +256,53 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             assertEquals(recipe.id, readByOther.recipe.id)
             assertEquals("Секретный десерт", readByOther.recipe.title)
         }
+
+    @Test
+    fun `update recipe with override_nutrition persists manual kbju values`() =
+        runTest {
+            val ownerClient = stubForUser("usr_override_kbju")
+            val createReq =
+                CreateRecipeRequest
+                    .newBuilder()
+                    .setTitle("Авторское блюдо")
+                    .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PRIVATE)
+                    .setServingsCount(1)
+                    .addIngredients(
+                        com.budgetntr.proto.recipe.v1.RecipeIngredientProto
+                            .newBuilder()
+                            .setProductNameSnapshot("Овсянка")
+                            .setWeightGrams(100.0)
+                            .setCaloriesPer100G(350.0)
+                            .setProteinsPer100G(12.0)
+                            .setFatsPer100G(6.0)
+                            .setCarbsPer100G(60.0)
+                            .build(),
+                    ).build()
+            val created = ownerClient.createRecipe(createReq).recipe
+
+            val updateReq =
+                UpdateRecipeRequest
+                    .newBuilder()
+                    .setRecipeId(created.id)
+                    .setTitle("Авторское блюдо (ручной КБЖУ)")
+                    .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PRIVATE)
+                    .setServingsCount(1)
+                    .addAllIngredients(created.ingredientsList)
+                    .setOverrideNutrition(true)
+                    .setCaloriesPer100G(420.0)
+                    .setProteinsPer100G(25.0)
+                    .setFatsPer100G(10.0)
+                    .setCarbsPer100G(55.0)
+                    .build()
+            val updated = ownerClient.updateRecipe(updateReq).recipe
+
+            assertEquals(420.0, updated.caloriesPer100G, 0.01)
+            assertEquals(25.0, updated.proteinsPer100G, 0.01)
+            assertEquals(10.0, updated.fatsPer100G, 0.01)
+            assertEquals(55.0, updated.carbsPer100G, 0.01)
+
+            val fetched = ownerClient.getRecipe(GetRecipeRequest.newBuilder().setRecipeId(created.id).build()).recipe
+            assertEquals(420.0, fetched.caloriesPer100G, 0.01)
+            assertEquals(25.0, fetched.proteinsPer100G, 0.01)
+        }
 }

@@ -329,4 +329,77 @@ class CommandsFlowHandlerTest {
             }
         }
     }
+
+    @Test
+    fun `DiaryCommandsFlowHandler ToggleFavorite toggles both product and recipe records in favorites`() {
+        val testDispatcher = StandardTestDispatcher()
+        runTest(testDispatcher) {
+            val diaryRepo = FakeDiaryRepository()
+            val catalogRepo = FakeCatalogRepository()
+            val recipeRepo = FakeRecipeRepository()
+
+            val productRecord = MealRecord(
+                id = MealRecordId("entry-prod"),
+                mealType = MealType.BREAKFAST,
+                recordedAt = Instant.fromEpochMilliseconds(1_760_000_000_000L),
+                sourceType = EntrySourceType.PRODUCT,
+                sourceId = "prod-1",
+                nameSnapshot = "Натуральный йогурт",
+                weightGrams = 100.0,
+                nutrition = NutritionFacts(calories = 85.0, proteins = 4.9, fats = 1.25, carbs = 13.8),
+                cost = Money.fromMinor(7300L),
+                idempotencyKey = IdempotencyKey("k-prod"),
+                syncStatus = SyncStatus.SYNCED,
+            )
+            val recipeRecord = MealRecord(
+                id = MealRecordId("entry-rec"),
+                mealType = MealType.LUNCH,
+                recordedAt = Instant.fromEpochMilliseconds(1_760_000_000_000L),
+                sourceType = EntrySourceType.RECIPE,
+                sourceId = "rec-1",
+                nameSnapshot = "Овсянка с ягодами",
+                weightGrams = 220.0,
+                nutrition = NutritionFacts(calories = 320.0, proteins = 12.0, fats = 8.0, carbs = 48.0),
+                cost = Money.fromMinor(18000L),
+                idempotencyKey = IdempotencyKey("k-rec"),
+                syncStatus = SyncStatus.SYNCED,
+            )
+            diaryRepo.addEntry(productRecord)
+            diaryRepo.addEntry(recipeRecord)
+
+            val handler = DiaryCommandsFlowHandler(
+                diaryRepository = diaryRepo,
+                dispatchers = testDispatchers(testDispatcher),
+                catalogRepository = catalogRepo,
+                recipeRepository = recipeRepo,
+                timeZone = TimeZone.UTC,
+            )
+
+            val commands = MutableSharedFlow<DiaryCommand>()
+            handler.handle(commands).test {
+                runCurrent()
+                commands.emit(DiaryCommand.ObserveFavorites)
+                runCurrent()
+                val initialFavs = assertIs<DiaryEvent.Internal.FavoritesUpdated>(awaitItem())
+                assertEquals(emptySet<ProductId>(), initialFavs.productIds)
+
+                commands.emit(DiaryCommand.ToggleFavorite(productRecord.id))
+                runCurrent()
+                val items1 = listOf(awaitItem(), awaitItem())
+                assertEquals(true, items1.filterIsInstance<DiaryEvent.Internal.FavoriteToggled>().single().isFavorite)
+                assertEquals(setOf(ProductId("prod-1")), items1.filterIsInstance<DiaryEvent.Internal.FavoritesUpdated>().single().productIds)
+
+                commands.emit(DiaryCommand.ToggleFavorite(recipeRecord.id))
+                runCurrent()
+                val items2 = listOf(awaitItem(), awaitItem())
+                assertEquals(true, items2.filterIsInstance<DiaryEvent.Internal.FavoriteToggled>().single().isFavorite)
+                assertEquals(
+                    setOf(dev.andre.nutritionist.domain.model.RecipeId("rec-1")),
+                    items2.filterIsInstance<DiaryEvent.Internal.FavoritesUpdated>().single().recipeIds,
+                )
+
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
 }

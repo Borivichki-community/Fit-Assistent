@@ -1,14 +1,17 @@
 package dev.andre.nutritionist.android.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,13 +25,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.ui.components.CompleteProfileBanner
@@ -40,6 +55,9 @@ import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.presentation.dashboard.DiaryUiState
 import dev.andre.nutritionist.presentation.model.ActivePlanChipUiModel
+import dev.andre.nutritionist.presentation.model.MealRecordUiModel
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 /**
  * Главный экран Дневника питания по макету fitapp_1.
@@ -53,14 +71,13 @@ fun MainScreen(
     onNextWeekClick: () -> Unit = {},
     onToggleMealSection: (MealType) -> Unit = {},
     onDeleteRecordClick: (MealRecordId) -> Unit = {},
+    onToggleFavoriteClick: (MealRecordId) -> Unit = {},
+    onMoveRecordToMeal: (MealRecordId, MealType) -> Unit = { _, _ -> },
     onAddMealClick: (MealType) -> Unit = {},
     onMealItemClick: (MealRecordId) -> Unit = {},
-    onAiGenerateClick: (MealType) -> Unit = {},
-    onQuickPresetClick: (MealType, String) -> Unit = { _, _ -> },
     onNotificationsClick: () -> Unit = {},
     onPlanDismissClick: (String) -> Unit = {},
     onAddNutritionClick: () -> Unit = {},
-    onStubActionClick: () -> Unit = {},
     onCompleteProfileClick: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onDestinationSelected: (AppDestination) -> Unit = {},
@@ -70,6 +87,34 @@ fun MainScreen(
 ) {
     val scrollState = rememberScrollState()
     val extendedColors = FitThemeTokens.colors
+    val density = LocalDensity.current
+
+    var draggingEntry by remember { mutableStateOf<MealRecordUiModel?>(null) }
+    var dragPointerWindow by remember { mutableStateOf(Offset.Zero) }
+    var rootBoundsWindow by remember { mutableStateOf(Rect.Zero) }
+    val sectionBoundsWindow = remember { mutableStateMapOf<MealType, Rect>() }
+
+    val hoveredDropTarget: MealType? = remember(draggingEntry, dragPointerWindow, sectionBoundsWindow.toMap()) {
+        val current = draggingEntry ?: return@remember null
+        sectionBoundsWindow.entries.firstOrNull { (mealType, rect) ->
+            mealType != current.mealType && rect.contains(dragPointerWindow)
+        }?.key
+    }
+
+    LaunchedEffect(draggingEntry != null) {
+        if (draggingEntry == null) return@LaunchedEffect
+        val edgePx = with(density) { 88.dp.toPx() }
+        val stepPx = with(density) { 14.dp.toPx() }
+        while (draggingEntry != null) {
+            if (rootBoundsWindow != Rect.Zero) {
+                when {
+                    dragPointerWindow.y < rootBoundsWindow.top + edgePx -> scrollState.scrollBy(-stepPx)
+                    dragPointerWindow.y > rootBoundsWindow.bottom - edgePx -> scrollState.scrollBy(stepPx)
+                }
+            }
+            delay(16L)
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -88,12 +133,17 @@ fun MainScreen(
             )
         },
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(scrollState),
+                .onGloballyPositioned { coords -> rootBoundsWindow = coords.boundsInWindow() },
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState),
+            ) {
             FitTopBar(
                 title = "FitApp",
                 onNotificationsClick = onNotificationsClick,
@@ -130,11 +180,13 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(Spacing.small))
 
-            // 1. Календарь недели с переключением дней и недель (< / >)
+            // 1. Календарь недели с возможностью развернуть на весь месяц и выбрать дату
             DashboardWeekStreakBar(
                 monthYearLabel = state.monthYearLabel,
                 weekNumberLabel = state.weekNumberLabel,
                 weekDays = state.weekDays,
+                selectedDateEpochMs = state.selectedDateEpochMs,
+                loggedDates = state.loggedDates,
                 onDaySelected = onDaySelected,
                 onPreviousWeekClick = onPreviousWeekClick,
                 onNextWeekClick = onNextWeekClick,
@@ -175,14 +227,72 @@ fun MainScreen(
                         onToggleExpand = onToggleMealSection,
                         onMealItemClick = onMealItemClick,
                         onDeleteRecordClick = onDeleteRecordClick,
-                        onAiGenerateClick = onAiGenerateClick,
-                        onQuickPresetClick = onQuickPresetClick,
-                        onStubActionClick = onStubActionClick,
+                        onToggleFavoriteClick = onToggleFavoriteClick,
+                        isDropHighlighted = hoveredDropTarget == meal.type,
+                        draggingRecordId = draggingEntry?.id,
+                        onItemDragStart = { entry, pointerWindow ->
+                            draggingEntry = entry
+                            dragPointerWindow = pointerWindow
+                        },
+                        onItemDragDelta = { delta ->
+                            dragPointerWindow += delta
+                        },
+                        onItemDragEnd = {
+                            val current = draggingEntry
+                            val target = hoveredDropTarget
+                            if (current != null && target != null && target != current.mealType) {
+                                onMoveRecordToMeal(current.id, target)
+                            }
+                            draggingEntry = null
+                        },
+                        onItemDragCancel = {
+                            draggingEntry = null
+                        },
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            sectionBoundsWindow[meal.type] = coords.boundsInWindow()
+                        },
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(Spacing.large))
+            }
+
+            draggingEntry?.let { floating ->
+                val localOffset = dragPointerWindow - rootBoundsWindow.topLeft
+                val yPx = (localOffset.y - with(density) { 36.dp.toPx() }).roundToInt()
+                val xPx = with(density) { 16.dp.toPx() }.roundToInt()
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                    border = BorderStroke(1.5.dp, extendedColors.emeraldAccent),
+                    shadowElevation = 12.dp,
+                    modifier = Modifier
+                        .offset { IntOffset(xPx, yPx) }
+                        .fillMaxWidth(0.92f)
+                        .zIndex(20f),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = floating.title,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = floating.caloriesLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = extendedColors.emeraldAccent,
+                        )
+                    }
+                }
+            }
         }
     }
 }

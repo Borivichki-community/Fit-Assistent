@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.UserId
 
 interface DiaryRemoteDataSource {
     suspend fun addEntry(record: MealRecord): Result<MealRecord>
+    suspend fun updateEntry(record: MealRecord): Result<MealRecord>
     suspend fun getDailyEntries(
         date: String,
         timeZone: String = "UTC",

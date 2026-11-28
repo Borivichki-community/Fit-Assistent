@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.model
 
+import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.SyncStatus
@@ -23,4 +24,9 @@ data class MealRecordUiModel(
     val syncStatus: SyncStatus,
     val syncStatusLabel: String,
     val timeLabel: String,
+    val sourceType: EntrySourceType = EntrySourceType.UNSPECIFIED,
+    val sourceId: String? = null,
+    val weightGrams: Double = 0.0,
+    val isFavorite: Boolean = false,
+    val portionsLabel: String = "",
 )

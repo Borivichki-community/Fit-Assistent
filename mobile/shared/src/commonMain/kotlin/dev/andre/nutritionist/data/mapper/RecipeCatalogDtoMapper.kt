@@ -121,6 +121,11 @@ object RecipeCatalogDtoMapper {
         visibility = visibility.toProto(),
         servingsCount = servingsCount,
         ingredients = ingredients.map { it.toProto(id.raw) },
+        overrideNutrition = overrideNutrition,
+        caloriesPer100g = nutrition.calories,
+        proteinsPer100g = nutrition.proteins,
+        fatsPer100g = nutrition.fats,
+        carbsPer100g = nutrition.carbs,
     )
 
     fun RecipeIngredient.toProto(recipeId: String = ""): RecipeIngredientDtoProto = RecipeIngredientDtoProto(

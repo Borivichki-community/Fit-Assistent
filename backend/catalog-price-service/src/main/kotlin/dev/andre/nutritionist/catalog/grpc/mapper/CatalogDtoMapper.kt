@@ -47,6 +47,14 @@ fun ProductEntity.toProto(regionFilterId: UUID? = null): ProductItem {
                     .build(),
             ).setVersion(version)
             .setCreatedAt(createdAt.toProtoTimestamp())
+            .setAuthorId(authorId ?: "")
+            .setVisibility(visibility)
+            .setDescription(description ?: "")
+            .setManufacturer(manufacturer ?: "")
+            .setCountry(country ?: "")
+            .setShelfLife(shelfLife ?: "")
+            .setStorageConditions(storageConditions ?: "")
+            .setIsVerified(isVerified)
 
     val filteredPrices =
         if (org.hibernate.Hibernate.isInitialized(prices)) {

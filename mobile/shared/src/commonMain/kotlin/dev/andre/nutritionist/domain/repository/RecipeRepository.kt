@@ -18,5 +18,7 @@ interface RecipeRepository {
 
     suspend fun saveRecipe(recipe: Recipe): Result<Unit>
     suspend fun deleteSavedRecipe(id: RecipeId): Result<Unit>
+    suspend fun toggleFavoriteRecipe(recipe: Recipe): Result<Boolean>
+    suspend fun getSavedRecipeById(id: RecipeId): Recipe?
     fun observeSavedRecipes(): Flow<List<Recipe>>
 }

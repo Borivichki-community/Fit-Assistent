@@ -2,14 +2,23 @@ package dev.andre.nutritionist.data.remote.grpc
 
 import com.budgetntr.proto.catalog.v1.AveragePriceItemProto
 import com.budgetntr.proto.catalog.v1.CatalogNutritionFactsProto
+import com.budgetntr.proto.catalog.v1.CreateProductRequest
+import com.budgetntr.proto.catalog.v1.CreateProductResponse
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.GetProductResponse
+import com.budgetntr.proto.catalog.v1.ListRegionsRequest
+import com.budgetntr.proto.catalog.v1.ListRegionsResponse
 import com.budgetntr.proto.catalog.v1.ProductItemProto
+import com.budgetntr.proto.catalog.v1.PublishProductRequest
+import com.budgetntr.proto.catalog.v1.PublishProductResponse
+import com.budgetntr.proto.catalog.v1.RegionItemProto
 import com.budgetntr.proto.catalog.v1.RegionalPriceItemProto
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsResponse
+import com.budgetntr.proto.catalog.v1.UpdateProductRequest
+import com.budgetntr.proto.catalog.v1.UpdateProductResponse
 import com.budgetntr.proto.profile.v1.TimestampProto
 import com.google.protobuf.CodedInputStream
 import com.google.protobuf.CodedOutputStream
@@ -33,6 +42,22 @@ class AndroidCatalogGrpcServiceClient(
 
     override suspend fun getAveragePrices(request: GetAveragePricesRequest): GetAveragePricesResponse {
         return channel.unaryCall(getAveragePricesMethod, request)
+    }
+
+    override suspend fun createProduct(request: CreateProductRequest): CreateProductResponse {
+        return channel.unaryCall(createProductMethod, request)
+    }
+
+    override suspend fun updateProduct(request: UpdateProductRequest): UpdateProductResponse {
+        return channel.unaryCall(updateProductMethod, request)
+    }
+
+    override suspend fun publishProduct(request: PublishProductRequest): PublishProductResponse {
+        return channel.unaryCall(publishProductMethod, request)
+    }
+
+    override suspend fun listRegions(request: ListRegionsRequest): ListRegionsResponse {
+        return channel.unaryCall(listRegionsMethod, request)
     }
 
     companion object {
@@ -60,6 +85,38 @@ class AndroidCatalogGrpcServiceClient(
                 .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "GetAveragePrices"))
                 .setRequestMarshaller(GetAveragePricesRequestMarshaller)
                 .setResponseMarshaller(GetAveragePricesResponseMarshaller)
+                .build()
+
+        val createProductMethod: MethodDescriptor<CreateProductRequest, CreateProductResponse> =
+            MethodDescriptor.newBuilder<CreateProductRequest, CreateProductResponse>()
+                .setType(MethodDescriptor.MethodType.UNARY)
+                .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "CreateProduct"))
+                .setRequestMarshaller(CreateProductRequestMarshaller)
+                .setResponseMarshaller(CreateProductResponseMarshaller)
+                .build()
+
+        val updateProductMethod: MethodDescriptor<UpdateProductRequest, UpdateProductResponse> =
+            MethodDescriptor.newBuilder<UpdateProductRequest, UpdateProductResponse>()
+                .setType(MethodDescriptor.MethodType.UNARY)
+                .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "UpdateProduct"))
+                .setRequestMarshaller(UpdateProductRequestMarshaller)
+                .setResponseMarshaller(UpdateProductResponseMarshaller)
+                .build()
+
+        val publishProductMethod: MethodDescriptor<PublishProductRequest, PublishProductResponse> =
+            MethodDescriptor.newBuilder<PublishProductRequest, PublishProductResponse>()
+                .setType(MethodDescriptor.MethodType.UNARY)
+                .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "PublishProduct"))
+                .setRequestMarshaller(PublishProductRequestMarshaller)
+                .setResponseMarshaller(PublishProductResponseMarshaller)
+                .build()
+
+        val listRegionsMethod: MethodDescriptor<ListRegionsRequest, ListRegionsResponse> =
+            MethodDescriptor.newBuilder<ListRegionsRequest, ListRegionsResponse>()
+                .setType(MethodDescriptor.MethodType.UNARY)
+                .setFullMethodName(MethodDescriptor.generateFullMethodName(SERVICE_NAME, "ListRegions"))
+                .setRequestMarshaller(ListRegionsRequestMarshaller)
+                .setResponseMarshaller(ListRegionsResponseMarshaller)
                 .build()
     }
 }
@@ -255,6 +312,7 @@ internal object GetAveragePricesResponseMarshaller : MethodDescriptor.Marshaller
             if (price.averagePrice != 0.0) itemCos.writeDouble(2, price.averagePrice)
             if (price.currency.isNotEmpty()) itemCos.writeString(3, price.currency)
             if (price.regionCount != 0) itemCos.writeInt32(4, price.regionCount)
+            if (price.unit.isNotEmpty()) itemCos.writeString(5, price.unit)
             itemCos.flush()
             cos.writeByteArray(1, itemBaos.toByteArray())
         }
@@ -276,6 +334,7 @@ internal object GetAveragePricesResponseMarshaller : MethodDescriptor.Marshaller
                     var averagePrice = 0.0
                     var currency = "RUB"
                     var regionCount = 0
+                    var unit = "KG"
                     while (true) {
                         val itemTag = itemCis.readTag()
                         if (itemTag == 0) break
@@ -284,6 +343,7 @@ internal object GetAveragePricesResponseMarshaller : MethodDescriptor.Marshaller
                             (2 shl 3) or 1 -> averagePrice = itemCis.readDouble()
                             (3 shl 3) or 2 -> currency = itemCis.readString()
                             (4 shl 3) or 0 -> regionCount = itemCis.readInt32()
+                            (5 shl 3) or 2 -> unit = itemCis.readString()
                             else -> itemCis.skipField(itemTag)
                         }
                     }
@@ -293,6 +353,7 @@ internal object GetAveragePricesResponseMarshaller : MethodDescriptor.Marshaller
                             averagePrice = averagePrice,
                             currency = currency,
                             regionCount = regionCount,
+                            unit = unit,
                         )
                     )
                 }
@@ -347,8 +408,48 @@ internal object ProductItemMarshallerHelper {
             cos.writeByteArray(8, priceBaos.toByteArray())
         }
 
+        if (value.authorId.isNotEmpty()) cos.writeString(9, value.authorId)
+        if (value.visibility.isNotEmpty()) cos.writeString(10, value.visibility)
+        if (value.description.isNotEmpty()) cos.writeString(11, value.description)
+        if (value.manufacturer.isNotEmpty()) cos.writeString(12, value.manufacturer)
+        if (value.country.isNotEmpty()) cos.writeString(13, value.country)
+        if (value.shelfLife.isNotEmpty()) cos.writeString(14, value.shelfLife)
+        if (value.storageConditions.isNotEmpty()) cos.writeString(15, value.storageConditions)
+        if (value.isVerified) cos.writeBool(16, value.isVerified)
+
         cos.flush()
         return baos.toByteArray()
+    }
+
+    fun writeNutritionFacts(nutrition: CatalogNutritionFactsProto): ByteArray {
+        val nutBaos = ByteArrayOutputStream()
+        val nutCos = CodedOutputStream.newInstance(nutBaos)
+        if (nutrition.caloriesPer100g != 0.0) nutCos.writeDouble(1, nutrition.caloriesPer100g)
+        if (nutrition.proteinsPer100g != 0.0) nutCos.writeDouble(2, nutrition.proteinsPer100g)
+        if (nutrition.fatsPer100g != 0.0) nutCos.writeDouble(3, nutrition.fatsPer100g)
+        if (nutrition.carbsPer100g != 0.0) nutCos.writeDouble(4, nutrition.carbsPer100g)
+        nutCos.flush()
+        return nutBaos.toByteArray()
+    }
+
+    fun readNutritionFacts(nutBytes: ByteArray): CatalogNutritionFactsProto {
+        val nutCis = CodedInputStream.newInstance(nutBytes)
+        var c = 0.0
+        var p = 0.0
+        var f = 0.0
+        var cb = 0.0
+        while (true) {
+            val nutTag = nutCis.readTag()
+            if (nutTag == 0) break
+            when (nutTag) {
+                (1 shl 3) or 1 -> c = nutCis.readDouble()
+                (2 shl 3) or 1 -> p = nutCis.readDouble()
+                (3 shl 3) or 1 -> f = nutCis.readDouble()
+                (4 shl 3) or 1 -> cb = nutCis.readDouble()
+                else -> nutCis.skipField(nutTag)
+            }
+        }
+        return CatalogNutritionFactsProto(caloriesPer100g = c, proteinsPer100g = p, fatsPer100g = f, carbsPer100g = cb)
     }
 
     fun fromByteArray(bytes: ByteArray): ProductItemProto {
@@ -361,6 +462,14 @@ internal object ProductItemMarshallerHelper {
         var version = 0L
         var createdAt = TimestampProto()
         val prices = mutableListOf<RegionalPriceItemProto>()
+        var authorId = ""
+        var visibility = "PUBLIC"
+        var description = ""
+        var manufacturer = ""
+        var country = ""
+        var shelfLife = ""
+        var storageConditions = ""
+        var isVerified = false
 
         while (true) {
             val tag = cis.readTag()
@@ -370,26 +479,7 @@ internal object ProductItemMarshallerHelper {
                 (2 shl 3) or 2 -> name = cis.readString()
                 (3 shl 3) or 2 -> barcode = cis.readString()
                 (4 shl 3) or 2 -> category = cis.readString()
-                (5 shl 3) or 2 -> {
-                    val nutBytes = cis.readByteArray()
-                    val nutCis = CodedInputStream.newInstance(nutBytes)
-                    var c = 0.0
-                    var p = 0.0
-                    var f = 0.0
-                    var cb = 0.0
-                    while (true) {
-                        val nutTag = nutCis.readTag()
-                        if (nutTag == 0) break
-                        when (nutTag) {
-                            (1 shl 3) or 1 -> c = nutCis.readDouble()
-                            (2 shl 3) or 1 -> p = nutCis.readDouble()
-                            (3 shl 3) or 1 -> f = nutCis.readDouble()
-                            (4 shl 3) or 1 -> cb = nutCis.readDouble()
-                            else -> nutCis.skipField(nutTag)
-                        }
-                    }
-                    nutrition = CatalogNutritionFactsProto(caloriesPer100g = c, proteinsPer100g = p, fatsPer100g = f, carbsPer100g = cb)
-                }
+                (5 shl 3) or 2 -> nutrition = readNutritionFacts(cis.readByteArray())
                 (6 shl 3) or 0 -> version = cis.readInt64()
                 (7 shl 3) or 2 -> {
                     val tsBytes = cis.readByteArray()
@@ -443,6 +533,14 @@ internal object ProductItemMarshallerHelper {
                         )
                     )
                 }
+                (9 shl 3) or 2 -> authorId = cis.readString()
+                (10 shl 3) or 2 -> visibility = cis.readString()
+                (11 shl 3) or 2 -> description = cis.readString()
+                (12 shl 3) or 2 -> manufacturer = cis.readString()
+                (13 shl 3) or 2 -> country = cis.readString()
+                (14 shl 3) or 2 -> shelfLife = cis.readString()
+                (15 shl 3) or 2 -> storageConditions = cis.readString()
+                (16 shl 3) or 0 -> isVerified = cis.readBool()
                 else -> cis.skipField(tag)
             }
         }
@@ -455,6 +553,325 @@ internal object ProductItemMarshallerHelper {
             version = version,
             createdAt = createdAt,
             prices = prices,
+            authorId = authorId,
+            visibility = visibility,
+            description = description,
+            manufacturer = manufacturer,
+            country = country,
+            shelfLife = shelfLife,
+            storageConditions = storageConditions,
+            isVerified = isVerified,
         )
+    }
+}
+
+internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<CreateProductRequest> {
+    override fun stream(value: CreateProductRequest): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        if (value.name.isNotEmpty()) cos.writeString(1, value.name)
+        if (value.barcode.isNotEmpty()) cos.writeString(2, value.barcode)
+        if (value.category.isNotEmpty()) cos.writeString(3, value.category)
+        cos.writeByteArray(4, ProductItemMarshallerHelper.writeNutritionFacts(value.nutrition))
+        if (value.visibility.isNotEmpty()) cos.writeString(5, value.visibility)
+        if (value.description.isNotEmpty()) cos.writeString(6, value.description)
+        if (value.manufacturer.isNotEmpty()) cos.writeString(7, value.manufacturer)
+        if (value.country.isNotEmpty()) cos.writeString(8, value.country)
+        if (value.shelfLife.isNotEmpty()) cos.writeString(9, value.shelfLife)
+        if (value.storageConditions.isNotEmpty()) cos.writeString(10, value.storageConditions)
+        value.price?.let { cos.writeDouble(11, it) }
+        if (value.currency.isNotEmpty()) cos.writeString(12, value.currency)
+        if (value.unit.isNotEmpty()) cos.writeString(13, value.unit)
+        if (value.regionId.isNotEmpty()) cos.writeString(14, value.regionId)
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): CreateProductRequest {
+        val cis = CodedInputStream.newInstance(stream)
+        var name = ""
+        var barcode = ""
+        var category = ""
+        var nutrition = CatalogNutritionFactsProto()
+        var visibility = "PRIVATE"
+        var description = ""
+        var manufacturer = ""
+        var country = ""
+        var shelfLife = ""
+        var storageConditions = ""
+        var price: Double? = null
+        var currency = "RUB"
+        var unit = "100G"
+        var regionId = ""
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> name = cis.readString()
+                (2 shl 3) or 2 -> barcode = cis.readString()
+                (3 shl 3) or 2 -> category = cis.readString()
+                (4 shl 3) or 2 -> nutrition = ProductItemMarshallerHelper.readNutritionFacts(cis.readByteArray())
+                (5 shl 3) or 2 -> visibility = cis.readString()
+                (6 shl 3) or 2 -> description = cis.readString()
+                (7 shl 3) or 2 -> manufacturer = cis.readString()
+                (8 shl 3) or 2 -> country = cis.readString()
+                (9 shl 3) or 2 -> shelfLife = cis.readString()
+                (10 shl 3) or 2 -> storageConditions = cis.readString()
+                (11 shl 3) or 1 -> price = cis.readDouble()
+                (12 shl 3) or 2 -> currency = cis.readString()
+                (13 shl 3) or 2 -> unit = cis.readString()
+                (14 shl 3) or 2 -> regionId = cis.readString()
+                else -> cis.skipField(tag)
+            }
+        }
+        return CreateProductRequest(
+            name = name,
+            barcode = barcode,
+            category = category,
+            nutrition = nutrition,
+            visibility = visibility,
+            description = description,
+            manufacturer = manufacturer,
+            country = country,
+            shelfLife = shelfLife,
+            storageConditions = storageConditions,
+            price = price,
+            currency = currency,
+            unit = unit,
+            regionId = regionId,
+        )
+    }
+}
+
+internal object CreateProductResponseMarshaller : MethodDescriptor.Marshaller<CreateProductResponse> {
+    override fun stream(value: CreateProductResponse): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        cos.writeByteArray(1, ProductItemMarshallerHelper.toByteArray(value.product))
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): CreateProductResponse {
+        val cis = CodedInputStream.newInstance(stream)
+        var product = ProductItemProto()
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> product = ProductItemMarshallerHelper.fromByteArray(cis.readByteArray())
+                else -> cis.skipField(tag)
+            }
+        }
+        return CreateProductResponse(product = product)
+    }
+}
+
+internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<UpdateProductRequest> {
+    override fun stream(value: UpdateProductRequest): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        if (value.productId.isNotEmpty()) cos.writeString(1, value.productId)
+        if (value.name.isNotEmpty()) cos.writeString(2, value.name)
+        if (value.barcode.isNotEmpty()) cos.writeString(3, value.barcode)
+        if (value.category.isNotEmpty()) cos.writeString(4, value.category)
+        cos.writeByteArray(5, ProductItemMarshallerHelper.writeNutritionFacts(value.nutrition))
+        if (value.visibility.isNotEmpty()) cos.writeString(6, value.visibility)
+        if (value.description.isNotEmpty()) cos.writeString(7, value.description)
+        if (value.manufacturer.isNotEmpty()) cos.writeString(8, value.manufacturer)
+        if (value.country.isNotEmpty()) cos.writeString(9, value.country)
+        if (value.shelfLife.isNotEmpty()) cos.writeString(10, value.shelfLife)
+        if (value.storageConditions.isNotEmpty()) cos.writeString(11, value.storageConditions)
+        value.price?.let { cos.writeDouble(12, it) }
+        if (value.currency.isNotEmpty()) cos.writeString(13, value.currency)
+        if (value.unit.isNotEmpty()) cos.writeString(14, value.unit)
+        if (value.regionId.isNotEmpty()) cos.writeString(15, value.regionId)
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): UpdateProductRequest {
+        val cis = CodedInputStream.newInstance(stream)
+        var productId = ""
+        var name = ""
+        var barcode = ""
+        var category = ""
+        var nutrition = CatalogNutritionFactsProto()
+        var visibility = ""
+        var description = ""
+        var manufacturer = ""
+        var country = ""
+        var shelfLife = ""
+        var storageConditions = ""
+        var price: Double? = null
+        var currency = "RUB"
+        var unit = "100G"
+        var regionId = ""
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> productId = cis.readString()
+                (2 shl 3) or 2 -> name = cis.readString()
+                (3 shl 3) or 2 -> barcode = cis.readString()
+                (4 shl 3) or 2 -> category = cis.readString()
+                (5 shl 3) or 2 -> nutrition = ProductItemMarshallerHelper.readNutritionFacts(cis.readByteArray())
+                (6 shl 3) or 2 -> visibility = cis.readString()
+                (7 shl 3) or 2 -> description = cis.readString()
+                (8 shl 3) or 2 -> manufacturer = cis.readString()
+                (9 shl 3) or 2 -> country = cis.readString()
+                (10 shl 3) or 2 -> shelfLife = cis.readString()
+                (11 shl 3) or 2 -> storageConditions = cis.readString()
+                (12 shl 3) or 1 -> price = cis.readDouble()
+                (13 shl 3) or 2 -> currency = cis.readString()
+                (14 shl 3) or 2 -> unit = cis.readString()
+                (15 shl 3) or 2 -> regionId = cis.readString()
+                else -> cis.skipField(tag)
+            }
+        }
+        return UpdateProductRequest(
+            productId = productId,
+            name = name,
+            barcode = barcode,
+            category = category,
+            nutrition = nutrition,
+            visibility = visibility,
+            description = description,
+            manufacturer = manufacturer,
+            country = country,
+            shelfLife = shelfLife,
+            storageConditions = storageConditions,
+            price = price,
+            currency = currency,
+            unit = unit,
+            regionId = regionId,
+        )
+    }
+}
+
+internal object UpdateProductResponseMarshaller : MethodDescriptor.Marshaller<UpdateProductResponse> {
+    override fun stream(value: UpdateProductResponse): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        cos.writeByteArray(1, ProductItemMarshallerHelper.toByteArray(value.product))
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): UpdateProductResponse {
+        val cis = CodedInputStream.newInstance(stream)
+        var product = ProductItemProto()
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> product = ProductItemMarshallerHelper.fromByteArray(cis.readByteArray())
+                else -> cis.skipField(tag)
+            }
+        }
+        return UpdateProductResponse(product = product)
+    }
+}
+
+internal object PublishProductRequestMarshaller : MethodDescriptor.Marshaller<PublishProductRequest> {
+    override fun stream(value: PublishProductRequest): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        if (value.productId.isNotEmpty()) cos.writeString(1, value.productId)
+        if (value.visibility.isNotEmpty()) cos.writeString(2, value.visibility)
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): PublishProductRequest {
+        val cis = CodedInputStream.newInstance(stream)
+        var productId = ""
+        var visibility = "PUBLIC"
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> productId = cis.readString()
+                (2 shl 3) or 2 -> visibility = cis.readString()
+                else -> cis.skipField(tag)
+            }
+        }
+        return PublishProductRequest(productId = productId, visibility = visibility)
+    }
+}
+
+internal object PublishProductResponseMarshaller : MethodDescriptor.Marshaller<PublishProductResponse> {
+    override fun stream(value: PublishProductResponse): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        cos.writeByteArray(1, ProductItemMarshallerHelper.toByteArray(value.product))
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): PublishProductResponse {
+        val cis = CodedInputStream.newInstance(stream)
+        var product = ProductItemProto()
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> product = ProductItemMarshallerHelper.fromByteArray(cis.readByteArray())
+                else -> cis.skipField(tag)
+            }
+        }
+        return PublishProductResponse(product = product)
+    }
+}
+
+internal object ListRegionsRequestMarshaller : MethodDescriptor.Marshaller<ListRegionsRequest> {
+    override fun stream(value: ListRegionsRequest): InputStream = ByteArrayInputStream(ByteArray(0))
+
+    override fun parse(stream: InputStream): ListRegionsRequest = ListRegionsRequest()
+}
+
+internal object ListRegionsResponseMarshaller : MethodDescriptor.Marshaller<ListRegionsResponse> {
+    override fun stream(value: ListRegionsResponse): InputStream {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        for (region in value.regions) {
+            val itemBaos = ByteArrayOutputStream()
+            val itemCos = CodedOutputStream.newInstance(itemBaos)
+            if (region.id.isNotEmpty()) itemCos.writeString(1, region.id)
+            if (region.name.isNotEmpty()) itemCos.writeString(2, region.name)
+            itemCos.flush()
+            cos.writeByteArray(1, itemBaos.toByteArray())
+        }
+        cos.flush()
+        return ByteArrayInputStream(baos.toByteArray())
+    }
+
+    override fun parse(stream: InputStream): ListRegionsResponse {
+        val cis = CodedInputStream.newInstance(stream)
+        val regions = mutableListOf<RegionItemProto>()
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> {
+                    val itemBytes = cis.readByteArray()
+                    val itemCis = CodedInputStream.newInstance(itemBytes)
+                    var id = ""
+                    var name = ""
+                    while (true) {
+                        val itemTag = itemCis.readTag()
+                        if (itemTag == 0) break
+                        when (itemTag) {
+                            (1 shl 3) or 2 -> id = itemCis.readString()
+                            (2 shl 3) or 2 -> name = itemCis.readString()
+                            else -> itemCis.skipField(itemTag)
+                        }
+                    }
+                    regions.add(RegionItemProto(id = id, name = name))
+                }
+                else -> cis.skipField(tag)
+            }
+        }
+        return ListRegionsResponse(regions = regions)
     }
 }

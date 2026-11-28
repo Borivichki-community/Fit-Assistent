@@ -28,7 +28,13 @@ class AndroidConnectivityObserver(
         }
 
         override fun onLost(network: Network) {
-            _isConnected.value = checkCurrentConnectivity()
+            val cm = connectivityManager
+            val active = cm?.activeNetwork
+            _isConnected.value = if (active == null || active == network) {
+                false
+            } else {
+                checkCurrentConnectivity()
+            }
         }
 
         override fun onCapabilitiesChanged(
@@ -51,6 +57,12 @@ class AndroidConnectivityObserver(
         runCatching {
             connectivityManager?.unregisterNetworkCallback(networkCallback)
         }
+    }
+
+    override fun checkConnectivityNow(): Boolean {
+        val current = checkCurrentConnectivity()
+        _isConnected.value = current
+        return current
     }
 
     private fun checkCurrentConnectivity(): Boolean {

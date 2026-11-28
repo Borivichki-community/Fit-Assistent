@@ -1,9 +1,14 @@
 package dev.andre.nutritionist.presentation.dashboard
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.EntrySourceType
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import dev.andre.nutritionist.presentation.mappers.DailyNutritionUiMapper.toUiModel
 import dev.andre.nutritionist.presentation.mappers.MealRecordUiMapper.toUiModel
+import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlinx.datetime.TimeZone
 
 class DiaryUpdate(
@@ -21,7 +26,10 @@ class DiaryUpdate(
                         content = DiaryState.Content.Loading,
                     )
                 }
-                commands(DiaryCommand.ObserveDate(dateEpochMs = event.dateEpochMs, userId = effectiveUserId))
+                commands(
+                    DiaryCommand.ObserveDate(dateEpochMs = event.dateEpochMs, userId = effectiveUserId),
+                    DiaryCommand.ObserveFavorites,
+                )
             }
 
             DiaryEvent.Ui.PreviousWeekClicked -> {
@@ -77,6 +85,38 @@ class DiaryUpdate(
                 commands(DiaryCommand.DeleteRecord(event.id))
             }
 
+            DiaryEvent.Ui.UndoDeleteRecord -> {
+                val record = state.lastDeletedRecord ?: return
+                state { copy(lastDeletedRecord = null) }
+                commands(DiaryCommand.RestoreRecord(record))
+            }
+
+            is DiaryEvent.Ui.ShowExternalDeletedRecord -> {
+                state { copy(lastDeletedRecord = event.record) }
+                news(
+                    DiaryNews.ShowUndoDeleteRecord(
+                        message = "Блюдо «${event.record.nameSnapshot}» удалено",
+                        record = event.record,
+                    ),
+                )
+            }
+
+            is DiaryEvent.Ui.ToggleFavorite -> {
+                commands(DiaryCommand.ToggleFavorite(event.id))
+            }
+
+            is DiaryEvent.Ui.MoveRecordToMeal -> {
+                val current = state.items.firstOrNull { it.id == event.recordId }
+                if (current == null || current.mealType == event.targetMealType) return
+                state { copy(expandedMeals = expandedMeals + event.targetMealType) }
+                commands(
+                    DiaryCommand.MoveRecordToMeal(
+                        recordId = event.recordId,
+                        targetMealType = event.targetMealType,
+                    ),
+                )
+            }
+
             DiaryEvent.Ui.ManualSyncClicked -> {
                 commands(DiaryCommand.SyncPending)
             }
@@ -86,6 +126,10 @@ class DiaryUpdate(
                     it.toUiModel(
                         targetCalories = event.targetCalories,
                         timeZone = timeZone,
+                        recipePortionWeight = it.sourceId?.let { id -> event.recipePortionWeights[RecipeId(id)] },
+                    ).withFavoriteFlag(
+                        favoriteProductIds = state.favoriteProductIds,
+                        favoriteRecipeIds = state.favoriteRecipeIds,
                     )
                 }
                 val summaryUi = event.balance.toUiModel(
@@ -107,6 +151,51 @@ class DiaryUpdate(
                 }
             }
 
+            is DiaryEvent.Internal.FavoritesUpdated -> {
+                state {
+                    val updatedItems = items.map {
+                        it.withFavoriteFlag(
+                            favoriteProductIds = event.productIds,
+                            favoriteRecipeIds = event.recipeIds,
+                        )
+                    }
+                    copy(
+                        favoriteProductIds = event.productIds,
+                        favoriteRecipeIds = event.recipeIds,
+                        items = updatedItems,
+                    )
+                }
+            }
+
+            is DiaryEvent.Internal.FavoriteToggled -> {
+                val message = if (event.isFavorite) "Добавлено в избранное" else "Удалено из избранного"
+                news(DiaryNews.ShowSnackbar(message))
+            }
+
+            is DiaryEvent.Internal.RecordMoved -> {
+                val mealTitle = when (event.targetMealType) {
+                    MealType.BREAKFAST -> "Завтрак"
+                    MealType.LUNCH -> "Обед"
+                    MealType.DINNER -> "Ужин"
+                    MealType.SNACK -> "Перекус"
+                }
+                news(DiaryNews.ShowSnackbar("Перенесено в: $mealTitle"))
+            }
+
+            is DiaryEvent.Internal.RecordDeleted -> {
+                state { copy(lastDeletedRecord = event.record) }
+                news(
+                    DiaryNews.ShowUndoDeleteRecord(
+                        message = "Блюдо «${event.record.nameSnapshot}» удалено",
+                        record = event.record,
+                    ),
+                )
+            }
+
+            DiaryEvent.Internal.RecordRestored -> {
+                news(DiaryNews.ShowSnackbar("Блюдо восстановлено"))
+            }
+
             is DiaryEvent.Internal.SyncFinished -> {
                 val message = if (event.syncedCount > 0) {
                     "Синхронизировано записей: ${event.syncedCount}"
@@ -125,6 +214,21 @@ class DiaryUpdate(
                 news(DiaryNews.ShowSnackbar(message))
             }
         }
+    }
+
+    private fun MealRecordUiModel.withFavoriteFlag(
+        favoriteProductIds: Set<ProductId>,
+        favoriteRecipeIds: Set<RecipeId>,
+    ): MealRecordUiModel {
+        val effectiveId = sourceId?.takeIf { it.isNotBlank() } ?: "diary_${id.raw}"
+        val fav = when (sourceType) {
+            EntrySourceType.PRODUCT -> ProductId(effectiveId) in favoriteProductIds
+            EntrySourceType.RECIPE,
+            EntrySourceType.CUSTOM,
+            EntrySourceType.UNSPECIFIED,
+            -> RecipeId(effectiveId) in favoriteRecipeIds
+        }
+        return copy(isFavorite = fav)
     }
 
     private companion object {

@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.mappers
 
+import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.SyncStatus
@@ -15,6 +16,7 @@ object MealRecordUiMapper {
     fun MealRecord.toUiModel(
         targetCalories: Int = 2000,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
+        recipePortionWeight: Double? = null,
     ): MealRecordUiModel {
         val proteins = NutritionFormatter.formatGram(nutrition.proteins)
         val fats = NutritionFormatter.formatGram(nutrition.fats)
@@ -30,6 +32,13 @@ object MealRecordUiMapper {
             0.0
         }
 
+        val portionWeight = when (sourceType) {
+            EntrySourceType.PRODUCT -> 100.0
+            EntrySourceType.RECIPE -> recipePortionWeight
+            EntrySourceType.CUSTOM, EntrySourceType.UNSPECIFIED -> null
+        }
+        val portions = portionWeight?.takeIf { it.isFinite() && it > 0.0 }
+            ?.let { weightGrams / it } ?: 1.0
         return MealRecordUiModel(
             id = id,
             mealType = mealType,
@@ -49,6 +58,10 @@ object MealRecordUiMapper {
             syncStatus = syncStatus,
             syncStatusLabel = syncStatus.toLabel(),
             timeLabel = DateFormatter.formatTime(recordedAt.toEpochMilliseconds(), timeZone),
+            sourceType = sourceType,
+            sourceId = sourceId,
+            weightGrams = weightGrams,
+            portionsLabel = "Порций: ${NutritionFormatter.formatMacroValue(portions)}",
         )
     }
 

@@ -119,6 +119,14 @@ class ProfileUpdate : DslUpdate<ProfileState, ProfileEvent, ProfileCommand, Prof
                     commands(ProfileCommand.UpdateProfile(updatedProfile))
                 }
             }
+            is ProfileEvent.Ui.ChangeRegion -> {
+                val currentContent = state.content
+                if (currentContent is ProfileState.Content.Success && !state.isSaving) {
+                    val updatedProfile = currentContent.profile.copy(regionId = event.regionId)
+                    state { copy(isSaving = true, editDraft = updatedProfile) }
+                    commands(ProfileCommand.UpdateProfile(updatedProfile))
+                }
+            }
             is ProfileEvent.Ui.NameChanged -> {
                 state {
                     when (val c = content) {

@@ -78,10 +78,10 @@ class FormattersTest {
     }
 
     @Test
-    fun `DateFormatter calendar helpers compute week days month year ISO week and shifting`() {
+    fun `DateFormatter calendar helpers compute week days month year week of month and shifting`() {
         val satNov7Ms = Instant.parse("2026-11-07T12:00:00Z").toEpochMilliseconds()
         assertEquals("Ноябрь 2026", DateFormatter.formatMonthYear(satNov7Ms, TimeZone.UTC))
-        assertEquals("НЕДЕЛЯ 45", DateFormatter.formatIsoWeekLabel(satNov7Ms, TimeZone.UTC))
+        assertEquals("НЕДЕЛЯ 2", DateFormatter.formatMonthWeekLabel(satNov7Ms, TimeZone.UTC))
 
         val loggedDates = setOf(LocalDate(2026, 11, 6), LocalDate(2026, 11, 7))
         val weekDays = DateFormatter.weekDaysForDate(
@@ -105,9 +105,11 @@ class FormattersTest {
         assertTrue(weekDays[5].hasLoggedMeals)
 
         val prevWeekMs = DateFormatter.shiftDaysEpochMs(satNov7Ms, -7, TimeZone.UTC)
-        assertEquals("НЕДЕЛЯ 44", DateFormatter.formatIsoWeekLabel(prevWeekMs, TimeZone.UTC))
+        assertEquals("НЕДЕЛЯ 5", DateFormatter.formatMonthWeekLabel(prevWeekMs, TimeZone.UTC))
 
         val nextWeekMs = DateFormatter.shiftDaysEpochMs(satNov7Ms, 7, TimeZone.UTC)
-        assertEquals("НЕДЕЛЯ 46", DateFormatter.formatIsoWeekLabel(nextWeekMs, TimeZone.UTC))
+        assertEquals("НЕДЕЛЯ 3", DateFormatter.formatMonthWeekLabel(nextWeekMs, TimeZone.UTC))
+        val monthEndMs = Instant.parse("2026-08-31T12:00:00Z").toEpochMilliseconds()
+        assertEquals("НЕДЕЛЯ 6", DateFormatter.formatMonthWeekLabel(monthEndMs, TimeZone.UTC))
     }
 }

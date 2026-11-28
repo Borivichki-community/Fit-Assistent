@@ -7,6 +7,7 @@ import dev.andre.nutritionist.domain.model.GoalType
 import dev.andre.nutritionist.domain.model.NutritionGoal
 import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.ProfileId
+import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.datetime.Instant
 
@@ -32,6 +33,7 @@ object ProfileEntityMapper {
             nutritionGoal = nutritionGoal,
             weeklyBudget = weeklyBudget,
             updatedAt = Instant.fromEpochMilliseconds(updatedAtEpochMs),
+            regionId = regionId?.takeIf { it.isNotBlank() }?.let(::RegionId),
         )
     }
 
@@ -66,6 +68,7 @@ object ProfileEntityMapper {
             targetWeightKg = nutritionGoal.targetWeightKg,
             weeklyBudget = weeklyBudget,
             updatedAtEpochMs = updatedAt.toEpochMilliseconds(),
+            regionId = regionId?.raw?.takeIf { it.isNotBlank() },
         )
     }
 

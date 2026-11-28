@@ -6,12 +6,30 @@ import dev.andre.nutritionist.domain.calculator.DailyNutritionBalanceCalculator
 import dev.andre.nutritionist.domain.calculator.NutritionCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ConsumedNutrition
+import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.EntrySourceType
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.NutritionGoal
+import dev.andre.nutritionist.domain.model.Price
+import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Profile
+import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeAuthorType
+import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.model.RegionalPrice
+import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.DiaryRepository
 import dev.andre.nutritionist.domain.repository.ProfileRepository
+import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
+import dev.andre.nutritionist.domain.repository.RecipeRepository
 import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +41,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -31,6 +50,9 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 class DiaryCommandsFlowHandler(
     private val diaryRepository: DiaryRepository,
@@ -38,23 +60,32 @@ class DiaryCommandsFlowHandler(
     private val profileRepository: ProfileRepository? = null,
     private val userIdProvider: () -> UserId? = { null },
     private val diaryInitialSeeder: DiaryInitialSeeder? = null,
+    private val catalogRepository: CatalogRepository? = null,
+    private val recipeRepository: RecipeRepository? = null,
+    private val recipeCatalogRepository: RecipeCatalogRepository? = null,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : CommandsFlowHandler<DiaryCommand, DiaryEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun handle(commands: Flow<DiaryCommand>): Flow<DiaryEvent> = channelFlow {
         val observeChannel = Channel<DiaryCommand.ObserveDate>(Channel.UNLIMITED)
+        val favoritesChannel = Channel<Unit>(Channel.CONFLATED)
         val actionChannel = Channel<DiaryCommand>(Channel.UNLIMITED)
 
         launch {
             commands.collect { command ->
                 when (command) {
                     is DiaryCommand.ObserveDate -> observeChannel.send(command)
+                    DiaryCommand.ObserveFavorites -> favoritesChannel.trySend(Unit)
                     is DiaryCommand.DeleteRecord,
+                    is DiaryCommand.RestoreRecord,
+                    is DiaryCommand.ToggleFavorite,
+                    is DiaryCommand.MoveRecordToMeal,
                     DiaryCommand.SyncPending -> actionChannel.send(command)
                 }
             }
             observeChannel.close()
+            favoritesChannel.close()
             actionChannel.close()
         }
 
@@ -65,12 +96,22 @@ class DiaryCommandsFlowHandler(
         }
 
         launch {
+            favoritesChannel.receiveAsFlow()
+                .flatMapLatest { observeFavorites() }
+                .collect { send(it) }
+        }
+
+        launch {
             actionChannel.receiveAsFlow()
                 .flatMapMerge { command ->
                     when (command) {
                         is DiaryCommand.DeleteRecord -> executeDelete(command)
+                        is DiaryCommand.RestoreRecord -> executeRestore(command)
+                        is DiaryCommand.ToggleFavorite -> executeToggleFavorite(command)
+                        is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
-                        is DiaryCommand.ObserveDate -> flow { }
+                        is DiaryCommand.ObserveDate,
+                        DiaryCommand.ObserveFavorites -> flow { }
                     }
                 }
                 .collect { send(it) }
@@ -83,12 +124,29 @@ class DiaryCommandsFlowHandler(
     ): Flow<DiaryEvent> {
         val (dayStart, dayEnd) = DateFormatter.dayRangeEpochMs(dateEpochMs, timeZone)
         val (weekStart, weekEnd) = DateFormatter.weekRangeEpochMs(dateEpochMs, timeZone)
+        val (monthGridStart, monthGridEnd) = DateFormatter.monthGridRangeEpochMs(dateEpochMs, timeZone)
         val effectiveUserId = commandUserId ?: userIdProvider()
 
-        val weekRecordsFlow = diaryRepository.observeDailyRecords(weekStart, weekEnd)
+        val weekRecordsFlow = diaryRepository.observeDailyRecords(
+            minOf(weekStart, monthGridStart),
+            maxOf(weekEnd, monthGridEnd),
+        )
             .onStart {
                 diaryInitialSeeder?.ensureSeeded()
             }
+
+        val recipePortionWeights = combine(
+            recipeRepository?.observeSavedRecipes() ?: flowOf(emptyList()),
+            recipeCatalogRepository?.observeMyRecipes() ?: flowOf(emptyList()),
+        ) { saved, owned ->
+            (saved + owned).associate { recipe ->
+                recipe.id to (recipe.totalWeightGrams / recipe.servingsCount.coerceAtLeast(1))
+            }
+        }.catch { error ->
+            if (error is CancellationException) throw error
+            emit(emptyMap())
+        }
+        val recordsWithPortionWeights = combine(weekRecordsFlow, recipePortionWeights, ::Pair)
 
         val combinedFlow: Flow<DiaryEvent> = if (profileRepository != null && effectiveUserId != null) {
             channelFlow {
@@ -98,9 +156,9 @@ class DiaryCommandsFlowHandler(
                         .onFailure { if (it is CancellationException) throw it }
                 }
                 combine(
-                    weekRecordsFlow,
+                    recordsWithPortionWeights,
                     profileRepository.observeProfile(effectiveUserId),
-                ) { weekRecords, profile ->
+                ) { (weekRecords, portionWeights), profile ->
                     val dayRecords = weekRecords.filter {
                         it.recordedAt.toEpochMilliseconds() in dayStart..dayEnd
                     }
@@ -108,11 +166,12 @@ class DiaryCommandsFlowHandler(
                         dayRecords = dayRecords,
                         weekRecords = weekRecords,
                         profile = profile,
+                        recipePortionWeights = portionWeights,
                     )
                 }.collect { send(it) }
             }
         } else {
-            weekRecordsFlow.map { weekRecords ->
+            recordsWithPortionWeights.map { (weekRecords, portionWeights) ->
                 val dayRecords = weekRecords.filter {
                     it.recordedAt.toEpochMilliseconds() in dayStart..dayEnd
                 }
@@ -120,6 +179,7 @@ class DiaryCommandsFlowHandler(
                     dayRecords = dayRecords,
                     weekRecords = weekRecords,
                     profile = null,
+                    recipePortionWeights = portionWeights,
                 )
             }
         }
@@ -132,8 +192,141 @@ class DiaryCommandsFlowHandler(
             .flowOn(dispatchers.io)
     }
 
+    private fun observeFavorites(): Flow<DiaryEvent> {
+        if (catalogRepository == null && recipeRepository == null) return flowOf()
+        val prodFlow = catalogRepository?.observeFavoriteProducts() ?: flowOf(emptyList())
+        val recFlow = recipeRepository?.observeSavedRecipes() ?: flowOf(emptyList())
+        return combine(prodFlow, recFlow) { products, recipes ->
+            DiaryEvent.Internal.FavoritesUpdated(
+                productIds = products.mapTo(HashSet()) { it.id },
+                recipeIds = recipes.mapTo(HashSet()) { it.id },
+            ) as DiaryEvent
+        }
+            .catch { error ->
+                if (error is CancellationException) throw error
+                emit(DiaryEvent.Internal.Failed(error))
+            }
+            .flowOn(dispatchers.io)
+    }
+
     private fun executeDelete(command: DiaryCommand.DeleteRecord): Flow<DiaryEvent> = flow {
+        val snapshot = diaryRepository.getEntryById(command.id)
         diaryRepository.deleteEntry(command.id)
+            .onSuccess {
+                if (snapshot != null) {
+                    emit(DiaryEvent.Internal.RecordDeleted(snapshot))
+                }
+            }
+            .onFailure { error ->
+                if (error is CancellationException) throw error
+                emit(DiaryEvent.Internal.Failed(error))
+            }
+    }.flowOn(dispatchers.io)
+
+    @OptIn(ExperimentalUuidApi::class)
+    private fun executeRestore(command: DiaryCommand.RestoreRecord): Flow<DiaryEvent> = flow {
+        val freshRecord = command.record.copy(
+            id = MealRecordId(Uuid.random().toString()),
+            idempotencyKey = IdempotencyKey(Uuid.random().toString()),
+            syncStatus = SyncStatus.PENDING,
+        )
+        diaryRepository.addEntry(freshRecord)
+            .onSuccess { emit(DiaryEvent.Internal.RecordRestored) }
+            .onFailure { error ->
+                if (error is CancellationException) throw error
+                emit(DiaryEvent.Internal.Failed(error))
+            }
+    }.flowOn(dispatchers.io)
+
+    private fun executeToggleFavorite(command: DiaryCommand.ToggleFavorite): Flow<DiaryEvent> = flow {
+        val record = diaryRepository.getEntryById(command.id) ?: return@flow
+        val effectiveId = record.sourceId?.takeIf { it.isNotBlank() } ?: "diary_${record.id.raw}"
+        val factor = if (record.weightGrams > 0.0) 100.0 / record.weightGrams else 1.0
+        val per100g = NutritionFacts(
+            calories = record.nutrition.calories * factor,
+            proteins = record.nutrition.proteins * factor,
+            fats = record.nutrition.fats * factor,
+            carbs = record.nutrition.carbs * factor,
+        )
+
+        when (record.sourceType) {
+            EntrySourceType.PRODUCT -> {
+                val repo = catalogRepository ?: return@flow
+                val prodId = ProductId(effectiveId)
+                val existing = repo.getFavoriteProductById(prodId)
+                val target = existing ?: run {
+                    val remote = record.sourceId?.takeIf { it.isNotBlank() }
+                        ?.let { repo.getProduct(ProductId(it)).getOrNull() }
+                    remote ?: run {
+                        val pricePer100gMinor = record.cost?.amountMinor?.let { (it * factor).roundToLong() }
+                        val prices = pricePer100gMinor?.let { minor ->
+                            listOf(
+                                RegionalPrice(
+                                    id = "price_${prodId.raw}",
+                                    productId = prodId,
+                                    regionId = RegionId("RU-MOW"),
+                                    price = Price(
+                                        amount = Money.fromMinor(minor),
+                                        unit = "100G",
+                                    ),
+                                ),
+                            )
+                        }.orEmpty()
+                        Product(
+                            id = prodId,
+                            name = record.nameSnapshot,
+                            category = "OTHER",
+                            nutritionPer100g = per100g,
+                            prices = prices,
+                            visibility = ContentVisibility.PUBLIC,
+                        )
+                    }
+                }
+                repo.toggleFavoriteProduct(target)
+                    .onSuccess { isFav -> emit(DiaryEvent.Internal.FavoriteToggled(isFav)) }
+                    .onFailure { error ->
+                        if (error is CancellationException) throw error
+                        emit(DiaryEvent.Internal.Failed(error))
+                    }
+            }
+
+            EntrySourceType.RECIPE,
+            EntrySourceType.CUSTOM,
+            EntrySourceType.UNSPECIFIED,
+            -> {
+                val repo = recipeRepository ?: return@flow
+                val recId = RecipeId(effectiveId)
+                val existing = repo.getSavedRecipeById(recId)
+                val target = existing ?: run {
+                    val remote = record.sourceId?.takeIf { it.isNotBlank() }
+                        ?.let { recipeCatalogRepository?.getRecipeById(RecipeId(it))?.getOrNull() }
+                    remote ?: Recipe(
+                        id = recId,
+                        title = record.nameSnapshot,
+                        authorType = RecipeAuthorType.USER,
+                        visibility = ContentVisibility.PRIVATE,
+                        servingsCount = 1,
+                        totalWeightGrams = record.weightGrams.takeIf { it > 0.0 } ?: 100.0,
+                        nutrition = per100g,
+                        mealType = record.mealType,
+                        estimatedCost = record.cost ?: Money.ZERO,
+                    )
+                }
+                repo.toggleFavoriteRecipe(target)
+                    .onSuccess { isFav -> emit(DiaryEvent.Internal.FavoriteToggled(isFav)) }
+                    .onFailure { error ->
+                        if (error is CancellationException) throw error
+                        emit(DiaryEvent.Internal.Failed(error))
+                    }
+            }
+        }
+    }.flowOn(dispatchers.io)
+
+    private fun executeMoveRecordToMeal(command: DiaryCommand.MoveRecordToMeal): Flow<DiaryEvent> = flow {
+        val record = diaryRepository.getEntryById(command.recordId) ?: return@flow
+        if (record.mealType == command.targetMealType) return@flow
+        diaryRepository.updateEntry(record.copy(mealType = command.targetMealType))
+            .onSuccess { emit(DiaryEvent.Internal.RecordMoved(command.targetMealType)) }
             .onFailure { error ->
                 if (error is CancellationException) throw error
                 emit(DiaryEvent.Internal.Failed(error))
@@ -155,6 +348,7 @@ class DiaryCommandsFlowHandler(
         dayRecords: List<MealRecord>,
         weekRecords: List<MealRecord>,
         profile: Profile?,
+        recipePortionWeights: Map<RecipeId, Double>,
     ): DiaryEvent.Internal.RecordsLoaded {
         val effectiveGoal = profile?.nutritionGoal?.takeIf { it.targetCalories > 0 } ?: DEFAULT_GOAL
         val consumed = ConsumedNutrition(
@@ -181,6 +375,7 @@ class DiaryCommandsFlowHandler(
             targetCalories = effectiveGoal.targetCalories,
             loggedDatesInWeek = loggedDates,
             showCompleteProfileBanner = showBanner,
+            recipePortionWeights = recipePortionWeights,
         )
     }
 

@@ -1,0 +1,541 @@
+package dev.andre.nutritionist.presentation.catalog
+
+import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeId
+
+class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, CatalogNews>() {
+
+    override fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.update(event: CatalogEvent) {
+        when (event) {
+            is CatalogEvent.Ui.Init -> {
+                val effectiveFilterType = when (event.mode) {
+                    CatalogLaunchMode.PickIngredient -> CatalogFilterType.PRODUCTS
+                    CatalogLaunchMode.Browse,
+                    is CatalogLaunchMode.PickForDiary,
+                    -> CatalogFilterType.ALL
+                }
+                val initialContent = when (event.initialTab) {
+                    CatalogTab.ALL_DISHES -> if (state.isOnline) {
+                        CatalogState.Content.Loading
+                    } else {
+                        CatalogState.Content.Offline
+                    }
+                    CatalogTab.FAVORITES -> evaluateLocalFavoritesContent(
+                        products = state.favoriteProducts,
+                        recipes = state.favoriteRecipes,
+                        query = state.query,
+                        filterType = effectiveFilterType,
+                        mealFilter = state.mealFilter,
+                    )
+                }
+                state {
+                    copy(
+                        mode = event.mode,
+                        activeTab = event.initialTab,
+                        filterType = effectiveFilterType,
+                        content = initialContent,
+                    )
+                }
+                commands(
+                    CatalogCommand.ObserveConnectivity,
+                    CatalogCommand.ObserveFavorites,
+                    CatalogCommand.LoadDailyTarget,
+                )
+                if (event.initialTab == CatalogTab.ALL_DISHES && state.isOnline) {
+                    commands(
+                        CatalogCommand.SearchOnline(
+                            query = state.query.trim(),
+                            filterType = effectiveFilterType,
+                            forceRefresh = true,
+                        ),
+                    )
+                }
+            }
+
+            is CatalogEvent.Ui.TabSelected -> {
+                if (state.activeTab == event.tab) return
+                when (event.tab) {
+                    CatalogTab.ALL_DISHES -> {
+                        if (!state.isOnline) {
+                            state {
+                                copy(
+                                    activeTab = CatalogTab.ALL_DISHES,
+                                    content = CatalogState.Content.Offline,
+                                )
+                            }
+                        } else {
+                            state {
+                                copy(
+                                    activeTab = CatalogTab.ALL_DISHES,
+                                    content = CatalogState.Content.Loading,
+                                )
+                            }
+                            commands(
+                                CatalogCommand.SearchOnline(
+                                    query = state.query.trim(),
+                                    filterType = state.filterType,
+                                    forceRefresh = true,
+                                ),
+                            )
+                        }
+                    }
+
+                    CatalogTab.FAVORITES -> {
+                        state {
+                            copy(
+                                activeTab = CatalogTab.FAVORITES,
+                                content = evaluateLocalFavoritesContent(
+                                    products = favoriteProducts,
+                                    recipes = favoriteRecipes,
+                                    query = query,
+                                    filterType = filterType,
+                                    mealFilter = mealFilter,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+
+            CatalogEvent.Ui.SwitchToFavoritesClicked -> {
+                state {
+                    copy(
+                        activeTab = CatalogTab.FAVORITES,
+                        content = evaluateLocalFavoritesContent(
+                            products = favoriteProducts,
+                            recipes = favoriteRecipes,
+                            query = query,
+                            filterType = filterType,
+                            mealFilter = mealFilter,
+                        ),
+                    )
+                }
+            }
+
+            is CatalogEvent.Ui.QueryChanged -> {
+                when (state.activeTab) {
+                    CatalogTab.ALL_DISHES -> {
+                        if (!state.isOnline) {
+                            state { copy(query = event.query, content = CatalogState.Content.Offline) }
+                        } else {
+                            state { copy(query = event.query, content = CatalogState.Content.Loading) }
+                            commands(
+                                CatalogCommand.SearchOnline(
+                                    query = event.query.trim(),
+                                    filterType = state.filterType,
+                                ),
+                            )
+                        }
+                    }
+
+                    CatalogTab.FAVORITES -> {
+                        state {
+                            copy(
+                                query = event.query,
+                                content = evaluateLocalFavoritesContent(
+                                    products = favoriteProducts,
+                                    recipes = favoriteRecipes,
+                                    query = event.query,
+                                    filterType = filterType,
+                                    mealFilter = mealFilter,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+
+            CatalogEvent.Ui.ClearQuery -> {
+                updateQueryAndRefresh("")
+            }
+
+            is CatalogEvent.Ui.FilterTypeSelected -> {
+                if (state.filterType == event.filterType) return
+                when (state.activeTab) {
+                    CatalogTab.ALL_DISHES -> {
+                        if (!state.isOnline) {
+                            state {
+                                copy(filterType = event.filterType, content = CatalogState.Content.Offline)
+                            }
+                        } else {
+                            state {
+                                copy(filterType = event.filterType, content = CatalogState.Content.Loading)
+                            }
+                            commands(
+                                CatalogCommand.SearchOnline(
+                                    query = state.query.trim(),
+                                    filterType = event.filterType,
+                                    forceRefresh = true,
+                                ),
+                            )
+                        }
+                    }
+
+                    CatalogTab.FAVORITES -> {
+                        state {
+                            copy(
+                                filterType = event.filterType,
+                                content = evaluateLocalFavoritesContent(
+                                    products = favoriteProducts,
+                                    recipes = favoriteRecipes,
+                                    query = query,
+                                    filterType = event.filterType,
+                                    mealFilter = mealFilter,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+
+            is CatalogEvent.Ui.MealFilterSelected -> {
+                state {
+                    val nextContent = when (activeTab) {
+                        CatalogTab.ALL_DISHES -> evaluateOnlineContent(
+                            products = onlineProducts,
+                            recipes = onlineRecipes,
+                            isOnline = isOnline,
+                            filterType = filterType,
+                            mealFilter = event.mealFilter,
+                        )
+                        CatalogTab.FAVORITES -> evaluateLocalFavoritesContent(
+                            products = favoriteProducts,
+                            recipes = favoriteRecipes,
+                            query = query,
+                            filterType = filterType,
+                            mealFilter = event.mealFilter,
+                        )
+                    }
+                    copy(mealFilter = event.mealFilter, content = nextContent)
+                }
+            }
+
+            is CatalogEvent.Ui.ItemClicked -> {
+                handleItemClick(event.id, event.kind)
+            }
+
+            is CatalogEvent.Ui.ToggleFavorite -> {
+                when (event.kind) {
+                    CatalogItemKind.PRODUCT -> {
+                        val productId = ProductId(event.id)
+                        val product = state.onlineProducts.firstOrNull { it.id == productId }
+                            ?: state.favoriteProducts.firstOrNull { it.id == productId }
+                        if (product != null) {
+                            commands(CatalogCommand.ToggleFavoriteProduct(product))
+                        }
+                    }
+
+                    CatalogItemKind.RECIPE -> {
+                        val recipeId = RecipeId(event.id)
+                        val recipe = state.onlineRecipes.firstOrNull { it.id == recipeId }
+                            ?: state.favoriteRecipes.firstOrNull { it.id == recipeId }
+                        if (recipe != null) {
+                            commands(CatalogCommand.ToggleFavoriteRecipe(recipe))
+                        }
+                    }
+                }
+            }
+
+            CatalogEvent.Ui.AddCustomDishClicked -> {
+                news(CatalogNews.NavigateToCreateRecipe)
+            }
+
+            CatalogEvent.Ui.CreateProductClicked -> {
+                news(CatalogNews.NavigateToCreateProduct)
+            }
+
+            CatalogEvent.Ui.Retry -> {
+                if (state.activeTab == CatalogTab.ALL_DISHES) {
+                    if (!state.isOnline) {
+                        state { copy(content = CatalogState.Content.Offline) }
+                    } else {
+                        state { copy(content = CatalogState.Content.Loading) }
+                        commands(
+                            CatalogCommand.SearchOnline(
+                                query = state.query.trim(),
+                                filterType = state.filterType,
+                                forceRefresh = true,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            is CatalogEvent.Internal.ConnectivityChanged -> {
+                val becameOnline = !state.isOnline && event.isConnected
+                val becameOffline = !event.isConnected
+                state {
+                    val updatedContent = if (activeTab == CatalogTab.ALL_DISHES) {
+                        when {
+                            becameOffline -> CatalogState.Content.Offline
+                            becameOnline -> CatalogState.Content.Loading
+                            else -> content
+                        }
+                    } else {
+                        content
+                    }
+                    copy(isOnline = event.isConnected, content = updatedContent)
+                }
+                if (becameOnline && state.activeTab == CatalogTab.ALL_DISHES) {
+                    commands(
+                        CatalogCommand.SearchOnline(
+                            query = state.query.trim(),
+                            filterType = state.filterType,
+                            forceRefresh = true,
+                        ),
+                    )
+                }
+            }
+
+            is CatalogEvent.Internal.DailyTargetLoaded -> {
+                state {
+                    copy(
+                        dailyTargetCalories = event.targetCalories.coerceAtLeast(1),
+                        userRegionId = event.regionId,
+                    )
+                }
+            }
+
+            is CatalogEvent.Internal.OnlineLoaded -> {
+                if (state.activeTab != CatalogTab.ALL_DISHES) {
+                    state {
+                        copy(
+                            onlineProducts = event.products,
+                            onlineRecipes = event.recipes,
+                            averagePrices = averagePrices + event.averagePrices,
+                            averagePriceItems = averagePriceItems + event.averagePriceItems,
+                        )
+                    }
+                    return
+                }
+                if (!state.isOnline) {
+                    state { copy(content = CatalogState.Content.Offline) }
+                    return
+                }
+                if (state.query.trim() != event.query) return
+                state {
+                    val nextContent = evaluateOnlineContent(
+                        products = event.products,
+                        recipes = event.recipes,
+                        isOnline = isOnline,
+                        filterType = filterType,
+                        mealFilter = mealFilter,
+                    )
+                    copy(
+                        onlineProducts = event.products,
+                        onlineRecipes = event.recipes,
+                        averagePrices = averagePrices + event.averagePrices,
+                        averagePriceItems = averagePriceItems + event.averagePriceItems,
+                        content = nextContent,
+                    )
+                }
+            }
+
+            is CatalogEvent.Internal.OnlineLoadFailed -> {
+                if (state.activeTab != CatalogTab.ALL_DISHES) return
+                val nextContent = if (!state.isOnline) {
+                    CatalogState.Content.Offline
+                } else {
+                    val message = event.error.message?.takeIf { it.isNotBlank() }
+                        ?: "Не удалось загрузить каталог блюд и продуктов"
+                    CatalogState.Content.Error(message)
+                }
+                state { copy(content = nextContent) }
+            }
+
+            is CatalogEvent.Internal.FavoritesUpdated -> {
+                state {
+                    val favProdIds = event.products.mapTo(mutableSetOf()) { it.id }
+                    val favRecIds = event.recipes.mapTo(mutableSetOf()) { it.id }
+                    val nextContent = if (activeTab == CatalogTab.FAVORITES) {
+                        evaluateLocalFavoritesContent(
+                            products = event.products,
+                            recipes = event.recipes,
+                            query = query,
+                            filterType = filterType,
+                            mealFilter = mealFilter,
+                        )
+                    } else {
+                        content
+                    }
+                    copy(
+                        favoriteProducts = event.products,
+                        favoriteRecipes = event.recipes,
+                        favoriteProductIds = favProdIds,
+                        favoriteRecipeIds = favRecIds,
+                        content = nextContent,
+                    )
+                }
+            }
+
+            is CatalogEvent.Internal.AddedToDiary -> {
+                state {
+                    copy(
+                        content = if (activeTab == CatalogTab.ALL_DISHES && !isOnline) {
+                            CatalogState.Content.Offline
+                        } else {
+                            CatalogState.Content.Success(isSubmitting = false)
+                        },
+                    )
+                }
+                news(CatalogNews.DiaryEntryAdded(event.record))
+            }
+
+            is CatalogEvent.Internal.ActionFailed -> {
+                val message = event.error.message?.takeIf { it.isNotBlank() }
+                    ?: "Не удалось выполнить действие"
+                state {
+                    if (content is CatalogState.Content.Success) {
+                        copy(content = CatalogState.Content.Success(isSubmitting = false))
+                    } else {
+                        this
+                    }
+                }
+                news(CatalogNews.ShowSnackbar(message))
+            }
+        }
+    }
+
+    private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.updateQueryAndRefresh(newQuery: String) {
+        when (state.activeTab) {
+            CatalogTab.ALL_DISHES -> {
+                if (!state.isOnline) {
+                    state { copy(query = newQuery, content = CatalogState.Content.Offline) }
+                } else {
+                    state { copy(query = newQuery, content = CatalogState.Content.Loading) }
+                    commands(
+                        CatalogCommand.SearchOnline(
+                            query = newQuery.trim(),
+                            filterType = state.filterType,
+                            forceRefresh = true,
+                        ),
+                    )
+                }
+            }
+
+            CatalogTab.FAVORITES -> {
+                state {
+                    copy(
+                        query = newQuery,
+                        content = evaluateLocalFavoritesContent(
+                            products = favoriteProducts,
+                            recipes = favoriteRecipes,
+                            query = newQuery,
+                            filterType = filterType,
+                            mealFilter = mealFilter,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.handleItemClick(
+        id: String,
+        kind: CatalogItemKind,
+    ) {
+        when (val launchMode = state.mode) {
+            CatalogLaunchMode.Browse -> {
+                val isEditable = state.activeTab == CatalogTab.FAVORITES
+                when (kind) {
+                    CatalogItemKind.PRODUCT ->
+                        news(CatalogNews.NavigateToProductDetail(ProductId(id), isEditable = isEditable))
+                    CatalogItemKind.RECIPE ->
+                        news(CatalogNews.NavigateToRecipeDetail(RecipeId(id), isEditable = isEditable))
+                }
+            }
+
+            is CatalogLaunchMode.PickForDiary -> {
+                if (state.content is CatalogState.Content.Success && state.content.isSubmitting) return
+                when (kind) {
+                    CatalogItemKind.PRODUCT -> {
+                        val product = findProduct(ProductId(id)) ?: return
+                        state { copy(content = CatalogState.Content.Success(isSubmitting = true)) }
+                        commands(
+                            CatalogCommand.AddProductToDiary(
+                                product = product,
+                                mealType = launchMode.mealType,
+                                dateEpochMs = launchMode.dateEpochMs,
+                            ),
+                        )
+                    }
+
+                    CatalogItemKind.RECIPE -> {
+                        val recipe = findRecipe(RecipeId(id)) ?: return
+                        state { copy(content = CatalogState.Content.Success(isSubmitting = true)) }
+                        commands(
+                            CatalogCommand.AddRecipeToDiary(
+                                recipe = recipe,
+                                mealType = launchMode.mealType,
+                                dateEpochMs = launchMode.dateEpochMs,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            CatalogLaunchMode.PickIngredient -> {
+                if (kind == CatalogItemKind.PRODUCT) {
+                    val product = findProduct(ProductId(id)) ?: return
+                    news(CatalogNews.IngredientPicked(product))
+                }
+            }
+        }
+    }
+
+    private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.findProduct(id: ProductId): Product? =
+        if (state.activeTab == CatalogTab.FAVORITES) {
+            state.favoriteProducts.firstOrNull { it.id == id }
+                ?: state.onlineProducts.firstOrNull { it.id == id }
+        } else {
+            state.onlineProducts.firstOrNull { it.id == id }
+                ?: state.favoriteProducts.firstOrNull { it.id == id }
+        }
+
+    private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.findRecipe(id: RecipeId): Recipe? =
+        if (state.activeTab == CatalogTab.FAVORITES) {
+            state.favoriteRecipes.firstOrNull { it.id == id }
+                ?: state.onlineRecipes.firstOrNull { it.id == id }
+        } else {
+            state.onlineRecipes.firstOrNull { it.id == id }
+                ?: state.favoriteRecipes.firstOrNull { it.id == id }
+        }
+
+    private fun evaluateOnlineContent(
+        products: List<Product>,
+        recipes: List<Recipe>,
+        isOnline: Boolean,
+        filterType: CatalogFilterType,
+        mealFilter: CatalogMealFilter,
+    ): CatalogState.Content {
+        if (!isOnline) return CatalogState.Content.Offline
+        val hasItems = CatalogUiStateMapper.filterCatalogItems(
+            products = products,
+            recipes = recipes,
+            query = "",
+            filterType = filterType,
+            mealFilter = mealFilter,
+        ).hasAny
+        return if (hasItems) CatalogState.Content.Success() else CatalogState.Content.Empty
+    }
+
+    private fun evaluateLocalFavoritesContent(
+        products: List<Product>,
+        recipes: List<Recipe>,
+        query: String,
+        filterType: CatalogFilterType,
+        mealFilter: CatalogMealFilter,
+    ): CatalogState.Content {
+        val hasItems = CatalogUiStateMapper.filterCatalogItems(
+            products = products,
+            recipes = recipes,
+            query = query,
+            filterType = filterType,
+            mealFilter = mealFilter,
+        ).hasAny
+        return if (hasItems) CatalogState.Content.Success() else CatalogState.Content.Empty
+    }
+}
