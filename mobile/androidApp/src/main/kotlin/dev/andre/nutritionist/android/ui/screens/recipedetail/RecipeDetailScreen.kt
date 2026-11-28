@@ -51,13 +51,6 @@ fun RecipeDetailScreen(
     val extendedColors = FitThemeTokens.colors
     val coroutineScope = rememberCoroutineScope()
 
-    var isEditingTitle by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
-    var isEditingServings by remember { mutableStateOf(false) }
-    var isEditingCookingSteps by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
     var showAddToDiarySheet by remember { mutableStateOf(false) }
 
     val sharePlaceholderMsg = stringResource(R.string.detail_share)
@@ -126,10 +119,6 @@ fun RecipeDetailScreen(
                             else -> stringResource(R.string.detail_private_badge)
                         },
                         isRecipe = true,
-                        showCameraButton = true,
-                        onCameraClick = {
-                            coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
-                        },
                     )
 
                     // 2. Заголовок + Карандаш ТОЛЬКО для названия и категории приёма пищи + Единственный лайк
@@ -140,16 +129,7 @@ fun RecipeDetailScreen(
                         tags = uiState.tags,
                         onToggleFavorite = { onEvent(RecipeDetailEvent.Ui.ToggleFavorite) },
                         favoriteButtonTag = "recipe_favorite_button",
-                        isEditable = uiState.isEditable,
-                        isEditingTitle = uiState.isEditable && isEditingTitle,
-                        editTitleTag = "recipe_title_edit_toggle",
-                        onEditTitleClick = {
-                            if (uiState.isEditable) {
-                                isEditingTitle = !isEditingTitle
-                            } else {
-                                onEvent(RecipeDetailEvent.Ui.ForkToMineClicked)
-                            }
-                        },
+                        isEditingTitle = uiState.isEditable,
                         editableTitleContent = {
                             RecipeTitleAndMealEditorCard(uiState = uiState, onEvent = onEvent)
                         },
@@ -160,11 +140,6 @@ fun RecipeDetailScreen(
                         portionSummaryLabel = uiState.portionSummaryLabel,
                         multiplierLabel = uiState.portionMultiplierLabel,
                         unitPriceLabel = uiState.portionUnitPriceLabel,
-                        isEditable = uiState.isEditable,
-                        isEditingServings = uiState.isEditable && isEditingServings,
-                        servingsLabel = uiState.servingsLabel,
-                        onToggleServingsEdit = { isEditingServings = !isEditingServings },
-                        onServingsDelta = { d -> onEvent(RecipeDetailEvent.Ui.ServingsDelta(d)) },
                         onDecrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(-0.5)) },
                         onIncrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(0.5)) },
                     )
@@ -201,15 +176,7 @@ fun RecipeDetailScreen(
                         cookingTimeLabel = uiState.cookingTimeLabel,
                         description = uiState.description,
                         steps = uiState.cookingSteps,
-                        isEditable = uiState.isEditable,
-                        isEditingMetadata = uiState.isEditable && isEditingCookingSteps,
-                        onToggleEdit = {
-                            if (uiState.isEditable) {
-                                isEditingCookingSteps = !isEditingCookingSteps
-                            } else {
-                                onEvent(RecipeDetailEvent.Ui.ForkToMineClicked)
-                            }
-                        },
+                        isEditingMetadata = uiState.isEditable,
                         editableContent = {
                             RecipeCookingOnlyEditorSection(uiState = uiState, onEvent = onEvent)
                         },

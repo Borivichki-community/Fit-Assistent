@@ -137,8 +137,6 @@ internal fun DetailHeroCard(
     secondaryBadgeText: String?,
     statusBadgeText: String,
     isRecipe: Boolean,
-    showCameraButton: Boolean,
-    onCameraClick: () -> Unit = {},
 ) {
     val extendedColors = FitThemeTokens.colors
     val accent = if (isRecipe) extendedColors.emeraldAccent else extendedColors.infoAccent
@@ -227,24 +225,6 @@ internal fun DetailHeroCard(
                     }
                 }
 
-                if (showCameraButton) {
-                    Surface(
-                        onClick = onCameraClick,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                        modifier = Modifier.size(34.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = FitIcons.Camera,
-                                contentDescription = stringResource(R.string.btn_quick_camera),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
             }
 
             // Нижний бейдж верификации / статуса
@@ -329,10 +309,7 @@ internal fun DetailTitleAndTagsHeader(
     tags: List<String>,
     onToggleFavorite: () -> Unit,
     favoriteButtonTag: String = "",
-    isEditable: Boolean = false,
     isEditingTitle: Boolean = false,
-    onEditTitleClick: (() -> Unit)? = null,
-    editTitleTag: String = "",
     editableTitleContent: (@Composable () -> Unit)? = null,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -371,33 +348,6 @@ internal fun DetailTitleAndTagsHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isEditable && onEditTitleClick != null) {
-                    Surface(
-                        onClick = onEditTitleClick,
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isEditingTitle) {
-                            extendedColors.emeraldAccent.copy(alpha = 0.16f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        },
-                        border = BorderStroke(
-                            1.dp,
-                            if (isEditingTitle) extendedColors.emeraldAccent.copy(alpha = 0.5f) else extendedColors.glassBorderLevel1,
-                        ),
-                        modifier = Modifier
-                            .size(42.dp)
-                            .let { if (editTitleTag.isNotEmpty()) it.testTag(editTitleTag) else it },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = FitIcons.Edit,
-                                contentDescription = stringResource(R.string.detail_edit_mini),
-                                tint = extendedColors.emeraldAccent,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
 
                 Surface(
                     onClick = onToggleFavorite,

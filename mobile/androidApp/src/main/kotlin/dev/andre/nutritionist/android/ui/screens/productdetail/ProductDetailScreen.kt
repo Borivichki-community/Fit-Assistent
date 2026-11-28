@@ -51,18 +51,6 @@ fun ProductDetailScreen(
     val extendedColors = FitThemeTokens.colors
     val coroutineScope = rememberCoroutineScope()
 
-    var isEditingTitle by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
-    var isEditingPrice by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
-    var isEditingNutrition by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
-    var isEditingDescription by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
     var showAddToDiarySheet by remember { mutableStateOf(false) }
 
     val sharePlaceholderMsg = stringResource(R.string.detail_share)
@@ -123,8 +111,8 @@ fun ProductDetailScreen(
 
                     // 1. Hero Photo Card (цена порции + единица цены + бейдж верификации)
                     DetailHeroCard(
-                        primaryBadgeText = uiState.portionPriceLabel ?: uiState.per100gSummaryLabel,
-                        primaryBadgeHighlight = uiState.portionPriceLabel != null,
+                        primaryBadgeText = uiState.pricePer100gLabel ?: uiState.per100gSummaryLabel,
+                        primaryBadgeHighlight = uiState.pricePer100gLabel != null,
                         secondaryBadgeText = uiState.priceBasisLabel,
                         statusBadgeText = when {
                             uiState.isVerified -> stringResource(R.string.detail_verified_badge)
@@ -132,7 +120,6 @@ fun ProductDetailScreen(
                             else -> stringResource(R.string.detail_private_badge)
                         },
                         isRecipe = false,
-                        showCameraButton = false,
                     )
 
                     // 2. Заголовок + Категория + единственное Избранное + точечное редактирование названия
@@ -143,37 +130,16 @@ fun ProductDetailScreen(
                         tags = uiState.tags,
                         onToggleFavorite = { onEvent(ProductDetailEvent.Ui.ToggleFavorite) },
                         favoriteButtonTag = "product_favorite_button",
-                        isEditable = uiState.isEditable,
-                        isEditingTitle = uiState.isEditable && isEditingTitle,
-                        editTitleTag = "product_title_edit_toggle",
-                        onEditTitleClick = if (uiState.isCreateMode) null else ({
-                            if (uiState.isEditable) {
-                                isEditingTitle = !isEditingTitle
-                            } else {
-                                onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
-                            }
-                        }),
+                        isEditingTitle = uiState.isEditable,
                         editableTitleContent = {
                             ProductTitleEditorCard(uiState = uiState, onEvent = onEvent)
                         },
                     )
 
                     // 3. Компактный степпер порции + отдельная правка цены / единицы
-                    PortionStepperCard(
-                        portionWeightLabel = uiState.portionWeightLabel,
-                        portionPriceLabel = uiState.portionPriceLabel,
+                    ProductBasisCard(
                         per100gSummaryLabel = uiState.per100gSummaryLabel,
                         isEditable = uiState.isEditable,
-                        isEditingPrice = uiState.isEditable && isEditingPrice,
-                        showEditAction = !uiState.isCreateMode,
-                        onTogglePriceEdit = {
-                            if (uiState.isEditable) {
-                                isEditingPrice = !isEditingPrice
-                            } else {
-                                onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
-                            }
-                        },
-                        onDelta = { delta -> onEvent(ProductDetailEvent.Ui.PortionDelta(delta)) },
                         priceEditorContent = {
                             ProductPriceEditorCard(uiState = uiState, onEvent = onEvent)
                         },
@@ -182,38 +148,18 @@ fun ProductDetailScreen(
                     // 4. Пищевая ценность (КБЖУ) 2x2 матрица + правка ТОЛЬКО КБЖУ при нажатии «Изменить»
                     DetailNutritionMatrixSection(
                         matrix = uiState.nutritionMatrix,
-                        actionButtonLabel = if (uiState.isEditable && !uiState.isCreateMode) {
-                            stringResource(
-                                if (isEditingNutrition) R.string.detail_done_mini else R.string.detail_edit_short,
-                            )
-                        } else {
-                            stringResource(R.string.detail_edit_short)
-                        },
-                        onActionClick = {
-                            if (uiState.isEditable) {
-                                isEditingNutrition = !isEditingNutrition
-                            } else {
-                                onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
-                            }
-                        },
+                        actionButtonLabel = null,
+                        onActionClick = null,
                     )
 
-                    if (uiState.isEditable && isEditingNutrition) {
+                    if (uiState.isEditable) {
                         ProductNutritionEditorCard(uiState = uiState, onEvent = onEvent)
                     }
 
                     // 5. Описание продукта + правка ТОЛЬКО описания, производителя и штрихкода
                     ProductDescriptionSection(
                         uiState = uiState,
-                        isEditingMetadata = uiState.isEditable && isEditingDescription,
-                        showEditAction = !uiState.isCreateMode,
-                        onToggleEdit = {
-                            if (uiState.isEditable) {
-                                isEditingDescription = !isEditingDescription
-                            } else {
-                                onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
-                            }
-                        },
+                        isEditingMetadata = uiState.isEditable,
                         onEvent = onEvent,
                         onVerifyBarcode = {
                             val code = uiState.barcode.ifBlank { "—" }

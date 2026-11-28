@@ -84,7 +84,6 @@ class ProductDetailScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("product_title_edit_toggle").performClick()
         composeTestRule.onNodeWithTag("product_name_input").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("product_save_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("product_publish_button").performScrollTo().assertIsDisplayed()
