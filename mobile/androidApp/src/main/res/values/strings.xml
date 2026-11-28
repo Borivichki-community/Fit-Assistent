@@ -15,7 +15,8 @@
     <string name="post_auth_profile_error">Could not load your profile</string>
     <string name="post_auth_retry">Retry</string>
     <string name="nav_recipes">Meals</string>
-    <string name="nav_statistics">Analytics</string>
+    <string name="nav_meal_plans">My plans</string>
+    <string name="nav_statistics">Statistics</string>
     <string name="action_menu">Menu</string>
 
     <!-- Dashboard / Main Screen -->

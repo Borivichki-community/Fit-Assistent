@@ -64,6 +64,13 @@ fun AppNavHost(
     authViewModel: AuthViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
 ) {
+    val navigateTab: (AppDestination) -> Unit = { destination ->
+        navController.navigate(destination.route) {
+            popUpTo(AppDestination.Dashboard.route) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     val currentEntry by navController.currentBackStackEntryAsState()
     val isAiRecipeVisible = currentEntry?.destination?.route == AppDestination.AiRecipe.pattern
     val authState by authViewModel.state.collectAsStateWithLifecycle()
@@ -196,11 +203,7 @@ fun AppNavHost(
                 onNavigateToRegistration = {
                     navController.navigate(AppDestination.Registration.route)
                 },
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
             )
         }
         dialog(
@@ -285,11 +288,7 @@ fun AppNavHost(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
                 onOpenCoachModeClick = {
                     navController.navigate(AppDestination.CoachStudents.route) {
                         launchSingleTop = true
@@ -364,6 +363,7 @@ fun AppNavHost(
                 userId = currentUserId,
                 isCoach = isCoach,
                 initialPlanId = rawPlanId?.let(::MealPlanTemplateId),
+                onDestinationSelected = navigateTab.takeIf { rawPlanId == null },
                 onBackClick = { navController.popBackStack() },
             )
         }
@@ -371,11 +371,7 @@ fun AppNavHost(
             CatalogRoute(
                 mode = CatalogLaunchMode.Browse,
                 initialTab = CatalogTab.ALL_DISHES,
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
                 onNavigateToProductDetail = { productId, isEditable, mealType ->
                     navController.navigate(
                         AppDestination.ProductDetail(
@@ -425,11 +421,7 @@ fun AppNavHost(
                 mode = launchMode,
                 initialTab = tab,
                 onBackClick = { navController.popBackStack() },
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
                 onNavigateToProductDetail = { productId, isEditable, mealType ->
                     navController.navigate(
                         AppDestination.ProductDetail(
@@ -533,6 +525,7 @@ fun AppNavHost(
         }
         composable(AppDestination.Statistics.route) {
             DashboardRoute(
+                currentDestination = AppDestination.Statistics,
                 isAiRecipeVisible = isAiRecipeVisible,
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
                 onNavigateToProfile = {
@@ -543,11 +536,7 @@ fun AppNavHost(
                 onNavigateToRegistration = {
                     navController.navigate(AppDestination.Registration.route)
                 },
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
             )
         }
     }

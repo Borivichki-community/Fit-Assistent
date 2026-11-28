@@ -84,6 +84,7 @@ fun MainScreen(
     onRetryClick: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
+    currentDestination: AppDestination = AppDestination.Dashboard,
 ) {
     val scrollState = rememberScrollState()
     val extendedColors = FitThemeTokens.colors
@@ -122,7 +123,7 @@ fun MainScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             FitBottomNavigationBar(
-                currentDestination = AppDestination.Dashboard,
+                currentDestination = currentDestination,
                 onDestinationSelected = { destination ->
                     if (destination == AppDestination.Profile) {
                         onNavigateToProfile()

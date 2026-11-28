@@ -14,8 +14,9 @@
     <string name="nav_diary">Дневник</string>
     <string name="post_auth_profile_error">Не удалось загрузить профиль</string>
     <string name="post_auth_retry">Повторить</string>
-    <string name="nav_recipes">Рационы</string>
-    <string name="nav_statistics">Аналитика</string>
+    <string name="nav_recipes">Рацион</string>
+    <string name="nav_meal_plans">Мои планы</string>
+    <string name="nav_statistics">Статистика</string>
     <string name="action_menu">Меню</string>
 
     <!-- Главный экран / Дашборд -->

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
@@ -21,6 +22,7 @@ fun MealPlansAndPublishRoute(
     initialPlanId: MealPlanTemplateId?,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onDestinationSelected: ((AppDestination) -> Unit)? = null,
     viewModel: MealPlansViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -50,5 +52,6 @@ fun MealPlansAndPublishRoute(
         onBackClick = onBackClick,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
+        onDestinationSelected = onDestinationSelected,
     )
 }

@@ -29,7 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.ui.components.ErrorContent
+import dev.andre.nutritionist.android.ui.components.FitBottomNavigationBar
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.domain.model.AccessMode
@@ -43,11 +45,17 @@ fun MealPlansAndPublishScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onDestinationSelected: ((AppDestination) -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (onDestinationSelected != null) {
+                FitBottomNavigationBar(AppDestination.MealPlans(), onDestinationSelected)
+            }
+        },
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -62,8 +70,10 @@ fun MealPlansAndPublishScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onBackClick) {
-                        Text(stringResource(R.string.common_back))
+                    if (onDestinationSelected == null) {
+                        TextButton(onClick = onBackClick) {
+                            Text(stringResource(R.string.common_back))
+                        }
                     }
                     Text(
                         text = stringResource(R.string.meal_plans_title),

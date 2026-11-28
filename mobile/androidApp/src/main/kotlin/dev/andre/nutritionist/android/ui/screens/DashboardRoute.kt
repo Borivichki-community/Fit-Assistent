@@ -52,6 +52,7 @@ fun DashboardRoute(
     onAddMealClick: (MealType) -> Unit = {},
     onMealItemClick: (MealRecordId) -> Unit = {},
     modifier: Modifier = Modifier,
+    currentDestination: AppDestination = AppDestination.Dashboard,
     diaryViewModel: DiaryViewModel = koinViewModel(),
     addMealViewModel: AddMealViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
@@ -120,6 +121,7 @@ fun DashboardRoute(
 
     MainScreen(
         state = uiState,
+        currentDestination = currentDestination,
         onDaySelected = { dateEpochMs ->
             diaryViewModel.dispatch(
                 DiaryEvent.Ui.DateSelected(
