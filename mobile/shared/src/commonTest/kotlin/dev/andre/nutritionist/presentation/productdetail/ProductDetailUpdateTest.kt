@@ -88,18 +88,17 @@ class ProductDetailUpdateTest {
                 ProductDetailEvent.Ui.Init(productId = product.id, isEditable = true, mealRecordId = rec.id),
             ).state,
         )
-        val ready = requireNotNull(
-            update.update(
-                init,
-                ProductDetailEvent.Internal.Loaded(
-                    product = product,
-                    mealRecord = rec,
-                    currentUserId = UserId("usr-1"),
-                    isFavorite = false,
-                    dailyTargetCalories = 2000,
-                ),
-            ).state,
+        val loaded = ProductDetailEvent.Internal.Loaded(
+            product = product,
+            mealRecord = rec,
+            currentUserId = UserId("usr-1"),
+            isFavorite = false,
+            dailyTargetCalories = 2000,
         )
+        val ready = requireNotNull(update.update(init, loaded).state)
+        val snapshot = loaded.copy(product = null, mealRecord = rec.copy(cost = Money.fromMinor(6750L)))
+        val offline = requireNotNull(update.update(init, snapshot).state)
+        assertEquals("67,50 ₽", mapper.map(offline).portionPriceLabel)
         val ui = mapper.map(ready)
         assertFalse(ui.isCreateMode)
         assertEquals("на 100 г", ui.priceBasisLabel)

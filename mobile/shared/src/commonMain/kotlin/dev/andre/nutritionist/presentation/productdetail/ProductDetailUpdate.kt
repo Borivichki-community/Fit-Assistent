@@ -240,7 +240,7 @@ class ProductDetailUpdate :
                             proteinsInput = NutritionFormatter.formatMacroValue(rec.nutrition.proteins * factor),
                             fatsInput = NutritionFormatter.formatMacroValue(rec.nutrition.fats * factor),
                             carbsInput = NutritionFormatter.formatMacroValue(rec.nutrition.carbs * factor),
-                            priceInput = rec.cost?.let { formatRublesInput(it) }.orEmpty(),
+                            priceInput = rec.cost?.let { formatRublesInput(it * factor) }.orEmpty(),
                             portionGrams = rec.weightGrams.takeIf { it > 0.0 } ?: 100.0,
                             targetMealType = rec.mealType,
                             originalMealRecord = rec,
