@@ -178,6 +178,7 @@ class MainScreenTest {
         composeTestRule.onNodeWithText("Йогурт Epica").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("85 ккал").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("95 ₽").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Порций: 1,3").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("3% от суточной нормы").performScrollTo().assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("delete_meal_seed-epica-lunch-1").performScrollTo().performClick()
@@ -201,6 +202,7 @@ class MainScreenTest {
             }
         }
 
+        composeTestRule.onNodeWithText("НЕДЕЛЯ 2").assertIsDisplayed()
         composeTestRule.onNodeWithTag("calendar_prev_week").performClick()
         assertTrue(prevClicked)
 
@@ -212,7 +214,7 @@ class MainScreenTest {
     }
 
     @Test
-    fun `empty day displays zero metrics and compact slot placeholders`() {
+    fun `empty day displays zero metrics without slot placeholders`() {
         composeTestRule.setContent {
             FitAssistantTheme {
                 MainScreen(state = sampleEpicaUiState(withEpicaRecord = false))

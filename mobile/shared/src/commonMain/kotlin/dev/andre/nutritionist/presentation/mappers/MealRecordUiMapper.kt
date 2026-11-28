@@ -31,6 +31,7 @@ object MealRecordUiMapper {
             0.0
         }
 
+        val portions = if (sourceType == EntrySourceType.PRODUCT) weightGrams / 100.0 else 1.0
         return MealRecordUiModel(
             id = id,
             mealType = mealType,
@@ -53,7 +54,7 @@ object MealRecordUiMapper {
             sourceType = sourceType,
             sourceId = sourceId,
             weightGrams = weightGrams,
-            portionsLabel = "Порций: ${NutritionFormatter.formatMacroValue(if (sourceType == EntrySourceType.PRODUCT) weightGrams / 100.0 else 1.0)}",
+            portionsLabel = "Порций: ${NutritionFormatter.formatMacroValue(portions)}",
         )
     }
 

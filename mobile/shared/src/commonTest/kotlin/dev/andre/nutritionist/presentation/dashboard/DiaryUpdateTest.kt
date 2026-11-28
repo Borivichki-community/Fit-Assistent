@@ -145,6 +145,7 @@ class DiaryUpdateTest {
         val updatedState = requireNotNull(successNext.state)
         assertIs<DiaryState.Content.Success>(updatedState.content)
         assertEquals(1, updatedState.items.size)
+        assertEquals("Порций: 1,3", updatedState.items.single().portionsLabel)
         assertEquals("95 ₽", updatedState.dailySummary.totalMealCostLabel)
         assertEquals("Бюджет: ~700 ₽", updatedState.dailySummary.dailyBudgetLabel)
         assertEquals("1,25", updatedState.dailySummary.fatsConsumedValue)

@@ -78,7 +78,7 @@ class FormattersTest {
     }
 
     @Test
-    fun `DateFormatter calendar helpers compute week days month year ISO week and shifting`() {
+    fun `DateFormatter calendar helpers compute week days month year week of month and shifting`() {
         val satNov7Ms = Instant.parse("2026-11-07T12:00:00Z").toEpochMilliseconds()
         assertEquals("Ноябрь 2026", DateFormatter.formatMonthYear(satNov7Ms, TimeZone.UTC))
         assertEquals("НЕДЕЛЯ 2", DateFormatter.formatMonthWeekLabel(satNov7Ms, TimeZone.UTC))
@@ -109,5 +109,7 @@ class FormattersTest {
 
         val nextWeekMs = DateFormatter.shiftDaysEpochMs(satNov7Ms, 7, TimeZone.UTC)
         assertEquals("НЕДЕЛЯ 3", DateFormatter.formatMonthWeekLabel(nextWeekMs, TimeZone.UTC))
+        val monthEndMs = Instant.parse("2026-08-31T12:00:00Z").toEpochMilliseconds()
+        assertEquals("НЕДЕЛЯ 6", DateFormatter.formatMonthWeekLabel(monthEndMs, TimeZone.UTC))
     }
 }
