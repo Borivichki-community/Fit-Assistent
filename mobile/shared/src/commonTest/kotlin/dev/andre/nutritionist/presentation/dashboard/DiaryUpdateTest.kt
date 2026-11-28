@@ -261,6 +261,9 @@ class DiaryUpdateTest {
             ).state,
         )
 
+        val scaled = update.update(loadedState, DiaryEvent.Ui.ScaleRecord(record.id, 0.5))
+        assertEquals(listOf(DiaryCommand.ScaleRecord(record.id, 0.5, 100.0)), scaled.commands)
+
         val sameSlot = update.update(
             loadedState,
             DiaryEvent.Ui.MoveRecordToMeal(record.id, MealType.LUNCH),

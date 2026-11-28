@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +44,8 @@ import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 fun MealSectionCard(
     meal: DiaryMealSectionUiModel,
     onAddMealClick: (MealType) -> Unit,
+    onScaleMeal: (MealRecordId, Double) -> Unit = { _, _ -> },
+    onGenerateBreakfast: () -> Unit = {},
     onToggleExpand: (MealType) -> Unit,
     onMealItemClick: (MealRecordId) -> Unit,
     onDeleteRecordClick: (MealRecordId) -> Unit = {},
@@ -192,12 +195,32 @@ fun MealSectionCard(
                         onClick = { onMealItemClick(entry.id) },
                         onDeleteClick = { onDeleteRecordClick(entry.id) },
                         onFavoriteClick = { onToggleFavoriteClick(entry.id) },
+                        onScalePortion = { onScaleMeal(entry.id, it) },
                         isDragging = draggingRecordId == entry.id,
                         onDragStart = { pointerWindow -> onItemDragStart(entry, pointerWindow) },
                         onDragDelta = onItemDragDelta,
                         onDragEnd = onItemDragEnd,
                         onDragCancel = onItemDragCancel,
                     )
+                }
+            }
+        }
+        if (meal.isExpanded && meal.type == MealType.BREAKFAST && meal.entries.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(stringResource(R.string.diary_empty_ai_subtitle))
+                    Column {
+                        TextButton(onClick = onGenerateBreakfast) {
+                            Text(stringResource(R.string.diary_btn_ai_generate))
+                        }
+                        TextButton(onClick = { onAddMealClick(meal.type) }) {
+                            Text(stringResource(R.string.diary_btn_create_manually))
+                        }
+                    }
                 }
             }
         }

@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,7 @@ fun MealItemRow(
     onClick: () -> Unit,
     onDeleteClick: () -> Unit = {},
     onFavoriteClick: () -> Unit = {},
+    onScalePortion: (Double) -> Unit = {},
     isDragging: Boolean = false,
     onDragStart: (Offset) -> Unit = {},
     onDragDelta: (Offset) -> Unit = {},
@@ -275,11 +277,23 @@ fun MealItemRow(
             HorizontalDivider(color = extendedColors.glassBorderLevel1)
             Spacer(modifier = Modifier.height(10.dp))
 
-            Text(
-                text = entry.portionsLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = entry.portionsLabel,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                if (entry.portionWeight != null) {
+                    TextButton(
+                        onClick = { onScalePortion(-0.5) },
+                        modifier = Modifier.testTag("decrease_portions_${entry.id.raw}"),
+                    ) { Text("−") }
+                    TextButton(
+                        onClick = { onScalePortion(0.5) },
+                        modifier = Modifier.testTag("increase_portions_${entry.id.raw}"),
+                    ) { Text("+") }
+                }
+            }
         }
     }
 }

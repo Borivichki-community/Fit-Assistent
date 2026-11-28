@@ -61,6 +61,7 @@ object MealRecordUiMapper {
             sourceType = sourceType,
             sourceId = sourceId,
             weightGrams = weightGrams,
+            portionWeight = portionWeight?.takeIf { it.isFinite() && it > 0.0 && weightGrams > 0.0 },
             portionsLabel = "Порций: ${NutritionFormatter.formatMacroValue(portions)}",
         )
     }

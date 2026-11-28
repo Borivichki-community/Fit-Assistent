@@ -69,6 +69,8 @@ fun MainScreen(
     onDaySelected: (Long) -> Unit = {},
     onPreviousWeekClick: () -> Unit = {},
     onNextWeekClick: () -> Unit = {},
+    onScaleMeal: (MealRecordId, Double) -> Unit = { _, _ -> },
+    onGenerateBreakfast: () -> Unit = {},
     onToggleMealSection: (MealType) -> Unit = {},
     onDeleteRecordClick: (MealRecordId) -> Unit = {},
     onToggleFavoriteClick: (MealRecordId) -> Unit = {},
@@ -79,7 +81,6 @@ fun MainScreen(
     onPlanDismissClick: (String) -> Unit = {},
     onAddNutritionClick: () -> Unit = {},
     onCompleteProfileClick: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {},
     onDestinationSelected: (AppDestination) -> Unit = {},
     onRetryClick: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -124,13 +125,7 @@ fun MainScreen(
         bottomBar = {
             FitBottomNavigationBar(
                 currentDestination = currentDestination,
-                onDestinationSelected = { destination ->
-                    if (destination == AppDestination.Profile) {
-                        onNavigateToProfile()
-                    } else {
-                        onDestinationSelected(destination)
-                    }
-                },
+                onDestinationSelected = onDestinationSelected,
             )
         },
     ) { paddingValues ->
@@ -225,6 +220,8 @@ fun MainScreen(
                     MealSectionCard(
                         meal = meal,
                         onAddMealClick = onAddMealClick,
+                        onScaleMeal = onScaleMeal,
+                        onGenerateBreakfast = onGenerateBreakfast,
                         onToggleExpand = onToggleMealSection,
                         onMealItemClick = onMealItemClick,
                         onDeleteRecordClick = onDeleteRecordClick,

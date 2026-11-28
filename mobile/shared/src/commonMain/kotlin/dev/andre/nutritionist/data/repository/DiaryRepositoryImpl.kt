@@ -175,7 +175,16 @@ class DiaryRepositoryImpl(
                 for (entity in pending) {
                     val domainRecord = entity.toDomain()
                     // Send to remote with the EXACT SAME idempotencyKey
-                    val result = remoteDataSource.addEntry(domainRecord)
+                    val add = remoteDataSource.addEntry(domainRecord)
+                    val remote = add.getOrNull()
+                    val needsUpdate = add.exceptionOrNull() is DomainError.Conflict ||
+                        (remote != null && remote.id == domainRecord.id && (
+                            remote.weightGrams != domainRecord.weightGrams ||
+                                remote.mealType != domainRecord.mealType ||
+                                remote.sourceId != domainRecord.sourceId ||
+                                remote.nameSnapshot != domainRecord.nameSnapshot
+                            ))
+                    val result = if (needsUpdate) remoteDataSource.updateEntry(domainRecord) else add
                     if (result.isSuccess) {
                         dao.updateSyncStatus(entity.id, SyncStatus.SYNCED.name)
                         syncedCount++

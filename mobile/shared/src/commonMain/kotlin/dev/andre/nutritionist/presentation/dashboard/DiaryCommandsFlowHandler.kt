@@ -33,13 +33,14 @@ import dev.andre.nutritionist.domain.repository.RecipeRepository
 import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flatMapMerge
+import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -66,7 +67,7 @@ class DiaryCommandsFlowHandler(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : CommandsFlowHandler<DiaryCommand, DiaryEvent> {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     override fun handle(commands: Flow<DiaryCommand>): Flow<DiaryEvent> = channelFlow {
         val observeChannel = Channel<DiaryCommand.ObserveDate>(Channel.UNLIMITED)
         val favoritesChannel = Channel<Unit>(Channel.CONFLATED)
@@ -80,6 +81,7 @@ class DiaryCommandsFlowHandler(
                     is DiaryCommand.DeleteRecord,
                     is DiaryCommand.RestoreRecord,
                     is DiaryCommand.ToggleFavorite,
+                    is DiaryCommand.ScaleRecord,
                     is DiaryCommand.MoveRecordToMeal,
                     DiaryCommand.SyncPending -> actionChannel.send(command)
                 }
@@ -103,11 +105,12 @@ class DiaryCommandsFlowHandler(
 
         launch {
             actionChannel.receiveAsFlow()
-                .flatMapMerge { command ->
+                .flatMapConcat { command ->
                     when (command) {
                         is DiaryCommand.DeleteRecord -> executeDelete(command)
                         is DiaryCommand.RestoreRecord -> executeRestore(command)
                         is DiaryCommand.ToggleFavorite -> executeToggleFavorite(command)
+                        is DiaryCommand.ScaleRecord -> executeScaleRecord(command)
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
                         is DiaryCommand.ObserveDate,
@@ -137,7 +140,7 @@ class DiaryCommandsFlowHandler(
 
         val recipePortionWeights = combine(
             recipeRepository?.observeSavedRecipes() ?: flowOf(emptyList()),
-            recipeCatalogRepository?.observeMyRecipes() ?: flowOf(emptyList()),
+            recipeCatalogRepository?.observeCachedRecipes() ?: flowOf(emptyList()),
         ) { saved, owned ->
             (saved + owned).associate { recipe ->
                 recipe.id to (recipe.totalWeightGrams / recipe.servingsCount.coerceAtLeast(1))
@@ -319,6 +322,23 @@ class DiaryCommandsFlowHandler(
                         emit(DiaryEvent.Internal.Failed(error))
                     }
             }
+        }
+    }.flowOn(dispatchers.io)
+
+    private fun executeScaleRecord(command: DiaryCommand.ScaleRecord): Flow<DiaryEvent> = flow {
+        val record = diaryRepository.getEntryById(command.recordId) ?: return@flow
+        if (record.weightGrams <= 0.0 || !command.delta.isFinite()) return@flow
+        val nextWeight = (record.weightGrams / command.portionWeight + command.delta)
+            .coerceIn(0.5, 20.0) * command.portionWeight
+        if (nextWeight == record.weightGrams) return@flow
+        val factor = nextWeight / record.weightGrams
+        diaryRepository.updateEntry(record.copy(
+            weightGrams = nextWeight,
+            nutrition = record.nutrition * factor,
+            cost = record.cost?.times(factor),
+        )).onFailure { error ->
+            if (error is CancellationException) throw error
+            emit(DiaryEvent.Internal.Failed(error))
         }
     }.flowOn(dispatchers.io)
 
