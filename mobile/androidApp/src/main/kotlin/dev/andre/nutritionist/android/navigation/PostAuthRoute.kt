@@ -8,41 +8,46 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
-import dev.andre.nutritionist.android.auth.AuthRepository
+import dev.andre.nutritionist.android.auth.AuthEvent
+import dev.andre.nutritionist.android.auth.AuthNews
+import dev.andre.nutritionist.android.auth.AuthUiState
+import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.ui.components.FullScreenLoading
 import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.UserRole
 import dev.andre.nutritionist.domain.repository.ProfileRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import org.koin.compose.koinInject
 
 @Composable
 internal fun PostAuthRoute(
-    authRepository: AuthRepository,
+    viewModel: AuthViewModel,
     onDestination: (AppDestination) -> Unit,
-    profileRepository: ProfileRepository = koinInject(),
 ) {
-    var attempt by remember { mutableIntStateOf(0) }
-    var result by remember(attempt) { mutableStateOf<Result<AppDestination>?>(null) }
-    LaunchedEffect(attempt, authRepository, profileRepository) {
-        val destination = runCatching {
-            resolvePostAuthDestination(authRepository.getUserId(), authRepository.getUserRole(), profileRepository)
-        }.onFailure { if (it is CancellationException) throw it }
-        result = destination
-        destination.onSuccess(onDestination)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        viewModel.dispatch(AuthEvent.Ui.CheckProfile)
+        viewModel.news.collect { news ->
+            when (news) {
+                is AuthNews.NavigateAfterProfileCheck -> onDestination(news.destination)
+                is AuthNews.LaunchAuthTab,
+                AuthNews.NavigateToMain,
+                AuthNews.NavigateToAuth,
+                is AuthNews.ShowSnackbar,
+                -> Unit
+            }
+        }
     }
-    PostAuthScreen(failed = result?.isFailure == true, onRetry = { attempt++ })
+    PostAuthScreen(
+        failed = state.content is AuthUiState.Content.Error,
+        onRetry = { viewModel.dispatch(AuthEvent.Ui.CheckProfile) },
+    )
 }
 
 @Composable

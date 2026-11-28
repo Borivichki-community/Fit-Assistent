@@ -62,6 +62,7 @@ val authModule = module {
             authRepository = get(),
             authIntentProvider = get(),
             dispatchers = get(),
+            profileRepository = get(),
         )
     }
     viewModel {

@@ -86,6 +86,7 @@ fun ProfileRoute(
     LaunchedEffect(authViewModel) {
         authViewModel.news.collect { news ->
             when (news) {
+                is AuthNews.NavigateAfterProfileCheck -> Unit
                 is AuthNews.NavigateToAuth -> onLogoutSuccess()
                 is AuthNews.LaunchAuthTab -> Unit
                 is AuthNews.NavigateToMain -> Unit

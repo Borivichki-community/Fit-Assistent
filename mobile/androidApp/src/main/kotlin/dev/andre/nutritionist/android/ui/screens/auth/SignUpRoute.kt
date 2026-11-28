@@ -42,6 +42,7 @@ fun SignUpRoute(
                 is AuthNews.NavigateToMain -> {
                     onRegistrationSuccess("registered_user")
                 }
+                is AuthNews.NavigateAfterProfileCheck -> Unit
                 is AuthNews.NavigateToAuth -> Unit
                 is AuthNews.ShowSnackbar -> {
                     // Разовое уведомление об ошибке

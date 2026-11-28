@@ -118,7 +118,7 @@ fun AppNavHost(
         }
         composable(AppDestination.PostAuth.route) {
             PostAuthRoute(
-                authRepository = authRepository,
+                viewModel = authViewModel,
                 onDestination = { destination ->
                     navController.navigate(destination.route) {
                         popUpTo(AppDestination.PostAuth.route) { inclusive = true }
