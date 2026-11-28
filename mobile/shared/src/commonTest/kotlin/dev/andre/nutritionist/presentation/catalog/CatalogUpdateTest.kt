@@ -91,7 +91,7 @@ class CatalogUpdateTest {
             mode = CatalogLaunchMode.Browse,
             activeTab = CatalogTab.ALL_DISHES,
             onlineProducts = listOf(product),
-            content = CatalogState.Content.Success(),
+            content = CatalogState.Content.Success,
         )
         val allClick = update.update(browseAll, CatalogEvent.Ui.ItemClicked(product.id.raw, CatalogItemKind.PRODUCT))
         assertEquals(
@@ -108,20 +108,20 @@ class CatalogUpdateTest {
     }
 
     @Test
-    fun `ItemClicked in PickForDiary mode logs product directly without navigating to detail`() {
+    fun `ItemClicked in PickForDiary mode opens read-only detail for selected date and meal`() {
         val product = sampleProduct()
         val pickState = CatalogState(
             mode = CatalogLaunchMode.PickForDiary(MealType.LUNCH, 1_794_000_000_000L),
             activeTab = CatalogTab.ALL_DISHES,
             onlineProducts = listOf(product),
             averagePrices = mapOf(product.id to Money.fromMinor(8900L)),
-            content = CatalogState.Content.Success(),
+            content = CatalogState.Content.Success,
         )
         val next = update.update(pickState, CatalogEvent.Ui.ItemClicked(product.id.raw, CatalogItemKind.PRODUCT))
         assertEquals(
-            listOf(CatalogCommand.AddProductToDiary(product, MealType.LUNCH, 1_794_000_000_000L)),
-            next.commands,
+            listOf(CatalogNews.NavigateToProductDetail(product.id, false, MealType.LUNCH, 1_794_000_000_000L)),
+            next.news,
         )
-        assertTrue(next.news.isEmpty())
+        assertTrue(next.commands.isEmpty())
     }
 }

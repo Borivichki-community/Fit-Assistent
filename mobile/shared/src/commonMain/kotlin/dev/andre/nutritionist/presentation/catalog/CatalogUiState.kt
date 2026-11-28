@@ -34,7 +34,7 @@ data class CatalogUiState(
         data object Loading : Content
         data object Offline : Content
         data object Empty : Content
-        data class Success(val isSubmitting: Boolean = false) : Content
+        data object Success : Content
         data class Error(val message: String) : Content
     }
 }

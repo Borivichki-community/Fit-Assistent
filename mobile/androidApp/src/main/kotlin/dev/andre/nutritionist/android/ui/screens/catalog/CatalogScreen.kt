@@ -216,13 +216,7 @@ fun CatalogScreen(
                             }
                         }
 
-                        is CatalogUiState.Content.Success -> {
-                            if (content.isSubmitting) {
-                                LinearProgressIndicator(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = extendedColors.emeraldAccent,
-                                )
-                            }
+                        CatalogUiState.Content.Success -> {
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxSize()

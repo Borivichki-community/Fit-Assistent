@@ -86,7 +86,7 @@ class CatalogScreenTest {
                         activeTab = CatalogTab.FAVORITES,
                         isOnline = false,
                         items = items,
-                        content = CatalogUiState.Content.Success(),
+                        content = CatalogUiState.Content.Success,
                     ),
                     onEvent = { captured.add(it) },
                 )

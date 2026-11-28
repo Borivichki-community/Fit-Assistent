@@ -33,6 +33,7 @@ fun RecipeDetailRoute(
     initialWeightGrams: Double? = null,
     mealType: MealType? = null,
     dateEpochMs: Long = 0L,
+    isDiaryPreview: Boolean = false,
     pickedIngredient: Product? = null,
     onPickedIngredientConsumed: () -> Unit = {},
     onNavigateToIngredient: (ProductId) -> Unit = {},
@@ -98,6 +99,7 @@ fun RecipeDetailRoute(
     }
 
     RecipeDetailScreen(
+        isDiaryPreview = isDiaryPreview,
         uiState = uiState,
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,

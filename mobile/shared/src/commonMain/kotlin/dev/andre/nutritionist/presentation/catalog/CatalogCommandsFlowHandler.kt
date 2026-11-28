@@ -2,28 +2,18 @@ package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
-import dev.andre.nutritionist.domain.calculator.NutritionCalculator
-import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
-import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
-import dev.andre.nutritionist.domain.model.EntrySourceType
-import dev.andre.nutritionist.domain.model.IdempotencyKey
-import dev.andre.nutritionist.domain.model.MealRecord
-import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeSearchCriteria
-import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.network.ConnectivityObserver
 import dev.andre.nutritionist.domain.repository.CatalogRepository
-import dev.andre.nutritionist.domain.repository.DiaryRepository
 import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.repository.RecipeRepository
-import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -42,24 +32,16 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 class CatalogCommandsFlowHandler(
     private val catalogRepository: CatalogRepository,
     private val recipeCatalogRepository: RecipeCatalogRepository,
     private val recipeRepository: RecipeRepository,
-    private val diaryRepository: DiaryRepository,
     private val profileRepository: ProfileRepository,
-    private val logRecipeToDiaryUseCase: LogRecipeToDiaryUseCase,
     private val connectivityObserver: ConnectivityObserver,
     private val userIdProvider: UserIdProvider,
     private val dispatchers: CoroutineDispatchers,
     private val debounceMillis: Long = DEFAULT_DEBOUNCE_MILLIS,
-    private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
-    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : CommandsFlowHandler<CatalogCommand, CatalogEvent> {
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -78,8 +60,6 @@ class CatalogCommandsFlowHandler(
                     CatalogCommand.LoadDailyTarget,
                     is CatalogCommand.ToggleFavoriteProduct,
                     is CatalogCommand.ToggleFavoriteRecipe,
-                    is CatalogCommand.AddProductToDiary,
-                    is CatalogCommand.AddRecipeToDiary,
                     -> actionChannel.send(cmd)
                 }
             }
@@ -127,8 +107,6 @@ class CatalogCommandsFlowHandler(
                         CatalogCommand.LoadDailyTarget -> executeLoadDailyTarget()
                         is CatalogCommand.ToggleFavoriteProduct -> executeToggleFavoriteProduct(cmd.product)
                         is CatalogCommand.ToggleFavoriteRecipe -> executeToggleFavoriteRecipe(cmd.recipe)
-                        is CatalogCommand.AddProductToDiary -> executeAddProduct(cmd)
-                        is CatalogCommand.AddRecipeToDiary -> executeAddRecipe(cmd)
                         CatalogCommand.ObserveConnectivity,
                         CatalogCommand.ObserveFavorites,
                         is CatalogCommand.SearchOnline,
@@ -266,84 +244,7 @@ class CatalogCommandsFlowHandler(
         }
     }
 
-    private fun executeAddProduct(cmd: CatalogCommand.AddProductToDiary): Flow<CatalogEvent> = flow {
-        val product = cmd.product
-        val defaultWeightGrams = DEFAULT_PRODUCT_WEIGHT_GRAMS
-        val portionNutrition = NutritionCalculator.calculatePortion(
-            nutritionPer100g = product.nutritionPer100g,
-            weightGrams = defaultWeightGrams,
-        )
-        val regionId = userIdProvider.getUserId()
-            ?.let { profileRepository.observeProfile(it).firstOrNull() }
-            ?.regionId
-        val resolvedPrice: Price? = product.prices.firstOrNull()?.price
-            ?: catalogRepository.getAveragePriceItems(listOf(product.id), regionId = regionId)
-                .getOrNull()
-                ?.get(product.id)
-        val unitPrice = resolvedPrice?.let {
-            ProductPriceCalculator.calculatePortionCost(it, defaultWeightGrams)
-        }
-
-        val record = MealRecord(
-            id = MealRecordId.generate(),
-            mealType = cmd.mealType,
-            recordedAt = resolveRecordedAt(cmd.dateEpochMs),
-            sourceType = EntrySourceType.PRODUCT,
-            sourceId = product.id.raw,
-            nameSnapshot = product.name,
-            weightGrams = defaultWeightGrams,
-            nutrition = portionNutrition,
-            cost = unitPrice,
-            idempotencyKey = IdempotencyKey.generate(),
-            syncStatus = SyncStatus.PENDING,
-        )
-
-        diaryRepository.addEntry(record)
-            .onSuccess { saved -> emit(CatalogEvent.Internal.AddedToDiary(saved)) }
-            .onFailure { error ->
-                if (error is CancellationException) throw error
-                emit(CatalogEvent.Internal.ActionFailed(error))
-            }
-    }
-
-    private fun executeAddRecipe(cmd: CatalogCommand.AddRecipeToDiary): Flow<CatalogEvent> = flow {
-        val recipe = cmd.recipe
-        val totalWeight = if (recipe.totalWeightGrams > 0.0) {
-            recipe.totalWeightGrams
-        } else {
-            RecipeNutritionCalculator.calculateSummary(recipe.ingredients).totalWeightGrams
-        }
-        val portionWeightGrams = if (totalWeight > 0.0 && recipe.servingsCount > 0) {
-            totalWeight / recipe.servingsCount.toDouble()
-        } else {
-            DEFAULT_PRODUCT_WEIGHT_GRAMS
-        }
-
-        logRecipeToDiaryUseCase(
-            recipe = recipe,
-            weightGrams = portionWeightGrams,
-            mealType = cmd.mealType,
-            recordedAt = resolveRecordedAt(cmd.dateEpochMs),
-        )
-            .onSuccess { saved -> emit(CatalogEvent.Internal.AddedToDiary(saved)) }
-            .onFailure { error ->
-                if (error is CancellationException) throw error
-                emit(CatalogEvent.Internal.ActionFailed(error))
-            }
-    }
-
-    private fun resolveRecordedAt(dateEpochMs: Long): Instant {
-        val nowInstant = Instant.fromEpochMilliseconds(nowProvider())
-        if (dateEpochMs <= 0L) return nowInstant
-        val targetDate = Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
-        val nowDateTime = nowInstant.toLocalDateTime(timeZone)
-        if (targetDate == nowDateTime.date) return nowInstant
-        return Instant.fromEpochMilliseconds(dateEpochMs + NOON_OFFSET_MILLIS)
-    }
-
     companion object {
         const val DEFAULT_DEBOUNCE_MILLIS: Long = 300L
-        const val DEFAULT_PRODUCT_WEIGHT_GRAMS: Double = 100.0
-        private const val NOON_OFFSET_MILLIS: Long = 12L * 3_600_000L
     }
 }

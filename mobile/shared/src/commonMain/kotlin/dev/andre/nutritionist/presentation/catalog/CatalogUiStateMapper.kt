@@ -40,7 +40,7 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             CatalogState.Content.Loading -> CatalogUiState.Content.Loading
             CatalogState.Content.Offline -> CatalogUiState.Content.Offline
             CatalogState.Content.Empty -> CatalogUiState.Content.Empty
-            is CatalogState.Content.Success -> CatalogUiState.Content.Success(isSubmitting = c.isSubmitting)
+            CatalogState.Content.Success -> CatalogUiState.Content.Success
             is CatalogState.Content.Error -> CatalogUiState.Content.Error(c.message)
         }
 

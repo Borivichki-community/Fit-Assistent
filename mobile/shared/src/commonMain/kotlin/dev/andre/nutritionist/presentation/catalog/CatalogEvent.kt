@@ -1,6 +1,5 @@
 package dev.andre.nutritionist.presentation.catalog
 
-import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
@@ -58,7 +57,6 @@ sealed interface CatalogEvent {
             val recipes: List<Recipe>,
         ) : Internal
 
-        data class AddedToDiary(val record: MealRecord) : Internal
         data class ActionFailed(val error: Throwable) : Internal
     }
 }

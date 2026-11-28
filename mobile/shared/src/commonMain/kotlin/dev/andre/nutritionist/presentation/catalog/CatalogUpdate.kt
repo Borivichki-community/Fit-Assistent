@@ -371,29 +371,9 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 }
             }
 
-            is CatalogEvent.Internal.AddedToDiary -> {
-                state {
-                    copy(
-                        content = if (activeTab == CatalogTab.ALL_DISHES && !isOnline) {
-                            CatalogState.Content.Offline
-                        } else {
-                            CatalogState.Content.Success(isSubmitting = false)
-                        },
-                    )
-                }
-                news(CatalogNews.DiaryEntryAdded(event.record))
-            }
-
             is CatalogEvent.Internal.ActionFailed -> {
                 val message = event.error.message?.takeIf { it.isNotBlank() }
                     ?: "Не удалось выполнить действие"
-                state {
-                    if (content is CatalogState.Content.Success) {
-                        copy(content = CatalogState.Content.Success(isSubmitting = false))
-                    } else {
-                        this
-                    }
-                }
                 news(CatalogNews.ShowSnackbar(message))
             }
         }
@@ -449,30 +429,24 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             is CatalogLaunchMode.PickForDiary -> {
-                if (state.content is CatalogState.Content.Success && state.content.isSubmitting) return
                 when (kind) {
                     CatalogItemKind.PRODUCT -> {
                         val product = findProduct(ProductId(id)) ?: return
-                        state { copy(content = CatalogState.Content.Success(isSubmitting = true)) }
-                        commands(
-                            CatalogCommand.AddProductToDiary(
-                                product = product,
-                                mealType = launchMode.mealType,
-                                dateEpochMs = launchMode.dateEpochMs,
-                            ),
-                        )
+                        news(CatalogNews.NavigateToProductDetail(
+                            productId = product.id,
+                            isEditable = false,
+                            mealType = launchMode.mealType,
+                            dateEpochMs = launchMode.dateEpochMs,
+                        ))
                     }
-
                     CatalogItemKind.RECIPE -> {
                         val recipe = findRecipe(RecipeId(id)) ?: return
-                        state { copy(content = CatalogState.Content.Success(isSubmitting = true)) }
-                        commands(
-                            CatalogCommand.AddRecipeToDiary(
-                                recipe = recipe,
-                                mealType = launchMode.mealType,
-                                dateEpochMs = launchMode.dateEpochMs,
-                            ),
-                        )
+                        news(CatalogNews.NavigateToRecipeDetail(
+                            recipeId = recipe.id,
+                            isEditable = false,
+                            mealType = launchMode.mealType,
+                            dateEpochMs = launchMode.dateEpochMs,
+                        ))
                     }
                 }
             }
@@ -519,7 +493,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             filterType = filterType,
             mealFilter = mealFilter,
         ).hasAny
-        return if (hasItems) CatalogState.Content.Success() else CatalogState.Content.Empty
+        return if (hasItems) CatalogState.Content.Success else CatalogState.Content.Empty
     }
 
     private fun evaluateLocalFavoritesContent(
@@ -536,6 +510,6 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             filterType = filterType,
             mealFilter = mealFilter,
         ).hasAny
-        return if (hasItems) CatalogState.Content.Success() else CatalogState.Content.Empty
+        return if (hasItems) CatalogState.Content.Success else CatalogState.Content.Empty
     }
 }

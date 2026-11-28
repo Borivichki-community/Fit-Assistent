@@ -60,11 +60,11 @@ sealed class AppDestination(val route: String) {
         val recipeId: String? = null,
         val isEditable: Boolean = false,
         val mealRecordId: String? = null,
-        val weightGrams: Double = 100.0,
+        val weightGrams: Double? = null,
         val mealType: MealType? = null,
         val dateEpochMs: Long = 0L,
     ) : AppDestination(
-        "recipe_detail?id=${Uri.encode(recipeId.orEmpty())}&editable=$isEditable&mealId=${Uri.encode(mealRecordId.orEmpty())}&weight=$weightGrams&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs",
+        "recipe_detail?id=${Uri.encode(recipeId.orEmpty())}&editable=$isEditable&mealId=${Uri.encode(mealRecordId.orEmpty())}&weight=${weightGrams?.toString().orEmpty()}&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs",
     ) {
         companion object {
             const val pattern =
