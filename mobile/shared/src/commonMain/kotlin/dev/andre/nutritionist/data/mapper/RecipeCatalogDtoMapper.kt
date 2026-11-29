@@ -264,6 +264,7 @@ object RecipeCatalogDtoMapper {
         createdAt = createdAt?.toInstantOrNull(),
         updatedAt = updatedAt?.toInstantOrNull(),
     )
+        feedback = feedback.takeIf { it.isNotBlank() },
 
     fun AccessGrantDtoProto.toDomain(): AccessGrant = AccessGrant(
         id = AccessGrantId(id),

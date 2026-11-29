@@ -52,7 +52,7 @@ class CoachingScreensTest {
             content = CoachStudentsUiState.Content.Success(
                 links = listOf(
                     CoachStudentLinkUiModel(
-                        linkId = "l1",
+                        linkId = CoachLinkId("l1"),
                         studentId = UserId("student-1"),
                         studentLabel = "student-1",
                         status = CoachLinkStatus.ACTIVE,
@@ -103,6 +103,7 @@ class CoachingScreensTest {
                         canViewDiary = true,
                         diaryAccessLabel = "Доступ к дневнику разрешён",
                         isBusy = false,
+                        feedback = "Проверьте размер порции",
                     ),
                 ),
                 availablePlans = emptyList(),
@@ -118,6 +119,7 @@ class CoachingScreensTest {
         }
 
         composeRule.onNodeWithText("Принять").performClick()
+        composeRule.onNodeWithText("Проверьте размер порции").assertIsDisplayed()
         composeRule.onNodeWithText("Отвязать тренера").performClick()
         assertTrue(events.contains(StudentCoachingEvent.Ui.AcceptInviteClicked(CoachLinkId("link-pending"))))
         assertTrue(events.contains(StudentCoachingEvent.Ui.RevokeCoachClicked(CoachLinkId("link-active"))))

@@ -1,0 +1,11 @@
+<resources>
+    <string name="coach_workspace_search">Search clients</string>
+    <string name="coach_workspace_add">Add</string>
+    <string name="coach_workspace_no_matches">No matching clients</string>
+    <string name="coach_feedback_write">Write feedback</string>
+    <string name="coach_feedback_label">Coach feedback</string>
+    <string name="coach_feedback_empty">No feedback yet</string>
+    <string name="coach_feedback_retry">Could not send feedback. Try again.</string>
+    <string name="coach_feedback_cancel">Cancel</string>
+    <string name="coach_feedback_send">Send</string>
+</resources>

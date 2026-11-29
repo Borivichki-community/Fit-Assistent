@@ -10,7 +10,9 @@ class CoachStudentsUiStateMapper : UiStateMapper<CoachStudentsState, CoachStuden
         val content = when (val c = state.content) {
             CoachStudentsState.Content.Loading -> CoachStudentsUiState.Content.Loading
             is CoachStudentsState.Content.Loaded -> CoachStudentsUiState.Content.Success(
-                links = c.links.map { it.toUiModel() },
+                links = c.links.map { it.toUiModel(state.feedback) }.filter {
+                    it.studentLabel.contains(state.searchQuery.trim(), ignoreCase = true)
+                },
             )
             is CoachStudentsState.Content.Error -> CoachStudentsUiState.Content.Error(c.message)
         }
@@ -19,11 +21,14 @@ class CoachStudentsUiStateMapper : UiStateMapper<CoachStudentsState, CoachStuden
             canViewDiary = state.canViewDiary,
             isInviting = state.isInviting,
             content = content,
+            searchQuery = state.searchQuery,
+            showInviteForm = state.showInviteForm,
         )
     }
 
-    private fun CoachStudentLink.toUiModel(): CoachStudentLinkUiModel = CoachStudentLinkUiModel(
-        linkId = id.raw,
+    private fun CoachStudentLink.toUiModel(editor: CoachStudentsState.FeedbackEditor?): CoachStudentLinkUiModel =
+        CoachStudentLinkUiModel(
+        linkId = id,
         studentId = studentId,
         studentLabel = studentId.raw,
         status = status,
@@ -36,5 +41,10 @@ class CoachStudentsUiStateMapper : UiStateMapper<CoachStudentsState, CoachStuden
         canViewDiary = canViewDiary,
         diaryAccessLabel = if (canViewDiary) "Доступ к дневнику: Да" else "Доступ к дневнику: Нет",
         canOpenDiary = status == CoachLinkStatus.ACTIVE && canViewDiary,
+        feedback = feedback,
+        feedbackEditor = editor?.takeIf { it.linkId == id }?.let {
+            val canEdit = it.status != CoachStudentsState.FeedbackStatus.Sending
+            FeedbackEditorUiModel(it.text, canEdit, canEdit && it.text.isNotBlank(), it.status is CoachStudentsState.FeedbackStatus.Failed)
+        },
     )
 }

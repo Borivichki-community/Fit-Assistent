@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.repository.CoachingRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,19 @@ class CoachStudentsCommandsFlowHandler(
     override fun handle(commands: Flow<CoachStudentsCommand>): Flow<CoachStudentsEvent> = flow {
         commands.collect { command ->
             when (command) {
+                is CoachStudentsCommand.PublishFeedback -> {
+                    val key = command.key ?: IdempotencyKey.generate()
+                    val result = withContext(dispatchers.io) {
+                        coachingRepository.publishFeedback(command.linkId, command.text, key)
+                    }
+                    result.fold(
+                        onSuccess = { emit(CoachStudentsEvent.Internal.FeedbackPublished(command.linkId, it)) },
+                        onFailure = {
+                            if (it is CancellationException) throw it
+                            emit(CoachStudentsEvent.Internal.FeedbackFailed(key))
+                        },
+                    )
+                }
                 is CoachStudentsCommand.LoadLinks -> {
                     val result = withContext(dispatchers.io) {
                         coachingRepository.getCoachLinks()

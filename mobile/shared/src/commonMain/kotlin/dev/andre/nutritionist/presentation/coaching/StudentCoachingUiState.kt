@@ -11,6 +11,7 @@ data class StudentCoachInviteUiModel(
     val canViewDiary: Boolean,
     val diaryAccessLabel: String,
     val isBusy: Boolean,
+    val feedback: String? = null,
 )
 
 data class StudentPlanSummaryUiModel(

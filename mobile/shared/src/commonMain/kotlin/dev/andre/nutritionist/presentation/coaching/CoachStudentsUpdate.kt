@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.UserId
 
 class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, CoachStudentsCommand, CoachStudentsNews>() {
@@ -23,6 +24,44 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
 
             is CoachStudentsEvent.Ui.StudentIdChanged -> {
                 state { copy(studentIdInput = event.value) }
+            }
+
+            is CoachStudentsEvent.Ui.SearchChanged -> state { copy(searchQuery = event.value) }
+
+            CoachStudentsEvent.Ui.InviteFormToggled -> state { copy(showInviteForm = !showInviteForm) }
+
+            is CoachStudentsEvent.Ui.OpenFeedback -> {
+                if (state.feedback?.status == CoachStudentsState.FeedbackStatus.Sending) return
+                if (state.links.none { it.id == event.linkId && it.status == CoachLinkStatus.ACTIVE }) return
+                state { copy(feedback = CoachStudentsState.FeedbackEditor(event.linkId)) }
+            }
+
+            is CoachStudentsEvent.Ui.FeedbackChanged -> {
+                val editor = state.feedback ?: return
+                if (editor.status == CoachStudentsState.FeedbackStatus.Sending) return
+                state { copy(feedback = editor.copy(text = event.text.take(1000), status = CoachStudentsState.FeedbackStatus.Draft)) }
+            }
+
+            CoachStudentsEvent.Ui.CloseFeedback -> {
+                if (state.feedback?.status != CoachStudentsState.FeedbackStatus.Sending) state { copy(feedback = null) }
+            }
+
+            CoachStudentsEvent.Ui.SendFeedback -> {
+                val editor = state.feedback ?: return
+                if (editor.text.isBlank() || editor.status == CoachStudentsState.FeedbackStatus.Sending) return
+                val key = (editor.status as? CoachStudentsState.FeedbackStatus.Failed)?.key
+                state { copy(feedback = editor.copy(status = CoachStudentsState.FeedbackStatus.Sending)) }
+                commands(CoachStudentsCommand.PublishFeedback(editor.linkId, editor.text.trim(), key))
+            }
+
+            is CoachStudentsEvent.Internal.FeedbackPublished -> state {
+                val updated = links.map { if (it.id == event.linkId) it.copy(feedback = event.text) else it }
+                copy(feedback = null, links = updated, content = CoachStudentsState.Content.Loaded(updated))
+            }
+
+            is CoachStudentsEvent.Internal.FeedbackFailed -> {
+                val editor = state.feedback ?: return
+                state { copy(feedback = editor.copy(status = CoachStudentsState.FeedbackStatus.Failed(event.key))) }
             }
 
             is CoachStudentsEvent.Ui.CanViewDiaryChanged -> {
@@ -77,6 +116,7 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
                 state {
                     copy(
                         studentIdInput = "",
+                        showInviteForm = false,
                         isInviting = false,
                         links = updated,
                         content = CoachStudentsState.Content.Loaded(updated),

@@ -5,12 +5,14 @@ import dev.andre.nutritionist.domain.model.AccessGrantId
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
 import dev.andre.nutritionist.domain.model.UserId
 import kotlin.time.Instant
 
 interface CoachingRepository {
+    suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String>
     suspend fun getCoachLinks(
         statusFilter: CoachLinkStatus? = null,
     ): Result<List<CoachStudentLink>>

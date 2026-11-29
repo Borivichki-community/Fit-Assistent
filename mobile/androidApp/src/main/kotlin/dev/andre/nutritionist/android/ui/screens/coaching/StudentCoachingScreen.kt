@@ -250,6 +250,15 @@ fun StudentCoachingScreen(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(coach.coachLabel, fontWeight = FontWeight.SemiBold)
                                             Text(
+                                                text = stringResource(R.string.coach_feedback_label),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                            Text(
+                                                text = coach.feedback ?: stringResource(R.string.coach_feedback_empty),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            Text(
                                                 coach.diaryAccessLabel,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

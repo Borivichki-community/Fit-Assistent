@@ -25,6 +25,8 @@ import com.budgetntr.proto.recipe.v1.InviteStudentRequest
 import com.budgetntr.proto.recipe.v1.InviteStudentResponse
 import com.budgetntr.proto.recipe.v1.ListCoachLinksRequest
 import com.budgetntr.proto.recipe.v1.ListCoachLinksResponse
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
 import com.budgetntr.proto.recipe.v1.PublishRecipeResponse
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
@@ -57,6 +59,7 @@ import dev.andre.nutritionist.domain.model.AccessGrantId
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
@@ -96,6 +99,7 @@ interface RecipeGrpcServiceClient {
     suspend fun deleteMealPlan(request: DeleteMealPlanRequest, idempotencyKey: String? = null): DeleteMealPlanResponse
 
     suspend fun listCoachLinks(request: ListCoachLinksRequest): ListCoachLinksResponse
+    suspend fun publishCoachFeedback(request: PublishCoachFeedbackRequest, key: IdempotencyKey): PublishCoachFeedbackResponse
     suspend fun inviteStudent(request: InviteStudentRequest, idempotencyKey: String? = null): InviteStudentResponse
     suspend fun respondCoachInvite(request: RespondCoachInviteRequest, idempotencyKey: String? = null): RespondCoachInviteResponse
     suspend fun grantAccess(request: GrantAccessRequest, idempotencyKey: String? = null): GrantAccessResponse
@@ -220,6 +224,9 @@ class RecipeGrpcRemoteDataSource(
             )
             client.listCoachLinks(request).links.map { it.toDomain() }
         }
+
+    override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
+        executeMapped { client.publishCoachFeedback(PublishCoachFeedbackRequest(linkId.raw, feedback), key).feedback }
 
     override suspend fun inviteStudent(
         studentId: UserId,

@@ -20,6 +20,8 @@ class CoachingRepositoryImpl(
     private val remoteDataSource: RecipeRemoteDataSource,
     private val dispatchers: CoroutineDispatchers,
 ) : CoachingRepository {
+    override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
+        withContext(dispatchers.io) { remoteDataSource.publishFeedback(linkId, feedback, key) }
 
     override suspend fun getCoachLinks(statusFilter: CoachLinkStatus?): Result<List<CoachStudentLink>> =
         withContext(dispatchers.io) {
