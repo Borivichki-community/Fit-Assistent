@@ -107,7 +107,7 @@ class MealPlanService(
     ): MealPlanEntity {
         val currentUserId = checkNotNull(authContext.userId) { "Authentication required to create meal plan" }
         require(title.isNotBlank()) { "Meal plan title must not be blank" }
-        require(durationDays > 0) { "durationDays must be greater than zero" }
+        requireDuration(durationDays, items)
 
         val authorType = if (authContext.hasRole(AuthContext.ROLE_COACH)) "COACH" else "USER"
         val cleanVisibility = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { "PRIVATE" }
@@ -155,6 +155,7 @@ class MealPlanService(
         checkWriteAccess(plan, authContext)
         require(title.isNotBlank()) { "Meal plan title must not be blank" }
         val days = if (durationDays > 0) durationDays else plan.durationDays
+        requireDuration(days, items)
 
         plan.title = title
         plan.description = description
@@ -187,6 +188,14 @@ class MealPlanService(
         mealPlanRepository.delete(plan)
         logger.info("Deleted meal plan id={}", planId)
         return true
+    }
+
+    private fun requireDuration(
+        durationDays: Int,
+        items: List<MealPlanItemProto>,
+    ) {
+        require(durationDays in DURATION_DAYS) { "A meal plan lasts 1 to 30 days" }
+        require(items.all { it.dayNumber in 0..durationDays }) { "A dish is scheduled after the last day of the plan" }
     }
 
     private fun checkWriteAccess(
@@ -252,5 +261,9 @@ class MealPlanService(
         plan.avgDailyProteins = totalProteins.divide(daysFactor, 2, RoundingMode.HALF_UP)
         plan.avgDailyFats = totalFats.divide(daysFactor, 2, RoundingMode.HALF_UP)
         plan.avgDailyCarbs = totalCarbs.divide(daysFactor, 2, RoundingMode.HALF_UP)
+    }
+
+    companion object {
+        val DURATION_DAYS = 1..30
     }
 }

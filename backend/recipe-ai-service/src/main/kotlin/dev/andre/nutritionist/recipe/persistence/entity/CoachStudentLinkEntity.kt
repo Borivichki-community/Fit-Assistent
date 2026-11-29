@@ -27,6 +27,9 @@ class CoachStudentLinkEntity(
     var status: String = "PENDING",
     @Column(name = "can_view_diary", nullable = false)
     var canViewDiary: Boolean = true,
+    /** Кто отправил приглашение или заявку: COACH или STUDENT. Отвечает другая сторона. */
+    @Column(name = "initiator", nullable = false, length = 10)
+    var initiator: String = "COACH",
     @Column(name = "created_at", nullable = false)
     var createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)
