@@ -5,17 +5,19 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,7 +58,7 @@ internal fun CoachWorkspaceRoute(
             CoachWorkspaceNavigation(page = page, onPageSelected = { page = it })
         },
     ) { padding ->
-        val contentModifier = Modifier.fillMaxSize().padding(padding)
+        val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         when (page) {
             CoachPage.CLIENTS -> {
                 val student = selectedStudent
@@ -120,7 +122,12 @@ private fun CoachWorkspaceNavigation(page: CoachPage, onPageSelected: (CoachPage
                     selected = page == destination,
                     onClick = { onPageSelected(destination) },
                     icon = { Icon(imageVector = icon, contentDescription = null) },
-                    label = { Text(stringResource(title)) },
+                    label = { Text(stringResource(title), style = MaterialTheme.typography.labelSmall) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    ),
                 )
             }
         }
