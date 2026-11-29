@@ -16,6 +16,7 @@ import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.ui.components.ErrorContent
 import dev.andre.nutritionist.android.ui.components.FitBottomNavigationBar
+import dev.andre.nutritionist.android.ui.components.HeroPhoto
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.components.OfflineBanner
 import dev.andre.nutritionist.presentation.profile.ProfileEvent
@@ -39,6 +40,7 @@ fun ProfileScreen(
     onSettingsClick: () -> Unit = {},
     onOpenPublicationsClick: () -> Unit = {},
     hasNotifications: Boolean = false,
+    avatar: HeroPhoto = HeroPhoto(),
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -92,6 +94,7 @@ fun ProfileScreen(
                     is ProfileUiState.Content.Success -> {
                         ProfileSuccessContent(
                             profile = content.profile,
+                            avatar = avatar,
                             onSettingsClick = onSettingsClick,
                             onOpenPublicationsClick = onOpenPublicationsClick,
                             onLogoutClick = onLogoutClick,

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.CompleteProfileBanner
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.HeroPhoto
 import dev.andre.nutritionist.android.ui.components.MetricCard
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.android.ui.dialogs.EditActivityDialog
@@ -84,6 +85,7 @@ fun ProfileSuccessContent(
     onOpenCoachModeClick: () -> Unit = {},
     onOpenStudentModeClick: () -> Unit = {},
     onOpenPublicationsClick: () -> Unit = {},
+    avatar: HeroPhoto = HeroPhoto(),
 ) {
     val scrollState = rememberScrollState()
     val extendedColors = FitThemeTokens.colors
@@ -164,6 +166,7 @@ fun ProfileSuccessContent(
         ProfileIdentityCard(
             profile = profile,
             onEditDataClick = onFillSurveyClick,
+            avatar = avatar,
         )
 
         // 2. Секция параметров здоровья (2x2)

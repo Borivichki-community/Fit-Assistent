@@ -15,17 +15,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.HeroPhoto
+import dev.andre.nutritionist.android.ui.components.RemotePhoto
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.domain.model.UserRole
@@ -46,6 +56,7 @@ fun ProfileIdentityCard(
     profile: ProfileUiModel,
     onEditDataClick: () -> Unit,
     modifier: Modifier = Modifier,
+    avatar: HeroPhoto = HeroPhoto(),
 ) {
     val extendedColors = FitThemeTokens.colors
     val cardShape = RoundedCornerShape(26.dp)
@@ -86,6 +97,16 @@ fun ProfileIdentityCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
                 ) {
+                    var isAvatarMenuOpen by remember { mutableStateOf(false) }
+                    val onPickAvatar = avatar.onPick
+                    // Первое фото выбирается сразу, существующее можно заменить или удалить.
+                    val onAvatarClick: () -> Unit = {
+                        if (avatar.ref != null && avatar.onRemove != null) {
+                            isAvatarMenuOpen = true
+                        } else {
+                            onPickAvatar?.invoke()
+                        }
+                    }
                     Box(modifier = Modifier.size(72.dp)) {
                         Box(
                             modifier = Modifier
@@ -107,15 +128,30 @@ fun ProfileIdentityCard(
                                 modifier = Modifier
                                     .matchParentSize()
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .clickable(enabled = onPickAvatar != null && !avatar.isBusy, onClick = onAvatarClick)
+                                    .testTag("profile_avatar"),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    imageVector = FitIcons.Profile,
+                                RemotePhoto(
+                                    ref = avatar.ref,
                                     contentDescription = stringResource(R.string.content_avatar),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(34.dp),
-                                )
+                                    modifier = Modifier.matchParentSize(),
+                                ) {
+                                    Icon(
+                                        imageVector = FitIcons.Profile,
+                                        contentDescription = stringResource(R.string.content_avatar),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(34.dp),
+                                    )
+                                }
+                                if (avatar.isBusy) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(28.dp),
+                                        strokeWidth = 2.dp,
+                                        color = emeraldAccent,
+                                    )
+                                }
                             }
                         }
 
@@ -126,14 +162,36 @@ fun ProfileIdentityCard(
                                 .clip(CircleShape)
                                 .background(emeraldAccent)
                                 .border(2.dp, MaterialTheme.colorScheme.surfaceContainer, CircleShape)
-                                .clickable(onClick = onEditDataClick),
+                                .clickable(onClick = if (onPickAvatar != null) onAvatarClick else onEditDataClick),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = FitIcons.Edit,
-                                contentDescription = stringResource(R.string.profile_edit_data),
+                                imageVector = if (onPickAvatar != null) FitIcons.Camera else FitIcons.Edit,
+                                contentDescription = stringResource(
+                                    if (onPickAvatar != null) R.string.avatar_change else R.string.profile_edit_data,
+                                ),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(12.dp),
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = isAvatarMenuOpen,
+                            onDismissRequest = { isAvatarMenuOpen = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.photo_change)) },
+                                onClick = {
+                                    isAvatarMenuOpen = false
+                                    onPickAvatar?.invoke()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.photo_remove)) },
+                                onClick = {
+                                    isAvatarMenuOpen = false
+                                    avatar.onRemove?.invoke()
+                                },
                             )
                         }
                     }

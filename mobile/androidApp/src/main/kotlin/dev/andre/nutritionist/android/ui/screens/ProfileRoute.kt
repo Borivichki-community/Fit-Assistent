@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import dev.andre.nutritionist.android.ui.components.HeroPhoto
+import dev.andre.nutritionist.android.ui.components.rememberPhotoPicker
 import dev.andre.nutritionist.domain.usecase.GetNotificationsUseCase
 import dev.andre.nutritionist.android.ui.openLink
 import dev.andre.nutritionist.android.ui.SUPPORT_COMMUNITY_URL
@@ -16,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.andre.nutritionist.presentation.photo.PhotoEvent
+import dev.andre.nutritionist.presentation.photo.PhotoNews
+import dev.andre.nutritionist.presentation.photo.PhotoViewModel
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.auth.AuthNews
@@ -53,6 +58,7 @@ fun ProfileRoute(
     authViewModel: AuthViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
     getNotifications: GetNotificationsUseCase = koinInject(),
+    photoViewModel: PhotoViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -102,7 +108,29 @@ fun ProfileRoute(
         }
     }
 
+    val avatarState by photoViewModel.state.collectAsStateWithLifecycle()
+    val pickAvatar = rememberPhotoPicker { photoViewModel.dispatch(PhotoEvent.Ui.Picked(it)) }
+
+    LaunchedEffect(userId) {
+        photoViewModel.dispatch(PhotoEvent.Ui.ProfileOpened(userId))
+    }
+
+    LaunchedEffect(photoViewModel) {
+        photoViewModel.news.collect { news ->
+            when (news) {
+                is PhotoNews.ShowMessage -> scope.launch { snackbarHostState.showSnackbar(news.message) }
+                is PhotoNews.Changed -> Unit
+            }
+        }
+    }
+
     ProfileScreen(
+        avatar = HeroPhoto(
+            ref = avatarState.photo,
+            isBusy = avatarState.isBusy,
+            onPick = pickAvatar.takeIf { avatarState.canEdit },
+            onRemove = { photoViewModel.dispatch(PhotoEvent.Ui.RemoveClicked) },
+        ),
         state = state,
         onEvent = viewModel::dispatch,
         modifier = modifier,
