@@ -28,6 +28,20 @@ import kotlin.time.Instant
 class CoachStudentMenuFlowTest {
 
     @Test
+    fun dateSelectionIgnoresInitialLoadingAndOutdatedDiaryResults() {
+        val update = CoachStudentMenuUpdate()
+        val selected = CoachStudentMenuEvent.Ui.DateSelected(2)
+        val initial = CoachStudentMenuState(studentId = UserId("client"), dateEpochMs = 1)
+        assertTrue(update.update(initial, selected).commands.isEmpty())
+        val ready = initial.copy(content = CoachStudentMenuState.Content.Loaded, diaryError = "Previous date")
+        val next = update.update(ready, selected)
+        val state = requireNotNull(next.state)
+        assertNull(state.diaryError)
+        assertEquals(CoachStudentMenuCommand.LoadDiary(state.studentId, 2), next.commands.single())
+        assertNull(update.update(state, CoachStudentMenuEvent.Internal.DiaryLoaded(emptyList(), "Old date", 1)).state)
+    }
+
+    @Test
     fun `handler loads student diary via getRange and grants then revokes plan access`() = runTest {
         val studentId = UserId("student-42")
         val recordTime = Instant.parse("2026-11-26T10:00:00Z")

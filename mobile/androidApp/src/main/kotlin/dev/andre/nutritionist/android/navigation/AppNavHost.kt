@@ -74,6 +74,21 @@ fun AppNavHost(
     onNotificationsOpened: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
+    var roleSwitchInProgress by remember { mutableStateOf(false) }
+    val switchRole: (UserRole) -> Unit = { role ->
+        if (!roleSwitchInProgress) {
+            val workspace = navController.currentBackStackEntry
+            roleSwitchInProgress = true
+            scope.launch {
+                try {
+                    authRepository.setUserRole(role)
+                    if (navController.currentBackStackEntry == workspace) navController.popBackStack()
+                } finally {
+                    roleSwitchInProgress = false
+                }
+            }
+        }
+    }
     val navigateTab: (AppDestination) -> Unit = { destination ->
         navController.navigate(destination.route) {
             popUpTo(AppDestination.Dashboard.route) { saveState = destination != AppDestination.Dashboard }
@@ -368,12 +383,7 @@ fun AppNavHost(
                 onNotificationsClick = { navController.navigate(AppDestination.Notifications.route) },
                 displayName = authRepository.getUserDisplayName(),
                 email = authRepository.getUserEmail(),
-                onSwitchRole = {
-                    scope.launch {
-                        authRepository.setUserRole(UserRole.CLIENT)
-                        navController.popBackStack()
-                    }
-                },
+                onSwitchRole = { switchRole(UserRole.CLIENT) },
                 onBackClick = { navController.popBackStack() },
                 onOpenRecipe = { recipeId ->
                     navController.navigate(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
@@ -389,12 +399,7 @@ fun AppNavHost(
                 studentUserId = currentUserId,
                 displayName = authRepository.getUserDisplayName(),
                 email = authRepository.getUserEmail(),
-                onSwitchRole = {
-                    scope.launch {
-                        authRepository.setUserRole(UserRole.COACH)
-                        navController.popBackStack()
-                    }
-                },
+                onSwitchRole = { switchRole(UserRole.COACH) },
                 onBackClick = { navController.popBackStack() },
                 onNavigateToMealPlan = { planId ->
                     navController.navigate(AppDestination.MealPlans(planId).route)
