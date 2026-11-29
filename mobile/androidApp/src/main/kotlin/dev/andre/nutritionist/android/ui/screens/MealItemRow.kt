@@ -245,12 +245,15 @@ fun MealItemRow(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
-                            DotSeparator()
-                            Text(
-                                text = entry.durationLabel,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            // Времени готовки в записи дневника нет: тренеру его не показываем.
+                            if (!readOnly) {
+                                DotSeparator()
+                                Text(
+                                    text = entry.durationLabel,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
 
                         Text(
