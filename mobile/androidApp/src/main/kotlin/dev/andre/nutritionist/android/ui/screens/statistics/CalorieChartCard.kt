@@ -76,7 +76,8 @@ internal fun CalorieChartCard(
                 captionPrefix = stringResource(R.string.statistics_norm),
                 captionValue = chart.normValue ?: stringResource(R.string.statistics_norm_missing),
                 captionAccent = accent,
-                chip = chart.planShareLabel,
+                // В макете отметка плана набрана прописными.
+                chip = chart.planShareLabel?.uppercase(),
                 chipColor = accent,
             )
             Bars(chart, onSelect = { onEvent(StatisticsEvent.Ui.BarSelected(it.date)) })
