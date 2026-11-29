@@ -32,15 +32,26 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             mealFilter = state.mealFilter,
         )
 
-        val cards =
-            filtered.recipes.map { it.toCardUiModel(state) } +
-                filtered.products.map { it.toCardUiModel(state) }
+        val recipes = filtered.recipes.filter {
+            state.nutritionFilter.matches(it.nutrition) &&
+                (state.activeTab != CatalogTab.FAVORITES || it.matchesCatalogSources(state.sources, state.currentUserId))
+        }
+        val products = filtered.products.filter {
+            state.nutritionFilter.matches(it.nutritionPer100g) &&
+                (state.activeTab != CatalogTab.FAVORITES || it.matchesCatalogSources(state.sources, state.currentUserId))
+        }
+        val (systemRecipes, otherRecipes) = recipes.partition { it.authorType == dev.andre.nutritionist.domain.model.RecipeAuthorType.SYSTEM }
+        val (systemProducts, otherProducts) = products.partition { it.authorId == null }
+        val cards = systemRecipes.map { it.toCardUiModel(state) } +
+            systemProducts.map { it.toCardUiModel(state) } +
+            otherRecipes.map { it.toCardUiModel(state) } +
+            otherProducts.map { it.toCardUiModel(state) }
 
         val uiContent = when (val c = state.content) {
             CatalogState.Content.Loading -> CatalogUiState.Content.Loading
             CatalogState.Content.Offline -> CatalogUiState.Content.Offline
             CatalogState.Content.Empty -> CatalogUiState.Content.Empty
-            is CatalogState.Content.Success -> CatalogUiState.Content.Success(isSubmitting = c.isSubmitting)
+            CatalogState.Content.Success -> if (cards.isEmpty()) CatalogUiState.Content.Empty else CatalogUiState.Content.Success
             is CatalogState.Content.Error -> CatalogUiState.Content.Error(c.message)
         }
 
@@ -50,6 +61,10 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             query = state.query,
             filterType = state.filterType,
             mealFilter = state.mealFilter,
+            nutritionFilter = state.nutritionFilter,
+            sources = state.sources,
+            selectedTypes = state.selectedTypes,
+            filterSheet = state.filterSheet,
             isPickForDiaryMode = state.mode is CatalogLaunchMode.PickForDiary,
             isPickIngredientMode = state.mode is CatalogLaunchMode.PickIngredient,
             isOnline = state.isOnline,

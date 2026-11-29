@@ -3,8 +3,8 @@ package dev.andre.nutritionist.presentation.catalog
 import app.cash.turbine.test
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
-import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
@@ -14,9 +14,7 @@ import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.network.ConnectivityObserver
 import dev.andre.nutritionist.domain.repository.ProfileRepository
-import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
 import dev.andre.nutritionist.fake.FakeCatalogRepository
-import dev.andre.nutritionist.fake.FakeDiaryRepository
 import dev.andre.nutritionist.fake.FakeRecipeCatalogRepository
 import dev.andre.nutritionist.fake.FakeRecipeRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,7 +28,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -78,7 +75,6 @@ class CatalogCommandsFlowHandlerTest {
                 )
             }
             val recipeRepo = FakeRecipeRepository()
-            val diaryRepo = FakeDiaryRepository()
             val dispatchers = testDispatchers(dispatcher)
             val connectivity = object : ConnectivityObserver {
                 override val isConnected: StateFlow<Boolean> = MutableStateFlow(true)
@@ -88,14 +84,11 @@ class CatalogCommandsFlowHandlerTest {
                 catalogRepository = catalogRepo,
                 recipeCatalogRepository = recipeCatalogRepo,
                 recipeRepository = recipeRepo,
-                diaryRepository = diaryRepo,
                 profileRepository = stubProfileRepo(),
-                logRecipeToDiaryUseCase = LogRecipeToDiaryUseCase(diaryRepo, dispatchers),
                 connectivityObserver = connectivity,
                 userIdProvider = UserIdProvider { UserId("user-1") },
                 dispatchers = dispatchers,
                 debounceMillis = 100L,
-                timeZone = TimeZone.UTC,
             )
 
             val commands = MutableSharedFlow<CatalogCommand>()
@@ -109,18 +102,36 @@ class CatalogCommandsFlowHandlerTest {
                 assertEquals(1, loaded.products.size)
                 assertEquals(1, loaded.recipes.size)
 
-                val picked = catalogRepo.products.values.first()
-                commands.emit(
-                    CatalogCommand.AddProductToDiary(
-                        product = picked,
-                        mealType = MealType.BREAKFAST,
-                        dateEpochMs = 0L,
-                    ),
+                val product = loaded.products.single()
+                val mine = product.copy(id = ProductId("mine"), authorId = UserId("user-1"), visibility = ContentVisibility.PRIVATE)
+                val community = product.copy(id = ProductId("community"), authorId = UserId("user-2"))
+                catalogRepo.products[mine.id] = mine
+                catalogRepo.products[community.id] = community
+                val query = CatalogCommand.SearchOnline(
+                    query = product.name,
+                    filterType = CatalogFilterType.PRODUCTS,
+                    forceRefresh = true,
+                    sources = setOf(CatalogSearchSource.MINE),
                 )
+
+                commands.emit(query)
                 runCurrent()
-                val added = assertIs<CatalogEvent.Internal.AddedToDiary>(awaitItem())
-                assertEquals("Кефир", added.record.nameSnapshot)
-                assertEquals(1, diaryRepo.addEntryCallCount)
+                assertEquals(listOf(mine), assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem()).products)
+
+                commands.emit(query.copy(sources = setOf(CatalogSearchSource.COMMUNITY)))
+                runCurrent()
+                assertEquals(listOf(community), assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem()).products)
+
+                commands.emit(query.copy(sources = setOf(CatalogSearchSource.MINE, CatalogSearchSource.COMMUNITY)))
+                runCurrent()
+                assertEquals(setOf(mine, community), assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem()).products.toSet())
+
+                catalogRepo.searchResultHandler = { _, _, cursor ->
+                    Result.success(if (cursor.isEmpty()) listOf(product) to "next" else listOf(mine) to "")
+                }
+                commands.emit(query)
+                runCurrent()
+                assertEquals(listOf(mine), assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem()).products)
 
                 cancelAndIgnoreRemainingEvents()
             }

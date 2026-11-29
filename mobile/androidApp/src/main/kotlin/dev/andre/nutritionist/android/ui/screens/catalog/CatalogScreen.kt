@@ -39,9 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +57,9 @@ import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.catalog.CatalogEvent
+import dev.andre.nutritionist.domain.model.CatalogNutritionFilter
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
+import dev.andre.nutritionist.presentation.catalog.CatalogFilterSheet
 import dev.andre.nutritionist.presentation.catalog.CatalogFilterType
 import dev.andre.nutritionist.presentation.catalog.CatalogLaunchMode
 import dev.andre.nutritionist.presentation.catalog.CatalogMealFilter
@@ -76,7 +77,22 @@ fun CatalogScreen(
 ) {
     val extendedColors = FitThemeTokens.colors
     val isBrowseMode = uiState.mode is CatalogLaunchMode.Browse
-    var filtersExpanded by remember { mutableStateOf(false) }
+    val filtersExpanded = uiState.filterSheet is CatalogFilterSheet.Editing
+
+    CatalogNutritionFilterDialog(
+        sheet = uiState.filterSheet,
+        mealFilter = uiState.mealFilter,
+        showMealFilter = !uiState.isPickIngredientMode,
+        onEvent = onEvent,
+        filters = {
+            CatalogFilterStrip(
+                selectedTypes = uiState.selectedTypes,
+                sources = uiState.sources,
+                allowTypeSelection = !uiState.isPickIngredientMode,
+                onEvent = onEvent,
+            )
+        },
+    )
 
     val screenTitle = when (uiState.mode) {
         CatalogLaunchMode.Browse -> stringResource(R.string.catalog_title)
@@ -109,13 +125,13 @@ fun CatalogScreen(
                     screenTitle = screenTitle,
                     query = uiState.query,
                     isBrowseMode = isBrowseMode,
-                    isPickIngredientMode = uiState.isPickIngredientMode,
-                    hasActiveFilter = uiState.filterType != CatalogFilterType.ALL || uiState.mealFilter != CatalogMealFilter.ALL,
+                    hasActiveFilter = uiState.selectedTypes.isNotEmpty() || uiState.sources.isNotEmpty() ||
+                        uiState.nutritionFilter != CatalogNutritionFilter() || uiState.mealFilter != CatalogMealFilter.ALL,
                     filtersExpanded = filtersExpanded,
                     onBackClick = onBackClick,
                     onQueryChanged = { onEvent(CatalogEvent.Ui.QueryChanged(it)) },
                     onClearQuery = { onEvent(CatalogEvent.Ui.ClearQuery) },
-                    onToggleFilters = { filtersExpanded = !filtersExpanded },
+                    onToggleFilters = { onEvent(CatalogEvent.Ui.OpenFilters) },
                 )
 
                 Column(
@@ -150,18 +166,6 @@ fun CatalogScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("catalog_tab_favorites"),
-                        )
-                    }
-
-                    if (isBrowseMode) {
-                        Spacer(modifier = Modifier.height(0.dp))
-                    }
-
-                    if (filtersExpanded && !uiState.isPickIngredientMode) {
-                        CatalogFilterStrip(
-                            filterType = uiState.filterType,
-                            mealFilter = uiState.mealFilter,
-                            onEvent = onEvent,
                         )
                     }
 
@@ -216,13 +220,7 @@ fun CatalogScreen(
                             }
                         }
 
-                        is CatalogUiState.Content.Success -> {
-                            if (content.isSubmitting) {
-                                LinearProgressIndicator(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = extendedColors.emeraldAccent,
-                                )
-                            }
+                        CatalogUiState.Content.Success -> {
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -236,7 +234,7 @@ fun CatalogScreen(
                                 ) { item ->
                                     CatalogItemCard(
                                         item = item,
-                                        showFavoriteToggle = !uiState.isPickIngredientMode && uiState.activeTab != CatalogTab.FAVORITES,
+                                        showFavoriteToggle = !uiState.isPickIngredientMode,
                                         compact = uiState.activeTab == CatalogTab.FAVORITES,
                                         onClick = { onEvent(CatalogEvent.Ui.ItemClicked(item.id, item.kind)) },
                                         onToggleFavorite = { onEvent(CatalogEvent.Ui.ToggleFavorite(item.id, item.kind)) },
@@ -302,7 +300,6 @@ private fun CatalogHeader(
     screenTitle: String,
     query: String,
     isBrowseMode: Boolean,
-    isPickIngredientMode: Boolean,
     hasActiveFilter: Boolean,
     filtersExpanded: Boolean,
     onBackClick: (() -> Unit)?,
@@ -369,32 +366,6 @@ private fun CatalogHeader(
                 }
             }
 
-            if (isBrowseMode) {
-                Surface(
-                    onClick = onToggleFilters,
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = FitIcons.Notifications,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 8.dp, end = 8.dp)
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(extendedColors.emeraldAccent),
-                        )
-                    }
-                }
-            }
         }
 
         OutlinedTextField(
@@ -432,35 +403,33 @@ private fun CatalogHeader(
                             )
                         }
                     }
-                    if (!isPickIngredientMode) {
-                        Surface(
-                            onClick = onToggleFilters,
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (filtersExpanded || hasActiveFilter) {
-                                    extendedColors.emeraldAccent.copy(alpha = 0.55f)
+                    Surface(
+                        onClick = onToggleFilters,
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (filtersExpanded || hasActiveFilter) {
+                                extendedColors.emeraldAccent.copy(alpha = 0.55f)
+                            } else {
+                                extendedColors.glassBorderLevel1
+                            },
+                        ),
+                        modifier = Modifier
+                            .size(30.dp)
+                            .testTag("catalog_filters_toggle"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = FitIcons.Sliders,
+                                contentDescription = stringResource(R.string.catalog_nutrition_filters),
+                                tint = if (filtersExpanded || hasActiveFilter) {
+                                    extendedColors.emeraldAccent
                                 } else {
-                                    extendedColors.glassBorderLevel1
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                            ),
-                            modifier = Modifier
-                                .size(30.dp)
-                                .testTag("catalog_filters_toggle"),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = FitIcons.Sliders,
-                                    contentDescription = null,
-                                    tint = if (filtersExpanded || hasActiveFilter) {
-                                        extendedColors.emeraldAccent
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                    modifier = Modifier.size(15.dp),
-                                )
-                            }
+                                modifier = Modifier.size(15.dp),
+                            )
                         }
                     }
                 }
@@ -566,44 +535,43 @@ private fun CatalogBigTabButton(
 
 @Composable
 private fun CatalogFilterStrip(
-    filterType: CatalogFilterType,
-    mealFilter: CatalogMealFilter,
+    selectedTypes: Set<CatalogFilterType>,
+    sources: Set<CatalogSearchSource>,
+    allowTypeSelection: Boolean,
     onEvent: (CatalogEvent.Ui) -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("catalog_filter_row"),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        FilterChip(
-            selected = filterType == CatalogFilterType.ALL,
-            onClick = { onEvent(CatalogEvent.Ui.FilterTypeSelected(CatalogFilterType.ALL)) },
-            label = { Text(stringResource(R.string.catalog_filter_all)) },
-            modifier = Modifier.testTag("catalog_filter_all"),
-        )
-        FilterChip(
-            selected = filterType == CatalogFilterType.RECIPES,
-            onClick = { onEvent(CatalogEvent.Ui.FilterTypeSelected(CatalogFilterType.RECIPES)) },
-            label = { Text(stringResource(R.string.catalog_filter_recipes)) },
-            modifier = Modifier.testTag("catalog_filter_recipes"),
-        )
-        FilterChip(
-            selected = filterType == CatalogFilterType.PRODUCTS,
-            onClick = { onEvent(CatalogEvent.Ui.FilterTypeSelected(CatalogFilterType.PRODUCTS)) },
-            label = { Text(stringResource(R.string.catalog_filter_products)) },
-            modifier = Modifier.testTag("catalog_filter_products"),
-        )
-        FilterChip(
-            selected = mealFilter == CatalogMealFilter.ALL,
-            onClick = { onEvent(CatalogEvent.Ui.MealFilterSelected(CatalogMealFilter.ALL)) },
-            label = { Text(stringResource(R.string.catalog_meal_all)) },
-        )
-        FilterChip(
-            selected = mealFilter == CatalogMealFilter.BREAKFAST,
-            onClick = { onEvent(CatalogEvent.Ui.MealFilterSelected(CatalogMealFilter.BREAKFAST)) },
-            label = { Text(stringResource(R.string.section_breakfast)) },
-        )
+        if (allowTypeSelection) {
+            listOf(
+                Triple(CatalogFilterType.ALL, R.string.catalog_filter_all, "catalog_filter_all"),
+                Triple(CatalogFilterType.PRODUCTS, R.string.catalog_filter_products, "catalog_filter_products"),
+                Triple(CatalogFilterType.RECIPES, R.string.catalog_filter_recipes, "catalog_filter_recipes"),
+            ).forEach { (type, label, tag) ->
+                FilterChip(
+                    selected = if (type == CatalogFilterType.ALL) selectedTypes.isEmpty() else type in selectedTypes,
+                    onClick = { onEvent(CatalogEvent.Ui.FilterTypeSelected(type)) },
+                    label = { Text(stringResource(label), maxLines = 1) },
+                    modifier = Modifier.testTag(tag),
+                )
+            }
+        }
+        CatalogSearchSource.entries.filterNot { it == CatalogSearchSource.ALL }.forEach { option ->
+            val label = when (option) {
+                CatalogSearchSource.ALL -> R.string.catalog_source_all
+                CatalogSearchSource.SYSTEM -> R.string.catalog_source_system
+                CatalogSearchSource.MINE -> R.string.catalog_source_mine
+                CatalogSearchSource.COMMUNITY -> R.string.catalog_source_community
+            }
+            FilterChip(
+                selected = option in sources,
+                onClick = { onEvent(CatalogEvent.Ui.SourceSelected(option)) },
+                label = { Text(stringResource(label), maxLines = 1) },
+                modifier = Modifier.testTag("catalog_source_${option.name}"),
+            )
+        }
     }
 }
 

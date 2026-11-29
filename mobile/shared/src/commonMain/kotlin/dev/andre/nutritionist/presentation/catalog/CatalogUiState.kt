@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.CatalogNutritionFilter
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
+
 data class CatalogCardUiModel(
     val id: String,
     val kind: CatalogItemKind,
@@ -22,7 +25,11 @@ data class CatalogUiState(
     val activeTab: CatalogTab = CatalogTab.ALL_DISHES,
     val query: String = "",
     val filterType: CatalogFilterType = CatalogFilterType.ALL,
+    val selectedTypes: Set<CatalogFilterType> = emptySet(),
     val mealFilter: CatalogMealFilter = CatalogMealFilter.ALL,
+    val nutritionFilter: CatalogNutritionFilter = CatalogNutritionFilter(),
+    val sources: Set<CatalogSearchSource> = emptySet(),
+    val filterSheet: CatalogFilterSheet = CatalogFilterSheet.Closed,
     val isPickForDiaryMode: Boolean = false,
     val isPickIngredientMode: Boolean = false,
     val isOnline: Boolean = true,
@@ -34,7 +41,7 @@ data class CatalogUiState(
         data object Loading : Content
         data object Offline : Content
         data object Empty : Content
-        data class Success(val isSubmitting: Boolean = false) : Content
+        data object Success : Content
         data class Error(val message: String) : Content
     }
 }

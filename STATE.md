@@ -3,12 +3,15 @@
 > Этот файл читается агентом **перед началом любой задачи**.
 > Обновляется после каждого завершённого этапа.
 
-Обновлено: 2026-11-28
+Обновлено: 2026-11-29
 
-### Синхронизация веток с develop
+### KAN-93 — Фильтры и «Избранное»
 
-- В KAN-91, KAN-93, KAN-94, KAN-95, KAN-96 и KAN-97 добавлен merge `origin/develop` (`9a3eb87`).
-- Squash KAN-92 в `develop` имеет дерево, идентичное исходному коммиту `302a590`. Для каждой ветки проверили, что merge с `302a590` как фактической общей базой сохраняет её исходное дерево. Merge-коммиты фиксируют общий предок без изменений кода.
+- Активны `kmp-shared-feature`, `android-compose-feature` и `testing-and-verification`.
+- Кнопка рядом с поиском открывает одну прокручиваемую строку типов и источников. Можно сочетать продукт и рецепт, а также выбирать несколько источников. «Рацион» показывает оба типа. «Мои» включает собственные позиции, «Общие» — публичные позиции других авторов.
+- Запросы по выбранным источникам объединяются по ID. При ответе без подходящих авторов читаются следующие страницы по курсору. Результат проверяется по автору и видимости, в том числе в «Избранном». В избранных карточках восстановлено сердечко.
+- После добавления пагинации успешно прошли `:mobile:shared:allTests`, `:mobile:androidApp:testDebugUnitTest`, `:mobile:androidApp:assembleDebug` и компиляция `catalog-price-service` и `recipe-ai-service`. Прошли 284 shared и 111 Android unit/UI-тестов. Итоговый APK установлен на `emulator-5554`.
+- На эмуляторе проверены нижняя шторка, прокрутка общего ряда до «Мои» и «Общие», переключение между продуктами и рецептами в сохранённых карточках и отображение сердечек. Онлайн-выдача в этом запуске вернула `UNAVAILABLE`. Различие источников, объединение и чтение следующей страницы проверяются тестом обработчика с одинаковыми серверными списками.
 
 ### Правки после KAN-91
 
@@ -1762,3 +1765,8 @@
 
 
 
+
+### 2026-11-29 — Develop integration after PR #77
+
+- Verification: Git merge trees and GitHub PR mergeability. The squash merge of KAN-91 has the same tree as the original PR head. Added updated develop to KAN-93 through KAN-97 while retaining each feature tree.
+- KAN-93 through KAN-97 target develop in PRs #78 through #82. GitHub reports all five as mergeable. Gradle tests were not rerun because the merges did not change source files.

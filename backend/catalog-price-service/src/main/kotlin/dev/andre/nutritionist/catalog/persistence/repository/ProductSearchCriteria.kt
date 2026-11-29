@@ -4,6 +4,8 @@ import java.math.BigDecimal
 import java.util.Base64
 import java.util.UUID
 
+enum class CatalogSourceFilter { ALL, SYSTEM, MINE, COMMUNITY }
+
 data class ProductSearchCriteria(
     val query: String? = null,
     val category: String? = null,
@@ -16,6 +18,11 @@ data class ProductSearchCriteria(
     val sortBy: String = "name",
     val currentUserId: String? = null,
     val includeAllForAdmin: Boolean = false,
+    val minFats: BigDecimal? = null,
+    val maxFats: BigDecimal? = null,
+    val minCarbs: BigDecimal? = null,
+    val maxCarbs: BigDecimal? = null,
+    val source: CatalogSourceFilter = CatalogSourceFilter.ALL,
 )
 
 data class KeysetCursor(

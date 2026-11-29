@@ -50,6 +50,11 @@ data class SearchProductsRequest(
     val pageToken: String = "",
     val maxProteins: Double? = null,
     val sortBy: String? = null,
+    val minFats: Double? = null,
+    val maxFats: Double? = null,
+    val minCarbs: Double? = null,
+    val maxCarbs: Double? = null,
+    val source: Int = 0,
 )
 
 data class SearchProductsResponse(

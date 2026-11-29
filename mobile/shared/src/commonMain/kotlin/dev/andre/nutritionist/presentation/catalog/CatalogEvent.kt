@@ -1,12 +1,13 @@
 package dev.andre.nutritionist.presentation.catalog
 
-import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.UserId
 
 sealed interface CatalogEvent {
 
@@ -20,6 +21,12 @@ sealed interface CatalogEvent {
         data object SwitchToFavoritesClicked : Ui
         data class QueryChanged(val query: String) : Ui
         data object ClearQuery : Ui
+        data object OpenFilters : Ui
+        data object CloseFilters : Ui
+        data object ApplyNutritionFilters : Ui
+        data object ClearNutritionFilters : Ui
+        data class NutritionInputChanged(val field: CatalogNutritionField, val value: String) : Ui
+        data class SourceSelected(val source: CatalogSearchSource) : Ui
         data class FilterTypeSelected(val filterType: CatalogFilterType) : Ui
         data class MealFilterSelected(val mealFilter: CatalogMealFilter) : Ui
         data class ItemClicked(
@@ -42,6 +49,7 @@ sealed interface CatalogEvent {
         data class DailyTargetLoaded(
             val targetCalories: Int,
             val regionId: RegionId? = null,
+            val currentUserId: UserId? = null,
         ) : Internal
 
         data class OnlineLoaded(
@@ -58,7 +66,6 @@ sealed interface CatalogEvent {
             val recipes: List<Recipe>,
         ) : Internal
 
-        data class AddedToDiary(val record: MealRecord) : Internal
         data class ActionFailed(val error: Throwable) : Internal
     }
 }

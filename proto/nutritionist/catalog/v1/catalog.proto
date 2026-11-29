@@ -87,6 +87,19 @@ message SearchProductsRequest {
   string page_token = 8;
   optional double max_proteins = 9;
   optional string sort_by = 10;
+  optional double min_fats = 11;
+  optional double max_fats = 12;
+  optional double min_carbs = 13;
+  optional double max_carbs = 14;
+  CatalogSourceFilter source = 15;
+}
+
+// CatalogSourceFilter selects products by author.
+enum CatalogSourceFilter {
+  CATALOG_SOURCE_FILTER_UNSPECIFIED = 0;
+  CATALOG_SOURCE_FILTER_SYSTEM = 1;
+  CATALOG_SOURCE_FILTER_MINE = 2;
+  CATALOG_SOURCE_FILTER_COMMUNITY = 3;
 }
 
 // Ответ со списком найденных продуктов и токеном следующей страницы.

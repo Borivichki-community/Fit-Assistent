@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.CatalogNutritionFilter
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
@@ -8,6 +10,7 @@ import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.UserId
 
 enum class CatalogTab {
     ALL_DISHES,
@@ -49,10 +52,15 @@ data class CatalogState(
     val activeTab: CatalogTab = CatalogTab.ALL_DISHES,
     val query: String = "",
     val filterType: CatalogFilterType = CatalogFilterType.ALL,
+    val selectedTypes: Set<CatalogFilterType> = emptySet(),
     val mealFilter: CatalogMealFilter = CatalogMealFilter.ALL,
+    val nutritionFilter: CatalogNutritionFilter = CatalogNutritionFilter(),
+    val sources: Set<CatalogSearchSource> = emptySet(),
+    val filterSheet: CatalogFilterSheet = CatalogFilterSheet.Closed,
     val isOnline: Boolean = true,
     val dailyTargetCalories: Int = 2000,
     val userRegionId: RegionId? = null,
+    val currentUserId: UserId? = null,
     val onlineProducts: List<Product> = emptyList(),
     val onlineRecipes: List<Recipe> = emptyList(),
     val averagePrices: Map<ProductId, Money> = emptyMap(),
@@ -67,7 +75,7 @@ data class CatalogState(
         data object Loading : Content
         data object Offline : Content
         data object Empty : Content
-        data class Success(val isSubmitting: Boolean = false) : Content
+        data object Success : Content
         data class Error(val message: String) : Content
     }
 }

@@ -26,6 +26,7 @@ fun ProductDetailRoute(
     initialWeightGrams: Double? = null,
     mealType: MealType? = null,
     dateEpochMs: Long = 0L,
+    isDiaryPreview: Boolean = false,
     onBackClick: () -> Unit = {},
     onCompletedAndReturn: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -62,6 +63,7 @@ fun ProductDetailRoute(
     }
 
     ProductDetailScreen(
+        isDiaryPreview = isDiaryPreview,
         uiState = uiState,
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,

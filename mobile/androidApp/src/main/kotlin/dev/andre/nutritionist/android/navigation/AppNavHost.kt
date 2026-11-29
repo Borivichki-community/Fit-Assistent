@@ -367,21 +367,23 @@ fun AppNavHost(
                 mode = CatalogLaunchMode.Browse,
                 initialTab = CatalogTab.ALL_DISHES,
                 onDestinationSelected = navigateTab,
-                onNavigateToProductDetail = { productId, isEditable, mealType ->
+                onNavigateToProductDetail = { productId, isEditable, mealType, dateEpochMs ->
                     navController.navigate(
                         AppDestination.ProductDetail(
                             productId = productId?.raw,
                             isEditable = isEditable,
                             mealType = mealType,
+                            dateEpochMs = dateEpochMs,
                         ).route,
                     )
                 },
-                onNavigateToRecipeDetail = { recipeId, isEditable, mealType ->
+                onNavigateToRecipeDetail = { recipeId, isEditable, mealType, dateEpochMs ->
                     navController.navigate(
                         AppDestination.RecipeDetail(
                             recipeId = recipeId?.raw,
                             isEditable = isEditable,
                             mealType = mealType,
+                            dateEpochMs = dateEpochMs,
                         ).route,
                     )
                 },
@@ -417,26 +419,25 @@ fun AppNavHost(
                 initialTab = tab,
                 onBackClick = { navController.popBackStack() },
                 onDestinationSelected = navigateTab,
-                onNavigateToProductDetail = { productId, isEditable, mealType ->
+                onNavigateToProductDetail = { productId, isEditable, mealType, dateEpochMs ->
                     navController.navigate(
                         AppDestination.ProductDetail(
                             productId = productId?.raw,
                             isEditable = isEditable,
                             mealType = mealType,
+                            dateEpochMs = dateEpochMs,
                         ).route,
                     )
                 },
-                onNavigateToRecipeDetail = { recipeId, isEditable, mealType ->
+                onNavigateToRecipeDetail = { recipeId, isEditable, mealType, dateEpochMs ->
                     navController.navigate(
                         AppDestination.RecipeDetail(
                             recipeId = recipeId?.raw,
                             isEditable = isEditable,
                             mealType = mealType,
+                            dateEpochMs = dateEpochMs,
                         ).route,
                     )
-                },
-                onDiaryEntryAdded = {
-                    navController.popBackStack()
                 },
                 onIngredientPicked = { product ->
                     pendingPickedIngredient = product
@@ -463,6 +464,7 @@ fun AppNavHost(
             val weight = args.getString("weight")?.toDoubleOrNull()
             val mealType = args.getString("mealType")?.let { raw -> MealType.entries.firstOrNull { it.name == raw } }
             val date = args.getLong("date")
+            val diaryPreview = !editable && mealType != null && mealId == null
             ProductDetailRoute(
                 productId = id,
                 isEditable = editable,
@@ -470,8 +472,12 @@ fun AppNavHost(
                 initialWeightGrams = weight,
                 mealType = mealType,
                 dateEpochMs = date,
+                isDiaryPreview = diaryPreview,
                 onBackClick = { navController.popBackStack() },
-                onCompletedAndReturn = { navController.popBackStack() },
+                onCompletedAndReturn = {
+                    if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
+                    else navController.popBackStack()
+                },
             )
         }
 
@@ -481,7 +487,7 @@ fun AppNavHost(
                 navArgument("id") { type = NavType.StringType; defaultValue = "" },
                 navArgument("editable") { type = NavType.BoolType; defaultValue = false },
                 navArgument("mealId") { type = NavType.StringType; defaultValue = "" },
-                navArgument("weight") { type = NavType.StringType; defaultValue = "100.0" },
+                navArgument("weight") { type = NavType.StringType; defaultValue = "" },
                 navArgument("mealType") { type = NavType.StringType; defaultValue = "" },
                 navArgument("date") { type = NavType.LongType; defaultValue = 0L },
             ),
@@ -493,6 +499,7 @@ fun AppNavHost(
             val weight = args.getString("weight")?.toDoubleOrNull()
             val mealType = args.getString("mealType")?.let { raw -> MealType.entries.firstOrNull { it.name == raw } }
             val date = args.getLong("date")
+            val diaryPreview = !editable && mealType != null && mealId == null
             RecipeDetailRoute(
                 recipeId = id,
                 isEditable = editable,
@@ -500,6 +507,7 @@ fun AppNavHost(
                 initialWeightGrams = weight,
                 mealType = mealType,
                 dateEpochMs = date,
+                isDiaryPreview = diaryPreview,
                 pickedIngredient = pendingPickedIngredient,
                 onPickedIngredientConsumed = { pendingPickedIngredient = null },
                 onNavigateToIngredient = { productId ->
@@ -514,7 +522,10 @@ fun AppNavHost(
                     )
                 },
                 onBackClick = { navController.popBackStack() },
-                onCompletedAndReturn = { navController.popBackStack() },
+                onCompletedAndReturn = {
+                    if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
+                    else navController.popBackStack()
+                },
                 onDiaryRecordDeleted = { deletedRecord -> pendingDeletedMealRecord = deletedRecord },
             )
         }

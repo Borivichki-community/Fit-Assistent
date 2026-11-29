@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -45,6 +46,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ProductDetailScreen(
     uiState: ProductDetailUiState,
+    isDiaryPreview: Boolean = false,
     onEvent: (ProductDetailEvent.Ui) -> Unit,
     onBackClick: () -> Unit,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -171,7 +173,15 @@ fun ProductDetailScreen(
 
                     // 6. Нижний стек CTA кнопок
                     val isBusy = content.isSaving || content.isPublishing || content.isLoggingToDiary
-                    if (uiState.isEditable) {
+                    if (isDiaryPreview) {
+                        Button(
+                            onClick = { onEvent(ProductDetailEvent.Ui.AddToDiaryClicked) },
+                            enabled = !isBusy,
+                            modifier = Modifier.fillMaxWidth().testTag("product_confirm_diary_preview"),
+                        ) {
+                            Text(stringResource(R.string.add_to_diary_confirm))
+                        }
+                    } else if (uiState.isEditable) {
                         if (!uiState.isCreateMode && !uiState.isDiaryEditMode) {
                             TextButton(
                                 onClick = { onEvent(ProductDetailEvent.Ui.SaveClicked) },

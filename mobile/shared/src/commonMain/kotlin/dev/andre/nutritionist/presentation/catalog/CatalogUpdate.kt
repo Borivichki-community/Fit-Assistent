@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
@@ -36,6 +37,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         mode = event.mode,
                         activeTab = event.initialTab,
                         filterType = effectiveFilterType,
+                        selectedTypes = if (effectiveFilterType == CatalogFilterType.PRODUCTS) setOf(effectiveFilterType) else emptySet(),
                         content = initialContent,
                     )
                 }
@@ -47,6 +49,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 if (event.initialTab == CatalogTab.ALL_DISHES && state.isOnline) {
                     commands(
                         CatalogCommand.SearchOnline(
+                            nutrition = state.nutritionFilter,
+                            sources = state.sources,
                             query = state.query.trim(),
                             filterType = effectiveFilterType,
                             forceRefresh = true,
@@ -75,6 +79,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                             }
                             commands(
                                 CatalogCommand.SearchOnline(
+                                    nutrition = state.nutritionFilter,
+                                    sources = state.sources,
                                     query = state.query.trim(),
                                     filterType = state.filterType,
                                     forceRefresh = true,
@@ -116,6 +122,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             is CatalogEvent.Ui.QueryChanged -> {
+                commands(CatalogCommand.RecordSearchQuery(event.query))
                 when (state.activeTab) {
                     CatalogTab.ALL_DISHES -> {
                         if (!state.isOnline) {
@@ -124,6 +131,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                             state { copy(query = event.query, content = CatalogState.Content.Loading) }
                             commands(
                                 CatalogCommand.SearchOnline(
+                                    nutrition = state.nutritionFilter,
+                                    sources = state.sources,
                                     query = event.query.trim(),
                                     filterType = state.filterType,
                                 ),
@@ -149,46 +158,60 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             CatalogEvent.Ui.ClearQuery -> {
+                commands(CatalogCommand.RecordSearchQuery(""))
                 updateQueryAndRefresh("")
             }
 
-            is CatalogEvent.Ui.FilterTypeSelected -> {
-                if (state.filterType == event.filterType) return
-                when (state.activeTab) {
-                    CatalogTab.ALL_DISHES -> {
-                        if (!state.isOnline) {
-                            state {
-                                copy(filterType = event.filterType, content = CatalogState.Content.Offline)
-                            }
-                        } else {
-                            state {
-                                copy(filterType = event.filterType, content = CatalogState.Content.Loading)
-                            }
-                            commands(
-                                CatalogCommand.SearchOnline(
-                                    query = state.query.trim(),
-                                    filterType = event.filterType,
-                                    forceRefresh = true,
-                                ),
-                            )
-                        }
-                    }
+            CatalogEvent.Ui.OpenFilters -> state {
+                copy(filterSheet = CatalogFilterSheet.Editing(nutritionFilter.toFilterInputs()))
+            }
 
-                    CatalogTab.FAVORITES -> {
-                        state {
-                            copy(
-                                filterType = event.filterType,
-                                content = evaluateLocalFavoritesContent(
-                                    products = favoriteProducts,
-                                    recipes = favoriteRecipes,
-                                    query = query,
-                                    filterType = event.filterType,
-                                    mealFilter = mealFilter,
-                                ),
-                            )
-                        }
-                    }
+            CatalogEvent.Ui.CloseFilters -> state { copy(filterSheet = CatalogFilterSheet.Closed) }
+
+            is CatalogEvent.Ui.NutritionInputChanged -> {
+                val editing = state.filterSheet as? CatalogFilterSheet.Editing ?: return
+                state { copy(filterSheet = editing.copy(values = editing.values + (event.field to event.value), invalid = false)) }
+            }
+
+            CatalogEvent.Ui.ClearNutritionFilters -> state {
+                copy(filterSheet = CatalogFilterSheet.Editing(emptyMap()))
+            }
+
+            CatalogEvent.Ui.ApplyNutritionFilters -> {
+                val editing = state.filterSheet as? CatalogFilterSheet.Editing ?: return
+                val filter = editing.values.toNutritionFilterOrNull()
+                if (filter == null) {
+                    state { copy(filterSheet = editing.copy(invalid = true)) }
+                } else {
+                    state { copy(filterSheet = CatalogFilterSheet.Closed, nutritionFilter = filter) }
+                    refreshAdvancedSearch(state.copy(nutritionFilter = filter))
                 }
+            }
+
+            is CatalogEvent.Ui.SourceSelected -> {
+                val selected = when {
+                    event.source == CatalogSearchSource.ALL -> emptySet()
+                    event.source in state.sources -> state.sources - event.source
+                    else -> state.sources + event.source
+                }
+                val next = state.copy(sources = selected)
+                state { next }
+                refreshAdvancedSearch(next)
+            }
+
+            is CatalogEvent.Ui.FilterTypeSelected -> {
+                if (state.mode == CatalogLaunchMode.PickIngredient) return
+                val selected = when {
+                    event.filterType == CatalogFilterType.ALL -> emptySet()
+                    event.filterType in state.selectedTypes -> state.selectedTypes - event.filterType
+                    else -> state.selectedTypes + event.filterType
+                }
+                val next = state.copy(
+                    selectedTypes = selected,
+                    filterType = selected.singleOrNull() ?: CatalogFilterType.ALL,
+                )
+                state { next }
+                refreshAdvancedSearch(next)
             }
 
             is CatalogEvent.Ui.MealFilterSelected -> {
@@ -255,6 +278,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         state { copy(content = CatalogState.Content.Loading) }
                         commands(
                             CatalogCommand.SearchOnline(
+                                nutrition = state.nutritionFilter,
+                                sources = state.sources,
                                 query = state.query.trim(),
                                 filterType = state.filterType,
                                 forceRefresh = true,
@@ -282,6 +307,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 if (becameOnline && state.activeTab == CatalogTab.ALL_DISHES) {
                     commands(
                         CatalogCommand.SearchOnline(
+                            nutrition = state.nutritionFilter,
+                            sources = state.sources,
                             query = state.query.trim(),
                             filterType = state.filterType,
                             forceRefresh = true,
@@ -295,6 +322,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     copy(
                         dailyTargetCalories = event.targetCalories.coerceAtLeast(1),
                         userRegionId = event.regionId,
+                        currentUserId = event.currentUserId,
                     )
                 }
             }
@@ -371,29 +399,9 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 }
             }
 
-            is CatalogEvent.Internal.AddedToDiary -> {
-                state {
-                    copy(
-                        content = if (activeTab == CatalogTab.ALL_DISHES && !isOnline) {
-                            CatalogState.Content.Offline
-                        } else {
-                            CatalogState.Content.Success(isSubmitting = false)
-                        },
-                    )
-                }
-                news(CatalogNews.DiaryEntryAdded(event.record))
-            }
-
             is CatalogEvent.Internal.ActionFailed -> {
                 val message = event.error.message?.takeIf { it.isNotBlank() }
                     ?: "Не удалось выполнить действие"
-                state {
-                    if (content is CatalogState.Content.Success) {
-                        copy(content = CatalogState.Content.Success(isSubmitting = false))
-                    } else {
-                        this
-                    }
-                }
                 news(CatalogNews.ShowSnackbar(message))
             }
         }
@@ -408,6 +416,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     state { copy(query = newQuery, content = CatalogState.Content.Loading) }
                     commands(
                         CatalogCommand.SearchOnline(
+                            nutrition = state.nutritionFilter,
+                            sources = state.sources,
                             query = newQuery.trim(),
                             filterType = state.filterType,
                             forceRefresh = true,
@@ -433,6 +443,30 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
         }
     }
 
+    private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.refreshAdvancedSearch(next: CatalogState) {
+        if (next.activeTab == CatalogTab.FAVORITES) {
+            state {
+                copy(content = evaluateLocalFavoritesContent(
+                    products = next.favoriteProducts,
+                    recipes = next.favoriteRecipes,
+                    query = next.query,
+                    filterType = next.filterType,
+                    mealFilter = next.mealFilter,
+                ))
+            }
+            return
+        }
+        if (!next.isOnline) return
+        state { copy(content = CatalogState.Content.Loading) }
+        commands(CatalogCommand.SearchOnline(
+            query = next.query.trim(),
+            filterType = next.filterType,
+            forceRefresh = true,
+            nutrition = next.nutritionFilter,
+            sources = next.sources,
+        ))
+    }
+
     private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.handleItemClick(
         id: String,
         kind: CatalogItemKind,
@@ -449,30 +483,24 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             is CatalogLaunchMode.PickForDiary -> {
-                if (state.content is CatalogState.Content.Success && state.content.isSubmitting) return
                 when (kind) {
                     CatalogItemKind.PRODUCT -> {
                         val product = findProduct(ProductId(id)) ?: return
-                        state { copy(content = CatalogState.Content.Success(isSubmitting = true)) }
-                        commands(
-                            CatalogCommand.AddProductToDiary(
-                                product = product,
-                                mealType = launchMode.mealType,
-                                dateEpochMs = launchMode.dateEpochMs,
-                            ),
-                        )
+                        news(CatalogNews.NavigateToProductDetail(
+                            productId = product.id,
+                            isEditable = false,
+                            mealType = launchMode.mealType,
+                            dateEpochMs = launchMode.dateEpochMs,
+                        ))
                     }
-
                     CatalogItemKind.RECIPE -> {
                         val recipe = findRecipe(RecipeId(id)) ?: return
-                        state { copy(content = CatalogState.Content.Success(isSubmitting = true)) }
-                        commands(
-                            CatalogCommand.AddRecipeToDiary(
-                                recipe = recipe,
-                                mealType = launchMode.mealType,
-                                dateEpochMs = launchMode.dateEpochMs,
-                            ),
-                        )
+                        news(CatalogNews.NavigateToRecipeDetail(
+                            recipeId = recipe.id,
+                            isEditable = false,
+                            mealType = launchMode.mealType,
+                            dateEpochMs = launchMode.dateEpochMs,
+                        ))
                     }
                 }
             }
@@ -519,7 +547,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             filterType = filterType,
             mealFilter = mealFilter,
         ).hasAny
-        return if (hasItems) CatalogState.Content.Success() else CatalogState.Content.Empty
+        return if (hasItems) CatalogState.Content.Success else CatalogState.Content.Empty
     }
 
     private fun evaluateLocalFavoritesContent(
@@ -536,6 +564,6 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             filterType = filterType,
             mealFilter = mealFilter,
         ).hasAny
-        return if (hasItems) CatalogState.Content.Success() else CatalogState.Content.Empty
+        return if (hasItems) CatalogState.Content.Success else CatalogState.Content.Empty
     }
 }

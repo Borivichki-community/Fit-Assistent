@@ -506,6 +506,15 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
         }
         if (value.pageSize != 0) cos.writeInt32(4, value.pageSize)
         if (value.pageToken.isNotEmpty()) cos.writeString(5, value.pageToken)
+        value.minCalories?.let { cos.writeDouble(6, it) }
+        value.maxCalories?.let { cos.writeDouble(7, it) }
+        value.minProteins?.let { cos.writeDouble(8, it) }
+        value.maxProteins?.let { cos.writeDouble(9, it) }
+        value.minFats?.let { cos.writeDouble(10, it) }
+        value.maxFats?.let { cos.writeDouble(11, it) }
+        value.minCarbs?.let { cos.writeDouble(12, it) }
+        value.maxCarbs?.let { cos.writeDouble(13, it) }
+        if (value.source != 0) cos.writeEnum(14, value.source)
     }
 
     override fun parse(stream: InputStream): SearchRecipesRequest {
@@ -515,6 +524,15 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
         var visibility = ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED
         var pageSize = 20
         var pageToken = ""
+        var minCalories: Double? = null
+        var maxCalories: Double? = null
+        var minProteins: Double? = null
+        var maxProteins: Double? = null
+        var minFats: Double? = null
+        var maxFats: Double? = null
+        var minCarbs: Double? = null
+        var maxCarbs: Double? = null
+        var source = 0
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -524,10 +542,30 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
                 (3 shl 3) or 0 -> visibility = ContentVisibilityProto.fromValue(cis.readInt32())
                 (4 shl 3) or 0 -> pageSize = cis.readInt32()
                 (5 shl 3) or 2 -> pageToken = cis.readString()
+                (6 shl 3) or 1 -> minCalories = cis.readDouble()
+                (7 shl 3) or 1 -> maxCalories = cis.readDouble()
+                (8 shl 3) or 1 -> minProteins = cis.readDouble()
+                (9 shl 3) or 1 -> maxProteins = cis.readDouble()
+                (10 shl 3) or 1 -> minFats = cis.readDouble()
+                (11 shl 3) or 1 -> maxFats = cis.readDouble()
+                (12 shl 3) or 1 -> minCarbs = cis.readDouble()
+                (13 shl 3) or 1 -> maxCarbs = cis.readDouble()
+                (14 shl 3) -> source = cis.readEnum()
                 else -> cis.skipField(tag)
             }
         }
-        return SearchRecipesRequest(query, authorType, visibility, pageSize, pageToken)
+        return SearchRecipesRequest(
+            query, authorType, visibility, pageSize, pageToken,
+            minCalories = minCalories,
+            maxCalories = maxCalories,
+            minProteins = minProteins,
+            maxProteins = maxProteins,
+            minFats = minFats,
+            maxFats = maxFats,
+            minCarbs = minCarbs,
+            maxCarbs = maxCarbs,
+            source = source,
+        )
     }
 }
 

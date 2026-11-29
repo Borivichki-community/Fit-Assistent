@@ -5,6 +5,7 @@ import dev.andre.nutritionist.data.mapper.FavoriteProductEntityMapper.toDomain
 import dev.andre.nutritionist.data.mapper.FavoriteProductEntityMapper.toFavoriteEntity
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
@@ -36,6 +37,11 @@ class CatalogRepositoryImpl(
         regionId: RegionId?,
         pageSize: Int,
         pageToken: String,
+        minFats: Double?,
+        maxFats: Double?,
+        minCarbs: Double?,
+        maxCarbs: Double?,
+        source: CatalogSearchSource,
     ): Result<Pair<List<Product>, String>> = withContext(dispatchers.io) {
         remoteDataSource.searchProducts(
             query = query,
@@ -47,6 +53,11 @@ class CatalogRepositoryImpl(
             regionId = regionId,
             pageSize = pageSize,
             pageToken = pageToken,
+            minFats = minFats,
+            maxFats = maxFats,
+            minCarbs = minCarbs,
+            maxCarbs = maxCarbs,
+            source = source,
         )
     }
 

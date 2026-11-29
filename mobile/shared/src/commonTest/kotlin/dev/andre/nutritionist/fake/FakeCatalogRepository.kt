@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.fake
 
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
@@ -32,6 +33,11 @@ class FakeCatalogRepository : CatalogRepository {
         regionId: RegionId?,
         pageSize: Int,
         pageToken: String,
+        minFats: Double?,
+        maxFats: Double?,
+        minCarbs: Double?,
+        maxCarbs: Double?,
+        source: CatalogSearchSource,
     ): Result<Pair<List<Product>, String>> {
         searchCallCount++
         searchResultHandler?.let { handler ->

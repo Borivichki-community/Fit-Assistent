@@ -209,4 +209,20 @@ object DatabaseMigrations {
             connection.execSQL("ALTER TABLE `profiles` ADD COLUMN `regionId` TEXT")
         }
     }
+
+    val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS catalog_search_history (
+                    user_id TEXT NOT NULL,
+                    normalized_query TEXT NOT NULL,
+                    query TEXT NOT NULL,
+                    searched_at INTEGER NOT NULL,
+                    PRIMARY KEY(user_id, normalized_query)
+                )
+                """.trimIndent(),
+            )
+        }
+    }
 }

@@ -60,6 +60,15 @@ object RecipeCatalogDtoMapper {
         visibility = visibility?.toProto() ?: ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED,
         pageSize = pageSize,
         pageToken = pageToken.orEmpty(),
+        minCalories = nutrition.minCalories,
+        maxCalories = nutrition.maxCalories,
+        minProteins = nutrition.minProteins,
+        maxProteins = nutrition.maxProteins,
+        minFats = nutrition.minFats,
+        maxFats = nutrition.maxFats,
+        minCarbs = nutrition.minCarbs,
+        maxCarbs = nutrition.maxCarbs,
+        source = source.wireValue,
     )
 
     fun SearchRecipesResponse.toDomain(): PagedResult<Recipe> = PagedResult(

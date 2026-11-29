@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.navigation.AppDestination
-import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
@@ -29,9 +28,8 @@ fun CatalogRoute(
     initialTab: CatalogTab = CatalogTab.ALL_DISHES,
     onBackClick: (() -> Unit)? = null,
     onDestinationSelected: (AppDestination) -> Unit = {},
-    onNavigateToProductDetail: (productId: ProductId?, isEditable: Boolean, mealType: MealType?) -> Unit = { _, _, _ -> },
-    onNavigateToRecipeDetail: (recipeId: RecipeId?, isEditable: Boolean, mealType: MealType?) -> Unit = { _, _, _ -> },
-    onDiaryEntryAdded: (MealRecord) -> Unit = {},
+    onNavigateToProductDetail: (productId: ProductId?, isEditable: Boolean, mealType: MealType?, dateEpochMs: Long) -> Unit = { _, _, _, _ -> },
+    onNavigateToRecipeDetail: (recipeId: RecipeId?, isEditable: Boolean, mealType: MealType?, dateEpochMs: Long) -> Unit = { _, _, _, _ -> },
     onIngredientPicked: (Product) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: CatalogViewModel = koinViewModel(),
@@ -50,14 +48,13 @@ fun CatalogRoute(
         viewModel.news.collect { news ->
             when (news) {
                 is CatalogNews.NavigateToProductDetail ->
-                    onNavigateToProductDetail(news.productId, news.isEditable, news.mealType)
+                    onNavigateToProductDetail(news.productId, news.isEditable, news.mealType, news.dateEpochMs)
                 is CatalogNews.NavigateToRecipeDetail ->
-                    onNavigateToRecipeDetail(news.recipeId, news.isEditable, news.mealType)
+                    onNavigateToRecipeDetail(news.recipeId, news.isEditable, news.mealType, news.dateEpochMs)
                 CatalogNews.NavigateToCreateRecipe ->
-                    onNavigateToRecipeDetail(null, true, null)
+                    onNavigateToRecipeDetail(null, true, null, 0L)
                 CatalogNews.NavigateToCreateProduct ->
-                    onNavigateToProductDetail(null, true, null)
-                is CatalogNews.DiaryEntryAdded -> onDiaryEntryAdded(news.record)
+                    onNavigateToProductDetail(null, true, null, 0L)
                 is CatalogNews.IngredientPicked -> onIngredientPicked(news.product)
                 is CatalogNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
             }

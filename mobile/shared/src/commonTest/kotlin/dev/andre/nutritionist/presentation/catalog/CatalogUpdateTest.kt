@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
@@ -37,6 +38,23 @@ class CatalogUpdateTest {
         cookingTimeMinutes = 15,
         nutrition = NutritionFacts(calories = 220.0, proteins = 14.0, fats = 8.0, carbs = 22.0),
     )
+
+    @Test
+    fun `type and source chips combine and can be deselected`() {
+        val initial = CatalogState()
+        val products = requireNotNull(update.update(initial, CatalogEvent.Ui.FilterTypeSelected(CatalogFilterType.PRODUCTS)).state)
+        assertEquals(CatalogFilterType.PRODUCTS, products.filterType)
+        val both = requireNotNull(update.update(products, CatalogEvent.Ui.FilterTypeSelected(CatalogFilterType.RECIPES)).state)
+        assertEquals(setOf(CatalogFilterType.PRODUCTS, CatalogFilterType.RECIPES), both.selectedTypes)
+        assertEquals(CatalogFilterType.ALL, both.filterType)
+
+        val mine = requireNotNull(update.update(both, CatalogEvent.Ui.SourceSelected(CatalogSearchSource.MINE)).state)
+        val combined = update.update(mine, CatalogEvent.Ui.SourceSelected(CatalogSearchSource.COMMUNITY))
+        val search = combined.commands.single() as CatalogCommand.SearchOnline
+        assertEquals(setOf(CatalogSearchSource.MINE, CatalogSearchSource.COMMUNITY), search.sources)
+        val community = requireNotNull(update.update(requireNotNull(combined.state), CatalogEvent.Ui.SourceSelected(CatalogSearchSource.MINE)).state)
+        assertEquals(setOf(CatalogSearchSource.COMMUNITY), community.sources)
+    }
 
     @Test
     fun `Catalog does not generate a healthy hashtag for protein-rich recipes`() {
@@ -91,7 +109,7 @@ class CatalogUpdateTest {
             mode = CatalogLaunchMode.Browse,
             activeTab = CatalogTab.ALL_DISHES,
             onlineProducts = listOf(product),
-            content = CatalogState.Content.Success(),
+            content = CatalogState.Content.Success,
         )
         val allClick = update.update(browseAll, CatalogEvent.Ui.ItemClicked(product.id.raw, CatalogItemKind.PRODUCT))
         assertEquals(
@@ -108,20 +126,20 @@ class CatalogUpdateTest {
     }
 
     @Test
-    fun `ItemClicked in PickForDiary mode logs product directly without navigating to detail`() {
+    fun `ItemClicked in PickForDiary mode opens read-only detail for selected date and meal`() {
         val product = sampleProduct()
         val pickState = CatalogState(
             mode = CatalogLaunchMode.PickForDiary(MealType.LUNCH, 1_794_000_000_000L),
             activeTab = CatalogTab.ALL_DISHES,
             onlineProducts = listOf(product),
             averagePrices = mapOf(product.id to Money.fromMinor(8900L)),
-            content = CatalogState.Content.Success(),
+            content = CatalogState.Content.Success,
         )
         val next = update.update(pickState, CatalogEvent.Ui.ItemClicked(product.id.raw, CatalogItemKind.PRODUCT))
         assertEquals(
-            listOf(CatalogCommand.AddProductToDiary(product, MealType.LUNCH, 1_794_000_000_000L)),
-            next.commands,
+            listOf(CatalogNews.NavigateToProductDetail(product.id, false, MealType.LUNCH, 1_794_000_000_000L)),
+            next.news,
         )
-        assertTrue(next.news.isEmpty())
+        assertTrue(next.commands.isEmpty())
     }
 }

@@ -199,7 +199,7 @@ internal fun CatalogItemCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (showFavoriteToggle) {
+                    if (showFavoriteToggle && !compact) {
                         val borderColor = if (item.isFavorite) {
                             extendedColors.emeraldAccent.copy(alpha = 0.4f)
                         } else {

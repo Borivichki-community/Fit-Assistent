@@ -6,6 +6,8 @@ data class RecipeSearchCriteria(
     val visibility: ContentVisibility? = null,
     val pageSize: Int = 20,
     val pageToken: String? = null,
+    val nutrition: CatalogNutritionFilter = CatalogNutritionFilter(),
+    val source: CatalogSearchSource = CatalogSearchSource.ALL,
 )
 
 data class MealPlanSearchCriteria(
