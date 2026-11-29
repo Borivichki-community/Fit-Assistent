@@ -14,6 +14,7 @@ import io.grpc.Status
 import org.springframework.core.annotation.Order
 import org.springframework.grpc.server.GlobalServerInterceptor
 import org.springframework.stereotype.Component
+import java.util.Base64
 
 @Component
 @GlobalServerInterceptor
@@ -57,7 +58,7 @@ class DiaryRequestContextInterceptor : ServerInterceptor {
     }
 
     private fun parseRoles(rolesHeader: String?): Set<String> {
-        val trimmed = rolesHeader?.trim().orEmpty()
+        val trimmed = decodeRolesHeader(rolesHeader?.trim().orEmpty())
         if (trimmed.isEmpty()) return setOf(DiaryAuthContext.ROLE_USER)
         return trimmed
             .removePrefix("[")
@@ -68,6 +69,16 @@ class DiaryRequestContextInterceptor : ServerInterceptor {
             .toSet()
             .ifEmpty { setOf(DiaryAuthContext.ROLE_USER) }
     }
+
+    /**
+     * Envoy Gateway передаёт массив ролей из `claimToHeaders` как base64 от JSON.
+     * Внутренние вызовы присылают список через запятую, и он остаётся без изменений.
+     */
+    private fun decodeRolesHeader(header: String): String =
+        runCatching { String(Base64.getDecoder().decode(header), Charsets.UTF_8) }
+            .getOrNull()
+            ?.takeIf { it.startsWith("[") && it.endsWith("]") }
+            ?: header
 
     companion object {
         private val TRACEPARENT_HEADER = Metadata.Key.of("traceparent", Metadata.ASCII_STRING_MARSHALLER)

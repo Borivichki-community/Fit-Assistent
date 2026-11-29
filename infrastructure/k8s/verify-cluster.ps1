@@ -106,6 +106,7 @@ Write-Host "--> [5/7] Применение сетевого периметра �
 & kubectl apply -f "$K8sDir\apps\catalog-price-service"
 & kubectl apply -f "$K8sDir\gateway\05-security-policy.yaml"
 & kubectl apply -f "$K8sDir\gateway\06-backend-traffic-policy.yaml"
+& kubectl apply -f "$K8sDir\gateway\07-client-traffic-policy.yaml"
 
 Write-Host "--> [6/7] Ожидание готовности profile-service и Envoy Proxy..." -ForegroundColor Cyan
 & kubectl wait --namespace budget-nutritionist --for=condition=available deployment/profile-service --timeout=180s

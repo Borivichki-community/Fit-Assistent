@@ -39,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import java.math.BigDecimal
+import java.util.Base64
 
 class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
     @Autowired
@@ -224,6 +225,51 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
 
             assertEquals(resp1.price.id, resp2.price.id)
             assertEquals(85.50, resp2.price.price, 0.001)
+        }
+
+    @Test
+    fun `upsertPrice accepts the admin role in the base64 form sent by the gateway`() =
+        runTest {
+            val roles = Base64.getEncoder().encodeToString("""["ROLE_USER","ROLE_ADMIN"]""".toByteArray())
+            val client = stubWithAuth(userId = "usr_admin_gateway", roles = roles)
+
+            val response =
+                client.upsertPrice(
+                    UpsertPriceRequest
+                        .newBuilder()
+                        .setProductId(testProduct.id.toString())
+                        .setRegionId(testRegion.id.toString())
+                        .setPrice(77.00)
+                        .build(),
+                )
+
+            assertEquals(77.00, response.price.price, 0.001)
+        }
+
+    @Test
+    fun `an unverified bearer token does not identify the caller`() =
+        runTest {
+            val encoder = Base64.getUrlEncoder().withoutPadding()
+            val forged =
+                listOf("""{"alg":"none"}""", """{"sub":"forged","roles":["ROLE_ADMIN"]}""", "signature")
+                    .joinToString(".") { encoder.encodeToString(it.toByteArray()) }
+            val headers = Metadata()
+            headers.put(Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER), "bearer $forged")
+            val client = stub.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers))
+
+            val exception =
+                assertThrowsSuspend<StatusException> {
+                    client.upsertPrice(
+                        UpsertPriceRequest
+                            .newBuilder()
+                            .setProductId(testProduct.id.toString())
+                            .setRegionId(testRegion.id.toString())
+                            .setPrice(1.00)
+                            .build(),
+                    )
+                }
+
+            assertEquals(Status.Code.UNAUTHENTICATED, exception.status.code)
         }
 
     @Test

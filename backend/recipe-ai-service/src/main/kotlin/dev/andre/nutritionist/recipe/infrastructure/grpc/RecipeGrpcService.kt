@@ -36,12 +36,12 @@ import com.budgetntr.proto.recipe.v1.InviteStudentRequest
 import com.budgetntr.proto.recipe.v1.InviteStudentResponse
 import com.budgetntr.proto.recipe.v1.ListCoachLinksRequest
 import com.budgetntr.proto.recipe.v1.ListCoachLinksResponse
+import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
+import com.budgetntr.proto.recipe.v1.ListCoachingEventsResponse
 import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsRequest
 import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsResponse
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsRequest
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsResponse
-import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
-import com.budgetntr.proto.recipe.v1.ListCoachingEventsResponse
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
@@ -78,8 +78,8 @@ import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
 import dev.andre.nutritionist.recipe.domain.service.CoachLinkService
-import dev.andre.nutritionist.recipe.domain.service.CoachingEventService
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
+import dev.andre.nutritionist.recipe.domain.service.CoachingEventService
 import dev.andre.nutritionist.recipe.domain.service.CoachingStateException
 import dev.andre.nutritionist.recipe.domain.service.DietaryTags
 import dev.andre.nutritionist.recipe.domain.service.EntitlementService
@@ -122,6 +122,7 @@ import org.springframework.grpc.server.GlobalServerInterceptor
 import org.springframework.grpc.server.service.GrpcService
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
+import java.util.Base64
 import java.util.UUID
 import javax.net.ssl.SSLPeerUnverifiedException
 import javax.security.auth.x500.X500Principal
@@ -959,15 +960,27 @@ class RecipeIdentityInterceptor : ServerInterceptor {
     }
 
     private fun parseRoles(rolesHeader: String?): Set<String> {
-        val trimmed = rolesHeader?.trim().orEmpty()
+        val trimmed = decodeRolesHeader(rolesHeader?.trim().orEmpty())
         if (trimmed.isEmpty()) return setOf(AuthContext.ROLE_USER)
         return trimmed
+            .removePrefix("[")
+            .removeSuffix("]")
             .split(",")
-            .map { it.trim() }
+            .map { it.trim().trim('"') }
             .filter { it.isNotEmpty() }
             .toSet()
             .ifEmpty { setOf(AuthContext.ROLE_USER) }
     }
+
+    /**
+     * Envoy Gateway передаёт массив ролей из `claimToHeaders` как base64 от JSON.
+     * Внутренние вызовы присылают список через запятую, и он остаётся без изменений.
+     */
+    private fun decodeRolesHeader(header: String): String =
+        runCatching { String(Base64.getDecoder().decode(header), Charsets.UTF_8) }
+            .getOrNull()
+            ?.takeIf { it.startsWith("[") && it.endsWith("]") }
+            ?: header
 
     companion object {
         internal val requestContext: Context.Key<RequestContext> = Context.key("recipe-request")

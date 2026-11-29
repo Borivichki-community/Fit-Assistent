@@ -103,6 +103,7 @@ kubectl apply -f "${K8S_DIR}/apps/profile-service/"
 kubectl apply -f "${K8S_DIR}/apps/catalog-price-service/"
 kubectl apply -f "${K8S_DIR}/gateway/05-security-policy.yaml"
 kubectl apply -f "${K8S_DIR}/gateway/06-backend-traffic-policy.yaml"
+kubectl apply -f "${K8S_DIR}/gateway/07-client-traffic-policy.yaml"
 
 echo "--> [6/7] Ожидание готовности profile-service и Envoy Proxy..."
 kubectl wait --namespace budget-nutritionist \

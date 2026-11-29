@@ -39,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
+import java.util.Base64
 import java.util.UUID
 
 class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
@@ -122,6 +123,25 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
                     .build()
             val nextResponse = client.searchRecipes(nextRequest)
             assertTrue(nextResponse.recipesCount > 0, "Second page should contain items")
+        }
+
+    @Test
+    fun `the coach role sent by the gateway as base64 JSON marks the recipe author as a coach`() =
+        runTest {
+            val roles = Base64.getEncoder().encodeToString("""["ROLE_USER","ROLE_COACH"]""".toByteArray())
+
+            val created =
+                stubForUser("usr_gateway_coach", roles)
+                    .createRecipe(
+                        CreateRecipeRequest
+                            .newBuilder()
+                            .setTitle("Рецепт тренера")
+                            .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PRIVATE)
+                            .setServingsCount(1)
+                            .build(),
+                    ).recipe
+
+            assertEquals(AuthorType.AUTHOR_TYPE_COACH, created.authorType)
         }
 
     @Test

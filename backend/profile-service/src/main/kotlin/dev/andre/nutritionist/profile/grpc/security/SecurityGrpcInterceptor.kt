@@ -97,7 +97,7 @@ class SecurityGrpcInterceptor(
     }
 
     private fun parseRolesFromHeader(rolesHeader: String?): Set<String> {
-        val trimmed = rolesHeader?.trim().orEmpty()
+        val trimmed = decodeRolesHeader(rolesHeader?.trim().orEmpty())
         if (trimmed.isEmpty()) {
             return setOf(AuthContext.ROLE_USER)
         }
@@ -113,6 +113,16 @@ class SecurityGrpcInterceptor(
             }
         return roles.ifEmpty { setOf(AuthContext.ROLE_USER) }
     }
+
+    /**
+     * Envoy Gateway передаёт массив ролей из `claimToHeaders` как base64 от JSON.
+     * Внутренние вызовы присылают список через запятую, и он остаётся без изменений.
+     */
+    private fun decodeRolesHeader(header: String): String =
+        runCatching { String(Base64.getDecoder().decode(header), Charsets.UTF_8) }
+            .getOrNull()
+            ?.takeIf { it.startsWith("[") && it.endsWith("]") }
+            ?: header
 
     private fun parseJsonRoles(json: String): Set<String> =
         runCatching {
