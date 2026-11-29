@@ -397,23 +397,19 @@ fun ProfileSuccessContent(
                 )
                 SettingsActionRow(
                     icon = FitIcons.Coach,
-                    title = stringResource(R.string.coaching_mode_coach_title),
-                    subtitle = null,
-                    iconTint = extendedColors.activityAccent,
-                    iconContainerColor = extendedColors.activityAccent.copy(alpha = 0.14f),
-                    onClick = onOpenCoachModeClick,
-                )
-                HorizontalDivider(
-                    color = extendedColors.glassBorderLevel1,
-                    modifier = Modifier.padding(horizontal = Spacing.medium),
-                )
-                SettingsActionRow(
-                    icon = FitIcons.Profile,
-                    title = stringResource(R.string.coaching_mode_student_title),
+                    title = stringResource(
+                        when (profile.userRole) {
+                            UserRole.COACH -> R.string.coaching_mode_coach_title
+                            UserRole.CLIENT, null -> R.string.coaching_mode_student_title
+                        },
+                    ),
                     subtitle = null,
                     iconTint = extendedColors.budgetAccent,
                     iconContainerColor = extendedColors.budgetAccent.copy(alpha = 0.14f),
-                    onClick = onOpenStudentModeClick,
+                    onClick = when (profile.userRole) {
+                        UserRole.COACH -> onOpenCoachModeClick
+                        UserRole.CLIENT, null -> onOpenStudentModeClick
+                    },
                 )
                 HorizontalDivider(
                     color = extendedColors.glassBorderLevel1,

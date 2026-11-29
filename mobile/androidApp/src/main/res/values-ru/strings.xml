@@ -268,9 +268,14 @@
     <string name="coaching_role_badge_format">Текущая роль: %1$s</string>
     <string name="coaching_role_coach">Тренер</string>
     <string name="coaching_role_client">Клиент</string>
-    <string name="coaching_switch_role">Переключить роль (Отладка)</string>
-    <string name="coaching_mode_coach_title">Режим тренера (Ученики и меню)</string>
-    <string name="coaching_mode_student_title">Мои тренеры и доступы</string>
+    <string name="coaching_switch_role">Переключить роль</string>
+    <string name="coaching_mode_coach_title">Клиенты</string>
+    <string name="coaching_mode_student_title">Мой тренер</string>
+    <string name="coach_workspace_plans">Рационы клиентов</string>
+    <string name="coach_workspace_profile_tab">Профиль</string>
+    <string name="coach_workspace_profile_title">Профиль тренера</string>
+    <string name="coach_workspace_subscription">Подписка</string>
+    <string name="coach_workspace_subscription_description">Здесь будут доступны тарифы и управление подпиской тренера.</string>
     <string name="coaching_mode_plans_title">Меню и общий доступ</string>
 
     <string name="coach_students_title">Ученики и приглашения</string>

@@ -31,7 +31,7 @@ import dev.andre.nutritionist.android.ui.screens.auth.LoginRoute
 import dev.andre.nutritionist.android.ui.screens.auth.SignUpRoute
 import dev.andre.nutritionist.android.ui.screens.catalog.CatalogRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachStudentMenuRoute
-import dev.andre.nutritionist.android.ui.screens.coaching.CoachStudentsRoute
+import dev.andre.nutritionist.android.ui.screens.coaching.CoachWorkspaceRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.MealPlansAndPublishRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.StudentCoachingRoute
 import dev.andre.nutritionist.android.ui.screens.onboarding.RegistrationWizardRoute
@@ -306,8 +306,8 @@ fun AppNavHost(
             )
         }
         composable(AppDestination.CoachStudents.route) {
-            val currentUserId = authRepository.getUserId() ?: UserId("testuser")
-            CoachStudentsRoute(
+            val currentUserId = authRepository.getUserId() ?: return@composable
+            CoachWorkspaceRoute(
                 coachUserId = currentUserId,
                 onBackClick = { navController.popBackStack() },
                 onNavigateToStudentMenu = { studentId ->
@@ -338,8 +338,11 @@ fun AppNavHost(
             CoachStudentMenuRoute(
                 studentId = UserId(Uri.decode(rawStudentId)),
                 onBackClick = { navController.popBackStack() },
-                onNavigateToMealPlans = {
-                    navController.navigate(AppDestination.MealPlans().route)
+                onOpenRecipe = { recipeId ->
+                    navController.navigate(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
+                },
+                onOpenProduct = { productId ->
+                    navController.navigate(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
             )
         }
@@ -353,7 +356,7 @@ fun AppNavHost(
                 },
             ),
         ) { entry ->
-            val currentUserId = authRepository.getUserId() ?: UserId("testuser")
+            val currentUserId = authRepository.getUserId() ?: return@composable
             val isCoach = authRepository.getUserRole() == UserRole.COACH
             val rawPlanId = entry.arguments?.getString("planId")
                 ?.takeIf { it.isNotBlank() }

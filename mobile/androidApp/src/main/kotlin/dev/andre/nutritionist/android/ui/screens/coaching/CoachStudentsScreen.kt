@@ -43,6 +43,7 @@ fun CoachStudentsScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    showMealPlansShortcut: Boolean = true,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -74,11 +75,13 @@ fun CoachStudentsScreen(
                         fontWeight = FontWeight.Bold,
                     )
                 }
-                OutlinedButton(onClick = { onEvent(CoachStudentsEvent.Ui.OpenMealPlansClicked) }) {
-                    Text(
-                        text = stringResource(R.string.coaching_mode_plans_title),
-                        maxLines = 2,
-                    )
+                if (showMealPlansShortcut) {
+                    OutlinedButton(onClick = { onEvent(CoachStudentsEvent.Ui.OpenMealPlansClicked) }) {
+                        Text(
+                            text = stringResource(R.string.coaching_mode_plans_title),
+                            maxLines = 2,
+                        )
+                    }
                 }
             }
 
