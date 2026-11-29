@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.airecipe
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +28,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +56,7 @@ private val ResultOutline = Color(0x14FFFFFF)
 fun AiRecipeScreen(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
     val scrim = when (state.content) {
         is Content.Configuring -> Color(0xBF000000)
-        is Content.Generating, is Content.Success, is Content.Error -> ResultBackdrop
+        is Content.Generating, is Content.Success, is Content.PlanSuccess, is Content.Error -> ResultBackdrop
     }
     Box(Modifier.fillMaxSize().background(scrim)) {
         when (val content = state.content) {
@@ -69,7 +69,7 @@ fun AiRecipeScreen(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                 state = content,
                 onCancel = { onEvent(Ui.CancelClicked) },
             )
-            is Content.Success, is Content.Error -> AiRecipeResult(state, onEvent)
+            is Content.Success, is Content.PlanSuccess, is Content.Error -> AiRecipeResult(state, onEvent)
         }
     }
 }
@@ -124,15 +124,6 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                Text(
-                    text = "Назад",
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button) { onEvent(Ui.BackClicked) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = Color(0xFF94A3B8),
-                    fontSize = 12.sp,
-                )
             }
 
             when (val c = state.content) {
@@ -242,12 +233,23 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                     ) {
                         Text("Перегенерировать", color = Color(0xFFE2E8F0))
                     }
-                    TextButton(
-                        onClick = { onEvent(Ui.CancelClicked) },
-                        enabled = c.enabled,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                }
+                is Content.PlanSuccess -> {
+                    Column(
+                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text("Отмена", color = Color(0xFF94A3B8))
+                        c.days.forEach { (day, meals) -> AiPlanDayCard(day = day, meals = meals) }
+                    }
+                    OutlinedButton(
+                        onClick = { onEvent(Ui.RegenerateClicked) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, ResultMint.copy(alpha = 0.35f)),
+                    ) {
+                        Icon(FitIcons.Sparkle, contentDescription = null, tint = ResultMint, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Перегенерировать", color = ResultMint, fontWeight = FontWeight.Bold)
                     }
                 }
                 is Content.Error -> {
@@ -278,6 +280,31 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiPlanDayCard(day: String, meals: List<String>) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(ResultCardBg)
+            .border(1.dp, ResultOutline, shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(day, color = ResultMint, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        meals.forEach { meal ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(6.dp).background(ResultMint, CircleShape))
+                Text(meal, color = Color.White, fontSize = 14.sp, lineHeight = 18.sp)
             }
         }
     }

@@ -12,9 +12,12 @@ sealed class AppDestination(val route: String) {
     data object PostAuth : AppDestination("post_auth")
     data object RoleSelection : AppDestination("role_selection")
     data object Registration : AppDestination("registration")
-    data class AiRecipe(val mealType: MealType, val dateEpochMs: Long, val targetCalories: Int) :
-        AppDestination("ai-recipe/$mealType/$dateEpochMs/$targetCalories") {
-        companion object { const val pattern = "ai-recipe/{slot}/{date}/{calories}" }
+    data class AiRecipe(val mealType: MealType, val dateEpochMs: Long, val targetCalories: Int, val isPlan: Boolean = false) :
+        AppDestination("ai-recipe/${if (isPlan) PLAN_SLOT else mealType.name}/$dateEpochMs/$targetCalories") {
+        companion object {
+            const val pattern = "ai-recipe/{slot}/{date}/{calories}"
+            const val PLAN_SLOT = "plan"
+        }
     }
     data object Dashboard : AppDestination("dashboard")
     data object Diary : AppDestination("diary")

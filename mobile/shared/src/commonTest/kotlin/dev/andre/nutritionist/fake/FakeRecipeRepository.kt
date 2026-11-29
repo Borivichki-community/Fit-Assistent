@@ -23,8 +23,12 @@ class FakeRecipeRepository : RecipeRepository {
     var generateCancelledCount: Int = 0
     private val savedRecipesFlow = MutableStateFlow<List<Recipe>>(emptyList())
 
+    val requestedParams = mutableListOf<GenerateBudgetMenuParams>()
+    var plansToReturn: List<MealPlan> = emptyList()
+
     override suspend fun generateMealPlan(params: GenerateBudgetMenuParams): Result<MealPlan> {
         generateCallCount++
+        requestedParams.add(params)
         if (generateDelayMs > 0L) {
             try {
                 delay(generateDelayMs)
@@ -37,7 +41,9 @@ class FakeRecipeRepository : RecipeRepository {
         if (error != null) {
             return Result.failure(error)
         }
-        val plan = planToReturn ?: error("planToReturn not configured in FakeRecipeRepository")
+        val plan = plansToReturn.getOrNull(generateCallCount - 1)
+            ?: planToReturn
+            ?: error("planToReturn not configured in FakeRecipeRepository")
         return Result.success(plan)
     }
 

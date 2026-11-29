@@ -13,8 +13,8 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun AiRecipeRoute(mealType: MealType, dateEpochMs: Long, targetCalories: Int, onBackClick: () -> Unit, onRecipeAdded: () -> Unit, remainingNutrition: NutritionFacts) {
-    val vm: AiRecipeViewModel = koinViewModel { parametersOf(AiRecipeState(AiRecipePrompt(mealType, targetCalories, remainingNutrition = remainingNutrition),dateEpochMs)) }
+fun AiRecipeRoute(mealType: MealType, dateEpochMs: Long, targetCalories: Int, onBackClick: () -> Unit, onRecipeAdded: () -> Unit, remainingNutrition: NutritionFacts, isPlan: Boolean = false) {
+    val vm: AiRecipeViewModel = koinViewModel { parametersOf(AiRecipeState(AiRecipePrompt(mealType, targetCalories, remainingNutrition = remainingNutrition, fitRemaining = !isPlan, planPeriod = AiPlanPeriod.DAY.takeIf { isPlan }),dateEpochMs)) }
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     BackHandler { vm.dispatch(AiRecipeEvent.Ui.BackClicked) }

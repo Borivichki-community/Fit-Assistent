@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.di
 
+import dev.andre.nutritionist.android.settings.SharedPreferencesAppSettingsRepository
+import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.android.auth.AppAuthIntentProvider
 import dev.andre.nutritionist.android.auth.AppAuthTokenExchanger
 import dev.andre.nutritionist.android.auth.AuthConfig
@@ -78,6 +80,12 @@ val workModule = module {
     single<SyncScheduler> { WorkManagerSyncScheduler(context = get()) }
 }
 
+val settingsModule = module {
+    single<AppSettingsRepository> {
+        SharedPreferencesAppSettingsRepository(context = get(), dispatchers = get())
+    }
+}
+
 val androidAppModule = module {
-    includes(androidLocalDataModule, authModule, androidRemoteDataModule, workModule)
+    includes(androidLocalDataModule, authModule, androidRemoteDataModule, workModule, settingsModule)
 }

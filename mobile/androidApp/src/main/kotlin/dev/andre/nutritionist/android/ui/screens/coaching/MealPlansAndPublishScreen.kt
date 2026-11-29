@@ -1,42 +1,51 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.ui.components.ErrorContent
 import dev.andre.nutritionist.android.ui.components.FitBottomNavigationBar
+import dev.andre.nutritionist.android.ui.components.FitChoiceChip
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.components.Spacing
-import dev.andre.nutritionist.domain.model.AccessMode
+import dev.andre.nutritionist.android.ui.screens.mealplans.PlanCommunitySection
+import dev.andre.nutritionist.android.ui.screens.mealplans.PlanHeader
+import dev.andre.nutritionist.android.ui.screens.mealplans.PlanMealSection
+import dev.andre.nutritionist.android.ui.screens.mealplans.PlanSheets
+import dev.andre.nutritionist.android.ui.screens.mealplans.PlanSummaryCard
+import dev.andre.nutritionist.android.ui.screens.mealplans.PlanTabsRow
+import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
 import dev.andre.nutritionist.presentation.mealplans.MealPlansUiState
+import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 
 @Composable
 fun MealPlansAndPublishScreen(
@@ -46,6 +55,7 @@ fun MealPlansAndPublishScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onDestinationSelected: ((AppDestination) -> Unit)? = null,
+    onOpenItem: (MealRecordUiModel) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -57,313 +67,137 @@ fun MealPlansAndPublishScreen(
             }
         },
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (onDestinationSelected == null) {
-                        TextButton(onClick = onBackClick) {
-                            Text(stringResource(R.string.common_back))
-                        }
-                    }
-                    Text(
-                        text = stringResource(R.string.meal_plans_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            when (val content = state.content) {
+                MealPlansUiState.Content.Loading -> LoadingContent(modifier = Modifier.weight(1f))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = { onEvent(MealPlansEvent.Ui.SearchQueryChanged(it)) },
-                    label = { Text(stringResource(R.string.meal_plans_search_placeholder)) },
-                    singleLine = true,
+                is MealPlansUiState.Content.Error -> ErrorContent(
+                    message = content.message,
+                    onRetry = { onEvent(MealPlansEvent.Ui.Retry) },
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { onEvent(MealPlansEvent.Ui.SearchClicked) }) {
-                    Text(stringResource(R.string.common_search))
-                }
-            }
 
-            when (val content = state.content) {
-                MealPlansUiState.Content.Loading -> {
-                    LoadingContent(modifier = Modifier.weight(1f))
-                }
-
-                is MealPlansUiState.Content.Error -> {
-                    ErrorContent(
-                        message = content.message,
-                        onRetry = { onEvent(MealPlansEvent.Ui.Retry) },
+                is MealPlansUiState.Content.Success -> {
+                    PlanHeader(
+                        header = content.header,
+                        onBackClick = onBackClick,
+                        onEditClick = { onEvent(MealPlansEvent.Ui.EditClicked) },
+                        onMenuClick = { onEvent(MealPlansEvent.Ui.MenuClicked) },
+                    )
+                    PlanTabsRow(
+                        tabs = content.tabs,
+                        onSelect = { onEvent(MealPlansEvent.Ui.PlanSelected(it)) },
+                        onDelete = { onEvent(MealPlansEvent.Ui.DeleteClicked(it)) },
+                        onNewClick = { onEvent(MealPlansEvent.Ui.NewPlanClicked) },
+                    )
+                    if (state.isSubmitting) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium),
+                        )
+                    }
+                    MealPlanContent(
+                        state = state,
+                        content = content,
+                        onEvent = onEvent,
+                        onOpenItem = onOpenItem,
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+        }
+    }
+    state.sheet?.let { PlanSheets(sheet = it, isSubmitting = state.isSubmitting, onEvent = onEvent) }
+}
 
-                is MealPlansUiState.Content.Success -> {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+@Composable
+private fun MealPlanContent(
+    state: MealPlansUiState,
+    content: MealPlansUiState.Content.Success,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+    onOpenItem: (MealRecordUiModel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val plan = content.plan
+    val hintSlot = plan?.sections?.firstOrNull { it.section.entries.isNotEmpty() }?.section?.type
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (plan == null) {
+            item(key = "empty") { EmptyPlanCard(onCreate = { onEvent(MealPlansEvent.Ui.NewPlanClicked) }) }
+        } else {
+            item(key = "summary") {
+                PlanSummaryCard(
+                    summary = plan.summary,
+                    onAddDishClick = {
+                        plan.sections.firstOrNull()?.let { onEvent(MealPlansEvent.Ui.AddDishClicked(it.section.type)) }
+                    },
+                    onApplyDayClick = {
+                        onEvent(MealPlansEvent.Ui.ApplyPlanDayClicked(plan.id, plan.selectedDay))
+                    },
+                    onSettingsClick = { onEvent(MealPlansEvent.Ui.SettingsClicked) },
+                )
+            }
+            if (plan.days.isNotEmpty()) {
+                item(key = "days") {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        content.selectedPlanTitle?.takeIf { it.isNotBlank() }?.let { planTitle ->
-                            item {
-                                Card(
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
-                                    ),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        Text(
-                                            text = planTitle,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                        content.selectedPlanDetail?.takeIf { it.isNotBlank() }?.let { detail ->
-                                            Text(
-                                                text = detail,
-                                                style = MaterialTheme.typography.bodySmall,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                ),
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.meal_plans_create_section),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    OutlinedTextField(
-                                        value = state.titleInput,
-                                        onValueChange = { onEvent(MealPlansEvent.Ui.TitleChanged(it)) },
-                                        label = { Text(stringResource(R.string.meal_plans_name_placeholder)) },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    OutlinedTextField(
-                                        value = state.descriptionInput,
-                                        onValueChange = { onEvent(MealPlansEvent.Ui.DescriptionChanged(it)) },
-                                        label = { Text(stringResource(R.string.meal_plans_desc_placeholder)) },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        DurationChoiceButton(
-                                            label = stringResource(R.string.meal_plans_day_1),
-                                            selected = state.durationDays == 1,
-                                            onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(1)) },
-                                        )
-                                        DurationChoiceButton(
-                                            label = stringResource(R.string.meal_plans_day_7),
-                                            selected = state.durationDays == 7,
-                                            onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(7)) },
-                                        )
-                                    }
-                                    val availableModes = if (state.isCoach) {
-                                        listOf(AccessMode.FREE, AccessMode.COACH_ASSIGNED, AccessMode.PAID)
-                                    } else {
-                                        listOf(AccessMode.FREE)
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        availableModes.forEach { mode ->
-                                            DurationChoiceButton(
-                                                label = mode.name,
-                                                selected = state.selectedAccessMode == mode,
-                                                onClick = { onEvent(MealPlansEvent.Ui.AccessModeSelected(mode)) },
-                                            )
-                                        }
-                                    }
-                                    if (state.selectedAccessMode == AccessMode.PAID) {
-                                        OutlinedTextField(
-                                            value = state.priceRubInput,
-                                            onValueChange = { onEvent(MealPlansEvent.Ui.PriceRubChanged(it)) },
-                                            label = { Text(stringResource(R.string.meal_plans_price_placeholder)) },
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
-                                    Button(
-                                        onClick = { onEvent(MealPlansEvent.Ui.CreatePlanClicked) },
-                                        enabled = !state.isSubmitting,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text(stringResource(R.string.meal_plans_create_btn))
-                                    }
-                                }
-                            }
-                        }
-
-                        items(content.plans, key = { it.id.raw }) { plan ->
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                ),
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(plan.title, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        text = plan.metaLabel,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = plan.idLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        OutlinedButton(
-                                            onClick = {
-                                                onEvent(MealPlansEvent.Ui.OpenPlanDetailsClicked(plan.id))
-                                            },
-                                        ) {
-                                            Text(stringResource(R.string.student_coaching_open_menu))
-                                        }
-                                        if (!plan.isPublic) {
-                                            Button(
-                                                onClick = {
-                                                    onEvent(MealPlansEvent.Ui.PublishPlanClicked(plan.id))
-                                                },
-                                            ) {
-                                                Text(stringResource(R.string.meal_plans_publish_btn))
-                                            }
-                                        }
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        OutlinedButton(
-                                            onClick = {
-                                                onEvent(MealPlansEvent.Ui.SubscribeToPlanClicked(plan.id))
-                                            },
-                                        ) {
-                                            Text(stringResource(R.string.meal_plans_subscribe_btn))
-                                        }
-                                        if (plan.hasItemsForDayOne) {
-                                            Button(
-                                                onClick = {
-                                                    onEvent(MealPlansEvent.Ui.ApplyPlanDayClicked(plan.id, 1))
-                                                },
-                                            ) {
-                                                Text(stringResource(R.string.meal_plans_apply_day_btn))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.meal_plans_recipes_section),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                OutlinedButton(
-                                    onClick = { onEvent(MealPlansEvent.Ui.CreateQuickRecipeClicked) },
-                                ) {
-                                    Text(stringResource(R.string.meal_plans_quick_recipe_btn))
-                                }
-                            }
-                        }
-
-                        items(content.recipes, key = { it.id.raw }) { recipe ->
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                ),
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(recipe.title, fontWeight = FontWeight.SemiBold)
-                                    Text(
-                                        text = recipe.metaLabel,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        if (!recipe.isPublic) {
-                                            Button(
-                                                onClick = {
-                                                    onEvent(MealPlansEvent.Ui.PublishRecipeClicked(recipe.id))
-                                                },
-                                            ) {
-                                                Text(stringResource(R.string.meal_plans_publish_btn))
-                                            }
-                                        }
-                                        OutlinedButton(
-                                            onClick = {
-                                                onEvent(MealPlansEvent.Ui.ForkRecipeClicked(recipe.id))
-                                            },
-                                        ) {
-                                            Text(stringResource(R.string.meal_plans_fork_btn))
-                                        }
-                                        Button(
-                                            onClick = {
-                                                onEvent(MealPlansEvent.Ui.LogRecipeToDiaryClicked(recipe.id))
-                                            },
-                                        ) {
-                                            Text(stringResource(R.string.meal_plans_log_diary_btn))
-                                        }
-                                    }
-                                }
-                            }
+                        plan.days.forEach { day ->
+                            FitChoiceChip(
+                                label = day.label,
+                                selected = day.isSelected,
+                                onClick = { onEvent(MealPlansEvent.Ui.DaySelected(day.number)) },
+                            )
                         }
                     }
                 }
             }
+            items(plan.sections, key = { "slot_${it.section.type.name}" }) { section ->
+                PlanMealSection(
+                    section = section,
+                    canEdit = plan.canEdit,
+                    showDeleteHint = section.section.type == hintSlot,
+                    onEvent = onEvent,
+                    onOpenItem = onOpenItem,
+                )
+            }
+        }
+        item(key = "community") {
+            PlanCommunitySection(query = state.searchQuery, plans = content.community, onEvent = onEvent)
         }
     }
 }
 
 @Composable
-private fun DurationChoiceButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    if (selected) {
-        Button(onClick = onClick) {
-            Text(label, style = MaterialTheme.typography.labelMedium)
-        }
-    } else {
-        OutlinedButton(onClick = onClick) {
-            Text(label, style = MaterialTheme.typography.labelMedium)
+private fun EmptyPlanCard(onCreate: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(Spacing.cardRadius),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.large),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.plans_empty_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(R.string.plans_empty_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.plans_create))
+            }
         }
     }
 }

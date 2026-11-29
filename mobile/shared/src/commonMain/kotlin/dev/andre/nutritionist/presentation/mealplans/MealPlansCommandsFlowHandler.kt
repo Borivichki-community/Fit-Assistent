@@ -19,11 +19,20 @@ import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RecipeSearchCriteria
+import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.CoachingRepository
 import dev.andre.nutritionist.domain.repository.MealPlanRepository
+import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
+import dev.andre.nutritionist.domain.repository.RecipeRepository
+import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.domain.usecase.ApplyMealPlanDayToDiaryUseCase
 import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.domain.usecase.PlaceFoodInMealPlansUseCase
+import dev.andre.nutritionist.domain.usecase.PlannedFood
+import dev.andre.nutritionist.domain.usecase.PlannedFoodSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -42,9 +51,19 @@ class MealPlansCommandsFlowHandler(
     private val logRecipeToDiaryUseCase: LogRecipeToDiaryUseCase,
     private val applyMealPlanDayToDiaryUseCase: ApplyMealPlanDayToDiaryUseCase,
     private val dispatchers: CoroutineDispatchers,
+    private val profileRepository: ProfileRepository? = null,
+    private val catalogRepository: CatalogRepository? = null,
+    private val recipeRepository: RecipeRepository? = null,
+    private val settingsRepository: AppSettingsRepository? = null,
 ) : CommandsFlowHandler<MealPlansCommand, MealPlansEvent> {
 
+    private val extrasLoader = MealPlanItemExtrasLoader(recipeCatalogRepository, catalogRepository)
+    private val favoriteToggler = MealPlanFavoriteToggler(recipeCatalogRepository, recipeRepository, catalogRepository)
+    private val placeFood = PlaceFoodInMealPlansUseCase(mealPlanRepository)
+
     override fun handle(commands: Flow<MealPlansCommand>): Flow<MealPlansEvent> = flow {
+        // mutable by design: region of the current user, refreshed on every full load.
+        var regionId: RegionId? = null
         commands.collect { command ->
             when (command) {
                 is MealPlansCommand.LoadAll -> {
@@ -71,6 +90,15 @@ class MealPlansCommandsFlowHandler(
                             val recipesResult = publicRecipesDeferred.await()
                             val localRecipes = localRecipesDeferred.await()
                             val selectedPlan = selectedDeferred?.await()?.getOrNull()
+                            val profile = withContext(dispatchers.io) {
+                                profileRepository?.observeProfile(command.userId)?.firstOrNull()
+                            }
+                            regionId = profile?.regionId
+                            val favorites = withContext(dispatchers.io) {
+                                val recipes = recipeRepository?.observeSavedRecipes()?.firstOrNull().orEmpty()
+                                val products = catalogRepository?.observeFavoriteProducts()?.firstOrNull().orEmpty()
+                                (recipes.map { it.id.raw } + products.map { it.id.raw }).toSet()
+                            }
 
                             if (plansResult.isFailure && recipesResult.isFailure && localRecipes.isEmpty()) {
                                 val err = plansResult.exceptionOrNull()
@@ -82,9 +110,19 @@ class MealPlansCommandsFlowHandler(
                                 val mergedRecipes = (recipesResult.getOrNull()?.items.orEmpty() + localRecipes)
                                     .distinctBy { it.id }
                                 MealPlansEvent.Internal.DataLoaded(
-                                    plans = plansResult.getOrNull()?.items.orEmpty(),
-                                    selectedPlan = selectedPlan,
-                                    recipes = mergedRecipes,
+                                    MealPlansSnapshot(
+                                        plans = plansResult.getOrNull()?.items.orEmpty(),
+                                        recipes = mergedRecipes,
+                                        initialPlan = selectedPlan,
+                                        activePlanId = settingsRepository?.settings?.value?.activeMealPlanId,
+                                        targets = PlanTargets(
+                                            calories = profile?.nutritionGoal?.targetCalories
+                                                ?.takeIf { it > 0 } ?: PlanTargets.DEFAULT_CALORIES,
+                                            dailyBudget = profile?.weeklyBudget?.takeIf { it > 0.0 }
+                                                ?.let { Money.fromRubles(it / DAYS_IN_WEEK) },
+                                        ),
+                                        favoriteIds = favorites,
+                                    ),
                                 )
                             }
                         }
@@ -116,7 +154,13 @@ class MealPlansCommandsFlowHandler(
                     }
                     result.fold(
                         onSuccess = { saved ->
-                            emit(MealPlansEvent.Internal.PlanSaved(saved, "Меню сохранено (${saved.title})"))
+                            emit(
+                                MealPlansEvent.Internal.PlanSaved(
+                                    plan = saved,
+                                    message = "Меню сохранено (${saved.title})",
+                                    extras = extrasLoader.load(saved, regionId),
+                                ),
+                            )
                         },
                         onFailure = { error ->
                             if (error is CancellationException) throw error
@@ -125,28 +169,107 @@ class MealPlansCommandsFlowHandler(
                     )
                 }
 
-                is MealPlansCommand.PublishPlan -> {
-                    val updated = command.plan.copy(visibility = ContentVisibility.PUBLIC)
-                    val result = withContext(dispatchers.io) {
-                        mealPlanRepository.saveMealPlan(updated)
-                    }
+                is MealPlansCommand.UpdatePlan -> {
+                    val result = withContext(dispatchers.io) { mealPlanRepository.updateMealPlan(command.plan) }
                     result.fold(
                         onSuccess = { saved ->
-                            emit(MealPlansEvent.Internal.PlanSaved(saved, "Меню опубликовано в общий доступ"))
+                            emit(
+                                MealPlansEvent.Internal.PlanSaved(
+                                    plan = saved,
+                                    message = command.message,
+                                    extras = extrasLoader.load(saved, regionId),
+                                ),
+                            )
                         },
                         onFailure = { error ->
                             if (error is CancellationException) throw error
                             emit(MealPlansEvent.Internal.ActionFailed(error))
+                            // Экран уже показал правку, поэтому возвращаем сохранённую версию плана.
+                            loadDetails(command.plan.id, regionId)?.let { emit(it) }
                         },
                     )
                 }
 
                 is MealPlansCommand.LoadPlanDetails -> {
-                    val result = withContext(dispatchers.io) {
-                        mealPlanRepository.getMealPlanById(command.planId)
-                    }
+                    val result = withContext(dispatchers.io) { mealPlanRepository.getMealPlanById(command.planId) }
                     result.fold(
-                        onSuccess = { plan -> emit(MealPlansEvent.Internal.PlanDetailsLoaded(plan)) },
+                        onSuccess = { plan ->
+                            emit(MealPlansEvent.Internal.PlanDetailsLoaded(plan, extrasLoader.load(plan, regionId)))
+                        },
+                        onFailure = { error ->
+                            if (error is CancellationException) throw error
+                            emit(MealPlansEvent.Internal.ActionFailed(error))
+                        },
+                    )
+                }
+
+                is MealPlansCommand.AddDish -> {
+                    val recipe = command.recipe
+                    val weight = recipe.portionWeight()
+                    val placed = withContext(dispatchers.io) {
+                        // Список может не содержать ингредиентов, поэтому цену берём из полной карточки.
+                        val detailed = recipeCatalogRepository.getRecipeById(recipe.id).getOrElse { error ->
+                            if (error is CancellationException) throw error
+                            recipe
+                        }
+                        placeFood(
+                            userId = command.userId,
+                            food = PlannedFood(
+                                source = PlannedFoodSource.Recipe(recipe.id),
+                                name = recipe.title,
+                                grams = weight,
+                                nutrition = recipe.nutrition * (weight / 100.0),
+                                cost = detailed.estimatedCost.takeIf { it.amountMinor > 0L }
+                                    ?.let { it / detailed.servingsCount.coerceAtLeast(1).toLong() },
+                            ),
+                            placement = MealPlanPlacement(setOf(command.planId), command.slot, command.dayNumber),
+                        )
+                    }
+                    placed.fold(
+                        onSuccess = {
+                            val details = loadDetails(command.planId, regionId)
+                            if (details != null) {
+                                emit(
+                                    MealPlansEvent.Internal.PlanSaved(
+                                        plan = details.plan,
+                                        message = "Добавлено в план: ${recipe.title}",
+                                        extras = details.extras,
+                                    ),
+                                )
+                            } else {
+                                emit(MealPlansEvent.Internal.ActionSucceeded("Добавлено в план: ${recipe.title}"))
+                            }
+                        },
+                        onFailure = { error ->
+                            if (error is CancellationException) throw error
+                            emit(MealPlansEvent.Internal.ActionFailed(error))
+                        },
+                    )
+                }
+
+                is MealPlansCommand.DeletePlan -> {
+                    val result = withContext(dispatchers.io) { mealPlanRepository.deleteMealPlan(command.planId) }
+                    result.fold(
+                        onSuccess = { emit(MealPlansEvent.Internal.PlanDeleted(command.planId)) },
+                        onFailure = { error ->
+                            if (error is CancellationException) throw error
+                            emit(MealPlansEvent.Internal.ActionFailed(error))
+                        },
+                    )
+                }
+
+                is MealPlansCommand.SetActivePlan -> {
+                    val settings = settingsRepository
+                    if (settings != null) {
+                        settings.update { it.copy(activeMealPlanId = command.planId) }
+                        emit(MealPlansEvent.Internal.ActivePlanChanged(command.planId))
+                    }
+                }
+
+                is MealPlansCommand.ToggleFavorite -> {
+                    val result = withContext(dispatchers.io) { favoriteToggler.toggle(command.item) }
+                    result.fold(
+                        onSuccess = { emit(MealPlansEvent.Internal.FavoriteChanged(command.item.itemId, it)) },
                         onFailure = { error ->
                             if (error is CancellationException) throw error
                             emit(MealPlansEvent.Internal.ActionFailed(error))
@@ -225,13 +348,9 @@ class MealPlansCommandsFlowHandler(
                 }
 
                 is MealPlansCommand.LogRecipeToDiary -> {
-                    val weight = command.recipe.totalWeightGrams.takeIf { it > 0.0 }
-                        ?: command.recipe.ingredients.sumOf { it.weightGrams }.takeIf { it > 0.0 }
-                        ?: 200.0
-                    val portionWeight = weight / command.recipe.servingsCount.coerceAtLeast(1)
                     val result = logRecipeToDiaryUseCase(
                         recipe = command.recipe,
-                        weightGrams = portionWeight,
+                        weightGrams = command.recipe.portionWeight(),
                     )
                     result.fold(
                         onSuccess = { record ->
@@ -280,6 +399,24 @@ class MealPlansCommandsFlowHandler(
         }
     }
 
+    private suspend fun loadDetails(
+        planId: MealPlanTemplateId,
+        regionId: RegionId?,
+    ): MealPlansEvent.Internal.PlanDetailsLoaded? {
+        val plan = withContext(dispatchers.io) { mealPlanRepository.getMealPlanById(planId) }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            return null
+        }
+        return MealPlansEvent.Internal.PlanDetailsLoaded(plan, extrasLoader.load(plan, regionId))
+    }
+
+    private fun Recipe.portionWeight(): Double {
+        val weight = totalWeightGrams.takeIf { it > 0.0 }
+            ?: ingredients.sumOf { it.weightGrams }.takeIf { it > 0.0 }
+            ?: DEFAULT_RECIPE_WEIGHT_GRAMS
+        return weight / servingsCount.coerceAtLeast(1)
+    }
+
     private fun buildStarterDays(
         planId: MealPlanTemplateId,
         durationDays: Int,
@@ -309,5 +446,10 @@ class MealPlansCommandsFlowHandler(
                 estimatedCost = recipe.estimatedCost,
             )
         }
+    }
+
+    private companion object {
+        const val DAYS_IN_WEEK = 7.0
+        const val DEFAULT_RECIPE_WEIGHT_GRAMS = 200.0
     }
 }

@@ -3,74 +3,326 @@ package dev.andre.nutritionist.presentation.mealplans
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.EntrySourceType
+import dev.andre.nutritionist.domain.model.IdempotencyKey
+import dev.andre.nutritionist.domain.model.MealPlanItem
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
+import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.PlanItemType
 import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.SyncStatus
+import dev.andre.nutritionist.domain.model.itemsOfDay
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.mappers.MealRecordUiMapper.toUiModel
+import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
+import kotlin.math.roundToInt
+import kotlin.time.Instant
 
 class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
 
     override fun map(state: MealPlansState): MealPlansUiState {
         val content = when (val c = state.content) {
             MealPlansState.Content.Loading -> MealPlansUiState.Content.Loading
-            MealPlansState.Content.Loaded -> {
-                val selectedDetail = state.selectedPlan?.let { plan ->
-                    val daysSummary = if (plan.days.isEmpty()) {
-                        "Элементы расписания не заполнены"
-                    } else {
-                        plan.days.joinToString("\n") { day ->
-                            val names = day.items.joinToString { it.nameSnapshot }.ifBlank { "без блюд" }
-                            "День ${day.dayNumber}: $names (${NutritionFormatter.formatCalories(day.totalNutrition.calories)})"
-                        }
-                    }
-                    "${plan.durationDays} дн. • ${accessLabel(plan)} • ${plan.visibility.name}\n$daysSummary"
-                }
-                MealPlansUiState.Content.Success(
-                    selectedPlanTitle = state.selectedPlan?.title,
-                    selectedPlanDetail = selectedDetail,
-                    plans = state.plans.map { it.toCardUiModel() },
-                    recipes = state.recipes.map { it.toCardUiModel() },
-                )
-            }
+            MealPlansState.Content.Loaded -> success(state)
             is MealPlansState.Content.Error -> MealPlansUiState.Content.Error(c.message)
         }
-
         return MealPlansUiState(
-            isCoach = state.isCoach,
-            titleInput = state.titleInput,
-            descriptionInput = state.descriptionInput,
-            durationDays = state.durationDays,
-            selectedAccessMode = state.accessMode,
-            priceRubInput = state.priceRubInput,
             searchQuery = state.searchQuery,
             isSubmitting = state.isSubmitting,
+            sheet = sheet(state),
             content = content,
         )
     }
 
-    private fun MealPlanTemplate.toCardUiModel(): MealPlanCardUiModel {
-        val hasDay1Items = days.any { it.dayNumber == 1 && it.items.isNotEmpty() }
-        return MealPlanCardUiModel(
-            id = id,
-            title = title,
-            metaLabel = "$durationDays дн. • ${accessLabel(this)} • ${visibility.name}",
-            idLabel = "planId: ${id.raw}",
-            isPublic = visibility == ContentVisibility.PUBLIC,
-            hasItemsForDayOne = hasDay1Items,
+    private fun success(state: MealPlansState): MealPlansUiState.Content.Success {
+        val selected = state.selectedPlan
+        val tabPlans = state.plans.filter { state.isOwn(it) || it.id == state.selectedPlanId }
+        return MealPlansUiState.Content.Success(
+            header = header(state, selected),
+            tabs = tabPlans.map { plan ->
+                PlanTabUiModel(
+                    id = plan.id,
+                    title = plan.title.uppercase(),
+                    isSelected = plan.id == state.selectedPlanId,
+                    isActive = plan.id == state.activePlanId,
+                    canDelete = state.isOwn(plan),
+                )
+            },
+            plan = selected?.let { selectedPlan(state, it) },
+            community = state.plans
+                .filter { !state.isOwn(it) && it.id != state.selectedPlanId }
+                .map { plan ->
+                    MealPlanCardUiModel(
+                        id = plan.id,
+                        title = plan.title,
+                        metaLabel = listOfNotNull(
+                            durationLabel(plan.durationDays),
+                            accessLabel(plan.accessMode, plan.price),
+                            plan.avgDailyNutrition.calories.takeIf { it > 0.0 }
+                                ?.let { "${NutritionFormatter.formatCalories(it)} в день" },
+                        ).joinToString(" · "),
+                    )
+                },
         )
     }
 
-    private fun Recipe.toCardUiModel(): PublicRecipeCardUiModel = PublicRecipeCardUiModel(
-        id = id,
-        title = title,
-        metaLabel = "${NutritionFormatter.formatCalories(nutrition.calories)} / 100 г • ${visibility.name}",
-        isPublic = visibility == ContentVisibility.PUBLIC,
-    )
+    private fun header(state: MealPlansState, plan: MealPlanTemplate?): PlanHeaderUiModel {
+        if (plan == null) return PlanHeaderUiModel(title = "Мои планы", subtitle = "Создайте первый рацион")
+        val description = plan.description?.takeIf { it.isNotBlank() }
+        val subtitle = when {
+            description == null -> "${durationLabel(plan.durationDays)} · ${visibilityLabel(plan.visibility)}"
+            description.startsWith("Цель", ignoreCase = true) -> description
+            else -> "Цель: $description"
+        }
+        return PlanHeaderUiModel(
+            title = plan.title,
+            subtitle = subtitle,
+            planId = plan.id,
+            isActive = plan.id == state.activePlanId,
+            canEdit = state.isOwn(plan),
+        )
+    }
 
-    private fun accessLabel(plan: MealPlanTemplate): String = when (plan.accessMode) {
-        AccessMode.FREE -> "FREE"
-        AccessMode.COACH_ASSIGNED -> "COACH_ASSIGNED"
-        AccessMode.PAID -> "PAID (${MoneyFormatter.format(plan.price)})"
-        AccessMode.UNSPECIFIED -> "UNSPECIFIED"
+    private fun selectedPlan(state: MealPlansState, plan: MealPlanTemplate): SelectedPlanUiModel {
+        val day = state.selectedDay.coerceIn(1, plan.durationDays.coerceAtLeast(1))
+        val items = plan.itemsOfDay(day)
+        val canEdit = state.isOwn(plan)
+        return SelectedPlanUiModel(
+            id = plan.id,
+            summary = summary(state, items, canEdit),
+            // Выбор дня нужен только многодневному плану.
+            days = List(if (plan.durationDays > 1) plan.durationDays else 0) { index ->
+                val number = index + 1
+                PlanDayUiModel(
+                    number = number,
+                    label = "День $number",
+                    isSelected = number == day,
+                    hasItems = plan.itemsOfDay(number).isNotEmpty(),
+                )
+            },
+            sections = MealType.entries.map { slot -> section(state, slot, items.filter { it.mealSlot == slot }, canEdit) },
+            selectedDay = day,
+            canEdit = canEdit,
+        )
+    }
+
+    private fun summary(state: MealPlansState, items: List<MealPlanItem>, canEdit: Boolean): PlanSummaryUiModel {
+        val total = items.fold(NutritionFacts.ZERO) { acc, item -> acc + item.nutrition }
+        val proteinEnergy = total.proteins * PROTEIN_KCAL
+        val fatEnergy = total.fats * FAT_KCAL
+        val carbEnergy = total.carbs * CARB_KCAL
+        val energy = proteinEnergy + fatEnergy + carbEnergy
+        fun share(value: Double): Float = if (energy > 0.0) (value / energy).toFloat() else 0f
+        return PlanSummaryUiModel(
+            caloriesValue = NutritionFormatter.formatCaloriesNumber(total.calories),
+            caloriesTargetLabel = "из ${NutritionFormatter.formatCalories(state.targets.calories.toDouble())}",
+            macrosLabel = listOf(total.proteins, total.fats, total.carbs)
+                .joinToString(" / ") { "${NutritionFormatter.formatMacroValue(it)}г" },
+            proteinsShare = share(proteinEnergy),
+            fatsShare = share(fatEnergy),
+            carbsShare = share(carbEnergy),
+            totalCostLabel = costLabel(state, items) ?: "нет цен",
+            budgetLabel = state.targets.dailyBudget?.let { "Бюджет: ~${MoneyFormatter.format(it)}" },
+            canAddDish = canEdit,
+            canApplyDay = items.isNotEmpty(),
+        )
+    }
+
+    private fun section(
+        state: MealPlansState,
+        slot: MealType,
+        items: List<MealPlanItem>,
+        canEdit: Boolean,
+    ): PlanSectionUiModel {
+        val calories = items.sumOf { it.nutrition.calories }
+        val title = listOfNotNull(
+            slotLabel(slot),
+            calories.takeIf { items.isNotEmpty() }?.let(NutritionFormatter::formatCalories),
+            costLabel(state, items),
+        ).joinToString(" · ")
+        return PlanSectionUiModel(
+            section = DiaryMealSectionUiModel(
+                type = slot,
+                title = title,
+                caloriesTotal = calories.roundToInt(),
+                caloriesLabel = NutritionFormatter.formatCalories(calories),
+                entries = items.map { record(state, it, canEdit) },
+                isExpanded = slot !in state.collapsedSlots,
+            ),
+            countLabel = items.size.takeIf { it > 0 }?.let(::dishCountLabel),
+            addLabel = addLabel(slot),
+        )
+    }
+
+    /** Карточка блюда плана рисуется той же моделью, что и запись дневника. */
+    private fun record(state: MealPlansState, item: MealPlanItem, canEdit: Boolean) = run {
+        val extras = state.itemExtras[item.id] ?: PlanItemExtras(cost = item.estimatedCost)
+        val sourceType = when (item.itemType) {
+            PlanItemType.RECIPE -> EntrySourceType.RECIPE
+            PlanItemType.PRODUCT -> EntrySourceType.PRODUCT
+            PlanItemType.UNSPECIFIED -> EntrySourceType.CUSTOM
+        }
+        val record = MealRecord(
+            id = MealRecordId(item.id.raw),
+            mealType = item.mealSlot,
+            recordedAt = Instant.fromEpochMilliseconds(0L),
+            sourceType = sourceType,
+            sourceId = item.itemId,
+            nameSnapshot = item.nameSnapshot,
+            weightGrams = item.weightGrams,
+            nutrition = item.nutrition,
+            cost = extras.cost,
+            idempotencyKey = IdempotencyKey(item.id.raw),
+            syncStatus = SyncStatus.SYNCED,
+        )
+        val model = record.toUiModel(
+            targetCalories = state.targets.calories,
+            recipePortionWeight = extras.portionWeightGrams,
+        )
+        model.copy(
+            durationLabel = model.weightLabel,
+            isFavorite = item.itemId in state.favoriteIds,
+            canScalePortions = canEdit && extras.portionWeightGrams != null,
+        )
+    }
+
+    private fun costLabel(state: MealPlansState, items: List<MealPlanItem>): String? {
+        val costs = items.map { state.itemExtras[it.id]?.cost ?: it.estimatedCost }
+        val known = costs.filterNotNull()
+        if (known.isEmpty()) return null
+        val total = MoneyFormatter.format(Money.fromMinor(known.sumOf { it.amountMinor }))
+        // Знак «≈» показывает, что часть цен неизвестна и сумма неполная.
+        return if (known.size == costs.size) total else "≈ $total"
+    }
+
+    private fun sheet(state: MealPlansState): PlanSheetUiModel? {
+        val plan = state.selectedPlan
+        return when (val sheet = state.sheet) {
+            null -> null
+            MealPlansSheet.Create -> PlanSheetUiModel.Create(
+                titleInput = state.titleInput,
+                descriptionInput = state.descriptionInput,
+                durationDays = state.durationDays,
+                accessOptions = accessOptions(state),
+                priceRubInput = state.priceRubInput,
+                showPrice = state.accessMode == AccessMode.PAID,
+            )
+            MealPlansSheet.Edit -> PlanSheetUiModel.Edit(state.titleInput, state.descriptionInput)
+            MealPlansSheet.Menu -> plan?.let {
+                PlanSheetUiModel.Menu(
+                    planId = it.id,
+                    title = it.title,
+                    selectedDay = state.selectedDay,
+                    canEdit = state.isOwn(it),
+                    isPublic = it.visibility == ContentVisibility.PUBLIC,
+                    isActive = it.id == state.activePlanId,
+                    canApplyDay = it.itemsOfDay(state.selectedDay).isNotEmpty(),
+                )
+            }
+            MealPlansSheet.Settings -> plan?.let {
+                PlanSheetUiModel.Settings(
+                    planId = it.id,
+                    statusLabel = "${visibilityLabel(it.visibility)} · ${accessLabel(it.accessMode, it.price)}",
+                    isPublic = it.visibility == ContentVisibility.PUBLIC,
+                    accessOptions = accessOptions(state),
+                    priceRubInput = state.priceRubInput,
+                    showPrice = state.accessMode == AccessMode.PAID,
+                )
+            }
+            is MealPlansSheet.AddDish -> {
+                val query = state.searchQuery.trim()
+                PlanSheetUiModel.AddDish(
+                    slots = MealType.entries.map { SlotOptionUiModel(it, slotLabel(it), it == sheet.slot) },
+                    query = state.searchQuery,
+                    recipes = state.recipes
+                        .filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
+                        .map { recipeOption(state, it) },
+                )
+            }
+            is MealPlansSheet.ConfirmDelete -> state.plans.firstOrNull { it.id == sheet.planId }
+                ?.let { PlanSheetUiModel.ConfirmDelete(it.title) }
+        }
+    }
+
+    private fun recipeOption(state: MealPlansState, recipe: Recipe): PlanRecipeOptionUiModel {
+        val own = recipe.authorId == state.currentUserId
+        val weight = recipe.totalWeightGrams.takeIf { it > 0.0 } ?: recipe.ingredients.sumOf { it.weightGrams }
+        val portion = weight / recipe.servingsCount.coerceAtLeast(1)
+        val meta = if (portion > 0.0) {
+            "${NutritionFormatter.formatCalories(recipe.nutrition.calories * portion / 100.0)} · " +
+                "порция ${NutritionFormatter.formatGram(portion)}"
+        } else {
+            "${NutritionFormatter.formatCalories(recipe.nutrition.calories)} на 100 г"
+        }
+        return PlanRecipeOptionUiModel(
+            id = recipe.id,
+            title = recipe.title,
+            metaLabel = meta,
+            canPublish = own && recipe.visibility != ContentVisibility.PUBLIC,
+            canFork = !own,
+        )
+    }
+
+    private fun accessOptions(state: MealPlansState): List<AccessOptionUiModel> {
+        val modes = if (state.isCoach) {
+            listOf(AccessMode.FREE, AccessMode.COACH_ASSIGNED, AccessMode.PAID)
+        } else {
+            listOf(AccessMode.FREE)
+        }
+        return modes.map { AccessOptionUiModel(it, accessName(it), it == state.accessMode) }
+    }
+
+    private fun accessName(mode: AccessMode): String = when (mode) {
+        AccessMode.FREE -> "Бесплатно"
+        AccessMode.COACH_ASSIGNED -> "От тренера"
+        AccessMode.PAID -> "Платный"
+        AccessMode.UNSPECIFIED -> "Не задано"
+    }
+
+    private fun accessLabel(mode: AccessMode, price: Money): String =
+        if (mode == AccessMode.PAID) "${accessName(mode)} · ${MoneyFormatter.format(price)}" else accessName(mode)
+
+    private fun visibilityLabel(visibility: ContentVisibility): String = when (visibility) {
+        ContentVisibility.PUBLIC -> "Опубликован"
+        ContentVisibility.LINK_ONLY -> "По ссылке"
+        ContentVisibility.PRIVATE, ContentVisibility.UNSPECIFIED -> "Черновик"
+    }
+
+    private fun durationLabel(days: Int): String = if (days == 1) "1 день" else "$days дн."
+
+    private fun dishCountLabel(count: Int): String {
+        val tail = count % 100
+        val word = when {
+            tail in 11..14 -> "блюд"
+            count % 10 == 1 -> "блюдо"
+            count % 10 in 2..4 -> "блюда"
+            else -> "блюд"
+        }
+        return "$count $word"
+    }
+
+    private fun slotLabel(slot: MealType): String = when (slot) {
+        MealType.BREAKFAST -> "Завтрак"
+        MealType.LUNCH -> "Обед"
+        MealType.DINNER -> "Ужин"
+        MealType.SNACK -> "Перекус"
+    }
+
+    private fun addLabel(slot: MealType): String = when (slot) {
+        MealType.BREAKFAST -> "Добавить блюдо в завтрак"
+        MealType.LUNCH -> "Добавить блюдо в обед"
+        MealType.DINNER -> "Добавить блюдо в ужин"
+        MealType.SNACK -> "Добавить перекус"
+    }
+
+    private companion object {
+        const val PROTEIN_KCAL = 4.0
+        const val FAT_KCAL = 9.0
+        const val CARB_KCAL = 4.0
     }
 }

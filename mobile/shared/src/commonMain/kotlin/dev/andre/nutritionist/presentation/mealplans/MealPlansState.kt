@@ -2,10 +2,38 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealPlanItem
+import dev.andre.nutritionist.domain.model.MealPlanItemId
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.UserId
+
+/** Расчётные данные блюда плана, которых нет в самом шаблоне. */
+data class PlanItemExtras(
+    val cost: Money? = null,
+    val portionWeightGrams: Double? = null,
+)
+
+data class PlanTargets(
+    val calories: Int = DEFAULT_CALORIES,
+    val dailyBudget: Money? = null,
+) {
+    companion object {
+        const val DEFAULT_CALORIES = 2000
+    }
+}
+
+sealed interface MealPlansSheet {
+    data object Create : MealPlansSheet
+    data object Edit : MealPlansSheet
+    data object Menu : MealPlansSheet
+    data object Settings : MealPlansSheet
+    data class AddDish(val slot: MealType) : MealPlansSheet
+    data class ConfirmDelete(val planId: MealPlanTemplateId) : MealPlansSheet
+}
 
 data class MealPlansState(
     val currentUserId: UserId = UserId(""),
@@ -19,11 +47,24 @@ data class MealPlansState(
     val visibility: ContentVisibility = ContentVisibility.PRIVATE,
     val searchQuery: String = "",
     val plans: List<MealPlanTemplate> = emptyList(),
-    val selectedPlan: MealPlanTemplate? = null,
+    val selectedPlanId: MealPlanTemplateId? = null,
+    val selectedDay: Int = 1,
+    val activePlanId: MealPlanTemplateId? = null,
+    val collapsedSlots: Set<MealType> = emptySet(),
     val recipes: List<Recipe> = emptyList(),
+    val itemExtras: Map<MealPlanItemId, PlanItemExtras> = emptyMap(),
+    val favoriteIds: Set<String> = emptySet(),
+    val targets: PlanTargets = PlanTargets(),
+    val removedItem: MealPlanItem? = null,
+    val sheet: MealPlansSheet? = null,
     val isSubmitting: Boolean = false,
     val content: Content = Content.Loading,
 ) {
+    val selectedPlan: MealPlanTemplate?
+        get() = plans.firstOrNull { it.id == selectedPlanId }
+
+    fun isOwn(plan: MealPlanTemplate): Boolean = plan.authorId == currentUserId
+
     sealed interface Content {
         data object Loading : Content
         data object Loaded : Content

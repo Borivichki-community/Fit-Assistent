@@ -239,6 +239,7 @@ internal object GenerateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<
         for (p in value.preferredProducts) cos.writeString(6, p)
         for (e in value.excludedProducts) cos.writeString(7, e)
         if (value.userNote.isNotEmpty()) cos.writeString(8, value.userNote)
+        for (title in value.excludedTitles) cos.writeString(9, title)
 
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
@@ -254,6 +255,7 @@ internal object GenerateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<
         val preferred = mutableListOf<String>()
         val excluded = mutableListOf<String>()
         var userNote = ""
+        val excludedTitles = mutableListOf<String>()
 
         while (true) {
             val tag = cis.readTag()
@@ -286,6 +288,7 @@ internal object GenerateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<
                 (6 shl 3) or 2 -> preferred.add(cis.readString())
                 (7 shl 3) or 2 -> excluded.add(cis.readString())
                 (8 shl 3) or 2 -> userNote = cis.readString()
+                (9 shl 3) or 2 -> excludedTitles.add(cis.readString())
                 else -> cis.skipField(tag)
             }
         }
@@ -298,6 +301,7 @@ internal object GenerateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<
             preferredProducts = preferred,
             excludedProducts = excluded,
             userNote = userNote,
+            excludedTitles = excludedTitles,
         )
     }
 }

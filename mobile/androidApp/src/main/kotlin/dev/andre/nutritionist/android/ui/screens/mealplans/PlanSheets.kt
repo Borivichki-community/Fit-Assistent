@@ -1,0 +1,298 @@
+package dev.andre.nutritionist.android.ui.screens.mealplans
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.FitChoiceChip
+import dev.andre.nutritionist.presentation.mealplans.AccessOptionUiModel
+import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
+import dev.andre.nutritionist.presentation.mealplans.PlanSheetUiModel
+
+/** Нижние шторки и диалог подтверждения экрана планов. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlanSheets(
+    sheet: PlanSheetUiModel,
+    isSubmitting: Boolean,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    val dismiss = { onEvent(MealPlansEvent.Ui.SheetDismissed) }
+    if (sheet is PlanSheetUiModel.ConfirmDelete) {
+        AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.plans_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.plans_delete_confirm_text, sheet.title)) },
+            confirmButton = {
+                TextButton(onClick = { onEvent(MealPlansEvent.Ui.DeleteConfirmed) }) {
+                    Text(stringResource(R.string.plans_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = dismiss) { Text(stringResource(R.string.plans_cancel)) }
+            },
+        )
+        return
+    }
+    ModalBottomSheet(
+        onDismissRequest = dismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        when (sheet) {
+            is PlanSheetUiModel.Create -> CreatePlanSheet(sheet, isSubmitting, onEvent)
+            is PlanSheetUiModel.Edit -> EditPlanSheet(sheet, isSubmitting, onEvent)
+            is PlanSheetUiModel.Menu -> PlanMenuSheet(sheet, onEvent)
+            is PlanSheetUiModel.Settings -> PlanSettingsSheet(sheet, isSubmitting, onEvent)
+            is PlanSheetUiModel.AddDish -> PlanAddDishSheet(sheet, isSubmitting, onEvent)
+            is PlanSheetUiModel.ConfirmDelete -> Unit
+        }
+    }
+}
+
+@Composable
+private fun SheetColumn(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 560.dp)
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        content()
+    }
+}
+
+@Composable
+private fun PlanTextFields(
+    title: String,
+    description: String,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    OutlinedTextField(
+        value = title,
+        onValueChange = { onEvent(MealPlansEvent.Ui.TitleChanged(it)) },
+        label = { Text(stringResource(R.string.plans_name)) },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = description,
+        onValueChange = { onEvent(MealPlansEvent.Ui.DescriptionChanged(it)) },
+        label = { Text(stringResource(R.string.plans_description)) },
+        shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AccessFields(
+    options: List<AccessOptionUiModel>,
+    priceRubInput: String,
+    showPrice: Boolean,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.plans_access),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { option ->
+            FitChoiceChip(
+                label = option.label,
+                selected = option.isSelected,
+                onClick = { onEvent(MealPlansEvent.Ui.AccessModeSelected(option.mode)) },
+            )
+        }
+    }
+    if (showPrice) {
+        OutlinedTextField(
+            value = priceRubInput,
+            onValueChange = { onEvent(MealPlansEvent.Ui.PriceRubChanged(it)) },
+            label = { Text(stringResource(R.string.plans_price)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun PrimaryAction(label: String, enabled: Boolean, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+    ) {
+        Text(label, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SecondaryAction(label: String, onClick: () -> Unit, destructive: Boolean = false) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        colors = if (destructive) {
+            ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        } else {
+            ButtonDefaults.outlinedButtonColors()
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) {
+        Text(label, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun CreatePlanSheet(
+    sheet: PlanSheetUiModel.Create,
+    isSubmitting: Boolean,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    SheetColumn(stringResource(R.string.plans_create_title)) {
+        PlanTextFields(sheet.titleInput, sheet.descriptionInput, onEvent)
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FitChoiceChip(
+                label = stringResource(R.string.plans_duration_day),
+                selected = sheet.durationDays == 1,
+                onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(1)) },
+            )
+            FitChoiceChip(
+                label = stringResource(R.string.plans_duration_week),
+                selected = sheet.durationDays == 7,
+                onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(7)) },
+            )
+        }
+        AccessFields(sheet.accessOptions, sheet.priceRubInput, sheet.showPrice, onEvent)
+        PrimaryAction(stringResource(R.string.plans_create), enabled = !isSubmitting) {
+            onEvent(MealPlansEvent.Ui.CreatePlanClicked)
+        }
+    }
+}
+
+@Composable
+private fun EditPlanSheet(
+    sheet: PlanSheetUiModel.Edit,
+    isSubmitting: Boolean,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    SheetColumn(stringResource(R.string.plans_edit)) {
+        PlanTextFields(sheet.titleInput, sheet.descriptionInput, onEvent)
+        PrimaryAction(stringResource(R.string.plans_save), enabled = !isSubmitting) {
+            onEvent(MealPlansEvent.Ui.EditSaved)
+        }
+    }
+}
+
+@Composable
+private fun PlanMenuSheet(sheet: PlanSheetUiModel.Menu, onEvent: (MealPlansEvent.Ui) -> Unit) {
+    SheetColumn(sheet.title) {
+        if (sheet.canApplyDay) {
+            PrimaryAction(stringResource(R.string.plans_apply_day_format, sheet.selectedDay), enabled = true) {
+                onEvent(MealPlansEvent.Ui.ApplyPlanDayClicked(sheet.planId, sheet.selectedDay))
+            }
+        }
+        if (!sheet.isActive) {
+            SecondaryAction(
+                label = stringResource(R.string.plans_set_active),
+                onClick = { onEvent(MealPlansEvent.Ui.SetActiveClicked(sheet.planId)) },
+            )
+        }
+        if (sheet.canEdit) {
+            if (sheet.isPublic) {
+                SecondaryAction(
+                    label = stringResource(R.string.plans_unpublish),
+                    onClick = { onEvent(MealPlansEvent.Ui.UnpublishPlanClicked(sheet.planId)) },
+                )
+            } else {
+                SecondaryAction(
+                    label = stringResource(R.string.plans_publish),
+                    onClick = { onEvent(MealPlansEvent.Ui.PublishPlanClicked(sheet.planId)) },
+                )
+            }
+            SecondaryAction(
+                label = stringResource(R.string.plans_delete),
+                destructive = true,
+                onClick = { onEvent(MealPlansEvent.Ui.DeleteClicked(sheet.planId)) },
+            )
+        } else {
+            SecondaryAction(
+                label = stringResource(R.string.plans_subscribe),
+                onClick = { onEvent(MealPlansEvent.Ui.SubscribeToPlanClicked(sheet.planId)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlanSettingsSheet(
+    sheet: PlanSheetUiModel.Settings,
+    isSubmitting: Boolean,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    SheetColumn(stringResource(R.string.plans_settings)) {
+        Text(
+            text = sheet.statusLabel,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AccessFields(sheet.accessOptions, sheet.priceRubInput, sheet.showPrice, onEvent)
+        PrimaryAction(stringResource(R.string.plans_save), enabled = !isSubmitting) {
+            onEvent(MealPlansEvent.Ui.SettingsSaved)
+        }
+        if (sheet.isPublic) {
+            SecondaryAction(
+                label = stringResource(R.string.plans_unpublish),
+                onClick = { onEvent(MealPlansEvent.Ui.UnpublishPlanClicked(sheet.planId)) },
+            )
+        } else {
+            SecondaryAction(
+                label = stringResource(R.string.plans_publish),
+                onClick = { onEvent(MealPlansEvent.Ui.PublishPlanClicked(sheet.planId)) },
+            )
+        }
+    }
+}

@@ -9,6 +9,12 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
     override fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.update(event: AiRecipeEvent) {
         val current = state.content
         when (event) {
+            is Ui.NutritionChanged -> if (current == Content.Configuring) {
+                state { copy(prompt = prompt.copy(manualNutrition = prompt.manualNutrition + (event.field to event.value))) }
+            }
+            is Ui.PlanPeriodChanged -> if (current == Content.Configuring && state.prompt.planPeriod != null) {
+                state { copy(prompt = prompt.copy(planPeriod = event.period)) }
+            }
             is Ui.QueryChanged -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(query = event.query)) }
             is Ui.CaloriesChanged -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(targetCalories = event.calories)) }
             is Ui.FitRemainingChanged -> if (current == Content.Configuring) {
@@ -19,8 +25,19 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
             is Ui.DietaryPreferenceSelected -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(dietaryPreference = event.preference.takeUnless { it == prompt.dietaryPreference }.orEmpty())) }
             Ui.GenerateClicked, Ui.RegenerateClicked -> {
                 if (current is Content.Generating || current is Content.Success && current.isSaving) return
-                commands(AiRecipeCommand.Generate(state.prompt))
-                state { copy(content = Content.Generating("Подготавливаем запрос…", 0f)) }
+                if (state.prompt.hasInvalidNutrition) {
+                    news(AiRecipeNews.ShowSnackbar("Введите от 1 до 10 000 ккал и неотрицательные значения БЖУ"))
+                    return
+                }
+                val shown = when (current) {
+                    is Content.Success -> listOf(current.recipe.title)
+                    is Content.PlanSuccess -> current.days.flatten().map { it.title }
+                    is Content.Error, Content.Configuring, is Content.Generating -> emptyList()
+                }
+                // История копится, иначе вторая перегенерация вернула бы самое первое блюдо.
+                val previous = (state.excludedTitles + shown).distinct().takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
+                commands(AiRecipeCommand.Generate(state.prompt, previous))
+                state { copy(content = Content.Generating("Подготавливаем запрос…", 0f), excludedTitles = previous) }
             }
             Ui.AddRecipeToDiaryClicked -> if (current is Content.Success && !current.isSaving) {
                 commands(AiRecipeCommand.AddRecipeToDiary(current.recipe, state.prompt.mealType, state.dateEpochMs))
@@ -37,6 +54,7 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
             is Internal.ProgressUpdated -> if (current is Content.Generating) {
                 state { copy(content = Content.Generating(event.phaseText, event.progress)) }
             }
+            is Internal.PlanGenerated -> if (current is Content.Generating) state { copy(content = Content.PlanSuccess(event.days)) }
             is Internal.RecipeGenerated -> if (current is Content.Generating) state { copy(content = Content.Success(event.recipe)) }
             is Internal.GenerationFailed -> if (current is Content.Generating) {
                 val message = when (val error = event.error as? dev.andre.nutritionist.domain.error.DomainError) {

@@ -2,10 +2,25 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.AccessMode
+import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealPlanItemId
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.findItem
+import dev.andre.nutritionist.domain.model.withItem
+import dev.andre.nutritionist.domain.model.withoutItem
 
 class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansCommand, MealPlansNews>() {
 
     override fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.update(event: MealPlansEvent) {
+        when (event) {
+            is MealPlansEvent.Ui -> onUi(event)
+            is MealPlansEvent.Internal -> onInternal(event)
+        }
+    }
+
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.onUi(event: MealPlansEvent.Ui) {
         when (event) {
             is MealPlansEvent.Ui.Load -> {
                 state {
@@ -13,18 +28,18 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                         currentUserId = event.userId,
                         isCoach = event.isCoach,
                         initialPlanId = event.initialPlanId,
-                        content = MealPlansState.Content.Loading,
+                        content = if (content == MealPlansState.Content.Loaded) content else MealPlansState.Content.Loading,
                     )
                 }
-                commands(MealPlansCommand.LoadAll(state.searchQuery.trim(), event.initialPlanId))
+                commands(MealPlansCommand.LoadAll(event.userId, state.searchQuery.trim(), event.initialPlanId))
             }
 
-            MealPlansEvent.Ui.Retry,
-            MealPlansEvent.Ui.SearchClicked,
-            -> {
+            MealPlansEvent.Ui.Retry -> {
                 state { copy(content = MealPlansState.Content.Loading) }
-                commands(MealPlansCommand.LoadAll(state.searchQuery.trim(), state.initialPlanId))
+                commands(loadAll())
             }
+
+            MealPlansEvent.Ui.SearchClicked -> commands(loadAll())
 
             is MealPlansEvent.Ui.TitleChanged -> state { copy(titleInput = event.value) }
             is MealPlansEvent.Ui.DescriptionChanged -> state { copy(descriptionInput = event.value) }
@@ -40,6 +55,76 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
             is MealPlansEvent.Ui.SearchQueryChanged -> state { copy(searchQuery = event.value) }
 
+            is MealPlansEvent.Ui.PlanSelected -> {
+                if (state.plans.none { it.id == event.planId }) return
+                state { copy(selectedPlanId = event.planId, selectedDay = 1, sheet = null, removedItem = null) }
+                commands(MealPlansCommand.LoadPlanDetails(event.planId))
+            }
+
+            is MealPlansEvent.Ui.DaySelected -> {
+                val duration = state.selectedPlan?.durationDays ?: return
+                state { copy(selectedDay = event.day.coerceIn(1, duration), removedItem = null) }
+            }
+
+            is MealPlansEvent.Ui.SlotToggled -> state {
+                val collapsed = if (event.slot in collapsedSlots) collapsedSlots - event.slot else collapsedSlots + event.slot
+                copy(collapsedSlots = collapsed)
+            }
+
+            MealPlansEvent.Ui.NewPlanClicked -> state {
+                copy(
+                    sheet = MealPlansSheet.Create,
+                    titleInput = "",
+                    descriptionInput = "",
+                    accessMode = AccessMode.FREE,
+                )
+            }
+
+            MealPlansEvent.Ui.EditClicked -> {
+                val plan = ownSelectedPlan() ?: return
+                state {
+                    copy(
+                        sheet = MealPlansSheet.Edit,
+                        titleInput = plan.title,
+                        descriptionInput = plan.description.orEmpty(),
+                    )
+                }
+            }
+
+            MealPlansEvent.Ui.EditSaved -> {
+                val plan = ownSelectedPlan() ?: return
+                val title = state.titleInput.trim()
+                if (title.isEmpty()) {
+                    news(MealPlansNews.ShowSnackbar("Введите название плана"))
+                    return
+                }
+                save(plan.copy(title = title, description = state.descriptionInput.trim().ifEmpty { null }), "План обновлён")
+            }
+
+            MealPlansEvent.Ui.MenuClicked -> if (state.selectedPlan != null) state { copy(sheet = MealPlansSheet.Menu) }
+
+            MealPlansEvent.Ui.SettingsClicked -> {
+                val plan = ownSelectedPlan() ?: return
+                state {
+                    copy(
+                        sheet = MealPlansSheet.Settings,
+                        accessMode = plan.accessMode,
+                        priceRubInput = (plan.price.amountMinor / 100L).takeIf { it > 0L }?.toString() ?: priceRubInput,
+                    )
+                }
+            }
+
+            MealPlansEvent.Ui.SettingsSaved -> {
+                val plan = ownSelectedPlan() ?: return
+                val priceMinor = priceMinor() ?: return
+                save(
+                    plan.copy(accessMode = state.accessMode, price = Money.fromMinor(priceMinor)),
+                    "Настройки плана сохранены",
+                )
+            }
+
+            MealPlansEvent.Ui.SheetDismissed -> state { copy(sheet = null) }
+
             MealPlansEvent.Ui.CreatePlanClicked -> {
                 val title = state.titleInput.trim()
                 if (title.isEmpty()) {
@@ -47,15 +132,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                     return
                 }
                 if (state.isSubmitting) return
-                val priceMinor = if (state.accessMode == AccessMode.PAID) {
-                    (state.priceRubInput.toLongOrNull() ?: 0L) * 100L
-                } else {
-                    0L
-                }
-                if (state.accessMode == AccessMode.PAID && priceMinor <= 0L) {
-                    news(MealPlansNews.ShowSnackbar("Укажите цену больше 0 ₽"))
-                    return
-                }
+                val priceMinor = priceMinor() ?: return
                 state { copy(isSubmitting = true) }
                 commands(
                     MealPlansCommand.CreatePlan(
@@ -72,37 +149,89 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 )
             }
 
-            is MealPlansEvent.Ui.PublishPlanClicked -> {
-                val plan = state.plans.firstOrNull { it.id == event.planId } ?: return
-                if (state.isSubmitting) return
-                state { copy(isSubmitting = true) }
-                commands(MealPlansCommand.PublishPlan(plan))
+            is MealPlansEvent.Ui.AddDishClicked -> {
+                if (ownSelectedPlan() == null) return
+                state { copy(sheet = MealPlansSheet.AddDish(event.slot)) }
             }
 
-            is MealPlansEvent.Ui.OpenPlanDetailsClicked -> {
-                commands(MealPlansCommand.LoadPlanDetails(event.planId))
+            is MealPlansEvent.Ui.DishPicked -> {
+                val plan = ownSelectedPlan() ?: return
+                val slot = (state.sheet as? MealPlansSheet.AddDish)?.slot ?: return
+                val recipe = state.recipes.firstOrNull { it.id == event.recipeId } ?: return
+                if (state.isSubmitting) return
+                state { copy(isSubmitting = true, sheet = null, collapsedSlots = collapsedSlots - slot) }
+                commands(MealPlansCommand.AddDish(state.currentUserId, plan.id, state.selectedDay, slot, recipe))
+            }
+
+            is MealPlansEvent.Ui.ItemRemoveClicked -> {
+                val plan = ownSelectedPlan() ?: return
+                val item = plan.findItem(event.itemId) ?: return
+                if (state.isSubmitting) return
+                val updated = plan.withoutItem(item.id)
+                state { copy(isSubmitting = true, removedItem = item, plans = plans.replace(updated)) }
+                commands(MealPlansCommand.UpdatePlan(updated, message = null))
+                news(MealPlansNews.ShowUndoRemove("«${item.nameSnapshot}» удалено из плана", "Вернуть"))
+            }
+
+            MealPlansEvent.Ui.UndoRemoveClicked -> {
+                val plan = ownSelectedPlan() ?: return
+                val item = state.removedItem?.takeIf { it.planId == plan.id } ?: return
+                val updated = plan.withItem(item)
+                state { copy(isSubmitting = true, removedItem = null, plans = plans.replace(updated)) }
+                commands(MealPlansCommand.UpdatePlan(updated, "Блюдо возвращено"))
+            }
+
+            is MealPlansEvent.Ui.ItemScaled -> scale(event.itemId, event.portionsDelta)
+
+            is MealPlansEvent.Ui.FavoriteClicked -> {
+                val item = state.selectedPlan?.findItem(event.itemId) ?: return
+                commands(MealPlansCommand.ToggleFavorite(item))
+            }
+
+            is MealPlansEvent.Ui.PublishPlanClicked -> setVisibility(
+                event.planId,
+                ContentVisibility.PUBLIC,
+                "Меню опубликовано в общий доступ",
+            )
+
+            is MealPlansEvent.Ui.UnpublishPlanClicked -> setVisibility(
+                event.planId,
+                ContentVisibility.PRIVATE,
+                "Меню снято с публикации",
+            )
+
+            is MealPlansEvent.Ui.SetActiveClicked -> {
+                state { copy(sheet = null) }
+                commands(MealPlansCommand.SetActivePlan(event.planId))
+            }
+
+            is MealPlansEvent.Ui.DeleteClicked -> {
+                val plan = state.plans.firstOrNull { it.id == event.planId } ?: return
+                if (state.isOwn(plan)) state { copy(sheet = MealPlansSheet.ConfirmDelete(plan.id)) }
+            }
+
+            MealPlansEvent.Ui.DeleteConfirmed -> {
+                val planId = (state.sheet as? MealPlansSheet.ConfirmDelete)?.planId ?: return
+                if (state.isSubmitting) return
+                state { copy(isSubmitting = true, sheet = null) }
+                commands(MealPlansCommand.DeletePlan(planId))
             }
 
             is MealPlansEvent.Ui.SubscribeToPlanClicked -> {
                 if (state.isSubmitting) return
-                state { copy(isSubmitting = true) }
+                state { copy(isSubmitting = true, sheet = null) }
                 commands(MealPlansCommand.SubscribeToPlan(state.currentUserId, event.planId))
             }
 
             is MealPlansEvent.Ui.ApplyPlanDayClicked -> {
-                val plan = state.plans.firstOrNull { it.id == event.planId }
-                    ?: state.selectedPlan?.takeIf { it.id == event.planId }
-                    ?: return
+                val plan = state.plans.firstOrNull { it.id == event.planId } ?: return
+                state { copy(sheet = null) }
                 commands(MealPlansCommand.ApplyPlanDay(plan, event.dayNumber))
             }
 
-            is MealPlansEvent.Ui.PublishRecipeClicked -> {
-                commands(MealPlansCommand.PublishRecipe(event.recipeId))
-            }
+            is MealPlansEvent.Ui.PublishRecipeClicked -> commands(MealPlansCommand.PublishRecipe(event.recipeId))
 
-            is MealPlansEvent.Ui.ForkRecipeClicked -> {
-                commands(MealPlansCommand.ForkRecipe(event.recipeId))
-            }
+            is MealPlansEvent.Ui.ForkRecipeClicked -> commands(MealPlansCommand.ForkRecipe(event.recipeId))
 
             is MealPlansEvent.Ui.LogRecipeToDiaryClicked -> {
                 val recipe = state.recipes.firstOrNull { it.id == event.recipeId } ?: return
@@ -114,17 +243,35 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 state { copy(isSubmitting = true) }
                 commands(MealPlansCommand.CreateQuickRecipe(state.currentUserId, state.isCoach))
             }
+        }
+    }
 
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.onInternal(
+        event: MealPlansEvent.Internal,
+    ) {
+        when (event) {
             is MealPlansEvent.Internal.DataLoaded -> {
+                val snapshot = event.snapshot
+                val initial = snapshot.initialPlan
+                val plans = if (initial == null) snapshot.plans else snapshot.plans.replaceOrAppend(initial)
+                val ids = plans.map { it.id }.toSet()
+                val selected = state.selectedPlanId?.takeIf { it in ids }
+                    ?: state.initialPlanId?.takeIf { it in ids }
+                    ?: snapshot.activePlanId?.takeIf { it in ids }
+                    ?: plans.firstOrNull { it.authorId == state.currentUserId }?.id
                 state {
                     copy(
-                        plans = event.plans,
-                        selectedPlan = event.selectedPlan ?: state.selectedPlan,
-                        recipes = event.recipes,
+                        plans = plans,
+                        selectedPlanId = selected,
+                        activePlanId = snapshot.activePlanId,
+                        recipes = snapshot.recipes,
+                        targets = snapshot.targets,
+                        favoriteIds = snapshot.favoriteIds,
                         isSubmitting = false,
                         content = MealPlansState.Content.Loaded,
                     )
                 }
+                if (selected != null) commands(MealPlansCommand.LoadPlanDetails(selected))
             }
 
             is MealPlansEvent.Internal.LoadFailed -> {
@@ -139,38 +286,59 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
             }
 
             is MealPlansEvent.Internal.PlanSaved -> {
-                val updated = listOf(event.plan) + state.plans.filterNot { it.id == event.plan.id }
+                val isNew = state.plans.none { it.id == event.plan.id }
                 state {
                     copy(
-                        titleInput = "",
-                        descriptionInput = "",
+                        plans = if (isNew) listOf(event.plan) + plans else plans.replace(event.plan),
+                        selectedPlanId = if (isNew) event.plan.id else selectedPlanId,
+                        selectedDay = if (isNew) 1 else selectedDay,
+                        itemExtras = itemExtras + event.extras,
+                        sheet = if (sheet is MealPlansSheet.AddDish) sheet else null,
                         isSubmitting = false,
-                        plans = updated,
-                        selectedPlan = event.plan,
                         content = MealPlansState.Content.Loaded,
                     )
                 }
-                news(MealPlansNews.ShowSnackbar(event.message))
+                event.message?.let { news(MealPlansNews.ShowSnackbar(it)) }
             }
 
-            is MealPlansEvent.Internal.PlanDetailsLoaded -> {
-                state {
-                    copy(
-                        selectedPlan = event.plan,
-                        plans = plans.map { if (it.id == event.plan.id) event.plan else it },
-                    )
+            is MealPlansEvent.Internal.PlanDetailsLoaded -> state {
+                copy(
+                    plans = plans.replaceOrAppend(event.plan),
+                    itemExtras = itemExtras + event.extras,
+                )
+            }
+
+            is MealPlansEvent.Internal.PlanDeleted -> {
+                val remaining = state.plans.filterNot { it.id == event.planId }
+                val next = if (state.selectedPlanId == event.planId) {
+                    remaining.firstOrNull { it.authorId == state.currentUserId }?.id
+                } else {
+                    state.selectedPlanId
                 }
+                state { copy(plans = remaining, selectedPlanId = next, selectedDay = 1, isSubmitting = false) }
+                next?.let { commands(MealPlansCommand.LoadPlanDetails(it)) }
+                news(MealPlansNews.ShowSnackbar("План удалён"))
+            }
+
+            is MealPlansEvent.Internal.ActivePlanChanged -> {
+                state { copy(activePlanId = event.planId) }
+                news(MealPlansNews.ShowSnackbar("План сделан активным"))
+            }
+
+            is MealPlansEvent.Internal.FavoriteChanged -> {
+                state {
+                    copy(favoriteIds = if (event.isFavorite) favoriteIds + event.sourceId else favoriteIds - event.sourceId)
+                }
+                news(
+                    MealPlansNews.ShowSnackbar(
+                        if (event.isFavorite) "Добавлено в избранное" else "Удалено из избранного",
+                    ),
+                )
             }
 
             is MealPlansEvent.Internal.RecipeUpdated -> {
                 val updated = listOf(event.recipe) + state.recipes.filterNot { it.id == event.recipe.id }
-                state {
-                    copy(
-                        isSubmitting = false,
-                        recipes = updated,
-                        content = MealPlansState.Content.Loaded,
-                    )
-                }
+                state { copy(isSubmitting = false, recipes = updated) }
                 news(MealPlansNews.ShowSnackbar(event.message))
             }
 
@@ -184,5 +352,75 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 news(MealPlansNews.ShowSnackbar(event.error.message ?: "Операция завершилась с ошибкой"))
             }
         }
+    }
+
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.loadAll(): MealPlansCommand.LoadAll =
+        MealPlansCommand.LoadAll(state.currentUserId, state.searchQuery.trim(), state.initialPlanId)
+
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.ownSelectedPlan(): MealPlanTemplate? =
+        state.selectedPlan?.takeIf { state.isOwn(it) }
+
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.priceMinor(): Long? {
+        if (state.accessMode != AccessMode.PAID) return 0L
+        val minor = (state.priceRubInput.toLongOrNull() ?: 0L) * 100L
+        if (minor <= 0L) {
+            news(MealPlansNews.ShowSnackbar("Укажите цену больше 0 ₽"))
+            return null
+        }
+        return minor
+    }
+
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.save(
+        plan: MealPlanTemplate,
+        message: String,
+    ) {
+        if (state.isSubmitting) return
+        state { copy(isSubmitting = true) }
+        commands(MealPlansCommand.UpdatePlan(plan, message))
+    }
+
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.setVisibility(
+        planId: MealPlanTemplateId,
+        visibility: ContentVisibility,
+        message: String,
+    ) {
+        val plan = state.plans.firstOrNull { it.id == planId }?.takeIf { state.isOwn(it) } ?: return
+        save(plan.copy(visibility = visibility), message)
+    }
+
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.scale(
+        itemId: MealPlanItemId,
+        portionsDelta: Double,
+    ) {
+        val plan = ownSelectedPlan() ?: return
+        val item = plan.findItem(itemId) ?: return
+        val portion = state.itemExtras[itemId]?.portionWeightGrams?.takeIf { it > 0.0 } ?: return
+        val newWeight = item.weightGrams + portion * portionsDelta
+        // Меньше половины порции не опускаемся: для удаления есть отдельное действие.
+        if (state.isSubmitting || newWeight < portion * MIN_PORTIONS - WEIGHT_TOLERANCE || item.weightGrams <= 0.0) return
+        val factor = newWeight / item.weightGrams
+        val scaled = item.copy(
+            weightGrams = newWeight,
+            nutrition = item.nutrition * factor,
+            estimatedCost = item.estimatedCost?.let { it * factor },
+        )
+        val extras = state.itemExtras.getValue(itemId)
+        val scaledExtras = extras.copy(cost = extras.cost?.let { it * factor })
+        val updated = plan.withItem(scaled)
+        state {
+            copy(isSubmitting = true, plans = plans.replace(updated), itemExtras = itemExtras + (itemId to scaledExtras))
+        }
+        commands(MealPlansCommand.UpdatePlan(updated, message = null))
+    }
+
+    private fun List<MealPlanTemplate>.replace(plan: MealPlanTemplate): List<MealPlanTemplate> =
+        map { if (it.id == plan.id) plan else it }
+
+    private fun List<MealPlanTemplate>.replaceOrAppend(plan: MealPlanTemplate): List<MealPlanTemplate> =
+        if (any { it.id == plan.id }) replace(plan) else this + plan
+
+    private companion object {
+        const val MIN_PORTIONS = 0.5
+        const val WEIGHT_TOLERANCE = 0.001
     }
 }

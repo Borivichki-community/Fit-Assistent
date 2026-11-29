@@ -43,6 +43,7 @@ object RecipeDtoMapper {
         preferredProducts = preferredProductIds.map { it.raw },
         excludedProducts = excludedProductIds.map { it.raw },
         userNote = userNote,
+        excludedTitles = excludedTitles,
     )
 
     fun GenerateMealPlanResponse.toDomain(): MealPlan = MealPlan(

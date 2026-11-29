@@ -2,12 +2,15 @@ package dev.andre.nutritionist.android.ui.screens.coaching
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.coaching.CoachStudentLinkUiModel
 import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuEvent
@@ -17,9 +20,15 @@ import dev.andre.nutritionist.presentation.coaching.CoachStudentsUiState
 import dev.andre.nutritionist.presentation.coaching.StudentCoachInviteUiModel
 import dev.andre.nutritionist.presentation.coaching.StudentCoachingEvent
 import dev.andre.nutritionist.presentation.coaching.StudentCoachingUiState
-import dev.andre.nutritionist.presentation.mealplans.MealPlanCardUiModel
 import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
 import dev.andre.nutritionist.presentation.mealplans.MealPlansUiState
+import dev.andre.nutritionist.presentation.mealplans.PlanHeaderUiModel
+import dev.andre.nutritionist.presentation.mealplans.PlanSectionUiModel
+import dev.andre.nutritionist.presentation.mealplans.PlanSummaryUiModel
+import dev.andre.nutritionist.presentation.mealplans.PlanTabUiModel
+import dev.andre.nutritionist.presentation.mealplans.SelectedPlanUiModel
+import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -143,25 +152,44 @@ class CoachingScreensTest {
     }
 
     @Test
-    fun mealPlansScreenDispatchesPublishAndApplyDay() {
+    fun mealPlansScreenDispatchesPlanActions() {
         val planEvents = mutableListOf<MealPlansEvent.Ui>()
+        val planId = MealPlanTemplateId("plan-1")
         val planState = MealPlansUiState(
-            isCoach = true,
-            titleInput = "Новое меню",
             content = MealPlansUiState.Content.Success(
-                selectedPlanTitle = null,
-                selectedPlanDetail = null,
-                plans = listOf(
-                    MealPlanCardUiModel(
-                        id = MealPlanTemplateId("plan-1"),
-                        title = "Меню на неделю",
-                        metaLabel = "7 дн. • FREE • PRIVATE",
-                        idLabel = "planId: plan-1",
-                        isPublic = false,
-                        hasItemsForDayOne = true,
-                    ),
+                header = PlanHeaderUiModel(
+                    title = "Сушка 2400 ккал",
+                    subtitle = "Цель: снижение жировой массы",
+                    planId = planId,
+                    isActive = true,
+                    canEdit = true,
                 ),
-                recipes = emptyList(),
+                tabs = listOf(PlanTabUiModel(planId, "СУШКА 2400", isSelected = true, canDelete = true)),
+                plan = SelectedPlanUiModel(
+                    id = planId,
+                    summary = PlanSummaryUiModel(
+                        caloriesValue = "2 000",
+                        caloriesTargetLabel = "из 2 050 ккал",
+                        macrosLabel = "137г / 80г / 156г",
+                        proteinsShare = 0.3f,
+                        fatsShare = 0.3f,
+                        carbsShare = 0.4f,
+                        totalCostLabel = "1 575 ₽",
+                        budgetLabel = "Бюджет: ~1 800 ₽",
+                        canAddDish = true,
+                        canApplyDay = true,
+                    ),
+                    days = emptyList(),
+                    sections = listOf(
+                        PlanSectionUiModel(
+                            section = DiaryMealSectionUiModel(MealType.BREAKFAST, "Завтрак"),
+                            countLabel = null,
+                            addLabel = "Добавить блюдо в завтрак",
+                        ),
+                    ),
+                    selectedDay = 1,
+                    canEdit = true,
+                ),
             ),
         )
         composeRule.setContent {
@@ -171,9 +199,28 @@ class CoachingScreensTest {
                 onBackClick = {},
             )
         }
-        composeRule.onNodeWithText("Опубликовать в общий доступ").performClick()
-        composeRule.onNodeWithText("Применить День 1 в дневник").performClick()
-        assertTrue(planEvents.contains(MealPlansEvent.Ui.PublishPlanClicked(MealPlanTemplateId("plan-1"))))
-        assertTrue(planEvents.contains(MealPlansEvent.Ui.ApplyPlanDayClicked(MealPlanTemplateId("plan-1"), 1)))
+        composeRule.onNodeWithText("Активен").assertIsDisplayed()
+        composeRule.onNodeWithText("Общая стоимость блюд: 1 575 ₽").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Добавить блюдо").performClick()
+        composeRule.onNodeWithContentDescription("Добавить день в дневник").performClick()
+        composeRule.onNodeWithContentDescription("Настройки плана").performClick()
+        composeRule.onNodeWithContentDescription("Изменить план").performClick()
+        composeRule.onNodeWithContentDescription("Действия с планом").performClick()
+        composeRule.onNodeWithContentDescription("Удалить план СУШКА 2400").performClick()
+        composeRule.onNodeWithTag("new_plan_tab").performClick()
+        composeRule.onNodeWithTag("plan_add_BREAKFAST").performClick()
+        assertEquals(
+            listOf(
+                MealPlansEvent.Ui.AddDishClicked(MealType.BREAKFAST),
+                MealPlansEvent.Ui.ApplyPlanDayClicked(planId, 1),
+                MealPlansEvent.Ui.SettingsClicked,
+                MealPlansEvent.Ui.EditClicked,
+                MealPlansEvent.Ui.MenuClicked,
+                MealPlansEvent.Ui.DeleteClicked(planId),
+                MealPlansEvent.Ui.NewPlanClicked,
+                MealPlansEvent.Ui.AddDishClicked(MealType.BREAKFAST),
+            ),
+            planEvents,
+        )
     }
 }

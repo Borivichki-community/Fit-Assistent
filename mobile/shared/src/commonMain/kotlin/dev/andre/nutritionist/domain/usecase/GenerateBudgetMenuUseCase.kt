@@ -31,6 +31,7 @@ data class GenerateBudgetMenuParams(
     val preferredProductIds: List<ProductId> = emptyList(),
     val excludedProductIds: List<ProductId> = emptyList(),
     val userNote: String = "",
+    val excludedTitles: List<String> = emptyList(),
 )
 
 class GenerateBudgetMenuUseCase(

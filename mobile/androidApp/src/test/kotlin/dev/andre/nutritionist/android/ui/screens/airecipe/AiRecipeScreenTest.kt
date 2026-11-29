@@ -23,7 +23,10 @@ class AiRecipeScreenTest {
         compose.onNodeWithText("500").assertExists()
     }
     @Test fun generating() {
-        compose.setContent { AiRecipeScreen(AiRecipeUiState("Обед",AiRecipeUiState.Content.Generating("Подбор",0.65f,"65%"))) {} }
+        val events = mutableListOf<AiRecipeEvent.Ui>()
+        compose.setContent { AiRecipeScreen(AiRecipeUiState("Обед",AiRecipeUiState.Content.Generating("Подбор",0.65f,"65%"))) { events.add(it) } }
+        compose.onNodeWithText("Отменить генерацию").performClick()
+        assertEquals(listOf(AiRecipeEvent.Ui.CancelClicked), events)
         compose.onNodeWithContentDescription("Подбор").assertIsDisplayed()
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "65%")).assertIsDisplayed()
     }
@@ -31,7 +34,8 @@ class AiRecipeScreenTest {
         val events = mutableListOf<AiRecipeEvent.Ui>()
         val content = AiRecipeUiState.Content.Success("Каша","","400 ккал",emptyList(),emptyList(),"","Добавить в обед",true)
         compose.setContent { AiRecipeScreen(AiRecipeUiState("Обед",content)) { events.add(it) } }
-        listOf("Добавить в обед","Перегенерировать","Отмена").forEach { compose.onNodeWithText(it).performClick() }
-        assertEquals(listOf(AiRecipeEvent.Ui.AddRecipeToDiaryClicked,AiRecipeEvent.Ui.RegenerateClicked,AiRecipeEvent.Ui.CancelClicked),events)
+        listOf("Добавить в обед","Перегенерировать").forEach { compose.onNodeWithText(it).performClick() }
+        compose.onNodeWithContentDescription("Назад").performClick()
+        assertEquals(listOf(AiRecipeEvent.Ui.AddRecipeToDiaryClicked,AiRecipeEvent.Ui.RegenerateClicked,AiRecipeEvent.Ui.BackClicked),events)
     }
 }

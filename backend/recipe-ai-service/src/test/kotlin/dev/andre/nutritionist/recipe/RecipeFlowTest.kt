@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.startsWith
+import org.mockito.Mockito.anyString
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import tools.jackson.databind.json.JsonMapper
@@ -164,6 +165,13 @@ class RecipeFlowTest {
         val json = JsonMapper.builder().build()
         val validator = MenuValidator(json, settings)
         val redis = mock(RedisMenuStore::class.java)
+        val cacheKeys = mutableListOf<String>()
+        runBlocking {
+            `when`(redis.readMealPlan(anyString())).thenAnswer { call ->
+                cacheKeys.add(call.getArgument(0))
+                null
+            }
+        }
         val meters = SimpleMeterRegistry()
         val breakers = configuration.recipeCircuitBreakers(settings, meters)
         val mealPlanJson =
@@ -226,10 +234,113 @@ class RecipeFlowTest {
             assertEquals("Отварной рис", response.mealsList[0].title)
             assertEquals(150.0 * 200.0 / 100.0, response.mealsList[0].nutrition.calories)
             assertTrue(response.cookingInstructions.isNotBlank())
+            runBlocking { rpc.generateMealPlan(request.toBuilder().setUserNote("Без лактозы").build()) }
+            assertEquals(2, cacheKeys.distinct().size)
         } finally {
             catalogChannel.shutdownNow()
             catalogServer.shutdownNow()
         }
+    }
+
+    @Test
+    fun `fallback meal changes when the previous title is excluded`() {
+        val settings = RecipeProperties(llmApiKey = "")
+        val configuration = RecipeConfiguration()
+        val json = JsonMapper.builder().build()
+        val redis = mock(RedisMenuStore::class.java)
+        val meters = SimpleMeterRegistry()
+        val generator =
+            ResilientMenuGenerator(
+                { _, _ -> error("LLM must not be called without an API key") },
+                MenuValidator(json, settings),
+                MealPlanPromptBuilder(json),
+                configuration.recipeCircuitBreakers(settings, meters),
+                configuration.recipeRetries(settings),
+                configuration.recipeTimeLimiter(settings),
+            )
+        val catalogName = InProcessServerBuilder.generateName()
+        val catalogServer =
+            InProcessServerBuilder
+                .forName(catalogName)
+                .directExecutor()
+                .addService(TwoProductCatalog())
+                .build()
+                .start()
+        val catalogChannel = InProcessChannelBuilder.forName(catalogName).directExecutor().build()
+        try {
+            val service =
+                RecipeMenuService(
+                    CatalogClient(catalogChannel, settings),
+                    generator,
+                    MenuValidator(json, settings),
+                    redis,
+                    settings,
+                    json,
+                    meters,
+                )
+            val rpc = RecipeGrpcService(service)
+            val request =
+                GenerateMealPlanRequest
+                    .newBuilder()
+                    .setPeriod(TargetPeriod.TARGET_PERIOD_DINNER)
+                    .setTargetNutrition(TargetNutrition.newBuilder().setCalories(300.0))
+                    .setMaxBudgetMinor(25000)
+                    .build()
+
+            val first = runBlocking { rpc.generateMealPlan(request) }.mealsList.single().title
+            val second =
+                runBlocking { rpc.generateMealPlan(request.toBuilder().addExcludedTitles(first).build()) }
+                    .mealsList
+                    .single()
+                    .title
+            val bothShown = request.toBuilder().addAllExcludedTitles(listOf(first, second)).build()
+            val third =
+                runBlocking { rpc.generateMealPlan(bothShown) }
+                    .mealsList
+                    .single()
+                    .title
+
+            assertTrue(first != second, "Regeneration must offer another dish")
+            assertTrue(third == first || third == second, "With every product shown the list is cycled")
+        } finally {
+            catalogChannel.shutdownNow()
+            catalogServer.shutdownNow()
+        }
+    }
+
+    private class TwoProductCatalog : CatalogServiceGrpcKt.CatalogServiceCoroutineImplBase() {
+        override suspend fun searchProducts(request: SearchProductsRequest): SearchProductsResponse =
+            SearchProductsResponse
+                .newBuilder()
+                .addProducts(product(PRODUCT_ID, "Рис"))
+                .addProducts(product(SECOND_PRODUCT_ID, "Гречка"))
+                .build()
+
+        override suspend fun getAveragePrices(request: GetAveragePricesRequest): GetAveragePricesResponse =
+            GetAveragePricesResponse
+                .newBuilder()
+                .addAllPrices(
+                    request.productIdsList.map { id ->
+                        AveragePriceItem
+                            .newBuilder()
+                            .setProductId(id)
+                            .setCurrency("RUB")
+                            .setRegionCount(1)
+                            .setAveragePrice(15.0)
+                            .build()
+                    },
+                ).build()
+
+        private fun product(
+            id: String,
+            name: String,
+        ): ProductItem =
+            ProductItem
+                .newBuilder()
+                .setId(id)
+                .setName(name)
+                .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(200.0))
+                .build()
     }
 
     private class TestCatalog : CatalogServiceGrpcKt.CatalogServiceCoroutineImplBase() {
@@ -264,5 +375,6 @@ class RecipeFlowTest {
 
     companion object {
         private const val PRODUCT_ID = "44b07415-2762-4e4d-82bb-bcb925805420"
+        private const val SECOND_PRODUCT_ID = "9a1f0b52-4f4b-4a39-9f2e-2b0e6a7f1c11"
     }
 }

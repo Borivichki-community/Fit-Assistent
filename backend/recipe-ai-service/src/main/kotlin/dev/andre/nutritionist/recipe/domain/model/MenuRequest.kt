@@ -38,10 +38,16 @@ data class MealPlanRequest(
     val preferredProducts: List<String> = emptyList(),
     val excludedProducts: List<String> = emptyList(),
     val userNote: String = "",
+    val excludedTitles: List<String> = emptyList(),
 ) {
     init {
         require(maxBudgetMinor in 1..1_000_000_000) { "max_budget_minor must be 1..1000000000" }
         require(targetNutrition.calories in 1.0..10_000.0) { "calories must be 1..10000" }
+        require(excludedTitles.size <= MAX_EXCLUDED_TITLES) { "At most $MAX_EXCLUDED_TITLES excluded titles" }
+    }
+
+    companion object {
+        const val MAX_EXCLUDED_TITLES = 50
     }
 }
 

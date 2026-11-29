@@ -53,6 +53,13 @@ class MealPlanPromptBuilder(
             } else {
                 ""
             }
+        val previousDishes =
+            if (request.excludedTitles.isNotEmpty()) {
+                "Эти блюда пользователь уже видел, предложи другие с другим основным продуктом: " +
+                    "${json.writeValueAsString(request.excludedTitles)}."
+            } else {
+                ""
+            }
 
         return """
             Составь $targetDesc.
@@ -61,6 +68,7 @@ class MealPlanPromptBuilder(
             $prefs
             $excludes
             $note
+            $previousDishes
             Для каждого блюда укажи type (breakfast/lunch/dinner/snack), title на русском, время приготовления в минутах cooking_time_minutes и список используемых продуктов (id и целые граммы от 1 до 2000).
             Дай подробные пошаговые инструкции приготовления cooking_instructions на русском языке.
             Используй ТОЛЬКО продукты из предоставленного каталога, рассчитывая вес пропорционально данным на 100г.
