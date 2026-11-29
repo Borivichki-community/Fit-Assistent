@@ -73,6 +73,13 @@ message ProductItem {
   string shelf_life = 14;
   string storage_conditions = 15;
   bool is_verified = 16;
+  // Диетические отметки автора. Коды: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
+  repeated string tags = 17;
+}
+
+// Набор диетических отметок; наличие сообщения означает, что набор нужно заменить.
+message TagSelection {
+  repeated string tags = 1;
 }
 
 // Запрос поиска продуктов с keyset-пагинацией.
@@ -94,6 +101,8 @@ message SearchProductsRequest {
   CatalogSourceFilter source = 15;
   // Ограничивает выдачу одним автором; чужие приватные продукты не возвращаются.
   optional string author_id = 16;
+  // Только продукты, имеющие все перечисленные отметки.
+  repeated string tags = 17;
 }
 
 // CatalogSourceFilter selects products by author.
@@ -171,6 +180,8 @@ message CreateProductRequest {
   string currency = 12;
   string unit = 13;
   string region_id = 14;
+  // Диетические отметки автора. Коды: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
+  repeated string tags = 15;
 }
 
 // Ответ с созданной карточкой продукта.
@@ -195,6 +206,8 @@ message UpdateProductRequest {
   string currency = 13;
   string unit = 14;
   string region_id = 15;
+  // Без этого поля отметки продукта не меняются.
+  TagSelection tag_selection = 16;
 }
 
 // Ответ с обновлённой карточкой продукта.

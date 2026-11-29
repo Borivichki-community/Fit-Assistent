@@ -9,6 +9,7 @@ import dev.andre.nutritionist.recipe.persistence.repository.KeysetSearchResult
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeRepository
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchCriteria
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchRepository
+import org.hibernate.Hibernate
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -62,7 +63,10 @@ class RecipeCatalogService(
                 pageSize = pageSize,
                 pageToken = pageToken,
             )
-        return recipeSearchRepository.searchRecipes(criteria)
+        val result = recipeSearchRepository.searchRecipes(criteria)
+        // Отметки читаются внутри транзакции пакетными запросами (@BatchSize).
+        result.items.forEach { Hibernate.initialize(it.tags) }
+        return result
     }
 
     @Transactional(readOnly = true)
@@ -75,6 +79,7 @@ class RecipeCatalogService(
                 ?: throw NoSuchElementException("Recipe with id $recipeId not found")
 
         checkReadAccess(recipe, authContext)
+        Hibernate.initialize(recipe.tags)
         return recipe
     }
 
@@ -87,6 +92,7 @@ class RecipeCatalogService(
         servingsCount: Int,
         ingredients: List<RecipeIngredientProto>,
         authContext: AuthContext,
+        tags: Set<String> = emptySet(),
     ): RecipeEntity {
         val currentUserId = checkNotNull(authContext.userId) { "Authentication required to create recipe" }
         require(title.isNotBlank()) { "Recipe title must not be blank" }
@@ -107,6 +113,7 @@ class RecipeCatalogService(
                 servingsCount = servingsCount,
                 createdAt = Instant.now(),
                 updatedAt = Instant.now(),
+                tags = tags.toMutableSet(),
             )
 
         applyIngredientsAndCalculateNutrition(recipe, ingredients)
@@ -130,6 +137,7 @@ class RecipeCatalogService(
         proteinsPer100g: Double = 0.0,
         fatsPer100g: Double = 0.0,
         carbsPer100g: Double = 0.0,
+        tags: Set<String>? = null,
     ): RecipeEntity {
         val recipe =
             recipeRepository.findWithIngredientsById(recipeId)
@@ -151,6 +159,12 @@ class RecipeCatalogService(
         recipe.visibility = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { recipe.visibility }
         recipe.servingsCount = servingsCount
         recipe.updatedAt = Instant.now()
+        if (tags == null) {
+            Hibernate.initialize(recipe.tags)
+        } else {
+            recipe.tags.retainAll(tags)
+            recipe.tags.addAll(tags)
+        }
 
         recipe.ingredients.clear()
         applyIngredientsAndCalculateNutrition(recipe, ingredients)
@@ -245,6 +259,7 @@ class RecipeCatalogService(
                 carbsPer100g = origin.carbsPer100g,
                 createdAt = Instant.now(),
                 updatedAt = Instant.now(),
+                tags = origin.tags.toMutableSet(),
             )
 
         origin.ingredients.forEach { item ->
@@ -282,6 +297,7 @@ class RecipeCatalogService(
         val cleanVis = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { "PUBLIC" }
         recipe.visibility = cleanVis
         recipe.updatedAt = Instant.now()
+        Hibernate.initialize(recipe.tags)
         val saved = recipeRepository.save(recipe)
         logger.info("Published recipe id={} with visibility={}", saved.id, cleanVis)
         return saved

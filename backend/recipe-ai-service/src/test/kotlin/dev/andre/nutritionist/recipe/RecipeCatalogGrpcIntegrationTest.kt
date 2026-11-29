@@ -9,6 +9,7 @@ import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
+import com.budgetntr.proto.recipe.v1.TagSelection
 import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
@@ -383,5 +384,55 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             val fetched = ownerClient.getRecipe(GetRecipeRequest.newBuilder().setRecipeId(created.id).build()).recipe
             assertEquals(420.0, fetched.caloriesPer100G, 0.01)
             assertEquals(25.0, fetched.proteinsPer100G, 0.01)
+        }
+
+    @Test
+    fun `author tags are validated searchable and copied with the recipe`() =
+        runTest {
+            val author = stubForUser("usr_tag_recipe_author")
+
+            fun draft(vararg tags: String) =
+                CreateRecipeRequest
+                    .newBuilder()
+                    .setTitle("Боул с отметками")
+                    .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PRIVATE)
+                    .setServingsCount(1)
+                    .addAllTags(tags.toList())
+                    .build()
+            val rejected = assertThrows<StatusException> { author.createRecipe(draft("SUPERFOOD")) }
+            assertEquals(Status.Code.INVALID_ARGUMENT, rejected.status.code)
+
+            val created = author.createRecipe(draft("VEGAN", "LENTEN")).recipe
+            assertEquals(listOf("LENTEN", "VEGAN"), created.tagsList.toList())
+
+            suspend fun search(vararg tags: String) =
+                author
+                    .searchRecipes(
+                        SearchRecipesRequest
+                            .newBuilder()
+                            .setQuery("Боул с отметками")
+                            .setPageSize(10)
+                            .addAllTags(tags.toList())
+                            .build(),
+                    ).recipesList
+            assertEquals(listOf(created.id), search("VEGAN", "LENTEN").map { it.id })
+            assertTrue(search("VEGAN", "HALAL").isEmpty())
+
+            val update =
+                UpdateRecipeRequest
+                    .newBuilder()
+                    .setRecipeId(created.id)
+                    .setTitle(created.title)
+                    .setVisibility(created.visibility)
+                    .setServingsCount(1)
+            assertEquals(listOf("LENTEN", "VEGAN"), author.updateRecipe(update.build()).recipe.tagsList.toList())
+
+            val copy = author.forkRecipe(ForkRecipeRequest.newBuilder().setSourceRecipeId(created.id).build()).recipe
+            assertEquals(listOf("LENTEN", "VEGAN"), copy.tagsList.toList())
+
+            val cleared = author.updateRecipe(update.setTagSelection(TagSelection.getDefaultInstance()).build()).recipe
+            assertTrue(cleared.tagsList.isEmpty())
+            val reloaded = author.getRecipe(GetRecipeRequest.newBuilder().setRecipeId(created.id).build()).recipe
+            assertTrue(reloaded.tagsList.isEmpty())
         }
 }

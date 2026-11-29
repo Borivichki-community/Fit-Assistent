@@ -70,6 +70,9 @@ fun RecipeEntity.toProto(includeIngredients: Boolean = true): RecipeProto {
     if (includeIngredients) {
         builder.addAllIngredients(ingredients.map { it.toProto() })
     }
+    if (org.hibernate.Hibernate.isInitialized(tags)) {
+        builder.addAllTags(tags.sorted())
+    }
     return builder.build()
 }
 

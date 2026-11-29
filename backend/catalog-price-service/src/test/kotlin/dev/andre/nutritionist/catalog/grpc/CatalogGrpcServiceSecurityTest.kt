@@ -7,6 +7,7 @@ import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.NutritionFacts
 import com.budgetntr.proto.catalog.v1.PublishProductRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
+import com.budgetntr.proto.catalog.v1.TagSelection
 import com.budgetntr.proto.catalog.v1.UpdateProductRequest
 import com.budgetntr.proto.catalog.v1.UpsertPriceRequest
 import dev.andre.nutritionist.catalog.AbstractPostgresIntegrationTest
@@ -360,5 +361,56 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
             val otherSearchAfter =
                 otherClient.searchProducts(SearchProductsRequest.newBuilder().setQuery("Домашний творог").build())
             assertTrue(otherSearchAfter.productsList.any { it.id == created.id })
+        }
+
+    @Test
+    fun `author tags are validated searchable and kept unless replaced`() =
+        runTest {
+            val author = stubWithAuth("usr_tag_author", "ROLE_USER")
+
+            fun draft(vararg tags: String) =
+                CreateProductRequest
+                    .newBuilder()
+                    .setName("Тофу с отметками")
+                    .setCategory("OTHER")
+                    .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(76.0).setProteinsPer100G(8.0))
+                    .addAllTags(tags.toList())
+                    .build()
+            val rejected = assertThrowsSuspend<StatusException> { author.createProduct(draft("SUPERFOOD")) }
+            assertEquals(Status.Code.INVALID_ARGUMENT, rejected.status.code)
+
+            val created = author.createProduct(draft("vegan", "GLUTEN_FREE", "VEGAN")).product
+            assertEquals(listOf("GLUTEN_FREE", "VEGAN"), created.tagsList.toList())
+
+            suspend fun search(vararg tags: String) =
+                author
+                    .searchProducts(
+                        SearchProductsRequest
+                            .newBuilder()
+                            .setQuery("Тофу с отметками")
+                            .addAllTags(tags.toList())
+                            .build(),
+                    ).productsList
+            assertEquals(listOf(created.id), search("VEGAN", "GLUTEN_FREE").map { it.id })
+            assertEquals(listOf("GLUTEN_FREE", "VEGAN"), search("VEGAN").single().tagsList.toList())
+            assertTrue(search("VEGAN", "HALAL").isEmpty())
+
+            val update =
+                UpdateProductRequest
+                    .newBuilder()
+                    .setProductId(created.id)
+                    .setName(created.name)
+                    .setCategory(created.category)
+                    .setNutrition(created.nutrition)
+            val untouched = author.updateProduct(update.build()).product
+            assertEquals(listOf("GLUTEN_FREE", "VEGAN"), untouched.tagsList.toList())
+
+            val replaced =
+                author
+                    .updateProduct(update.setTagSelection(TagSelection.newBuilder().addTags("HALAL")).build())
+                    .product
+            assertEquals(listOf("HALAL"), replaced.tagsList.toList())
+            val reloaded = author.getProduct(GetProductRequest.newBuilder().setProductId(created.id).build()).product
+            assertEquals(listOf("HALAL"), reloaded.tagsList.toList())
         }
 }

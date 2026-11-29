@@ -67,6 +67,9 @@ fun ProductEntity.toProto(regionFilterId: UUID? = null): ProductItem {
             emptyList()
         }
     builder.addAllPrices(filteredPrices.map { it.toProto() })
+    if (org.hibernate.Hibernate.isInitialized(tags)) {
+        builder.addAllTags(tags.sorted())
+    }
 
     return builder.build()
 }

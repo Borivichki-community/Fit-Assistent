@@ -52,6 +52,7 @@ import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
 import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
+import dev.andre.nutritionist.recipe.domain.service.DietaryTags
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
@@ -203,6 +204,7 @@ class RecipeGrpcService(
                                         -> RecipeSourceFilter.ALL
                                     },
                                 authorId = request.authorId.takeIf { it.isNotBlank() },
+                                tags = DietaryTags.parse(request.tagsList),
                                 minCalories = if (request.hasMinCalories()) BigDecimal.valueOf(request.minCalories) else null,
                                 maxCalories = if (request.hasMaxCalories()) BigDecimal.valueOf(request.maxCalories) else null,
                                 minProteins = if (request.hasMinProteins()) BigDecimal.valueOf(request.minProteins) else null,
@@ -276,6 +278,7 @@ class RecipeGrpcService(
                         servingsCount = request.servingsCount,
                         ingredients = request.ingredientsList,
                         authContext = auth,
+                        tags = DietaryTags.parse(request.tagsList),
                     )
                 CreateRecipeResponse.newBuilder().setRecipe(created.toProto()).build()
             } catch (failure: Exception) {
@@ -308,6 +311,12 @@ class RecipeGrpcService(
                         proteinsPer100g = request.proteinsPer100G,
                         fatsPer100g = request.fatsPer100G,
                         carbsPer100g = request.carbsPer100G,
+                        tags =
+                            if (request.hasTagSelection()) {
+                                DietaryTags.parse(request.tagSelection.tagsList)
+                            } else {
+                                null
+                            },
                     )
                 // Инвалидация Redis-кэша
                 redisStore?.evictCachedRecipe("recipe:public:$recipeId")

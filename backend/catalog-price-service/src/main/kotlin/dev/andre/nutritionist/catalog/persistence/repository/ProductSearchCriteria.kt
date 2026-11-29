@@ -24,6 +24,7 @@ data class ProductSearchCriteria(
     val maxCarbs: BigDecimal? = null,
     val source: CatalogSourceFilter = CatalogSourceFilter.ALL,
     val authorId: String? = null,
+    val tags: Set<String> = emptySet(),
 )
 
 data class KeysetCursor(
