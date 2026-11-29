@@ -77,6 +77,7 @@ fun AppNavHost(
     onNotificationsOpened: () -> Unit = {},
     openInboxRequested: Boolean = false,
     onInboxOpened: () -> Unit = {},
+    onMainScreenShown: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var roleSwitchInProgress by remember { mutableStateOf(false) }
@@ -103,6 +104,9 @@ fun AppNavHost(
     }
     val currentEntry by navController.currentBackStackEntryAsState()
     val isAiRecipeVisible = currentEntry?.destination?.route == AppDestination.AiRecipe.pattern
+    LaunchedEffect(currentEntry?.destination?.route == AppDestination.Dashboard.route) {
+        if (currentEntry?.destination?.route == AppDestination.Dashboard.route) onMainScreenShown()
+    }
     val openInbox = { navController.navigate(AppDestination.Inbox.route) { launchSingleTop = true } }
     // Нажатие на системное уведомление ведёт на нужный экран уже после входа и загрузки дневника.
     LaunchedEffect(openNotificationsRequested, openInboxRequested, currentEntry) {

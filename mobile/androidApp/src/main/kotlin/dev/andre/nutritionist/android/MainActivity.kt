@@ -1,5 +1,12 @@
 package dev.andre.nutritionist.android
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import dev.andre.nutritionist.android.work.NotificationsWorker
+import kotlinx.coroutines.launch
 import dev.andre.nutritionist.android.media.PhotoLoader
 import dev.andre.nutritionist.android.media.LocalPhotoLoader
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +46,11 @@ class MainActivity : ComponentActivity() {
     private val photoLoader: PhotoLoader by inject()
     private var openNotificationsRequested by mutableStateOf(false)
     private var openInboxRequested by mutableStateOf(false)
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            // Накопившиеся уведомления показываются сразу, а не со следующей периодической проверкой.
+            if (granted) NotificationsWorker.checkNow(applicationContext)
+        }
 
     override fun attachBaseContext(newBase: Context) {
         val language = GlobalContext.getOrNull()?.get<AppSettingsRepository>()?.settings?.value?.language
@@ -86,6 +98,7 @@ class MainActivity : ComponentActivity() {
                         onNotificationsOpened = { openNotificationsRequested = false },
                         openInboxRequested = openInboxRequested,
                         onInboxOpened = { openInboxRequested = false },
+                        onMainScreenShown = ::askForNotificationsOnce,
                     )
                 }
             }
@@ -97,6 +110,20 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         handleAuthRedirect(intent)
         handleNotificationRequest(intent)
+    }
+
+    /**
+     * Без этого разрешения (Android 13+) напоминания и уведомления тренера и клиента молча не показываются.
+     * Спрашиваем один раз после входа; дальше разрешение меняется в настройках уведомлений и системы.
+     */
+    private fun askForNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        if (settingsRepository.settings.value.notificationPermissionAsked) return
+        lifecycleScope.launch {
+            settingsRepository.update { it.copy(notificationPermissionAsked = true) }
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private fun handleNotificationRequest(intent: Intent?) {

@@ -23,4 +23,6 @@ data class AppSettings(
     val announcedNotificationKeys: Set<String> = emptySet(),
     /** Время самого нового просмотренного события входящих, по идентификатору пользователя. */
     val inboxSeenAt: Map<String, Long> = emptyMap(),
+    /** Системный запрос разрешения на уведомления уже показывали: повторно после входа не спрашиваем. */
+    val notificationPermissionAsked: Boolean = false,
 )
