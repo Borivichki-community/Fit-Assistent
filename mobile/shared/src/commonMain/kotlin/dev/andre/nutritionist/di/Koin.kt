@@ -56,6 +56,11 @@ import dev.andre.nutritionist.domain.repository.RecipeRepository
 import dev.andre.nutritionist.domain.usecase.ApplyMealPlanDayToDiaryUseCase
 import dev.andre.nutritionist.domain.usecase.GenerateBudgetMenuUseCase
 import dev.andre.nutritionist.domain.usecase.GetNutritionAnalyticsUseCase
+import dev.andre.nutritionist.domain.usecase.GetStatisticsUseCase
+import dev.andre.nutritionist.presentation.statistics.StatisticsCommandsFlowHandler
+import dev.andre.nutritionist.presentation.statistics.StatisticsUiStateMapper
+import dev.andre.nutritionist.presentation.statistics.StatisticsUpdate
+import dev.andre.nutritionist.presentation.statistics.StatisticsViewModel
 import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
 import dev.andre.nutritionist.presentation.addmeal.AddMealCommandsFlowHandler
 import dev.andre.nutritionist.presentation.addmeal.AddMealUiStateMapper
@@ -134,6 +139,13 @@ val domainModule: Module = module {
         GenerateBudgetMenuUseCase(
             recipeRepository = get(),
             catalogRepository = get(),
+            dispatchers = get(),
+        )
+    }
+    factory {
+        GetStatisticsUseCase(
+            diaryRepository = get(),
+            profileRepository = get(),
             dispatchers = get(),
         )
     }
@@ -224,6 +236,17 @@ val dataModule: Module = module {
 }
 
 val presentationModule: Module = module {
+    factory { StatisticsUpdate() }
+    factory {
+        val getNotifications = get<GetNotificationsUseCase>()
+        StatisticsCommandsFlowHandler(
+            getStatistics = get(),
+            hasNotifications = { userId -> getNotifications(userId).getOrNull()?.items?.isNotEmpty() == true },
+        )
+    }
+    factory { StatisticsUiStateMapper() }
+    factory { StatisticsViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
     factory { SettingsUpdate() }
     factory {
         SettingsCommandsFlowHandler(
