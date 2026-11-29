@@ -300,9 +300,10 @@ class StatisticsUiStateMapper {
                 "Баланс БЖУ ${periodSuffix(statistics.period)}"
             },
             summary = if (summary.activeDaysCount > 0) {
-                "Белки ${grams(summary.averageProteinsGrams)} г • " +
-                    "Жиры ${grams(summary.averageFatsGrams)} г • " +
-                    "Углеводы ${grams(summary.averageCarbsGrams)} г"
+                // Как в макете, без пробела перед «г»: иначе единица переносится на отдельную строку.
+                "Белки ${grams(summary.averageProteinsGrams)}г • " +
+                    "Жиры ${grams(summary.averageFatsGrams)}г • " +
+                    "Углеводы ${grams(summary.averageCarbsGrams)}г"
             } else {
                 "Нет записей за период"
             },
