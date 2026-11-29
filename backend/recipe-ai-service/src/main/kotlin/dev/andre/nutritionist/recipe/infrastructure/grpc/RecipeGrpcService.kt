@@ -33,6 +33,8 @@ import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeProto
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteResponse
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.RevokeAccessRequest
 import com.budgetntr.proto.recipe.v1.RevokeAccessResponse
 import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
@@ -49,6 +51,7 @@ import dev.andre.nutritionist.recipe.domain.model.ProductId
 import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
+import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
@@ -102,6 +105,7 @@ class RecipeGrpcService(
         dev.andre.nutritionist.recipe.coroutines
             .DefaultCoroutineDispatchers(),
     private val authorPrivacy: AuthorPrivacy? = null,
+    private val coachFeedback: CoachFeedbackService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -558,10 +562,27 @@ class RecipeGrpcService(
                         statusFilter = request.statusFilter.name,
                         authContext = auth,
                     )
+                val activeIds = links.filter { it.status == "ACTIVE" }.map { it.id }
+                val feedbackByLink = coachFeedback?.latestByLink(activeIds).orEmpty()
                 ListCoachLinksResponse
                     .newBuilder()
-                    .addAllLinks(links.map { it.toProto() })
+                    .addAllLinks(links.map { it.toProto(feedbackByLink[it.id].orEmpty()) })
                     .build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    override suspend fun publishCoachFeedback(request: PublishCoachFeedbackRequest): PublishCoachFeedbackResponse {
+        val userId = currentAuthContext().userId ?: throw Status.UNAUTHENTICATED.asException()
+        val key = RecipeIdentityInterceptor.feedbackKey.get()
+            ?: throw Status.INVALID_ARGUMENT.withDescription("idempotency-key is required").asException()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            try {
+                val service = checkNotNull(coachFeedback) { "Coach feedback service is not configured" }
+                val feedback = service.publish(UUID.fromString(request.linkId), userId, key, request.feedback)
+                PublishCoachFeedbackResponse.newBuilder().setFeedback(feedback).build()
             } catch (failure: Exception) {
                 throw mapFailure(failure).asException()
             }
@@ -729,6 +750,7 @@ class RecipeIdentityInterceptor : ServerInterceptor {
                 .current()
                 .withValue(requestContext, RequestContext(UserId(subject), trace))
                 .withValue(AuthContext.AUTH_CONTEXT_KEY, authContext)
+                .withValue(feedbackKey, headers.getAll(idempotencyHeader)?.singleOrNull())
 
         return Contexts.interceptCall(context, call, headers, next)
     }
@@ -746,6 +768,8 @@ class RecipeIdentityInterceptor : ServerInterceptor {
 
     companion object {
         internal val requestContext: Context.Key<RequestContext> = Context.key("recipe-request")
+        internal val feedbackKey: Context.Key<String> = Context.key("recipe-feedback-key")
+        private val idempotencyHeader = Metadata.Key.of("idempotency-key", Metadata.ASCII_STRING_MARSHALLER)
         private val gatewayPrincipal = X500Principal("CN=fitassistant-envoy")
         private val tracePattern = Regex("00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}")
     }

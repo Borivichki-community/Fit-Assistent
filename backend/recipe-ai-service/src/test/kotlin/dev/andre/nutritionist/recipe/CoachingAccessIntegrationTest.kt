@@ -8,9 +8,11 @@ import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GrantAccessRequest
 import com.budgetntr.proto.recipe.v1.GrantSource
 import com.budgetntr.proto.recipe.v1.InviteStudentRequest
+import com.budgetntr.proto.recipe.v1.ListCoachLinksRequest
 import com.budgetntr.proto.recipe.v1.MealPlanItemProto
 import com.budgetntr.proto.recipe.v1.MealType
 import com.budgetntr.proto.recipe.v1.PlanItemType
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
 import dev.andre.nutritionist.recipe.infrastructure.grpc.RecipeGrpcService
@@ -72,15 +74,54 @@ class CoachingAccessIntegrationTest : AbstractPostgresIntegrationTest() {
     private fun stubForUser(
         userId: String,
         roles: String = "ROLE_USER",
+        requestKey: String? = null,
     ): RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineStub {
         val headers =
             Metadata().apply {
                 put(CatalogClient.userHeader, userId)
                 put(CatalogClient.devBypassHeader, "true")
                 put(Metadata.Key.of("x-user-roles", Metadata.ASCII_STRING_MARSHALLER), roles)
+                if (requestKey != null) put(Metadata.Key.of("idempotency-key", Metadata.ASCII_STRING_MARSHALLER), requestKey)
             }
         return stub.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers))
     }
+
+    @Test
+    fun `only active coaches can publish feedback and clients see the latest accepted text`() =
+        runTest {
+            val coach = stubForUser("feedback-coach", requestKey = "feedback-1")
+            val student = stubForUser("feedback-student", requestKey = "feedback-2")
+            val outsider = stubForUser("feedback-outsider", requestKey = "feedback-3")
+            val link = coach.inviteStudent(InviteStudentRequest.newBuilder().setStudentId("feedback-student").build()).link
+            val feedback = PublishCoachFeedbackRequest.newBuilder().setLinkId(link.id).setFeedback("Good work").build()
+
+            assertEquals(
+                Status.Code.PERMISSION_DENIED,
+                assertThrows<StatusException> { coach.publishCoachFeedback(feedback) }.status.code,
+            )
+            student.respondCoachInvite(RespondCoachInviteRequest.newBuilder().setLinkId(link.id).setAccept(true).build())
+            assertEquals(
+                Status.Code.PERMISSION_DENIED,
+                assertThrows<StatusException> { student.publishCoachFeedback(feedback) }.status.code,
+            )
+            assertEquals(
+                Status.Code.PERMISSION_DENIED,
+                assertThrows<StatusException> { outsider.publishCoachFeedback(feedback) }.status.code,
+            )
+            assertEquals("Good work", coach.publishCoachFeedback(feedback).feedback)
+            assertEquals("Good work", coach.publishCoachFeedback(feedback).feedback)
+            assertEquals(
+                Status.Code.INVALID_ARGUMENT,
+                assertThrows<StatusException> {
+                    coach.publishCoachFeedback(feedback.toBuilder().setFeedback("Different message").build())
+                }.status.code,
+            )
+            val list = ListCoachLinksRequest.getDefaultInstance()
+            assertEquals("Good work", student.listCoachLinks(list).linksList.single().feedback)
+            assertEquals(0, outsider.listCoachLinks(list).linksCount)
+            student.respondCoachInvite(RespondCoachInviteRequest.newBuilder().setLinkId(link.id).setAccept(false).build())
+            assertTrue(student.listCoachLinks(list).linksList.single().feedback.isEmpty())
+        }
 
     @Test
     fun `coach student invite and response flow`() =
