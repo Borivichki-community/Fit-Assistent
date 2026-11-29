@@ -58,7 +58,8 @@ class ProductImageService(
                     product.visibility != "PRIVATE" ||
                     (callerUserId != null && product.authorId == callerUserId)
             } ?: throw NoSuchElementException("Image $imageId not found")
-        return images.findById(readable.id)
+        return images
+            .findById(readable.id)
             .orElseThrow { NoSuchElementException("Image $imageId not found") }
             .content
     }

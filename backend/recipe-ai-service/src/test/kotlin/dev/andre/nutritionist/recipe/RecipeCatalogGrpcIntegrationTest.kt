@@ -428,9 +428,11 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
                     .setTitle(created.title)
                     .setVisibility(created.visibility)
                     .setServingsCount(1)
-            assertEquals(listOf("LENTEN", "VEGAN"), author.updateRecipe(update.build()).recipe.tagsList.toList())
+            val unchanged = author.updateRecipe(update.build()).recipe
+            assertEquals(listOf("LENTEN", "VEGAN"), unchanged.tagsList.toList())
 
-            val copy = author.forkRecipe(ForkRecipeRequest.newBuilder().setSourceRecipeId(created.id).build()).recipe
+            val forkRequest = ForkRecipeRequest.newBuilder().setSourceRecipeId(created.id)
+            val copy = author.forkRecipe(forkRequest.build()).recipe
             assertEquals(listOf("LENTEN", "VEGAN"), copy.tagsList.toList())
 
             val cleared = author.updateRecipe(update.setTagSelection(TagSelection.getDefaultInstance()).build()).recipe

@@ -516,8 +516,7 @@ class CatalogGrpcService(
         }
     }
 
-    private fun requireImages(): ProductImageService =
-        checkNotNull(productImageService) { "Product images are not configured" }
+    private fun requireImages(): ProductImageService = checkNotNull(productImageService) { "Product images are not configured" }
 
     private fun parseTags(raw: List<String>): Set<String> =
         try {

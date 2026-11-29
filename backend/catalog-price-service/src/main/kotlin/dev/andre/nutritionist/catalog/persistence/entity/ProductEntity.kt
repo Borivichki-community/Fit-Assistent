@@ -78,6 +78,8 @@ class ProductEntity(
         orphanRemoval = true,
     )
     val prices: MutableList<RegionalPriceEntity> = mutableListOf(),
+    // Вставка коллекции при merge новой карточки не должна повышать её версию.
+    @org.hibernate.annotations.OptimisticLock(excluded = true)
     @org.hibernate.annotations.BatchSize(size = 100)
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "product_tags", joinColumns = [JoinColumn(name = "product_id")])

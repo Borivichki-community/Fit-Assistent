@@ -65,6 +65,8 @@ class RecipeEntity(
         fetch = FetchType.LAZY,
     )
     val ingredients: MutableList<RecipeIngredientEntity> = mutableListOf(),
+    // Вставка коллекции при merge новой карточки не должна повышать её версию.
+    @org.hibernate.annotations.OptimisticLock(excluded = true)
     @org.hibernate.annotations.BatchSize(size = 100)
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "recipe_tags", joinColumns = [JoinColumn(name = "recipe_id")])
