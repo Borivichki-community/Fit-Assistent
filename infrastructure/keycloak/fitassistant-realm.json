@@ -91,6 +91,25 @@
   ],
   "users": [
     {
+      "username": "testcoach",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "testcoach@example.com",
+      "firstName": "Coach",
+      "lastName": "Test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Fch5YmJWF2KxvasT7",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ROLE_USER",
+        "ROLE_COACH"
+      ]
+    },
+    {
       "username": "testuser",
       "enabled": true,
       "email": "test@example.com",
