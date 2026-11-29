@@ -40,9 +40,7 @@ class EncryptedPrefsAuthStorage(
     }
 
     override suspend fun saveAuthStateJson(json: String): Unit = withContext(dispatchers.io) {
-        sharedPreferences.edit()
-            .putString(KEY_AUTH_STATE_JSON, json)
-            .apply()
+        check(sharedPreferences.edit().putString(KEY_AUTH_STATE_JSON, json).commit())
     }
 
     override fun getUserRoleSync(): String? {
@@ -59,12 +57,24 @@ class EncryptedPrefsAuthStorage(
         sharedPreferences.edit()
             .remove(KEY_AUTH_STATE_JSON)
             .remove(KEY_USER_ROLE)
+            .remove(KEY_PENDING_AUTHORIZATION)
             .apply()
+    }
+
+    override suspend fun getPendingAuthorization(): String? = withContext(dispatchers.io) {
+        sharedPreferences.getString(KEY_PENDING_AUTHORIZATION, null)
+    }
+
+    override suspend fun savePendingAuthorization(value: String?) {
+        withContext(dispatchers.io) {
+            check(sharedPreferences.edit().putString(KEY_PENDING_AUTHORIZATION, value).commit())
+        }
     }
 
     companion object {
         const val DEFAULT_PREF_NAME: String = "auth_encrypted_prefs"
         const val KEY_AUTH_STATE_JSON: String = "key_auth_state_json"
         const val KEY_USER_ROLE: String = "key_user_role"
+        private const val KEY_PENDING_AUTHORIZATION = "pending_authorization"
     }
 }

@@ -558,4 +558,6 @@
     <string name="coach_assign_send">Send to client</string>
     <string name="coaching_section_title">Coaching &amp; Meal Plans</string>
     <string name="coaching_role_badge_format">Active role: %1$s</string>
+    <string name="post_auth_loading_profile">Signed in. Loading your profile…</string>
+    <string name="post_auth_switch_account">Use another account</string>
 </resources>

@@ -10,5 +10,7 @@ interface AuthStorage {
     suspend fun saveAuthStateJson(json: String)
     fun getUserRoleSync(): String?
     suspend fun saveUserRole(roleName: String)
+    suspend fun getPendingAuthorization(): String?
+    suspend fun savePendingAuthorization(value: String?)
     suspend fun clear()
 }
