@@ -152,4 +152,3 @@ private fun CoachProfileScreen(onBackClick: () -> Unit, modifier: Modifier = Mod
         }
     }
 }
-
