@@ -4,6 +4,7 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import dev.andre.nutritionist.data.local.dao.AssignedPlanDao
 import dev.andre.nutritionist.data.local.dao.CatalogSearchHistoryDao
 import dev.andre.nutritionist.data.local.dao.FavoriteProductDao
 import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
@@ -11,6 +12,8 @@ import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
 import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.dao.ProfileDao
 import dev.andre.nutritionist.data.local.dao.SavedRecipeDao
+import dev.andre.nutritionist.data.local.entity.AssignedPlanEntity
+import dev.andre.nutritionist.data.local.entity.AssignedPlanItemEntity
 import dev.andre.nutritionist.data.local.entity.CatalogSearchEntryEntity
 import dev.andre.nutritionist.data.local.entity.FavoriteProductEntity
 import dev.andre.nutritionist.data.local.entity.LocalMealPlanEntity
@@ -32,8 +35,10 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         FavoriteProductEntity::class,
         SavedRecipeEntity::class,
         CatalogSearchEntryEntity::class,
+        AssignedPlanEntity::class,
+        AssignedPlanItemEntity::class,
     ],
-    version = 8,
+    version = 11,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -45,6 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun favoriteProductDao(): FavoriteProductDao
     abstract fun savedRecipeDao(): SavedRecipeDao
     abstract fun catalogSearchHistoryDao(): CatalogSearchHistoryDao
+    abstract fun assignedPlanDao(): AssignedPlanDao
 }
 
 @Suppress("KotlinNoActualForExpect")
