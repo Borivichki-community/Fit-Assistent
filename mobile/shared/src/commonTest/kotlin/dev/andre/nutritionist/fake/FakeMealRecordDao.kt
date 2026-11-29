@@ -44,6 +44,27 @@ class FakeMealRecordDao : MealRecordDao {
         return records.values.filter { it.isDeleted && it.syncStatus == "DELETED_PENDING" }
     }
 
+    override suspend fun getFailedRecords(): List<MealRecordEntity> {
+        val error = shouldThrow
+        if (error != null) throw error
+        return records.values.filter { it.syncStatus == "FAILED" }
+    }
+
+    override suspend fun requeueFailed() {
+        requeue(deleted = false, status = "PENDING")
+    }
+
+    override suspend fun requeueFailedDeletes() {
+        requeue(deleted = true, status = "DELETED_PENDING")
+    }
+
+    private fun requeue(deleted: Boolean, status: String) {
+        records.values.filter { it.syncStatus == "FAILED" && it.isDeleted == deleted }.forEach {
+            records[it.id] = it.copy(syncStatus = status)
+        }
+        recordsFlow.value = records.values.toList()
+    }
+
     override suspend fun updateSyncStatus(id: String, status: String) {
         val error = shouldThrow
         if (error != null) throw error

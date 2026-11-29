@@ -25,6 +25,15 @@ interface MealRecordDao {
     @Query("SELECT * FROM meal_records WHERE is_deleted = 1 AND sync_status = 'DELETED_PENDING'")
     suspend fun getPendingDeletedRecords(): List<MealRecordEntity>
 
+    @Query("SELECT * FROM meal_records WHERE sync_status = 'FAILED'")
+    suspend fun getFailedRecords(): List<MealRecordEntity>
+
+    @Query("UPDATE meal_records SET sync_status = 'PENDING' WHERE sync_status = 'FAILED' AND is_deleted = 0")
+    suspend fun requeueFailed()
+
+    @Query("UPDATE meal_records SET sync_status = 'DELETED_PENDING' WHERE sync_status = 'FAILED' AND is_deleted = 1")
+    suspend fun requeueFailedDeletes()
+
     @Query("UPDATE meal_records SET sync_status = :status WHERE id = :id")
     suspend fun updateSyncStatus(id: String, status: String)
 

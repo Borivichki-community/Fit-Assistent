@@ -78,3 +78,25 @@ data class UpdateProfileRequest(
     val weeklyBudget: Double = 0.0,
     val regionId: String = "",
 )
+
+data class PublicProfileProto(
+    val userId: String = "",
+    val displayName: String = "",
+    val isOpen: Boolean = false,
+    val followersCount: Long = 0L,
+    val followedByCaller: Boolean = false,
+)
+
+data class GetPublicProfilesRequest(val userIds: List<String> = emptyList())
+
+data class GetPublicProfilesResponse(val profiles: List<PublicProfileProto> = emptyList())
+
+data class UpdatePublicProfileRequest(
+    val displayName: String? = null,
+    val isOpen: Boolean? = null,
+)
+
+data class SetFollowRequest(
+    val authorId: String = "",
+    val follow: Boolean = false,
+)

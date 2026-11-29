@@ -319,6 +319,7 @@ data class SearchRecipesRequest(
     val minCarbs: Double? = null,
     val maxCarbs: Double? = null,
     val source: Int = 0,
+    val authorId: String = "",
 )
 
 data class SearchRecipesResponse(

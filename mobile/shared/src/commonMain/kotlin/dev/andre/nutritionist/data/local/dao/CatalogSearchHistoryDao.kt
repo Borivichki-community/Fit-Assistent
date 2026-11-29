@@ -26,6 +26,9 @@ interface CatalogSearchHistoryDao {
     )
     suspend fun trim(userId: String, limit: Int)
 
+    @Query("DELETE FROM catalog_search_history WHERE user_id = :userId")
+    suspend fun clear(userId: String)
+
     @Transaction
     suspend fun saveRecent(entry: CatalogSearchEntryEntity, limit: Int) {
         upsert(entry)

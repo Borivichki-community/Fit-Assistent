@@ -13,6 +13,7 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,7 @@ class CatalogRepositoryImpl(
         minCarbs: Double?,
         maxCarbs: Double?,
         source: CatalogSearchSource,
+        authorId: UserId?,
     ): Result<Pair<List<Product>, String>> = withContext(dispatchers.io) {
         remoteDataSource.searchProducts(
             query = query,
@@ -58,6 +60,7 @@ class CatalogRepositoryImpl(
             minCarbs = minCarbs,
             maxCarbs = maxCarbs,
             source = source,
+            authorId = authorId,
         )
     }
 

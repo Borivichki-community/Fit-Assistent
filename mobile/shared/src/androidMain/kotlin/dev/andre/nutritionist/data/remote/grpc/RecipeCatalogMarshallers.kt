@@ -522,6 +522,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
         value.minCarbs?.let { cos.writeDouble(12, it) }
         value.maxCarbs?.let { cos.writeDouble(13, it) }
         if (value.source != 0) cos.writeEnum(14, value.source)
+        if (value.authorId.isNotEmpty()) cos.writeString(15, value.authorId)
     }
 
     override fun parse(stream: InputStream): SearchRecipesRequest {
@@ -540,6 +541,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
         var minCarbs: Double? = null
         var maxCarbs: Double? = null
         var source = 0
+        var authorId = ""
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -558,6 +560,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
                 (12 shl 3) or 1 -> minCarbs = cis.readDouble()
                 (13 shl 3) or 1 -> maxCarbs = cis.readDouble()
                 (14 shl 3) -> source = cis.readEnum()
+                (15 shl 3) or 2 -> authorId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -572,6 +575,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
             minCarbs = minCarbs,
             maxCarbs = maxCarbs,
             source = source,
+            authorId = authorId,
         )
     }
 }

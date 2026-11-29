@@ -188,6 +188,13 @@ class SyncDiaryWorkerTest {
         override suspend fun getPendingDeletedRecords(): List<MealRecordEntity> =
             items.values.filter { it.isDeleted && it.syncStatus == SyncStatus.DELETED_PENDING.name }
 
+        override suspend fun getFailedRecords(): List<MealRecordEntity> =
+            items.values.filter { it.syncStatus == SyncStatus.FAILED.name }
+
+        override suspend fun requeueFailed() = Unit
+
+        override suspend fun requeueFailedDeletes() = Unit
+
         override suspend fun updateSyncStatus(id: String, status: String) {
             items[id]?.let { existing ->
                 items[id] = existing.copy(syncStatus = status)

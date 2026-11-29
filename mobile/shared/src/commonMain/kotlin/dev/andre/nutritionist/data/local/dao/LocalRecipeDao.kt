@@ -61,4 +61,10 @@ interface LocalRecipeDao {
 
     @Query("DELETE FROM local_recipes WHERE id = :id")
     suspend fun hardDeleteById(id: String)
+
+    /** Копии чужих рецептов, уже сохранённые на сервере: их можно загрузить повторно. */
+    @Query(
+        "DELETE FROM local_recipes WHERE sync_status = 'SYNCED' AND (author_id IS NULL OR author_id != :userId)",
+    )
+    suspend fun deleteSyncedOfOthers(userId: String)
 }

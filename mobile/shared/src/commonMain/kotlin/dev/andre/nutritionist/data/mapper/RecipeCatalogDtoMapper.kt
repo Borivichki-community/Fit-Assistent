@@ -69,6 +69,7 @@ object RecipeCatalogDtoMapper {
         minCarbs = nutrition.minCarbs,
         maxCarbs = nutrition.maxCarbs,
         source = source.wireValue,
+        authorId = authorId?.raw.orEmpty(),
     )
 
     fun SearchRecipesResponse.toDomain(): PagedResult<Recipe> = PagedResult(
