@@ -221,7 +221,7 @@ fun ProductDetailScreen(
                             secondaryMidLabel = stringResource(
                                 when {
                                     !uiState.isPublic -> R.string.detail_publish
-                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    uiState.isOwnedByCurrentUser -> R.string.detail_unpublish
                                     else -> R.string.detail_published_badge
                                 },
                             ),
@@ -259,7 +259,7 @@ fun ProductDetailScreen(
                             secondaryMidLabel = stringResource(
                                 when {
                                     !uiState.isPublic -> R.string.detail_publish
-                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    uiState.isOwnedByCurrentUser -> R.string.detail_unpublish
                                     else -> R.string.detail_published_badge
                                 },
                             ),
