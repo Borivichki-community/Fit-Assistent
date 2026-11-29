@@ -79,6 +79,7 @@ dependencies {
     implementation(libs.spring.starter.liquibase)
     implementation(libs.spring.starter.redis)
     implementation(libs.resilience4j.spring.boot)
+    implementation(libs.resilience4j.kotlin)
     implementation(libs.logstash.logback.encoder)
     implementation(libs.uuid.creator)
     runtimeOnly(libs.postgresql.jdbc)

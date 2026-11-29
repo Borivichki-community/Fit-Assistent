@@ -2,6 +2,8 @@ package dev.andre.nutritionist.profile.grpc
 
 import com.budgetntr.proto.profile.v1.GetAvatarRequest
 import com.budgetntr.proto.profile.v1.GetAvatarResponse
+import com.budgetntr.proto.profile.v1.GetClientTargetsRequest
+import com.budgetntr.proto.profile.v1.GetClientTargetsResponse
 import com.budgetntr.proto.profile.v1.GetProfileRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
@@ -14,6 +16,7 @@ import com.budgetntr.proto.profile.v1.UpdateProfileRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 import com.google.protobuf.ByteString
 import dev.andre.nutritionist.media.ImageSanitizer
+import dev.andre.nutritionist.profile.client.CoachAccessChecker
 import dev.andre.nutritionist.profile.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.profile.coroutines.DefaultCoroutineDispatchers
 import dev.andre.nutritionist.profile.domain.mapper.toCommand
@@ -27,17 +30,18 @@ import dev.andre.nutritionist.profile.service.ProfileService
 import dev.andre.nutritionist.profile.service.PublicProfileService
 import io.grpc.Status
 import io.grpc.kotlin.GrpcContextElement
-import java.util.UUID
 import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import org.springframework.grpc.server.service.GrpcService
+import java.util.UUID
 
 @GrpcService
 class ProfileGrpcService(
     private val profileService: ProfileService,
     private val validator: ProfileRequestValidator,
     private val publicProfileService: PublicProfileService,
+    private val coachAccess: CoachAccessChecker,
     private val dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
 ) : ProfileServiceGrpcKt.ProfileServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(ProfileGrpcService::class.java)
@@ -159,6 +163,36 @@ class ProfileGrpcService(
                 .newBuilder()
                 .setContent(ByteString.copyFrom(content))
                 .setContentType(ImageSanitizer.CONTENT_TYPE)
+                .build()
+        }
+    }
+
+    override suspend fun getClientTargets(request: GetClientTargetsRequest): GetClientTargetsResponse {
+        val caller = requireCaller()
+        val clientId = request.clientId.trim()
+        if (clientId.isEmpty() || clientId.length > PublicProfileService.MAX_USER_ID_LENGTH) {
+            throw Status.INVALID_ARGUMENT.withDescription("client_id must identify a user").asException()
+        }
+        val auth = currentAuthContext()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            if (caller.raw != clientId && !auth.isAdmin && !coachAccess.canViewClientData(auth, clientId)) {
+                throw Status.PERMISSION_DENIED
+                    .withDescription("The client has not given you access")
+                    .asException()
+            }
+            val profile =
+                profileService.getProfileByUserId(UserId(clientId))?.toProto()
+                    ?: throw Status.NOT_FOUND.withDescription("Profile not found").asException()
+            // Только то, что нужно для сравнения плана с фактом: без роста, веса и пола.
+            GetClientTargetsResponse
+                .newBuilder()
+                .setClientId(clientId)
+                .setGoalType(profile.goalType)
+                .setTargetCalories(profile.nutritionGoal.targetCalories)
+                .setTargetProteinsGrams(profile.nutritionGoal.targetProteinsGrams)
+                .setTargetFatsGrams(profile.nutritionGoal.targetFatsGrams)
+                .setTargetCarbsGrams(profile.nutritionGoal.targetCarbsGrams)
+                .setWeeklyBudget(profile.weeklyBudget)
                 .build()
         }
     }
