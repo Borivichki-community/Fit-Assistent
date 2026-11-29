@@ -5,6 +5,26 @@
 
 Обновлено: 2026-11-29
 
+### KAN-95 — Возврат из Keycloak и открытие профиля
+
+- Skills `android-compose-feature`, `kmp-shared-feature`, `testing-and-verification`, `diagnose-build-failure`.
+- Лог устройства подтвердил, что браузер возвращал OAuth redirect после потери состояния AppAuth. Незавершённый запрос PKCE теперь записывается в зашифрованное хранилище до открытия браузера. Callback проверяет redirect URI, `state`, срок действия и одноразовость. В тесте проверено восстановление запроса после пересоздания обработчика. Коммит `0ac253c`.
+- На эмуляторе обновлённый callback вернул пользователя в FitApp без ручного перезапуска. Затем отдельная проверка профиля выявила ошибку Room `A migration from 11 to 8 was required but not found`.
+- Для совместимости перенесена схема Room v11 из `feature/KAN-97-coach-client` и миграции 8 → 9 → 10 → 11. Очистка БД и destructive migrations не использованы. Коммит `0b2be42`.
+- `:mobile:shared:allTests` (316), `:mobile:androidApp:testDebugUnitTest` (116) и `:mobile:androidApp:assembleDebug` прошли. После установки совместимого APK на `emulator-5554` Дневник открылся при первом запуске с существующей сессией и базой. Экран проверки профиля отображает фон темы, текст прогресса и действия восстановления.
+
+### KAN-95 — Повторная сверка макетов тренера
+
+- Активны `android-compose-feature`, `kmp-shared-feature`, `testing-and-verification`. Сверены PNG и HTML из `fitapp_coach1` (список) и `fitapp_coach` (дневник).
+- Основной профиль содержит один вход по роли. «Клиенты» открывает вкладки клиентов, рационов и профиля тренера, «Мой тренер» — вкладки тренера и замечаний, рационов и профиля клиента. Переключение роли перенесено в профиль внутри рабочего пространства.
+- В профиле роли отображаются имя и email аккаунта, если они доступны в OAuth-профиле. Раздел подписки остаётся макетом по исходной задаче.
+- Список повторяет тёмные карточки, зелёные акценты, поиск, приглашение и фильтры из референса. КБЖУ и расходы берутся из доступного дневника. Дневник показывает календарь недели, план и сводку дня, записи группируются по приёмам пищи.
+- На независимом ревью исправлены двойное нажатие при смене роли и выдача данных предыдущего дня при быстром переключении даты. Добавлены регрессионные проверки.
+- Снят и визуально проверен набор с `emulator-5554` на тестовых данных: `build/kan95-visual-clients.png`, `build/kan95-visual-diary.png`, `build/kan95-visual-profile.png`. После первого сравнения убраны лишние действия из карточек клиентов, план и сводка объединены в дневнике. Фото блюд, целевые показатели и действия из макетов, для которых нет данных или отдельного сценария в приложении, остаются отличиями.
+- На локальном kind Keycloak перезапустился во время первой попытки входа. Для проверки вёрстки использовалась изолированная debug-сцена с тестовыми данными. Сцена удалена, временные записи из PostgreSQL удалены по идентификаторам. Установлен обычный APK.
+- Итоговый Gradle-прогон `:mobile:shared:allTests` (316), `:mobile:androidApp:testDebugUnitTest` (115), `:mobile:androidApp:assembleDebug` — `BUILD SUCCESSFUL`.
+- Повторная проверка Keycloak: Deployment готов, до восстановления отсутствовал локальный listener на порту 8080. Запущен `kubectl -n budget-nutritionist port-forward --address 127.0.0.1 service/keycloak 8080:8080`. OIDC discovery и endpoint авторизации возвращают HTTP 200. На `emulator-5554` через `10.0.2.2:8080` форма входа открывается и возвращает управление приложению. После входа мобильный экран показал ошибку загрузки профиля. С хоста запрос `ProfileService/GetProfile` через Envoy прошёл с токеном, выданным по настроенному issuer `http://localhost:8080/realms/FitAssistant`.
+
 ### KAN-95 — Пространство тренера и клиента
 
 - Ветка `feature/KAN-95-profile-coaching-publications`. Активны `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification`, `spring-grpc-service`, `contracts-proto-and-avro`, `diagnose-build-failure`.
@@ -1796,3 +1816,8 @@
 
 
 
+
+### 2026-11-29 — Develop integration after PR #77
+
+- Verification: Git merge trees and GitHub PR mergeability. The squash merge of KAN-91 has the same tree as the original PR head. Added updated develop to KAN-93 through KAN-97 while retaining each feature tree.
+- KAN-93 through KAN-97 target develop in PRs #78 through #82. GitHub reports all five as mergeable. Gradle tests were not rerun because the merges did not change source files.

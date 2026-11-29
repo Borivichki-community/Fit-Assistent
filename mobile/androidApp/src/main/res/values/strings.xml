@@ -536,4 +536,6 @@
     <string name="photo_after_save">Save to add a photo</string>
     <string name="photo_description">Photo</string>
     <string name="avatar_change">Change profile photo</string>
+    <string name="post_auth_loading_profile">Signed in. Loading your profile…</string>
+    <string name="post_auth_switch_account">Use another account</string>
 </resources>

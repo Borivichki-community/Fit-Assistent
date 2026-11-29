@@ -31,12 +31,20 @@ class AppAuthIntentProvider(
     private val authService: AuthorizationService,
     private val dispatchers: CoroutineDispatchers,
     private val connectionBuilder: ConnectionBuilder = AppAuthConnectionBuilder,
+    private val pendingAuthorization: PendingAuthorization? = null,
 ) : AuthIntentProvider {
 
     override suspend fun createAuthIntent(
         idpHint: String?,
         prompt: String?,
-    ): Intent = authService.getAuthorizationRequestIntent(createAuthRequest(idpHint, prompt))
+    ): Intent {
+        val request = createAuthRequest(idpHint, prompt)
+        val callback = checkNotNull(pendingAuthorization)
+        val uri = request.toUri()
+        val browser = authService.createCustomTabsIntentBuilder(uri).build().intent.apply { data = uri }
+        callback.save(request)
+        return browser
+    }
 
     internal suspend fun createAuthRequest(idpHint: String?, prompt: String?): AuthorizationRequest =
         withContext(dispatchers.io) {

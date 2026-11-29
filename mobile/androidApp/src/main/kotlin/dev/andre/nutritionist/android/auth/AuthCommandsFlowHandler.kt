@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.auth
 
+import android.util.Log
+
 import dev.andre.nutritionist.android.navigation.resolvePostAuthDestination
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
@@ -67,6 +69,7 @@ class AuthCommandsFlowHandler(
                             onSuccess = { AuthEvent.Internal.ProfileChecked(it) },
                             onFailure = { error ->
                                 if (error is CancellationException) throw error
+                                Log.w("FitAppPostAuth", "Profile check failed", error)
                                 AuthEvent.Internal.AuthFailed(error)
                             },
                         )
