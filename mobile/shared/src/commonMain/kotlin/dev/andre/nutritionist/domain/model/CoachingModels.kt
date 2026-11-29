@@ -1,6 +1,11 @@
 package dev.andre.nutritionist.domain.model
 
 import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+
+/** Кто отправил приглашение или заявку: отвечает всегда другая сторона. */
+enum class CoachLinkInitiator { COACH, STUDENT }
 
 enum class CoachLinkStatus {
     UNSPECIFIED,
@@ -18,6 +23,7 @@ data class CoachStudentLink(
     val createdAt: Instant? = null,
     val updatedAt: Instant? = null,
     val feedback: String? = null,
+    val initiator: CoachLinkInitiator = CoachLinkInitiator.COACH,
 )
 
 enum class GrantSource {
@@ -41,4 +47,55 @@ data class AccessGrant(
     val grantedBy: UserId? = null,
     val expiresAt: Instant? = null,
     val createdAt: Instant? = null,
+)
+
+enum class PlanAssignmentStatus { PROPOSED, ACCEPTED, DECLINED, CANCELLED }
+
+/** Рацион, предложенный тренером клиенту. Принятый хранится на устройстве вместе с блюдами. */
+data class PlanAssignment(
+    val id: PlanAssignmentId,
+    val linkId: CoachLinkId,
+    val coachId: UserId,
+    val studentId: UserId,
+    val status: PlanAssignmentStatus,
+    val plan: MealPlanTemplate,
+    /** Пожелание тренера, пока ответа нет; выбор клиента после принятия. */
+    val startDate: LocalDate? = null,
+    val note: String = "",
+    val hasAccess: Boolean = false,
+    /** null — доступ без срока. */
+    val accessExpiresAt: Instant? = null,
+    val createdAt: Instant? = null,
+    /** Дни, уже перенесённые в дневник на этом устройстве. */
+    val appliedDays: Set<Int> = emptySet(),
+) {
+    /** Блюда можно переносить в дневник: рацион принят и доступ ещё действует. */
+    fun isUsable(now: Instant): Boolean {
+        val expiresAt = accessExpiresAt
+        return status == PlanAssignmentStatus.ACCEPTED && hasAccess && (expiresAt == null || expiresAt > now)
+    }
+
+    /** Номер дня рациона, приходящийся на дату, или null, если рацион её не охватывает. */
+    fun dayNumberOn(date: LocalDate): Int? {
+        val start = startDate ?: return null
+        return (start.daysUntil(date) + 1).takeIf { it in 1..plan.durationDays }
+    }
+}
+
+/** Доступ пользователя к закрытому или платному материалу. */
+data class Entitlement(
+    val grant: AccessGrant,
+    val title: String,
+    val isActive: Boolean,
+)
+
+/** Нормы клиента, с которыми тренер сравнивает факт из дневника. */
+data class ClientTargets(
+    val clientId: UserId,
+    val goalType: GoalType,
+    val calories: Int,
+    val proteinsGrams: Double,
+    val fatsGrams: Double,
+    val carbsGrams: Double,
+    val weeklyBudget: Money,
 )

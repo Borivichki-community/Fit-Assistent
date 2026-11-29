@@ -1,9 +1,12 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.data.remote.CoachingRemoteDataSource
 import dev.andre.nutritionist.data.remote.RecipeRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
+import dev.andre.nutritionist.domain.model.ClientTargets
+import dev.andre.nutritionist.domain.model.Entitlement
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
@@ -18,8 +21,21 @@ import kotlin.time.Instant
 
 class CoachingRepositoryImpl(
     private val remoteDataSource: RecipeRemoteDataSource,
+    private val coaching: CoachingRemoteDataSource,
     private val dispatchers: CoroutineDispatchers,
 ) : CoachingRepository {
+    override suspend fun requestCoach(coachId: UserId, canViewDiary: Boolean): Result<CoachStudentLink> =
+        coaching.requestCoach(coachId, canViewDiary)
+
+    override suspend fun updateDiaryAccess(linkId: CoachLinkId, canViewDiary: Boolean): Result<CoachStudentLink> =
+        coaching.updateDiaryAccess(linkId, canViewDiary)
+
+    override suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink> = coaching.endLink(linkId)
+
+    override suspend fun getEntitlements(): Result<List<Entitlement>> = coaching.listEntitlements()
+
+    override suspend fun getClientTargets(clientId: UserId): Result<ClientTargets> = coaching.getClientTargets(clientId)
+
     override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
         withContext(dispatchers.io) { remoteDataSource.publishFeedback(linkId, feedback, key) }
 
@@ -48,12 +64,14 @@ class CoachingRepositoryImpl(
     override suspend fun respondCoachInvite(
         linkId: CoachLinkId,
         accept: Boolean,
+        canViewDiary: Boolean?,
     ): Result<CoachStudentLink> =
         withContext(dispatchers.io) {
             remoteDataSource.respondCoachInvite(
                 linkId = linkId,
                 accept = accept,
                 idempotencyKey = IdempotencyKey.generate().raw,
+                canViewDiary = canViewDiary,
             ).onFailure { error ->
                 if (error is CancellationException) throw error
             }

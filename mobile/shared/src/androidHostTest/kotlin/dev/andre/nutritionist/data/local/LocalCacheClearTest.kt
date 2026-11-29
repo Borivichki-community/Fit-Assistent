@@ -50,6 +50,7 @@ class LocalCacheClearTest {
             searchHistoryDao = database.catalogSearchHistoryDao(),
             localRecipeDao = dao,
             localMealPlanDao = database.localMealPlanDao(),
+            assignedPlanDao = database.assignedPlanDao(),
             dispatchers = DefaultCoroutineDispatchers(),
             platformCache = { filesCleared = true },
         )

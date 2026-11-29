@@ -285,6 +285,8 @@ data class CoachStudentLinkDtoProto(
     val createdAt: TimestampProto? = null,
     val updatedAt: TimestampProto? = null,
     val feedback: String = "",
+    /** 2 — заявка клиента, иначе приглашение тренера. */
+    val initiator: Int = 0,
 )
 
 data class PublishCoachFeedbackRequest(val linkId: String, val feedback: String)
@@ -481,6 +483,8 @@ data class InviteStudentResponse(
 data class RespondCoachInviteRequest(
     val linkId: String = "",
     val accept: Boolean = false,
+    /** Передаётся только клиентом; null — оставить разрешение как есть. */
+    val canViewDiary: Boolean? = null,
 )
 
 data class RespondCoachInviteResponse(

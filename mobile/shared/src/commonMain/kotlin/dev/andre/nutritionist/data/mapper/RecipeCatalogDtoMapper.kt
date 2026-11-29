@@ -26,6 +26,7 @@ import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.CoachLinkId
+import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.ContentVisibility
@@ -272,6 +273,7 @@ object RecipeCatalogDtoMapper {
         createdAt = createdAt?.toInstantOrNull(),
         updatedAt = updatedAt?.toInstantOrNull(),
         feedback = feedback.takeIf { it.isNotBlank() },
+        initiator = if (initiator == 2) CoachLinkInitiator.STUDENT else CoachLinkInitiator.COACH,
     )
 
     fun AccessGrantDtoProto.toDomain(): AccessGrant = AccessGrant(

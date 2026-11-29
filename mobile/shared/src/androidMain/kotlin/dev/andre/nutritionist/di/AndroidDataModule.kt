@@ -1,6 +1,10 @@
 package dev.andre.nutritionist.di
 
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
+import dev.andre.nutritionist.data.remote.CoachingRemoteDataSource
+import dev.andre.nutritionist.data.remote.grpc.AndroidCoachingGrpcServiceClient
+import dev.andre.nutritionist.data.remote.grpc.CoachingGrpcRemoteDataSource
+import dev.andre.nutritionist.data.remote.grpc.CoachingGrpcServiceClient
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
 import dev.andre.nutritionist.data.remote.ProfileRemoteDataSource
 import dev.andre.nutritionist.data.remote.RecipeRemoteDataSource
@@ -78,6 +82,15 @@ val androidRemoteDataModule = module {
             errorMapper = { GrpcErrorMapper.map(it) },
         )
     } bind RecipeRemoteDataSource::class
+
+    single<CoachingGrpcServiceClient> { AndroidCoachingGrpcServiceClient(channel = get()) }
+    single<CoachingRemoteDataSource> {
+        CoachingGrpcRemoteDataSource(
+            client = get(),
+            dispatchers = get(),
+            errorMapper = { GrpcErrorMapper.map(it) },
+        )
+    }
 }
 
 val androidLocalDataModule = module {

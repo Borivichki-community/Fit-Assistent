@@ -170,6 +170,13 @@ val localDataModule: Module = module {
     single<MealRecordDao> { get<AppDatabase>().mealRecordDao() }
     single<LocalRecipeDao> { get<AppDatabase>().localRecipeDao() }
     single<LocalMealPlanDao> { get<AppDatabase>().localMealPlanDao() }
+    single<dev.andre.nutritionist.data.local.dao.AssignedPlanDao> { get<AppDatabase>().assignedPlanDao() }
+    single<dev.andre.nutritionist.domain.repository.CoachPlanRepository> {
+        dev.andre.nutritionist.data.repository.CoachPlanRepositoryImpl(dao = get(), remote = get(), dispatchers = get())
+    }
+    factory {
+        dev.andre.nutritionist.domain.usecase.ApplyAssignedPlanDayUseCase(applyDay = get(), coachPlans = get())
+    }
     single<FavoriteProductDao> { get<AppDatabase>().favoriteProductDao() }
     single<SavedRecipeDao> { get<AppDatabase>().savedRecipeDao() }
     single<DiaryInitialSeeder> { RoomDiaryInitialSeeder(mealRecordDao = get(), dispatchers = get()) }
@@ -239,6 +246,7 @@ val dataModule: Module = module {
             searchHistoryDao = database.catalogSearchHistoryDao(),
             localRecipeDao = database.localRecipeDao(),
             localMealPlanDao = database.localMealPlanDao(),
+            assignedPlanDao = database.assignedPlanDao(),
             dispatchers = get(),
             platformCache = getOrNull(),
         )
@@ -246,6 +254,7 @@ val dataModule: Module = module {
     single<CoachingRepository> {
         CoachingRepositoryImpl(
             remoteDataSource = get(),
+            coaching = get(),
             dispatchers = get(),
         )
     }

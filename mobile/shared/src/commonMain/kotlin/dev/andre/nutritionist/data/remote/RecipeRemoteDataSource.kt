@@ -49,7 +49,12 @@ interface RecipeRemoteDataSource {
     suspend fun listCoachLinks(statusFilter: CoachLinkStatus? = null): Result<List<CoachStudentLink>>
     suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String>
     suspend fun inviteStudent(studentId: UserId, canViewDiary: Boolean = false, idempotencyKey: String? = null): Result<CoachStudentLink>
-    suspend fun respondCoachInvite(linkId: CoachLinkId, accept: Boolean, idempotencyKey: String? = null): Result<CoachStudentLink>
+    suspend fun respondCoachInvite(
+        linkId: CoachLinkId,
+        accept: Boolean,
+        idempotencyKey: String? = null,
+        canViewDiary: Boolean? = null,
+    ): Result<CoachStudentLink>
     suspend fun grantAccess(
         userId: UserId,
         targetType: GrantTargetType,
