@@ -26,6 +26,10 @@ service ProfileService {
 
   // GetAvatar returns a profile photo by its identifier.
   rpc GetAvatar(GetAvatarRequest) returns (GetAvatarResponse);
+
+  // GetClientTargets returns a client's nutrition targets and budget to the client
+  // or to an active coach whom the client allowed to read the diary.
+  rpc GetClientTargets(GetClientTargetsRequest) returns (GetClientTargetsResponse);
 }
 
 enum GenderProto {
@@ -131,4 +135,20 @@ message UpdatePublicProfileRequest {
 message SetFollowRequest {
   string author_id = 1;
   bool follow = 2;
+}
+
+// GetClientTargetsRequest names the client.
+message GetClientTargetsRequest {
+  string client_id = 1;
+}
+
+// GetClientTargetsResponse carries only what plan-versus-fact needs; no body measurements.
+message GetClientTargetsResponse {
+  string client_id = 1;
+  GoalTypeProto goal_type = 2;
+  int32 target_calories = 3;
+  double target_proteins_grams = 4;
+  double target_fats_grams = 5;
+  double target_carbs_grams = 6;
+  double weekly_budget = 7;
 }
