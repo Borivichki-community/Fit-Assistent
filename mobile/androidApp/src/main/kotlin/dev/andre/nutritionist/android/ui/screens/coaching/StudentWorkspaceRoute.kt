@@ -28,12 +28,16 @@ internal fun StudentWorkspaceRoute(
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         when (page) {
-            CoachingPage.CLIENTS, CoachingPage.PLANS -> StudentCoachingRoute(
+            CoachingPage.CLIENTS -> StudentCoachingRoute(
                 studentUserId = studentUserId,
                 onBackClick = onBackClick,
-                onNavigateToMealPlan = onNavigateToMealPlan,
                 modifier = contentModifier,
-                plansOnly = page == CoachingPage.PLANS,
+            )
+            CoachingPage.PLANS -> AssignedPlansRoute(
+                userId = studentUserId,
+                onBackClick = onBackClick,
+                onBrowseMenus = { onNavigateToMealPlan(null) },
+                modifier = contentModifier,
             )
             CoachingPage.PROFILE -> CoachingAccountScreen(
                 displayName = displayName,

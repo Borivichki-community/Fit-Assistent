@@ -480,11 +480,28 @@ val presentationModule: Module = module {
     factory {
         StudentCoachingCommandsFlowHandler(
             coachingRepository = get(),
-            mealPlanRepository = get(),
+            socialRepository = get(),
             dispatchers = get(),
         )
     }
     factory { StudentCoachingUiStateMapper() }
+    factory { dev.andre.nutritionist.presentation.assignedplans.AssignedPlansUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.assignedplans.AssignedPlansCommandsFlowHandler(
+            coachPlans = get(),
+            coachingRepository = get(),
+            socialRepository = get(),
+            applyDay = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.assignedplans.AssignedPlansUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.assignedplans.AssignedPlansViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
     factory {
         StudentCoachingViewModel(
             update = get(),

@@ -106,7 +106,6 @@ class CoachingScreensTest {
                         feedback = "Проверьте размер порции",
                     ),
                 ),
-                availablePlans = emptyList(),
             ),
         )
 

@@ -211,6 +211,15 @@ object DateFormatter {
         }
     }
 
+    fun addDays(date: LocalDate, days: Int): LocalDate = date.plus(days, DateTimeUnit.DAY)
+
+    /** «2 ноября». */
+    fun formatDayMonth(date: LocalDate): String = "${date.day} ${monthGenitive(date.month)}"
+
+    /** «2 ноя». */
+    fun formatDayMonthShort(date: LocalDate): String =
+        "${date.day} ${monthGenitive(date.month).take(SHORT_MONTH_LENGTH)}"
+
     fun formatMonthTitle(date: LocalDate): String = "${monthNominative(date.month)} ${date.year}"
 
     /** «Пн, 2 ноября». */

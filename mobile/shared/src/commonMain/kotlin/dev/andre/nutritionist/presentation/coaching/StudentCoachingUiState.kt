@@ -2,7 +2,6 @@ package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
-import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 
 data class StudentCoachInviteUiModel(
     val linkId: CoachLinkId,
@@ -14,23 +13,21 @@ data class StudentCoachInviteUiModel(
     val feedback: String? = null,
 )
 
-data class StudentPlanSummaryUiModel(
-    val planId: MealPlanTemplateId,
-    val title: String,
-    val subtitle: String,
-)
-
 data class StudentCoachingUiState(
     val currentUserId: String = "",
-    val planIdInput: String = "",
+    val coachIdInput: String = "",
+    val requestCanViewDiary: Boolean = true,
+    val canSendRequest: Boolean = false,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {
         data object Loading : Content
         data class Success(
+            /** Приглашения тренеров, на которые нужно ответить. */
             val pendingInvites: List<StudentCoachInviteUiModel>,
             val activeCoaches: List<StudentCoachInviteUiModel>,
-            val availablePlans: List<StudentPlanSummaryUiModel>,
+            /** Свои заявки, ожидающие ответа тренера. */
+            val sentRequests: List<StudentCoachInviteUiModel> = emptyList(),
         ) : Content
 
         data class Error(val message: String) : Content
