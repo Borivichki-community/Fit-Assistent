@@ -176,6 +176,8 @@ internal object RecipeCatalogWireCodec {
         for (ing in value.ingredients) {
             cos.writeByteArray(18, ingredientToBytes(ing))
         }
+        value.tags.forEach { cos.writeString(19, it) }
+        if (value.imageId.isNotEmpty()) cos.writeString(20, value.imageId)
     }
 
     fun recipeFromBytes(bytes: ByteArray): RecipeCatalogDtoProto {
@@ -198,6 +200,8 @@ internal object RecipeCatalogWireCodec {
         var createdAt: TimestampProto? = null
         var updatedAt: TimestampProto? = null
         val ingredients = mutableListOf<RecipeIngredientDtoProto>()
+        val tags = mutableListOf<String>()
+        var imageId = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -221,10 +225,14 @@ internal object RecipeCatalogWireCodec {
                 (16 shl 3) or 2 -> createdAt = readTimestamp(cis.readByteArray())
                 (17 shl 3) or 2 -> updatedAt = readTimestamp(cis.readByteArray())
                 (18 shl 3) or 2 -> ingredients.add(ingredientFromBytes(cis.readByteArray()))
+                (19 shl 3) or 2 -> tags.add(cis.readString())
+                (20 shl 3) or 2 -> imageId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
         return RecipeCatalogDtoProto(
+            tags = tags,
+            imageId = imageId,
             id = id,
             authorType = authorType,
             authorId = authorId,
@@ -523,6 +531,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
         value.maxCarbs?.let { cos.writeDouble(13, it) }
         if (value.source != 0) cos.writeEnum(14, value.source)
         if (value.authorId.isNotEmpty()) cos.writeString(15, value.authorId)
+        value.tags.forEach { cos.writeString(16, it) }
     }
 
     override fun parse(stream: InputStream): SearchRecipesRequest {
@@ -542,6 +551,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
         var maxCarbs: Double? = null
         var source = 0
         var authorId = ""
+        val tags = mutableListOf<String>()
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -561,6 +571,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
                 (13 shl 3) or 1 -> maxCarbs = cis.readDouble()
                 (14 shl 3) -> source = cis.readEnum()
                 (15 shl 3) or 2 -> authorId = cis.readString()
+                (16 shl 3) or 2 -> tags.add(cis.readString())
                 else -> cis.skipField(tag)
             }
         }
@@ -576,6 +587,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
             maxCarbs = maxCarbs,
             source = source,
             authorId = authorId,
+            tags = tags,
         )
     }
 }
@@ -656,6 +668,7 @@ internal object CreateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Crea
         }
         if (value.servingsCount != 0) cos.writeInt32(5, value.servingsCount)
         for (ing in value.ingredients) cos.writeByteArray(6, RecipeCatalogWireCodec.ingredientToBytes(ing))
+        value.tags.forEach { cos.writeString(7, it) }
     }
 
     override fun parse(stream: InputStream): CreateRecipeRequest {
@@ -666,6 +679,7 @@ internal object CreateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Crea
         var visibility = ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED
         var servingsCount = 1
         val ingredients = mutableListOf<RecipeIngredientDtoProto>()
+        val tags = mutableListOf<String>()
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -676,10 +690,11 @@ internal object CreateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Crea
                 (4 shl 3) or 0 -> visibility = ContentVisibilityProto.fromValue(cis.readInt32())
                 (5 shl 3) or 0 -> servingsCount = cis.readInt32()
                 (6 shl 3) or 2 -> ingredients.add(RecipeCatalogWireCodec.ingredientFromBytes(cis.readByteArray()))
+                (7 shl 3) or 2 -> tags.add(cis.readString())
                 else -> cis.skipField(tag)
             }
         }
-        return CreateRecipeRequest(title, description, instructions, visibility, servingsCount, ingredients)
+        return CreateRecipeRequest(title, description, instructions, visibility, servingsCount, ingredients, tags)
     }
 }
 
@@ -719,6 +734,9 @@ internal object UpdateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Upda
         if (value.proteinsPer100g != 0.0) cos.writeDouble(10, value.proteinsPer100g)
         if (value.fatsPer100g != 0.0) cos.writeDouble(11, value.fatsPer100g)
         if (value.carbsPer100g != 0.0) cos.writeDouble(12, value.carbsPer100g)
+        value.tagSelection?.let { selection ->
+            cos.writeByteArray(13, ProductItemMarshallerHelper.writeTagSelection(selection))
+        }
     }
 
     override fun parse(stream: InputStream): UpdateRecipeRequest {
@@ -735,6 +753,7 @@ internal object UpdateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Upda
         var proteinsPer100g = 0.0
         var fatsPer100g = 0.0
         var carbsPer100g = 0.0
+        var tagSelection: List<String>? = null
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -751,10 +770,13 @@ internal object UpdateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Upda
                 (10 shl 3) or 1 -> proteinsPer100g = cis.readDouble()
                 (11 shl 3) or 1 -> fatsPer100g = cis.readDouble()
                 (12 shl 3) or 1 -> carbsPer100g = cis.readDouble()
+                (13 shl 3) or 2 ->
+                    tagSelection = ProductItemMarshallerHelper.readTagSelection(cis.readByteArray())
                 else -> cis.skipField(tag)
             }
         }
         return UpdateRecipeRequest(
+            tagSelection = tagSelection,
             recipeId = recipeId,
             title = title,
             description = description,

@@ -34,7 +34,9 @@ import dev.andre.nutritionist.android.ui.components.DetailHeroCard
 import dev.andre.nutritionist.android.ui.components.DetailNutritionMatrixSection
 import dev.andre.nutritionist.android.ui.components.DetailTitleAndTagsHeader
 import dev.andre.nutritionist.android.ui.components.DetailTopBar
+import dev.andre.nutritionist.android.ui.components.DietTagSection
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.HeroPhoto
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.dialogs.AddToDiaryPickerSheet
 import dev.andre.nutritionist.android.ui.dialogs.DetailPlanPickerDialog
@@ -49,6 +51,9 @@ fun RecipeDetailScreen(
     isDiaryPreview: Boolean = false,
     onEvent: (RecipeDetailEvent.Ui) -> Unit,
     onBackClick: () -> Unit,
+    isPhotoBusy: Boolean = false,
+    onPickPhoto: () -> Unit = {},
+    onRemovePhoto: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
@@ -123,6 +128,13 @@ fun RecipeDetailScreen(
                             else -> stringResource(R.string.detail_private_badge)
                         },
                         isRecipe = true,
+                        photo = HeroPhoto(
+                            ref = uiState.photo,
+                            isBusy = isPhotoBusy,
+                            onPick = onPickPhoto.takeIf { uiState.photoTarget != null },
+                            onRemove = onRemovePhoto.takeIf { uiState.photoTarget != null },
+                            showSaveFirstHint = uiState.isPhotoAvailableAfterSave,
+                        ),
                     )
 
                     // 2. Заголовок + Карандаш ТОЛЬКО для названия и категории приёма пищи + Единственный лайк
@@ -175,6 +187,11 @@ fun RecipeDetailScreen(
                         onAddClick = { onEvent(RecipeDetailEvent.Ui.AddIngredientClicked) },
                     )
 
+                    DietTagSection(
+                        options = uiState.tagOptions,
+                        onToggle = { onEvent(RecipeDetailEvent.Ui.DietTagToggled(it)) },
+                    )
+
                     // 6. Рецепт и приготовление (ТОЛЬКО описание, время готовки и шаги!)
                     RecipeCookingStepsCard(
                         cookingTimeLabel = uiState.cookingTimeLabel,
@@ -219,7 +236,7 @@ fun RecipeDetailScreen(
                             secondaryMidLabel = stringResource(
                                 when {
                                     !uiState.isPublic -> R.string.detail_publish
-                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    uiState.isOwnedByCurrentUser -> R.string.detail_unpublish
                                     else -> R.string.detail_published_badge
                                 },
                             ),
@@ -265,7 +282,7 @@ fun RecipeDetailScreen(
                             secondaryMidLabel = stringResource(
                                 when {
                                     !uiState.isPublic -> R.string.detail_publish
-                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    uiState.isOwnedByCurrentUser -> R.string.detail_unpublish
                                     else -> R.string.detail_published_badge
                                 },
                             ),

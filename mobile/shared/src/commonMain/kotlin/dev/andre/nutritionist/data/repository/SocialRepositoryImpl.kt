@@ -6,6 +6,7 @@ import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 import dev.andre.nutritionist.data.remote.grpc.SocialGrpcServiceClient
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.SocialRepository
@@ -42,6 +43,7 @@ class SocialRepositoryImpl(
         isOpen = isOpen,
         followersCount = followersCount,
         followedByMe = followedByCaller,
+        avatarImageId = avatarImageId.takeIf { it.isNotBlank() }?.let(::ImageId),
     )
 
     private companion object {

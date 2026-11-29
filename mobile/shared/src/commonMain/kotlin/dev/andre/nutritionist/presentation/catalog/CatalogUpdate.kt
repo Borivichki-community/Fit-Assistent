@@ -163,7 +163,12 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             CatalogEvent.Ui.OpenFilters -> state {
-                copy(filterSheet = CatalogFilterSheet.Editing(nutritionFilter.toFilterInputs()))
+                copy(
+                    filterSheet = CatalogFilterSheet.Editing(
+                        values = nutritionFilter.toFilterInputs(),
+                        tags = nutritionFilter.tags,
+                    ),
+                )
             }
 
             CatalogEvent.Ui.CloseFilters -> state { copy(filterSheet = CatalogFilterSheet.Closed) }
@@ -173,13 +178,19 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 state { copy(filterSheet = editing.copy(values = editing.values + (event.field to event.value), invalid = false)) }
             }
 
+            is CatalogEvent.Ui.DietTagFilterToggled -> {
+                val editing = state.filterSheet as? CatalogFilterSheet.Editing ?: return
+                val tags = if (event.tag in editing.tags) editing.tags - event.tag else editing.tags + event.tag
+                state { copy(filterSheet = editing.copy(tags = tags)) }
+            }
+
             CatalogEvent.Ui.ClearNutritionFilters -> state {
                 copy(filterSheet = CatalogFilterSheet.Editing(emptyMap()))
             }
 
             CatalogEvent.Ui.ApplyNutritionFilters -> {
                 val editing = state.filterSheet as? CatalogFilterSheet.Editing ?: return
-                val filter = editing.values.toNutritionFilterOrNull()
+                val filter = editing.values.toNutritionFilterOrNull()?.copy(tags = editing.tags)
                 if (filter == null) {
                     state { copy(filterSheet = editing.copy(invalid = true)) }
                 } else {

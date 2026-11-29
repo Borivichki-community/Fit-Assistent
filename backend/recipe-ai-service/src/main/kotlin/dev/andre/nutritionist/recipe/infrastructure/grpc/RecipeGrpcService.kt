@@ -18,6 +18,8 @@ import com.budgetntr.proto.recipe.v1.GenerateWeekMenuRequest
 import com.budgetntr.proto.recipe.v1.GenerateWeekMenuResponse
 import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GetMealPlanResponse
+import com.budgetntr.proto.recipe.v1.GetRecipeImageRequest
+import com.budgetntr.proto.recipe.v1.GetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.GetRecipeRequest
 import com.budgetntr.proto.recipe.v1.GetRecipeResponse
 import com.budgetntr.proto.recipe.v1.GrantAccessRequest
@@ -26,6 +28,8 @@ import com.budgetntr.proto.recipe.v1.InviteStudentRequest
 import com.budgetntr.proto.recipe.v1.InviteStudentResponse
 import com.budgetntr.proto.recipe.v1.ListCoachLinksRequest
 import com.budgetntr.proto.recipe.v1.ListCoachLinksResponse
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
 import com.budgetntr.proto.recipe.v1.PublishRecipeResponse
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpc
@@ -33,25 +37,28 @@ import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeProto
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteResponse
-import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
-import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.RevokeAccessRequest
 import com.budgetntr.proto.recipe.v1.RevokeAccessResponse
 import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
 import com.budgetntr.proto.recipe.v1.SearchMealPlansResponse
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
 import com.budgetntr.proto.recipe.v1.SearchRecipesResponse
+import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
+import com.budgetntr.proto.recipe.v1.SetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
 import com.budgetntr.proto.recipe.v1.UpdateRecipeResponse
+import com.google.protobuf.ByteString
+import dev.andre.nutritionist.media.ImageSanitizer
 import dev.andre.nutritionist.recipe.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.recipe.domain.model.MenuRequest
 import dev.andre.nutritionist.recipe.domain.model.ProductId
 import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
-import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
 import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
+import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
+import dev.andre.nutritionist.recipe.domain.service.DietaryTags
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
@@ -203,6 +210,7 @@ class RecipeGrpcService(
                                         -> RecipeSourceFilter.ALL
                                     },
                                 authorId = request.authorId.takeIf { it.isNotBlank() },
+                                tags = DietaryTags.parse(request.tagsList),
                                 minCalories = if (request.hasMinCalories()) BigDecimal.valueOf(request.minCalories) else null,
                                 maxCalories = if (request.hasMaxCalories()) BigDecimal.valueOf(request.maxCalories) else null,
                                 minProteins = if (request.hasMinProteins()) BigDecimal.valueOf(request.minProteins) else null,
@@ -276,6 +284,7 @@ class RecipeGrpcService(
                         servingsCount = request.servingsCount,
                         ingredients = request.ingredientsList,
                         authContext = auth,
+                        tags = DietaryTags.parse(request.tagsList),
                     )
                 CreateRecipeResponse.newBuilder().setRecipe(created.toProto()).build()
             } catch (failure: Exception) {
@@ -308,6 +317,12 @@ class RecipeGrpcService(
                         proteinsPer100g = request.proteinsPer100G,
                         fatsPer100g = request.fatsPer100G,
                         carbsPer100g = request.carbsPer100G,
+                        tags =
+                            if (request.hasTagSelection()) {
+                                DietaryTags.parse(request.tagSelection.tagsList)
+                            } else {
+                                null
+                            },
                     )
                 // Инвалидация Redis-кэша
                 redisStore?.evictCachedRecipe("recipe:public:$recipeId")
@@ -378,6 +393,46 @@ class RecipeGrpcService(
                     )
                 redisStore?.evictCachedRecipe("recipe:public:$recipeId")
                 PublishRecipeResponse.newBuilder().setRecipe(published.toProto()).build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    override suspend fun setRecipeImage(request: SetRecipeImageRequest): SetRecipeImageResponse {
+        val auth = currentAuthContext()
+        val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
+        val recipeId =
+            runCatching { UUID.fromString(request.recipeId) }
+                .getOrElse { throw Status.INVALID_ARGUMENT.withDescription("Invalid recipe_id format").asException() }
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
+            try {
+                val content = request.content.toByteArray()
+                val image = content.takeIf { it.isNotEmpty() }?.let(ImageSanitizer::sanitize)
+                val updated = requireCatalog().setRecipeImage(recipeId, image, auth)
+                redisStore?.evictCachedRecipe("recipe:public:$recipeId")
+                SetRecipeImageResponse.newBuilder().setRecipe(updated.toProto()).build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    override suspend fun getRecipeImage(request: GetRecipeImageRequest): GetRecipeImageResponse {
+        val auth = currentAuthContext()
+        val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
+        val imageId =
+            runCatching { UUID.fromString(request.imageId) }
+                .getOrElse { throw Status.INVALID_ARGUMENT.withDescription("Invalid image_id format").asException() }
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
+            try {
+                GetRecipeImageResponse
+                    .newBuilder()
+                    .setContent(ByteString.copyFrom(requireCatalog().getRecipeImage(imageId, auth)))
+                    .setContentType(ImageSanitizer.CONTENT_TYPE)
+                    .build()
             } catch (failure: Exception) {
                 throw mapFailure(failure).asException()
             }

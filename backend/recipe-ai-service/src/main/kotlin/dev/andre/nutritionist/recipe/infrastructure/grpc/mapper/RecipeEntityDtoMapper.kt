@@ -64,11 +64,15 @@ fun RecipeEntity.toProto(includeIngredients: Boolean = true): RecipeProto {
             .setFatsPer100G(fatsPer100g.toDouble())
             .setCarbsPer100G(carbsPer100g.toDouble())
             .setVersion(version)
+            .setImageId(imageId?.toString().orEmpty())
             .setCreatedAt(createdAt.toProtoTimestamp())
             .setUpdatedAt(updatedAt.toProtoTimestamp())
 
     if (includeIngredients) {
         builder.addAllIngredients(ingredients.map { it.toProto() })
+    }
+    if (org.hibernate.Hibernate.isInitialized(tags)) {
+        builder.addAllTags(tags.sorted())
     }
     return builder.build()
 }

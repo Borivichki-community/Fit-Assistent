@@ -186,18 +186,8 @@ class DiaryRepositoryImpl(
 
                 val pending = dao.getPendingRecords()
                 for (entity in pending) {
-                    val domainRecord = entity.toDomain()
                     // Send to remote with the EXACT SAME idempotencyKey
-                    val add = remoteDataSource.addEntry(domainRecord)
-                    val remote = add.getOrNull()
-                    val needsUpdate = add.exceptionOrNull() is DomainError.Conflict ||
-                        (remote != null && remote.id == domainRecord.id && (
-                            remote.weightGrams != domainRecord.weightGrams ||
-                                remote.mealType != domainRecord.mealType ||
-                                remote.sourceId != domainRecord.sourceId ||
-                                remote.nameSnapshot != domainRecord.nameSnapshot
-                            ))
-                    val result = if (needsUpdate) remoteDataSource.updateEntry(domainRecord) else add
+                    val result = remoteDataSource.pushPendingRecord(entity.toDomain())
                     if (result.isSuccess) {
                         dao.updateSyncStatus(entity.id, SyncStatus.SYNCED.name)
                         syncedCount++
@@ -209,7 +199,7 @@ class DiaryRepositoryImpl(
 
                 val pendingDeletions = dao.getPendingDeletedRecords()
                 for (entity in pendingDeletions) {
-                    val result = remoteDataSource.deleteMeal(entity.id)
+                    val result = remoteDataSource.deletePendingRecord(entity.id)
                     if (result.isSuccess) {
                         dao.deletePermanently(entity.id)
                         syncedCount++
@@ -230,7 +220,7 @@ class DiaryRepositoryImpl(
                 // Immediately mark tombstone in Room so reactive Flow excludes it from UI
                 dao.markAsDeleted(id.raw, SyncStatus.DELETED_PENDING.name)
 
-                val remoteResult = remoteDataSource.deleteMeal(id.raw)
+                val remoteResult = remoteDataSource.deletePendingRecord(id.raw)
                 if (remoteResult.isSuccess) {
                     dao.deletePermanently(id.raw)
                 } else {

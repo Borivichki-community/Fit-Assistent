@@ -2,6 +2,8 @@ package dev.andre.nutritionist.data.mapper
 
 import dev.andre.nutritionist.data.local.entity.FavoriteProductEntity
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.Price
@@ -55,6 +57,8 @@ object FavoriteProductEntityMapper {
             shelfLife = shelfLife,
             storageConditions = storageConditions,
             isVerified = isVerified,
+            tags = DietTag.decode(tags),
+            imageId = imageId?.let(::ImageId),
         )
     }
 
@@ -90,6 +94,8 @@ object FavoriteProductEntityMapper {
             isVerified = isVerified,
             priceUnit = primaryPrice?.unit ?: "100G",
             currency = Money.CURRENCY_RUB,
+            tags = DietTag.encode(tags),
+            imageId = imageId?.raw,
         )
     }
 }

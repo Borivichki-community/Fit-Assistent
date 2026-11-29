@@ -8,5 +8,7 @@
     <include file="001-init-recipe-schema.xml" relativeToChangelogFile="true"/>
     <include file="002-seed-system-recipes.xml" relativeToChangelogFile="true"/>
     <include file="003-coach-feedback.xml" relativeToChangelogFile="true"/>
+    <include file="004-recipe-tags.xml" relativeToChangelogFile="true"/>
+    <include file="005-recipe-images.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

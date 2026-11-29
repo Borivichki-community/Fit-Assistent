@@ -33,6 +33,12 @@ service CatalogService {
 
   // Получение списка активных регионов для расчёта цен.
   rpc ListRegions(ListRegionsRequest) returns (ListRegionsResponse);
+
+  // Установка или удаление фото продукта (автор или администратор). Повтор с тем же фото ничего не меняет.
+  rpc SetProductImage(SetProductImageRequest) returns (SetProductImageResponse);
+
+  // Получение фото по идентификатору; фото личного продукта доступно только автору.
+  rpc GetProductImage(GetProductImageRequest) returns (GetProductImageResponse);
 }
 
 // Пищевая ценность продукта на 100 грамм (КБЖУ).
@@ -73,6 +79,15 @@ message ProductItem {
   string shelf_life = 14;
   string storage_conditions = 15;
   bool is_verified = 16;
+  // Диетические отметки автора. Коды: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
+  repeated string tags = 17;
+  // Идентификатор фото; пусто, если фото нет. Содержимое неизменяемо для одного идентификатора.
+  string image_id = 18;
+}
+
+// Набор диетических отметок; наличие сообщения означает, что набор нужно заменить.
+message TagSelection {
+  repeated string tags = 1;
 }
 
 // Запрос поиска продуктов с keyset-пагинацией.
@@ -94,6 +109,8 @@ message SearchProductsRequest {
   CatalogSourceFilter source = 15;
   // Ограничивает выдачу одним автором; чужие приватные продукты не возвращаются.
   optional string author_id = 16;
+  // Только продукты, имеющие все перечисленные отметки.
+  repeated string tags = 17;
 }
 
 // CatalogSourceFilter selects products by author.
@@ -171,6 +188,8 @@ message CreateProductRequest {
   string currency = 12;
   string unit = 13;
   string region_id = 14;
+  // Диетические отметки автора. Коды: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
+  repeated string tags = 15;
 }
 
 // Ответ с созданной карточкой продукта.
@@ -195,6 +214,8 @@ message UpdateProductRequest {
   string currency = 13;
   string unit = 14;
   string region_id = 15;
+  // Без этого поля отметки продукта не меняются.
+  TagSelection tag_selection = 16;
 }
 
 // Ответ с обновлённой карточкой продукта.
@@ -225,4 +246,26 @@ message ListRegionsRequest {}
 // Ответ со списком активных регионов.
 message ListRegionsResponse {
   repeated RegionItem regions = 1;
+}
+
+// Фото JPEG или PNG до 2 МБ; пустое содержимое удаляет фото.
+message SetProductImageRequest {
+  string product_id = 1;
+  bytes content = 2;
+}
+
+// Ответ с обновлённой карточкой продукта.
+message SetProductImageResponse {
+  ProductItem product = 1;
+}
+
+// Запрос фото продукта.
+message GetProductImageRequest {
+  string image_id = 1;
+}
+
+// Фото в формате JPEG.
+message GetProductImageResponse {
+  bytes content = 1;
+  string content_type = 2;
 }

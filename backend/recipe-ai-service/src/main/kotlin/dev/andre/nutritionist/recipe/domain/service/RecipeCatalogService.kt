@@ -1,14 +1,18 @@
 package dev.andre.nutritionist.recipe.domain.service
 
 import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
+import dev.andre.nutritionist.media.SanitizedImage
 import dev.andre.nutritionist.recipe.infrastructure.redis.RedisMenuStore
 import dev.andre.nutritionist.recipe.infrastructure.security.AuthContext
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeEntity
+import dev.andre.nutritionist.recipe.persistence.entity.RecipeImageEntity
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeIngredientEntity
 import dev.andre.nutritionist.recipe.persistence.repository.KeysetSearchResult
+import dev.andre.nutritionist.recipe.persistence.repository.RecipeImageRepository
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeRepository
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchCriteria
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchRepository
+import org.hibernate.Hibernate
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -23,6 +27,7 @@ class RecipeCatalogService(
     private val recipeSearchRepository: RecipeSearchRepository,
     private val coachingAccessService: CoachingAccessService,
     private val redisStore: RedisMenuStore,
+    private val recipeImages: RecipeImageRepository,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -62,7 +67,10 @@ class RecipeCatalogService(
                 pageSize = pageSize,
                 pageToken = pageToken,
             )
-        return recipeSearchRepository.searchRecipes(criteria)
+        val result = recipeSearchRepository.searchRecipes(criteria)
+        // Отметки читаются внутри транзакции пакетными запросами (@BatchSize).
+        result.items.forEach { Hibernate.initialize(it.tags) }
+        return result
     }
 
     @Transactional(readOnly = true)
@@ -75,6 +83,7 @@ class RecipeCatalogService(
                 ?: throw NoSuchElementException("Recipe with id $recipeId not found")
 
         checkReadAccess(recipe, authContext)
+        Hibernate.initialize(recipe.tags)
         return recipe
     }
 
@@ -87,6 +96,7 @@ class RecipeCatalogService(
         servingsCount: Int,
         ingredients: List<RecipeIngredientProto>,
         authContext: AuthContext,
+        tags: Set<String> = emptySet(),
     ): RecipeEntity {
         val currentUserId = checkNotNull(authContext.userId) { "Authentication required to create recipe" }
         require(title.isNotBlank()) { "Recipe title must not be blank" }
@@ -107,6 +117,7 @@ class RecipeCatalogService(
                 servingsCount = servingsCount,
                 createdAt = Instant.now(),
                 updatedAt = Instant.now(),
+                tags = tags.toMutableSet(),
             )
 
         applyIngredientsAndCalculateNutrition(recipe, ingredients)
@@ -130,6 +141,7 @@ class RecipeCatalogService(
         proteinsPer100g: Double = 0.0,
         fatsPer100g: Double = 0.0,
         carbsPer100g: Double = 0.0,
+        tags: Set<String>? = null,
     ): RecipeEntity {
         val recipe =
             recipeRepository.findWithIngredientsById(recipeId)
@@ -151,6 +163,12 @@ class RecipeCatalogService(
         recipe.visibility = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { recipe.visibility }
         recipe.servingsCount = servingsCount
         recipe.updatedAt = Instant.now()
+        if (tags == null) {
+            Hibernate.initialize(recipe.tags)
+        } else {
+            recipe.tags.retainAll(tags)
+            recipe.tags.addAll(tags)
+        }
 
         recipe.ingredients.clear()
         applyIngredientsAndCalculateNutrition(recipe, ingredients)
@@ -245,6 +263,7 @@ class RecipeCatalogService(
                 carbsPer100g = origin.carbsPer100g,
                 createdAt = Instant.now(),
                 updatedAt = Instant.now(),
+                tags = origin.tags.toMutableSet(),
             )
 
         origin.ingredients.forEach { item ->
@@ -264,6 +283,10 @@ class RecipeCatalogService(
         }
 
         val saved = recipeRepository.save(forked)
+        recipeImages.findById(origin.id).ifPresent { photo ->
+            storeImage(saved.id, photo.content)
+            saved.imageId = origin.imageId
+        }
         logger.info("Forked recipe originId={} to newId={} for user={}", originRecipeId, saved.id, currentUserId)
         return saved
     }
@@ -282,9 +305,62 @@ class RecipeCatalogService(
         val cleanVis = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { "PUBLIC" }
         recipe.visibility = cleanVis
         recipe.updatedAt = Instant.now()
+        Hibernate.initialize(recipe.tags)
         val saved = recipeRepository.save(recipe)
         logger.info("Published recipe id={} with visibility={}", saved.id, cleanVis)
         return saved
+    }
+
+    /** A null image removes the photo. */
+    @Transactional
+    fun setRecipeImage(
+        recipeId: UUID,
+        image: SanitizedImage?,
+        authContext: AuthContext,
+    ): RecipeEntity {
+        val recipe =
+            recipeRepository.findWithIngredientsById(recipeId)
+                ?: throw NoSuchElementException("Recipe with id $recipeId not found")
+        checkWriteAccess(recipe, authContext)
+        if (image == null) {
+            recipeImages.findById(recipeId).ifPresent { recipeImages.delete(it) }
+            recipe.imageId = null
+        } else if (recipe.imageId != image.id) {
+            storeImage(recipeId, image.content)
+            recipe.imageId = image.id
+        }
+        recipe.updatedAt = Instant.now()
+        Hibernate.initialize(recipe.tags)
+        return recipeRepository.save(recipe)
+    }
+
+    /** A photo is served only when the caller may read a recipe that carries it. */
+    @Transactional(readOnly = true)
+    fun getRecipeImage(
+        imageId: UUID,
+        authContext: AuthContext,
+    ): ByteArray {
+        val readable =
+            recipeRepository.findByImageId(imageId).firstOrNull { recipe ->
+                runCatching { checkReadAccess(recipe, authContext) }.isSuccess
+            } ?: throw NoSuchElementException("Image $imageId not found")
+        return recipeImages
+            .findById(readable.id)
+            .orElseThrow { NoSuchElementException("Image $imageId not found") }
+            .content
+    }
+
+    private fun storeImage(
+        recipeId: UUID,
+        content: ByteArray,
+    ) {
+        val stored = recipeImages.findById(recipeId).orElse(null)
+        if (stored == null) {
+            recipeImages.save(RecipeImageEntity(recipeId = recipeId, content = content))
+        } else {
+            stored.content = content
+            stored.updatedAt = Instant.now()
+        }
     }
 
     private fun checkReadAccess(

@@ -137,6 +137,7 @@ internal fun DetailHeroCard(
     secondaryBadgeText: String?,
     statusBadgeText: String,
     isRecipe: Boolean,
+    photo: HeroPhoto = HeroPhoto(),
 ) {
     val extendedColors = FitThemeTokens.colors
     val accent = if (isRecipe) extendedColors.emeraldAccent else extendedColors.infoAccent
@@ -162,22 +163,26 @@ internal fun DetailHeroCard(
                     ),
                 ),
         ) {
-            // Центрированный визуальный знак блюда / продукта
-            Surface(
-                shape = CircleShape,
-                color = accent.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-                modifier = Modifier
-                    .size(104.dp)
-                    .align(Alignment.Center),
+            // Фото карточки, а без него — центрированный визуальный знак блюда / продукта
+            RemotePhoto(
+                ref = photo.ref,
+                contentDescription = stringResource(R.string.photo_description),
+                modifier = Modifier.fillMaxSize(),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isRecipe) FitIcons.Bowl else FitIcons.MealForkKnife,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(44.dp),
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = accent.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                    modifier = Modifier.size(104.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isRecipe) FitIcons.Bowl else FitIcons.MealForkKnife,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(44.dp),
+                        )
+                    }
                 }
             }
 
@@ -227,35 +232,43 @@ internal fun DetailHeroCard(
 
             }
 
-            // Нижний бейдж верификации / статуса
-            Surface(
-                shape = CircleShape,
-                color = extendedColors.emeraldAccent.copy(alpha = 0.18f),
-                border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.35f)),
+            // Действия над фото стоят над статусом: длинный статус иначе оказывается под кнопками.
+            Column(
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
                     .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                HeroPhotoControls(photo = photo, modifier = Modifier.align(Alignment.End))
+
+                // Нижний бейдж верификации / статуса
+                Surface(
+                    shape = CircleShape,
+                    color = extendedColors.emeraldAccent.copy(alpha = 0.18f),
+                    border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.35f)),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(extendedColors.emeraldAccent),
-                    )
-                    Text(
-                        text = statusBadgeText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
-                        ),
-                        color = extendedColors.emeraldAccent,
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(extendedColors.emeraldAccent),
+                        )
+                        Text(
+                            text = statusBadgeText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp,
+                            ),
+                            color = extendedColors.emeraldAccent,
+                        )
+                    }
                 }
             }
         }

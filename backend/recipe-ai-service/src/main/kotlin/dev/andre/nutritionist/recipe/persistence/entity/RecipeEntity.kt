@@ -1,7 +1,9 @@
 package dev.andre.nutritionist.recipe.persistence.entity
 
 import jakarta.persistence.CascadeType
+import jakarta.persistence.CollectionTable
 import jakarta.persistence.Column
+import jakarta.persistence.ElementCollection
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.Id
@@ -54,6 +56,8 @@ class RecipeEntity(
     var createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant = Instant.now(),
+    @Column(name = "image_id")
+    var imageId: UUID? = null,
     @OneToMany(
         mappedBy = "recipe",
         cascade = [CascadeType.ALL],
@@ -61,6 +65,13 @@ class RecipeEntity(
         fetch = FetchType.LAZY,
     )
     val ingredients: MutableList<RecipeIngredientEntity> = mutableListOf(),
+    // Вставка коллекции при merge новой карточки не должна повышать её версию.
+    @org.hibernate.annotations.OptimisticLock(excluded = true)
+    @org.hibernate.annotations.BatchSize(size = 100)
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "recipe_tags", joinColumns = [JoinColumn(name = "recipe_id")])
+    @Column(name = "tag", nullable = false, length = 32)
+    val tags: MutableSet<String> = mutableSetOf(),
 ) {
     fun addIngredient(ingredient: RecipeIngredientEntity) {
         ingredients.add(ingredient)

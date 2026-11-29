@@ -40,6 +40,12 @@ service RecipeAiService {
   // PublishRecipe changes recipe visibility (e.g. to PUBLIC or LINK_ONLY).
   rpc PublishRecipe(PublishRecipeRequest) returns (PublishRecipeResponse);
 
+  // SetRecipeImage sets or removes the photo of a recipe owned by the caller. Repeating it is harmless.
+  rpc SetRecipeImage(SetRecipeImageRequest) returns (SetRecipeImageResponse);
+
+  // GetRecipeImage returns a photo of a recipe the caller may read.
+  rpc GetRecipeImage(GetRecipeImageRequest) returns (GetRecipeImageResponse);
+
   // --- Управление планами питания (меню) ---
 
   // SearchMealPlans searches meal plans by filters with keyset pagination.
@@ -296,6 +302,37 @@ message RecipeProto {
   google.protobuf.Timestamp created_at = 16;
   google.protobuf.Timestamp updated_at = 17;
   repeated RecipeIngredientProto ingredients = 18;
+  // Dietary tags chosen by the author: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
+  repeated string tags = 19;
+  // Photo identifier, empty without a photo. The content of one identifier never changes.
+  string image_id = 20;
+}
+
+// SetRecipeImageRequest carries a JPEG or PNG up to 2 MB; empty content removes the photo.
+message SetRecipeImageRequest {
+  string recipe_id = 1;
+  bytes content = 2;
+}
+
+// SetRecipeImageResponse returns the updated recipe.
+message SetRecipeImageResponse {
+  RecipeProto recipe = 1;
+}
+
+// GetRecipeImageRequest by photo identifier.
+message GetRecipeImageRequest {
+  string image_id = 1;
+}
+
+// GetRecipeImageResponse contains a JPEG photo.
+message GetRecipeImageResponse {
+  bytes content = 1;
+  string content_type = 2;
+}
+
+// TagSelection replaces the tags of a recipe when present in an update.
+message TagSelection {
+  repeated string tags = 1;
 }
 
 // MealPlanItemProto represents a scheduled item in a meal plan.
@@ -383,6 +420,8 @@ message SearchRecipesRequest {
   RecipeSourceFilter source = 14;
   // Limits the result to one author; other users only see that author's public recipes.
   string author_id = 15;
+  // Only recipes that have all of these tags.
+  repeated string tags = 16;
 }
 
 // RecipeSourceFilter selects recipes by author.
@@ -418,6 +457,7 @@ message CreateRecipeRequest {
   ContentVisibility visibility = 4;
   int32 servings_count = 5;
   repeated RecipeIngredientProto ingredients = 6;
+  repeated string tags = 7;
 }
 
 // CreateRecipeResponse returns the newly created recipe.
@@ -439,6 +479,8 @@ message UpdateRecipeRequest {
   double proteins_per_100g = 10;
   double fats_per_100g = 11;
   double carbs_per_100g = 12;
+  // Tags stay unchanged when this field is absent.
+  TagSelection tag_selection = 13;
 }
 
 // UpdateRecipeResponse returns the updated recipe.

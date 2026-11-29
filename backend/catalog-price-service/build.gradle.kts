@@ -65,6 +65,7 @@ dependencies {
     implementation(libs.kotlin.reflect)
 
     implementation(libs.spring.starter.grpc)
+    implementation(project(":backend:media"))
     implementation(libs.grpc.protobuf)
     implementation(libs.protobuf.kotlin)
     implementation(libs.grpc.kotlin.stub)

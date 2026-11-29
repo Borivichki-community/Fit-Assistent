@@ -8,6 +8,7 @@ import dev.andre.nutritionist.catalog.persistence.repository.ProductJpaRepositor
 import dev.andre.nutritionist.catalog.persistence.repository.ProductSearchCriteria
 import dev.andre.nutritionist.catalog.persistence.repository.RegionJpaRepository
 import dev.andre.nutritionist.catalog.persistence.repository.RegionalPriceJpaRepository
+import org.hibernate.Hibernate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -37,6 +38,8 @@ class CatalogService(
         val productIds = searchResult.items.map { it.id }
         val productsWithPrices = productRepository.findWithPricesAndRegionsByIdIn(productIds).associateBy { it.id }
         val hydratedItems = searchResult.items.map { productsWithPrices[it.id] ?: it }
+        // Отметки читаются внутри транзакции пакетными запросами (@BatchSize).
+        hydratedItems.forEach { Hibernate.initialize(it.tags) }
         return searchResult.copy(items = hydratedItems)
     }
 
@@ -56,9 +59,13 @@ class CatalogService(
     fun findProductsByCategory(category: String): List<ProductEntity> = productRepository.findByCategoryIgnoreCase(category)
 
     @Transactional(readOnly = true)
-    fun getProductWithPrices(productId: UUID): ProductEntity =
-        productRepository.findWithPricesAndRegionsById(productId)
-            ?: throw NoSuchElementException("Product with id $productId not found")
+    fun getProductWithPrices(productId: UUID): ProductEntity {
+        val product =
+            productRepository.findWithPricesAndRegionsById(productId)
+                ?: throw NoSuchElementException("Product with id $productId not found")
+        Hibernate.initialize(product.tags)
+        return product
+    }
 
     @Transactional(readOnly = true)
     fun getActiveRegions(): List<RegionEntity> = regionRepository.findByIsActiveTrue()
@@ -92,6 +99,7 @@ class CatalogService(
         currency: String,
         unit: String,
         regionId: UUID?,
+        tags: Set<String> = emptySet(),
     ): ProductEntity {
         val normalizedBarcode = barcode?.trim()?.takeIf { it.isNotEmpty() }
         val product =
@@ -113,6 +121,7 @@ class CatalogService(
                 storageConditions = storageConditions?.trim()?.takeIf { it.isNotEmpty() },
                 isVerified = false,
                 createdAt = Instant.now(),
+                tags = tags.toMutableSet(),
             )
         val saved = productRepository.saveAndFlush(product)
         upsertOptionalPrice(
@@ -147,6 +156,7 @@ class CatalogService(
         currency: String,
         unit: String,
         regionId: UUID?,
+        tags: Set<String>? = null,
     ): ProductEntity {
         val product = getProductWithPrices(productId)
         if (!isAdmin && product.authorId != callerUserId) {
@@ -167,6 +177,10 @@ class CatalogService(
         product.country = country?.trim()?.takeIf { it.isNotEmpty() }
         product.shelfLife = shelfLife?.trim()?.takeIf { it.isNotEmpty() }
         product.storageConditions = storageConditions?.trim()?.takeIf { it.isNotEmpty() }
+        if (tags != null) {
+            product.tags.retainAll(tags)
+            product.tags.addAll(tags)
+        }
 
         productRepository.saveAndFlush(product)
         upsertOptionalPrice(

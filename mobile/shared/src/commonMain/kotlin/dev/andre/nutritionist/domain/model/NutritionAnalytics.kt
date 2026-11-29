@@ -13,6 +13,7 @@ data class DailyNutritionPoint(
     val carbsGrams: Double,
     val spent: Money,
     val isCalorieGoalMet: Boolean,
+    val entriesCount: Int = 0,
 )
 
 /**
@@ -38,4 +39,7 @@ data class PeriodAnalytics(
     val isBudgetExceeded: Boolean,
     val calorieAdherencePercent: Int,
     val dailyBreakdown: List<DailyNutritionPoint>,
+    val spentByMealType: Map<MealType, Money> = emptyMap(),
+    /** Записи без цены: они не входят в сумму расходов. */
+    val unpricedEntriesCount: Int = 0,
 )

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.rememberPhotoEditor
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
@@ -98,7 +99,17 @@ fun RecipeDetailRoute(
         }
     }
 
+    val photoEditor = rememberPhotoEditor(
+        target = uiState.photoTarget,
+        imageId = uiState.photo?.id,
+        onChanged = { viewModel.dispatch(RecipeDetailEvent.Ui.PhotoChanged(it)) },
+        onMessage = { snackbarHostState.showSnackbar(it) },
+    )
+
     RecipeDetailScreen(
+        isPhotoBusy = photoEditor.isBusy,
+        onPickPhoto = photoEditor.pick,
+        onRemovePhoto = photoEditor.remove,
         isDiaryPreview = isDiaryPreview,
         uiState = uiState,
         onEvent = viewModel::dispatch,

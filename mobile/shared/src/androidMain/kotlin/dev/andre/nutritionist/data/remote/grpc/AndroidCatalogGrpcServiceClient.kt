@@ -141,6 +141,7 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
         value.maxCarbs?.let { cos.writeDouble(14, it) }
         if (value.source != 0) cos.writeEnum(15, value.source)
         value.authorId?.let { cos.writeString(16, it) }
+        value.tags.forEach { cos.writeString(17, it) }
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -164,6 +165,7 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
         var maxCarbs: Double? = null
         var source = 0
         var authorId: String? = null
+        val tags = mutableListOf<String>()
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -184,6 +186,7 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
                 (14 shl 3) or 1 -> maxCarbs = cis.readDouble()
                 (15 shl 3) -> source = cis.readEnum()
                 (16 shl 3) or 2 -> authorId = cis.readString()
+                (17 shl 3) or 2 -> tags.add(cis.readString())
                 else -> cis.skipField(tag)
             }
         }
@@ -204,6 +207,7 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
             maxCarbs = maxCarbs,
             source = source,
             authorId = authorId,
+            tags = tags,
         )
     }
 }
@@ -440,6 +444,8 @@ internal object ProductItemMarshallerHelper {
         if (value.shelfLife.isNotEmpty()) cos.writeString(14, value.shelfLife)
         if (value.storageConditions.isNotEmpty()) cos.writeString(15, value.storageConditions)
         if (value.isVerified) cos.writeBool(16, value.isVerified)
+        value.tags.forEach { cos.writeString(17, it) }
+        if (value.imageId.isNotEmpty()) cos.writeString(18, value.imageId)
 
         cos.flush()
         return baos.toByteArray()
@@ -494,6 +500,8 @@ internal object ProductItemMarshallerHelper {
         var shelfLife = ""
         var storageConditions = ""
         var isVerified = false
+        val tags = mutableListOf<String>()
+        var imageId = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -565,6 +573,8 @@ internal object ProductItemMarshallerHelper {
                 (14 shl 3) or 2 -> shelfLife = cis.readString()
                 (15 shl 3) or 2 -> storageConditions = cis.readString()
                 (16 shl 3) or 0 -> isVerified = cis.readBool()
+                (17 shl 3) or 2 -> tags.add(cis.readString())
+                (18 shl 3) or 2 -> imageId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -585,7 +595,32 @@ internal object ProductItemMarshallerHelper {
             shelfLife = shelfLife,
             storageConditions = storageConditions,
             isVerified = isVerified,
+            tags = tags,
+            imageId = imageId,
         )
+    }
+
+    /** Сообщение TagSelection: повторяющееся поле 1. */
+    fun writeTagSelection(tags: List<String>): ByteArray {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        tags.forEach { cos.writeString(1, it) }
+        cos.flush()
+        return baos.toByteArray()
+    }
+
+    fun readTagSelection(bytes: ByteArray): List<String> {
+        val cis = CodedInputStream.newInstance(bytes)
+        val tags = mutableListOf<String>()
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> tags.add(cis.readString())
+                else -> cis.skipField(tag)
+            }
+        }
+        return tags
     }
 }
 
@@ -607,6 +642,7 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
         if (value.currency.isNotEmpty()) cos.writeString(12, value.currency)
         if (value.unit.isNotEmpty()) cos.writeString(13, value.unit)
         if (value.regionId.isNotEmpty()) cos.writeString(14, value.regionId)
+        value.tags.forEach { cos.writeString(15, it) }
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -627,6 +663,7 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
         var currency = "RUB"
         var unit = "100G"
         var regionId = ""
+        val tags = mutableListOf<String>()
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -645,6 +682,7 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
                 (12 shl 3) or 2 -> currency = cis.readString()
                 (13 shl 3) or 2 -> unit = cis.readString()
                 (14 shl 3) or 2 -> regionId = cis.readString()
+                (15 shl 3) or 2 -> tags.add(cis.readString())
                 else -> cis.skipField(tag)
             }
         }
@@ -663,6 +701,7 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
             currency = currency,
             unit = unit,
             regionId = regionId,
+            tags = tags,
         )
     }
 }
@@ -710,6 +749,7 @@ internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<Upd
         if (value.currency.isNotEmpty()) cos.writeString(13, value.currency)
         if (value.unit.isNotEmpty()) cos.writeString(14, value.unit)
         if (value.regionId.isNotEmpty()) cos.writeString(15, value.regionId)
+        value.tagSelection?.let { cos.writeByteArray(16, ProductItemMarshallerHelper.writeTagSelection(it)) }
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -731,6 +771,7 @@ internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<Upd
         var currency = "RUB"
         var unit = "100G"
         var regionId = ""
+        var tagSelection: List<String>? = null
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -750,6 +791,8 @@ internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<Upd
                 (13 shl 3) or 2 -> currency = cis.readString()
                 (14 shl 3) or 2 -> unit = cis.readString()
                 (15 shl 3) or 2 -> regionId = cis.readString()
+                (16 shl 3) or 2 ->
+                    tagSelection = ProductItemMarshallerHelper.readTagSelection(cis.readByteArray())
                 else -> cis.skipField(tag)
             }
         }
@@ -769,6 +812,7 @@ internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<Upd
             currency = currency,
             unit = unit,
             regionId = regionId,
+            tagSelection = tagSelection,
         )
     }
 }

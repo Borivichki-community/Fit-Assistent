@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.presentation.recipedetail
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
@@ -53,6 +55,8 @@ data class RecipeDetailState(
     val originalMealRecord: MealRecord? = null,
     val lastRemovedIngredient: RemovedIngredientSnapshot? = null,
     val content: Content = Content.Loading,
+    val dietTags: Set<DietTag> = emptySet(),
+    val imageId: ImageId? = null,
 ) {
     val isCreating: Boolean
         get() = recipeId == null && mealRecordId == null

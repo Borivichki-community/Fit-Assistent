@@ -1,5 +1,11 @@
 package dev.andre.nutritionist.di
 
+import dev.andre.nutritionist.data.repository.PhotoRepositoryImpl
+import dev.andre.nutritionist.domain.repository.PhotoRepository
+import dev.andre.nutritionist.presentation.photo.PhotoCommandsFlowHandler
+import dev.andre.nutritionist.presentation.photo.PhotoUiStateMapper
+import dev.andre.nutritionist.presentation.photo.PhotoUpdate
+import dev.andre.nutritionist.presentation.photo.PhotoViewModel
 import dev.andre.nutritionist.presentation.settings.SettingsViewModel
 import dev.andre.nutritionist.presentation.settings.SettingsUpdate
 import dev.andre.nutritionist.presentation.settings.SettingsUiStateMapper
@@ -56,6 +62,11 @@ import dev.andre.nutritionist.domain.repository.RecipeRepository
 import dev.andre.nutritionist.domain.usecase.ApplyMealPlanDayToDiaryUseCase
 import dev.andre.nutritionist.domain.usecase.GenerateBudgetMenuUseCase
 import dev.andre.nutritionist.domain.usecase.GetNutritionAnalyticsUseCase
+import dev.andre.nutritionist.domain.usecase.GetStatisticsUseCase
+import dev.andre.nutritionist.presentation.statistics.StatisticsCommandsFlowHandler
+import dev.andre.nutritionist.presentation.statistics.StatisticsUiStateMapper
+import dev.andre.nutritionist.presentation.statistics.StatisticsUpdate
+import dev.andre.nutritionist.presentation.statistics.StatisticsViewModel
 import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
 import dev.andre.nutritionist.presentation.addmeal.AddMealCommandsFlowHandler
 import dev.andre.nutritionist.presentation.addmeal.AddMealUiStateMapper
@@ -138,6 +149,13 @@ val domainModule: Module = module {
         )
     }
     factory {
+        GetStatisticsUseCase(
+            diaryRepository = get(),
+            profileRepository = get(),
+            dispatchers = get(),
+        )
+    }
+    factory {
         GetNutritionAnalyticsUseCase(
             diaryRepository = get(),
             profileRepository = get(),
@@ -205,6 +223,16 @@ val dataModule: Module = module {
         )
     }
     single<SocialRepository> { SocialRepositoryImpl(client = get(), dispatchers = get()) }
+    single<PhotoRepository> {
+        PhotoRepositoryImpl(
+            client = get(),
+            cache = get(),
+            favoriteProductDao = get(),
+            localRecipeDao = get(),
+            savedRecipeDao = get(),
+            dispatchers = get(),
+        )
+    }
     single<LocalCacheRepository> {
         val database = get<AppDatabase>()
         LocalCacheRepositoryImpl(
@@ -224,6 +252,24 @@ val dataModule: Module = module {
 }
 
 val presentationModule: Module = module {
+    factory { PhotoUpdate() }
+    factory {
+        PhotoCommandsFlowHandler(photoRepository = get(), photoProcessor = get(), socialRepository = get())
+    }
+    factory { PhotoUiStateMapper() }
+    factory { PhotoViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
+    factory { StatisticsUpdate() }
+    factory {
+        val getNotifications = get<GetNotificationsUseCase>()
+        StatisticsCommandsFlowHandler(
+            getStatistics = get(),
+            hasNotifications = { userId -> getNotifications(userId).getOrNull()?.items?.isNotEmpty() == true },
+        )
+    }
+    factory { StatisticsUiStateMapper() }
+    factory { StatisticsViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
     factory { SettingsUpdate() }
     factory {
         SettingsCommandsFlowHandler(

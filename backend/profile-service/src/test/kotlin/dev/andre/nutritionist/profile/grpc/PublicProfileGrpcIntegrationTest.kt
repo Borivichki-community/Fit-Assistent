@@ -1,9 +1,12 @@
 package dev.andre.nutritionist.profile.grpc
 
+import com.budgetntr.proto.profile.v1.GetAvatarRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.ProfileServiceGrpcKt
+import com.budgetntr.proto.profile.v1.SetAvatarRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
+import com.google.protobuf.ByteString
 import dev.andre.nutritionist.profile.AbstractPostgresIntegrationTest
 import dev.andre.nutritionist.profile.grpc.interceptor.GrpcExceptionInterceptor
 import dev.andre.nutritionist.profile.grpc.security.SecurityGrpcInterceptor
@@ -167,4 +170,36 @@ class PublicProfileGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
         const val AUTHOR = "author-1"
         const val FOLLOWER = "follower-1"
     }
+
+    @Test
+    fun `avatar is set by its owner and visible with the public profile`() =
+        runBlocking {
+            val bytes = java.io.ByteArrayOutputStream()
+            javax.imageio.ImageIO.write(
+                java.awt.image.BufferedImage(30, 30, java.awt.image.BufferedImage.TYPE_INT_RGB),
+                "png",
+                bytes,
+            )
+            val upload = SetAvatarRequest.newBuilder().setContent(ByteString.copyFrom(bytes.toByteArray())).build()
+
+            val stored = stub.setAvatar(upload, user(AUTHOR))
+            assertTrue(stored.avatarImageId.isNotBlank())
+            assertEquals(stored.avatarImageId, stub.setAvatar(upload, user(AUTHOR)).avatarImageId)
+
+            val seen =
+                stub
+                    .getPublicProfiles(GetPublicProfilesRequest.newBuilder().addUserIds(AUTHOR).build(), user(FOLLOWER))
+                    .profilesList
+                    .single()
+            assertEquals(stored.avatarImageId, seen.avatarImageId)
+            val photo =
+                stub.getAvatar(
+                    GetAvatarRequest.newBuilder().setImageId(seen.avatarImageId).build(),
+                    user(FOLLOWER),
+                )
+            assertEquals("image/jpeg", photo.contentType)
+
+            val removed = stub.setAvatar(SetAvatarRequest.getDefaultInstance(), user(AUTHOR))
+            assertEquals("", removed.avatarImageId)
+        }
 }

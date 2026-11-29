@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="005-recipe-images" author="nutritionist">
+        <addColumn tableName="recipes">
+            <column name="image_id" type="UUID"/>
+        </addColumn>
+        <createIndex tableName="recipes" indexName="idx_recipes_image_id">
+            <column name="image_id"/>
+        </createIndex>
+        <createTable tableName="recipe_images">
+            <column name="recipe_id" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="pk_recipe_images" nullable="false"
+                             foreignKeyName="fk_recipe_images_recipe_id" references="recipes(id)" deleteCascade="true"/>
+            </column>
+            <column name="content" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

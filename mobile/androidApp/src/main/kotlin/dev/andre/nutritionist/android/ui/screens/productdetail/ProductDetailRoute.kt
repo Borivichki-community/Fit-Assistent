@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andre.nutritionist.android.ui.components.rememberPhotoEditor
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.ProductId
@@ -62,7 +63,17 @@ fun ProductDetailRoute(
         }
     }
 
+    val photoEditor = rememberPhotoEditor(
+        target = uiState.photoTarget,
+        imageId = uiState.photo?.id,
+        onChanged = { viewModel.dispatch(ProductDetailEvent.Ui.PhotoChanged(it)) },
+        onMessage = { snackbarHostState.showSnackbar(it) },
+    )
+
     ProductDetailScreen(
+        isPhotoBusy = photoEditor.isBusy,
+        onPickPhoto = photoEditor.pick,
+        onRemovePhoto = photoEditor.remove,
         isDiaryPreview = isDiaryPreview,
         uiState = uiState,
         onEvent = viewModel::dispatch,

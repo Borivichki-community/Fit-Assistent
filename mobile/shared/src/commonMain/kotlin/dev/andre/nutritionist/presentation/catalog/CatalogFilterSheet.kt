@@ -1,6 +1,9 @@
 package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.domain.model.CatalogNutritionFilter
+import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.presentation.formatters.DietTagOption
+import dev.andre.nutritionist.presentation.formatters.TagFormatter
 
 enum class CatalogNutritionField {
     MIN_CALORIES,
@@ -18,7 +21,10 @@ sealed interface CatalogFilterSheet {
     data class Editing(
         val values: Map<CatalogNutritionField, String>,
         val invalid: Boolean = false,
-    ) : CatalogFilterSheet
+        val tags: Set<DietTag> = emptySet(),
+    ) : CatalogFilterSheet {
+        val tagOptions: List<DietTagOption> get() = TagFormatter.options(tags)
+    }
 }
 
 internal fun CatalogNutritionFilter.toFilterInputs(): Map<CatalogNutritionField, String> = mapOf(

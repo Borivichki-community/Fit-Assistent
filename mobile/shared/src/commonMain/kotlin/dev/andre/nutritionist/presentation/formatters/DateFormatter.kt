@@ -200,6 +200,29 @@ object DateFormatter {
         }
     }
 
+    /** «2 — 8 ноября 2026», с повторением месяца и года только там, где они различаются. */
+    fun formatDateRange(from: LocalDate, to: LocalDate): String {
+        val end = "${to.day} ${monthGenitive(to.month)} ${to.year}"
+        return when {
+            from == to -> end
+            from.year != to.year -> "${from.day} ${monthGenitive(from.month)} ${from.year} — $end"
+            from.month != to.month -> "${from.day} ${monthGenitive(from.month)} — $end"
+            else -> "${from.day} — $end"
+        }
+    }
+
+    fun formatMonthTitle(date: LocalDate): String = "${monthNominative(date.month)} ${date.year}"
+
+    /** «Пн, 2 ноября». */
+    fun formatWeekDayTitle(date: LocalDate): String =
+        "${shortDayOfWeek(date.dayOfWeek)}, ${date.day} ${monthGenitive(date.month)}"
+
+    fun weekDayShort(date: LocalDate): String = shortDayOfWeek(date.dayOfWeek)
+
+    fun monthShort(date: LocalDate): String = monthNominative(date.month).take(SHORT_MONTH_LENGTH).lowercase()
+
+    private const val SHORT_MONTH_LENGTH = 3
+
     private fun dayOffsetFromMonday(dayOfWeek: DayOfWeek): Int = when (dayOfWeek) {
         DayOfWeek.MONDAY -> 0
         DayOfWeek.TUESDAY -> 1

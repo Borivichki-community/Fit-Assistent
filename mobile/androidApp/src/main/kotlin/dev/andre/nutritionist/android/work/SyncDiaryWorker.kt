@@ -12,6 +12,8 @@ import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.entity.MealRecordEntity
 import dev.andre.nutritionist.data.mapper.MealRecordEntityMapper.toDomain
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
+import dev.andre.nutritionist.data.repository.deletePendingRecord
+import dev.andre.nutritionist.data.repository.pushPendingRecord
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.SyncStatus
 import kotlinx.coroutines.CancellationException
@@ -75,8 +77,7 @@ class SyncDiaryWorker(
 
                 val failedAdditions = mutableListOf<MealRecordEntity>()
                 for (entity in pendingRecords) {
-                    val domainRecord = entity.toDomain()
-                    val remoteResult = diaryRemoteDataSource.addEntry(domainRecord)
+                    val remoteResult = diaryRemoteDataSource.pushPendingRecord(entity.toDomain())
                     if (remoteResult.isSuccess) {
                         mealRecordDao.updateSyncStatus(entity.id, SyncStatus.SYNCED.name)
                     } else {
@@ -88,7 +89,7 @@ class SyncDiaryWorker(
 
                 val failedDeletions = mutableListOf<MealRecordEntity>()
                 for (entity in pendingDeletions) {
-                    val remoteResult = diaryRemoteDataSource.deleteMeal(entity.id)
+                    val remoteResult = diaryRemoteDataSource.deletePendingRecord(entity.id)
                     if (remoteResult.isSuccess) {
                         mealRecordDao.deletePermanently(entity.id)
                     } else {

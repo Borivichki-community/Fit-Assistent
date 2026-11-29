@@ -76,6 +76,7 @@ dependencies {
     implementation(libs.spring.starter.redis)
     implementation(libs.spring.starter.web)
     implementation(libs.spring.starter.jackson)
+    implementation(project(":backend:media"))
     implementation(libs.grpc.protobuf)
     implementation(libs.grpc.kotlin.stub)
     implementation(libs.kotlinx.coroutines.reactor)

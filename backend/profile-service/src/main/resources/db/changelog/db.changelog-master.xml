@@ -10,5 +10,6 @@
     <include file="v1/003-create-outbox-table.xml" relativeToChangelogFile="true"/>
     <include file="v1/004-add-region-id.xml" relativeToChangelogFile="true"/>
     <include file="v1/005-public-profiles-and-follows.xml" relativeToChangelogFile="true"/>
+    <include file="v1/006-profile-avatars.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

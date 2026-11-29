@@ -55,6 +55,7 @@ fun ProductEntity.toProto(regionFilterId: UUID? = null): ProductItem {
             .setShelfLife(shelfLife ?: "")
             .setStorageConditions(storageConditions ?: "")
             .setIsVerified(isVerified)
+            .setImageId(imageId?.toString().orEmpty())
 
     val filteredPrices =
         if (org.hibernate.Hibernate.isInitialized(prices)) {
@@ -67,6 +68,9 @@ fun ProductEntity.toProto(regionFilterId: UUID? = null): ProductItem {
             emptyList()
         }
     builder.addAllPrices(filteredPrices.map { it.toProto() })
+    if (org.hibernate.Hibernate.isInitialized(tags)) {
+        builder.addAllTags(tags.sorted())
+    }
 
     return builder.build()
 }

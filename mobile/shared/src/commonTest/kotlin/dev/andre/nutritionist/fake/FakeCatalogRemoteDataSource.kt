@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.fake
 
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
@@ -34,11 +35,13 @@ class FakeCatalogRemoteDataSource : CatalogRemoteDataSource {
         maxCarbs: Double?,
         source: CatalogSearchSource,
         authorId: UserId?,
+        tags: Set<DietTag>,
     ): Result<Pair<List<Product>, String>> {
         shouldFail?.let { return Result.failure(it) }
         val filtered = products.values.filter { product ->
             (query.isBlank() || product.name.contains(query, ignoreCase = true)) &&
-                (category.isBlank() || product.category.equals(category, ignoreCase = true))
+                (category.isBlank() || product.category.equals(category, ignoreCase = true)) &&
+                product.tags.containsAll(tags)
         }
         return Result.success(filtered to "")
     }

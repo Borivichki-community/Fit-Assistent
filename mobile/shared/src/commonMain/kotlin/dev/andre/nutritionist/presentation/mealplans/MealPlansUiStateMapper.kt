@@ -125,8 +125,9 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
             caloriesValue = NutritionFormatter.formatCaloriesNumber(total.calories),
             caloriesTargetLabel = if (state.clientPlansOnly) "ккал"
             else "из ${NutritionFormatter.formatCalories(state.targets.calories.toDouble())}",
+            // Целые граммы помещаются в плитку сводки без обрезания.
             macrosLabel = listOf(total.proteins, total.fats, total.carbs)
-                .joinToString(" / ") { "${NutritionFormatter.formatMacroValue(it)}г" },
+                .joinToString(" / ") { "${NutritionFormatter.formatCaloriesNumber(it)}г" },
             proteinsShare = share(proteinEnergy),
             fatsShare = share(fatEnergy),
             carbsShare = share(carbEnergy),

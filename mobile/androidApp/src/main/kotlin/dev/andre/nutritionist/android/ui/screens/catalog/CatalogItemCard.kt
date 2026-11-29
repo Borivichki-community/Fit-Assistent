@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.RemotePhoto
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.presentation.catalog.CatalogCardUiModel
 import dev.andre.nutritionist.presentation.catalog.CatalogItemKind
 
@@ -164,6 +167,7 @@ internal fun CatalogItemCard(
                     kind = item.kind,
                     isFavorite = item.isFavorite,
                     compact = compact,
+                    photo = item.photo,
                 )
             }
 
@@ -307,6 +311,7 @@ private fun CatalogDishAvatar(
     kind: CatalogItemKind,
     isFavorite: Boolean,
     compact: Boolean,
+    photo: PhotoRef?,
 ) {
     val extendedColors = FitThemeTokens.colors
     val accent = if (kind == CatalogItemKind.RECIPE) {
@@ -336,12 +341,14 @@ private fun CatalogDishAvatar(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = if (kind == CatalogItemKind.RECIPE) FitIcons.Bowl else FitIcons.MealForkKnife,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(30.dp),
-            )
+            RemotePhoto(ref = photo, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    imageVector = if (kind == CatalogItemKind.RECIPE) FitIcons.Bowl else FitIcons.MealForkKnife,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(30.dp),
+                )
+            }
         }
     }
 }

@@ -236,6 +236,8 @@ data class RecipeCatalogDtoProto(
     val createdAt: TimestampProto? = null,
     val updatedAt: TimestampProto? = null,
     val ingredients: List<RecipeIngredientDtoProto> = emptyList(),
+    val tags: List<String> = emptyList(),
+    val imageId: String = "",
 )
 
 data class MealPlanItemDtoProto(
@@ -320,6 +322,7 @@ data class SearchRecipesRequest(
     val maxCarbs: Double? = null,
     val source: Int = 0,
     val authorId: String = "",
+    val tags: List<String> = emptyList(),
 )
 
 data class SearchRecipesResponse(
@@ -343,6 +346,7 @@ data class CreateRecipeRequest(
     val visibility: ContentVisibilityProto = ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED,
     val servingsCount: Int = 1,
     val ingredients: List<RecipeIngredientDtoProto> = emptyList(),
+    val tags: List<String> = emptyList(),
 )
 
 data class CreateRecipeResponse(
@@ -362,6 +366,8 @@ data class UpdateRecipeRequest(
     val proteinsPer100g: Double = 0.0,
     val fatsPer100g: Double = 0.0,
     val carbsPer100g: Double = 0.0,
+    /** null leaves the recipe tags unchanged. */
+    val tagSelection: List<String>? = null,
 )
 
 data class UpdateRecipeResponse(

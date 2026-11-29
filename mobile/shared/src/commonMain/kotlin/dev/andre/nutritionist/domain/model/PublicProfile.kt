@@ -7,4 +7,5 @@ data class PublicProfile(
     val isOpen: Boolean,
     val followersCount: Long = 0L,
     val followedByMe: Boolean = false,
+    val avatarImageId: ImageId? = null,
 )

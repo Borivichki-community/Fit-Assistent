@@ -30,6 +30,7 @@ data class RecipeSearchCriteria(
     val minCarbs: BigDecimal? = null,
     val maxCarbs: BigDecimal? = null,
     val authorId: String? = null,
+    val tags: Set<String> = emptySet(),
 )
 
 interface RecipeSearchRepository {
@@ -94,6 +95,10 @@ class RecipeSearchRepositoryImpl(
         criteria.query?.trim()?.takeIf { it.isNotEmpty() }?.let { q ->
             val pattern = "%${q.lowercase()}%"
             predicates.add(cb.like(cb.lower(root.get("title")), pattern))
+        }
+
+        criteria.tags.forEach { tag ->
+            predicates.add(cb.isMember(tag, root.get<MutableSet<String>>("tags")))
         }
 
         val cursor = KeysetCursor.fromPageToken(criteria.pageToken)

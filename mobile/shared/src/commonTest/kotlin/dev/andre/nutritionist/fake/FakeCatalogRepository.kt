@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.fake
 
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
@@ -40,6 +41,7 @@ class FakeCatalogRepository : CatalogRepository {
         maxCarbs: Double?,
         source: CatalogSearchSource,
         authorId: UserId?,
+        tags: Set<DietTag>,
     ): Result<Pair<List<Product>, String>> {
         searchCallCount++
         searchResultHandler?.let { handler ->

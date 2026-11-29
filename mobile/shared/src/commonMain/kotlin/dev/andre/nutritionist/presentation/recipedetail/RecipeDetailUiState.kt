@@ -1,7 +1,10 @@
 package dev.andre.nutritionist.presentation.recipedetail
 
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.PhotoRef
+import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.domain.model.RecipeIngredientId
+import dev.andre.nutritionist.presentation.formatters.DietTagOption
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
 
@@ -30,6 +33,13 @@ data class RecipeDetailUiState(
     val instructions: String = "",
     val cookingSteps: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    /** Варианты отметок для редактора; пусто, когда карточку нельзя редактировать. */
+    val tagOptions: List<DietTagOption> = emptyList(),
+    val photo: PhotoRef? = null,
+    /** Карточка, фото которой пользователь может менять; null, если менять нельзя. */
+    val photoTarget: PhotoTarget? = null,
+    /** Новая карточка получает фото после первого сохранения. */
+    val isPhotoAvailableAfterSave: Boolean = false,
     val selectedMealType: MealType = MealType.LUNCH,
     val initialDateEpochMs: Long = 0L,
     val cookingTimeMinutes: Int = 0,

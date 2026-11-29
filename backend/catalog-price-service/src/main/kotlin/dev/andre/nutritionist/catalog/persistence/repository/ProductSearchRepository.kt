@@ -86,6 +86,10 @@ class ProductSearchRepositoryImpl(
         criteria.minCarbs?.let { predicates.add(cb.greaterThanOrEqualTo(root.get("carbsPer100g"), it)) }
         criteria.maxCarbs?.let { predicates.add(cb.lessThanOrEqualTo(root.get("carbsPer100g"), it)) }
 
+        criteria.tags.forEach { tag ->
+            predicates.add(cb.isMember(tag, root.get<MutableSet<String>>("tags")))
+        }
+
         val sortColName =
             when (criteria.sortBy.lowercase()) {
                 "calories" -> "caloriesPer100g"

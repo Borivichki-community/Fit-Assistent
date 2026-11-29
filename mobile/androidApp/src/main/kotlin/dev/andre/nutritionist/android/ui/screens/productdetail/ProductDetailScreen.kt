@@ -34,7 +34,9 @@ import dev.andre.nutritionist.android.ui.components.DetailHeroCard
 import dev.andre.nutritionist.android.ui.components.DetailNutritionMatrixSection
 import dev.andre.nutritionist.android.ui.components.DetailTitleAndTagsHeader
 import dev.andre.nutritionist.android.ui.components.DetailTopBar
+import dev.andre.nutritionist.android.ui.components.DietTagSection
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.HeroPhoto
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.dialogs.AddToDiaryPickerSheet
 import dev.andre.nutritionist.android.ui.dialogs.DetailPlanPickerDialog
@@ -49,6 +51,9 @@ fun ProductDetailScreen(
     isDiaryPreview: Boolean = false,
     onEvent: (ProductDetailEvent.Ui) -> Unit,
     onBackClick: () -> Unit,
+    isPhotoBusy: Boolean = false,
+    onPickPhoto: () -> Unit = {},
+    onRemovePhoto: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
@@ -124,6 +129,13 @@ fun ProductDetailScreen(
                             else -> stringResource(R.string.detail_private_badge)
                         },
                         isRecipe = false,
+                        photo = HeroPhoto(
+                            ref = uiState.photo,
+                            isBusy = isPhotoBusy,
+                            onPick = onPickPhoto.takeIf { uiState.photoTarget != null },
+                            onRemove = onRemovePhoto.takeIf { uiState.photoTarget != null },
+                            showSaveFirstHint = uiState.isPhotoAvailableAfterSave,
+                        ),
                     )
 
                     // 2. Заголовок + Категория + единственное Избранное + точечное редактирование названия
@@ -159,6 +171,11 @@ fun ProductDetailScreen(
                     if (uiState.isEditable) {
                         ProductNutritionEditorCard(uiState = uiState, onEvent = onEvent)
                     }
+
+                    DietTagSection(
+                        options = uiState.tagOptions,
+                        onToggle = { onEvent(ProductDetailEvent.Ui.DietTagToggled(it)) },
+                    )
 
                     // 5. Описание продукта + правка ТОЛЬКО описания, производителя и штрихкода
                     ProductDescriptionSection(
@@ -204,7 +221,7 @@ fun ProductDetailScreen(
                             secondaryMidLabel = stringResource(
                                 when {
                                     !uiState.isPublic -> R.string.detail_publish
-                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    uiState.isOwnedByCurrentUser -> R.string.detail_unpublish
                                     else -> R.string.detail_published_badge
                                 },
                             ),
@@ -242,7 +259,7 @@ fun ProductDetailScreen(
                             secondaryMidLabel = stringResource(
                                 when {
                                     !uiState.isPublic -> R.string.detail_publish
-                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    uiState.isOwnedByCurrentUser -> R.string.detail_unpublish
                                     else -> R.string.detail_published_badge
                                 },
                             ),

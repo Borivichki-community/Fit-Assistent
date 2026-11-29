@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.core.kotea.UiStateMapper
@@ -12,6 +14,7 @@ import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.formatters.TagFormatter
 
 class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
 
@@ -36,10 +39,12 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
 
         val recipes = filtered.recipes.filter {
             state.nutritionFilter.matches(it.nutrition) &&
+                state.nutritionFilter.matchesTags(it.tags) &&
                 (state.activeTab != CatalogTab.FAVORITES || it.matchesCatalogSources(state.sources, state.currentUserId))
         }
         val products = filtered.products.filter {
             state.nutritionFilter.matches(it.nutritionPer100g) &&
+                state.nutritionFilter.matchesTags(it.tags) &&
                 (state.activeTab != CatalogTab.FAVORITES || it.matchesCatalogSources(state.sources, state.currentUserId))
         }
         val (systemRecipes, otherRecipes) = recipes.partition { it.authorType == dev.andre.nutritionist.domain.model.RecipeAuthorType.SYSTEM }
@@ -93,9 +98,6 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
         val f = NutritionFormatter.formatMacroValue(nutrition.fats)
         val cb = NutritionFormatter.formatMacroValue(nutrition.carbs)
         val shareText = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы"
-        val recipeTags = buildList {
-            if (nutrition.carbs <= 10.0) add("#Низкоуглеводное")
-        }
         return CatalogCardUiModel(
             id = id.raw,
             kind = CatalogItemKind.RECIPE,
@@ -109,7 +111,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             macrosLabel = "Б: ${p}г • Ж: ${f}г • У: ${cb}г",
             dailyShareLabel = shareText,
             dailySharePercentLabel = shareText,
-            tags = recipeTags,
+            tags = TagFormatter.labels(tags, nutrition, cookingTimeMinutes),
+            photo = imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
             isFavorite = id in state.favoriteRecipeIds,
             authorId = foreignAuthor(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
             authorLabel = authorLabel(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
@@ -137,10 +140,6 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
         val cb = NutritionFormatter.formatMacroValue(nutritionPer100g.carbs)
         val shareText = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы"
         val catLabel = category.ifBlank { "Продукт" }
-        val productTags = buildList {
-            add("#Продукт")
-            if (nutritionPer100g.proteins >= 15.0) add("#Высокий белок")
-        }
         return CatalogCardUiModel(
             id = id.raw,
             kind = CatalogItemKind.PRODUCT,
@@ -154,7 +153,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             macrosLabel = "Б: ${p}г • Ж: ${f}г • У: ${cb}г",
             dailyShareLabel = shareText,
             dailySharePercentLabel = shareText,
-            tags = productTags,
+            tags = TagFormatter.labels(tags, nutritionPer100g),
+            photo = imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
             isFavorite = id in state.favoriteProductIds,
             authorId = foreignAuthor(authorId, state),
             authorLabel = authorLabel(authorId, state),

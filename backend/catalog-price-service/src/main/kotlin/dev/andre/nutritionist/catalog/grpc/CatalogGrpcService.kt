@@ -6,6 +6,8 @@ import com.budgetntr.proto.catalog.v1.CreateProductRequest
 import com.budgetntr.proto.catalog.v1.CreateProductResponse
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
+import com.budgetntr.proto.catalog.v1.GetProductImageRequest
+import com.budgetntr.proto.catalog.v1.GetProductImageResponse
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.GetProductResponse
 import com.budgetntr.proto.catalog.v1.ListRegionsRequest
@@ -16,10 +18,13 @@ import com.budgetntr.proto.catalog.v1.PublishProductResponse
 import com.budgetntr.proto.catalog.v1.RegionItem
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsResponse
+import com.budgetntr.proto.catalog.v1.SetProductImageRequest
+import com.budgetntr.proto.catalog.v1.SetProductImageResponse
 import com.budgetntr.proto.catalog.v1.UpdateProductRequest
 import com.budgetntr.proto.catalog.v1.UpdateProductResponse
 import com.budgetntr.proto.catalog.v1.UpsertPriceRequest
 import com.budgetntr.proto.catalog.v1.UpsertPriceResponse
+import com.google.protobuf.ByteString
 import dev.andre.nutritionist.catalog.cache.CatalogCacheService
 import dev.andre.nutritionist.catalog.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.catalog.coroutines.DefaultCoroutineDispatchers
@@ -28,6 +33,9 @@ import dev.andre.nutritionist.catalog.grpc.security.currentAuthContext
 import dev.andre.nutritionist.catalog.persistence.repository.CatalogSourceFilter
 import dev.andre.nutritionist.catalog.persistence.repository.ProductSearchCriteria
 import dev.andre.nutritionist.catalog.service.CatalogService
+import dev.andre.nutritionist.catalog.service.DietaryTags
+import dev.andre.nutritionist.catalog.service.ProductImageService
+import dev.andre.nutritionist.media.ImageSanitizer
 import io.grpc.Status
 import io.grpc.kotlin.GrpcContextElement
 import kotlinx.coroutines.slf4j.MDCContext
@@ -42,6 +50,7 @@ class CatalogGrpcService(
     private val catalogService: CatalogService,
     private val dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
     private val catalogCacheService: CatalogCacheService? = null,
+    private val productImageService: ProductImageService? = null,
 ) : CatalogServiceGrpcKt.CatalogServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(CatalogGrpcService::class.java)
 
@@ -245,6 +254,7 @@ class CatalogGrpcService(
                 currentUserId = auth.userId,
                 includeAllForAdmin = auth.isAdmin,
                 authorId = if (request.hasAuthorId()) request.authorId.takeIf { it.isNotBlank() } else null,
+                tags = parseTags(request.tagsList),
                 minFats = if (request.hasMinFats()) BigDecimal.valueOf(request.minFats) else null,
                 maxFats = if (request.hasMaxFats()) BigDecimal.valueOf(request.maxFats) else null,
                 minCarbs = if (request.hasMinCarbs()) BigDecimal.valueOf(request.minCarbs) else null,
@@ -286,6 +296,7 @@ class CatalogGrpcService(
             carbs = request.nutrition.carbsPer100G,
         )
         val visibility = normalizeVisibility(request.visibility, defaultVisibility = "PRIVATE")
+        val tags = parseTags(request.tagsList)
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to callerUserId))) {
             logger.info("createProduct called by userId={}, name={}, visibility={}", callerUserId, request.name, visibility)
@@ -309,6 +320,7 @@ class CatalogGrpcService(
                     currency = request.currency,
                     unit = request.unit,
                     regionId = regionId,
+                    tags = tags,
                 )
             catalogCacheService?.evictProduct(product.id)
             CreateProductResponse.newBuilder().setProduct(product.toProto(regionId)).build()
@@ -331,6 +343,7 @@ class CatalogGrpcService(
             request.visibility.trim().takeIf { it.isNotEmpty() }?.let {
                 normalizeVisibility(it, defaultVisibility = "PRIVATE")
             }
+        val tags = if (request.hasTagSelection()) parseTags(request.tagSelection.tagsList) else null
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to callerUserId))) {
             logger.info("updateProduct called by userId={}, productId={}", callerUserId, productId)
@@ -357,6 +370,7 @@ class CatalogGrpcService(
                         currency = request.currency,
                         unit = request.unit,
                         regionId = regionId,
+                        tags = tags,
                     )
                 } catch (ex: SecurityException) {
                     throw Status.PERMISSION_DENIED.withDescription(ex.message).asException()
@@ -459,6 +473,57 @@ class CatalogGrpcService(
                 .asException()
         }
     }
+
+    override suspend fun setProductImage(request: SetProductImageRequest): SetProductImageResponse {
+        val auth = requireAuthenticatedUser()
+        val callerUserId = requireNotNull(auth.userId)
+        val productId = parseRequiredUuid(request.productId, "productId")
+        val content = request.content.toByteArray()
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to callerUserId))) {
+            logger.info("setProductImage called: productId={}, bytes={}", productId, content.size)
+            val image =
+                content.takeIf { it.isNotEmpty() }?.let {
+                    try {
+                        ImageSanitizer.sanitize(it)
+                    } catch (ex: IllegalArgumentException) {
+                        throw Status.INVALID_ARGUMENT.withDescription(ex.message).asException()
+                    }
+                }
+            val product =
+                try {
+                    requireImages().setImage(productId, image, callerUserId, auth.isAdmin)
+                } catch (ex: SecurityException) {
+                    throw Status.PERMISSION_DENIED.withDescription(ex.message).asException()
+                }
+            catalogCacheService?.evictProduct(productId)
+            SetProductImageResponse.newBuilder().setProduct(product.toProto()).build()
+        }
+    }
+
+    override suspend fun getProductImage(request: GetProductImageRequest): GetProductImageResponse {
+        val imageId = parseRequiredUuid(request.imageId, "imageId")
+        val auth = currentAuthContext()
+        val userId = auth.userId ?: "anonymous"
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            val content = requireImages().getContent(imageId, auth.userId, auth.isAdmin)
+            GetProductImageResponse
+                .newBuilder()
+                .setContent(ByteString.copyFrom(content))
+                .setContentType(ImageSanitizer.CONTENT_TYPE)
+                .build()
+        }
+    }
+
+    private fun requireImages(): ProductImageService = checkNotNull(productImageService) { "Product images are not configured" }
+
+    private fun parseTags(raw: List<String>): Set<String> =
+        try {
+            DietaryTags.parse(raw)
+        } catch (ex: IllegalArgumentException) {
+            throw Status.INVALID_ARGUMENT.withDescription(ex.message).asException()
+        }
 
     private fun normalizeVisibility(
         raw: String,

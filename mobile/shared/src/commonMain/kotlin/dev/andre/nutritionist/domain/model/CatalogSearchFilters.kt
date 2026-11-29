@@ -16,7 +16,11 @@ data class CatalogNutritionFilter(
     val maxFats: Double? = null,
     val minCarbs: Double? = null,
     val maxCarbs: Double? = null,
+    /** Диетические отметки, которые должны быть у блюда одновременно. */
+    val tags: Set<DietTag> = emptySet(),
 ) {
+    fun matchesTags(itemTags: Set<DietTag>): Boolean = itemTags.containsAll(tags)
+
     fun matches(facts: NutritionFacts): Boolean =
         within(facts.calories, minCalories, maxCalories) &&
         within(facts.proteins, minProteins, maxProteins) &&

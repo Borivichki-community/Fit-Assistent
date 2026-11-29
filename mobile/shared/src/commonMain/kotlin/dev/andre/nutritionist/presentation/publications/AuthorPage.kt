@@ -5,6 +5,8 @@ import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.ProfileRepository
@@ -218,6 +220,7 @@ data class AuthorPageUiState(val content: Content = Content.Loading) {
             val canCopy: Boolean,
             val recipes: List<PublicationItemUiModel>,
             val products: List<PublicationItemUiModel>,
+            val avatar: PhotoRef? = null,
         ) : Content
 
         data class Error(val message: String) : Content
@@ -248,6 +251,7 @@ class AuthorPageUiStateMapper : UiStateMapper<AuthorPageState, AuthorPageUiState
                     canCopy = !state.isOwnPage && profile.isOpen,
                     recipes = c.publications.recipes.map { PublicationItemMapper.map(it, state.copying?.key) },
                     products = c.publications.products.map { PublicationItemMapper.map(it, state.copying?.key) },
+                    avatar = profile.avatarImageId?.let { PhotoRef(PhotoKind.AVATAR, it) },
                 )
             }
         },
