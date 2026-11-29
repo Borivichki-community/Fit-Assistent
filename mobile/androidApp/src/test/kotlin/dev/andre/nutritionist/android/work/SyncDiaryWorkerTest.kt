@@ -7,6 +7,7 @@ import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.entity.MealRecordEntity
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.model.UserId
@@ -151,6 +152,57 @@ class SyncDiaryWorkerTest {
         }
     }
 
+    @Test
+    fun `syncPendingEntries updates a record the server already has`() {
+        val dispatcher = StandardTestDispatcher()
+        runTest(dispatcher) {
+            val dao = LocalFakeMealRecordDao()
+            dao.insert(pendingEntity(id = "rec-1", idempotencyKey = "idem-1"))
+            val remote = LocalFakeDiaryRemoteDataSource().apply {
+                addFailure = DomainError.Conflict("Diary entry or creation key already exists")
+            }
+
+            val result = SyncDiaryWorker.syncPendingEntries(
+                mealRecordDao = dao,
+                diaryRemoteDataSource = remote,
+                dispatchers = testDispatchers(dispatcher),
+                runAttemptCount = 0,
+            )
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(listOf("rec-1"), remote.sentRecords.map { it.id.raw })
+            assertEquals(listOf("idem-1", "idem-1"), remote.receivedKeys)
+            assertEquals(SyncStatus.SYNCED.name, dao.getById("rec-1")?.syncStatus)
+        }
+    }
+
+    @Test
+    fun `syncPendingEntries removes a tombstone the server does not know`() {
+        val dispatcher = StandardTestDispatcher()
+        runTest(dispatcher) {
+            val dao = LocalFakeMealRecordDao()
+            dao.insert(
+                pendingEntity(id = "seed-1", idempotencyKey = "idem-seed-1").copy(
+                    syncStatus = SyncStatus.DELETED_PENDING.name,
+                    isDeleted = true,
+                ),
+            )
+            val remote = LocalFakeDiaryRemoteDataSource().apply {
+                shouldFail = DomainError.ValidationError(field = "argument", reason = "Invalid UUID")
+            }
+
+            val result = SyncDiaryWorker.syncPendingEntries(
+                mealRecordDao = dao,
+                diaryRemoteDataSource = remote,
+                dispatchers = testDispatchers(dispatcher),
+                runAttemptCount = 0,
+            )
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(null, dao.getById("seed-1"))
+        }
+    }
+
     private fun pendingEntity(id: String, idempotencyKey: String) = MealRecordEntity(
         id = id,
         idempotencyKey = idempotencyKey,
@@ -227,13 +279,14 @@ class SyncDiaryWorkerTest {
 
     private class LocalFakeDiaryRemoteDataSource : DiaryRemoteDataSource {
         var shouldFail: Throwable? = null
+        var addFailure: Throwable? = null
         val sentRecords = mutableListOf<MealRecord>()
         val receivedKeys = mutableListOf<String>()
         val deletedIds = mutableListOf<String>()
 
         override suspend fun addEntry(record: MealRecord): Result<MealRecord> {
             receivedKeys.add(record.idempotencyKey.raw)
-            shouldFail?.let { return Result.failure(it) }
+            (addFailure ?: shouldFail)?.let { return Result.failure(it) }
             sentRecords.add(record)
             return Result.success(record)
         }

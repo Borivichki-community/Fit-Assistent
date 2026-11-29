@@ -137,6 +137,39 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
+    fun `syncPendingRecords drops a tombstone the server does not have or cannot accept`() = runTest {
+        listOf(
+            DomainError.NotFound(entity = "Resource", id = "gone"),
+            DomainError.ValidationError(field = "argument", reason = "Invalid UUID"),
+        ).forEachIndexed { index, refusal ->
+            val record = createRecord(id = "rec-absent-$index")
+            repository.addEntry(record)
+            remoteDataSource.shouldFailDelete = DomainError.NetworkUnavailable("Offline")
+            repository.deleteEntry(record.id)
+            remoteDataSource.shouldFailDelete = refusal
+
+            val syncResult = repository.syncPendingRecords()
+
+            assertEquals(1, syncResult.getOrThrow())
+            assertNull(dao.getById(record.id.raw))
+            remoteDataSource.shouldFailDelete = null
+        }
+    }
+
+    @Test
+    fun `syncPendingRecords keeps a tombstone while the server only refuses access`() = runTest {
+        val record = createRecord(id = "rec-forbidden")
+        repository.addEntry(record)
+        remoteDataSource.shouldFailDelete = DomainError.Forbidden("No access")
+        repository.deleteEntry(record.id)
+
+        val syncResult = repository.syncPendingRecords()
+
+        assertEquals(0, syncResult.getOrThrow())
+        assertEquals(listOf("rec-forbidden"), dao.getPendingDeletedRecords().map { it.id })
+    }
+
+    @Test
     fun `getRange hides DELETED_PENDING tombstones returned by remote and merges local PENDING entries`() = runTest {
         // Record on 2023-11-15 (epoch 1700006400_000 is 2023-11-15T00:00:00Z, 1700010000_000 is 01:00:00Z)
         val syncedRecord = createRecord(id = "rec-synced", timestampMs = 1700010000000L)
