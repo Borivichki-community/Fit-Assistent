@@ -37,6 +37,7 @@ data class ProductItemProto(
     val shelfLife: String = "",
     val storageConditions: String = "",
     val isVerified: Boolean = false,
+    val tags: List<String> = emptyList(),
 )
 
 data class SearchProductsRequest(
@@ -56,6 +57,7 @@ data class SearchProductsRequest(
     val maxCarbs: Double? = null,
     val source: Int = 0,
     val authorId: String? = null,
+    val tags: List<String> = emptyList(),
 )
 
 data class SearchProductsResponse(
@@ -104,6 +106,7 @@ data class CreateProductRequest(
     val currency: String = "RUB",
     val unit: String = "100G",
     val regionId: String = "",
+    val tags: List<String> = emptyList(),
 )
 
 data class CreateProductResponse(
@@ -126,6 +129,8 @@ data class UpdateProductRequest(
     val currency: String = "RUB",
     val unit: String = "100G",
     val regionId: String = "",
+    /** null оставляет отметки продукта без изменений. */
+    val tagSelection: List<String>? = null,
 )
 
 data class UpdateProductResponse(

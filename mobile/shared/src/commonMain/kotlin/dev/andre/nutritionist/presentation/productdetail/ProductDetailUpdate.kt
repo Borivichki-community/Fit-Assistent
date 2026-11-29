@@ -150,6 +150,10 @@ class ProductDetailUpdate :
 
             ProductDetailEvent.Ui.ClosePlans -> state { copy(planPicker = DetailPlanPicker.Closed) }
 
+            is ProductDetailEvent.Ui.DietTagToggled -> ifEditable {
+                copy(dietTags = if (event.tag in dietTags) dietTags - event.tag else dietTags + event.tag)
+            }
+
             ProductDetailEvent.Ui.SaveClicked, is ProductDetailEvent.Ui.AddToPlansConfirmed -> {
                 val placement = (event as? ProductDetailEvent.Ui.AddToPlansConfirmed)?.placement
                 val ready = state.content as? ProductDetailState.Content.Ready ?: return
@@ -245,6 +249,7 @@ class ProductDetailUpdate :
                             country = p.country.orEmpty(),
                             shelfLife = p.shelfLife.orEmpty(),
                             storageConditions = p.storageConditions.orEmpty(),
+                            dietTags = p.tags,
                             caloriesInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.calories),
                             proteinsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.proteins),
                             fatsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.fats),
@@ -311,6 +316,7 @@ class ProductDetailUpdate :
                         authorId = saved.authorId ?: currentUserId,
                         visibility = saved.visibility,
                         originalProduct = saved,
+                        dietTags = saved.tags,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
                         priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) } ?: priceInput,
                         content = ProductDetailState.Content.Ready(),
@@ -363,6 +369,7 @@ class ProductDetailUpdate :
                         authorId = cloned.authorId ?: currentUserId,
                         visibility = cloned.visibility,
                         isFavorite = true,
+                        dietTags = cloned.tags,
                         originalProduct = cloned,
                         content = ProductDetailState.Content.Ready(),
                     )
@@ -442,6 +449,7 @@ class ProductDetailUpdate :
             shelfLife = s.shelfLife.trim().ifEmpty { null },
             storageConditions = s.storageConditions.trim().ifEmpty { null },
             isVerified = s.isVerified,
+            tags = s.dietTags,
         )
     }
 

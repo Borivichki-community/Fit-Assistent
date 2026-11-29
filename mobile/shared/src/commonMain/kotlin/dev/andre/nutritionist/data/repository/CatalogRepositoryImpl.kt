@@ -7,6 +7,7 @@ import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
@@ -44,6 +45,7 @@ class CatalogRepositoryImpl(
         maxCarbs: Double?,
         source: CatalogSearchSource,
         authorId: UserId?,
+        tags: Set<DietTag>,
     ): Result<Pair<List<Product>, String>> = withContext(dispatchers.io) {
         remoteDataSource.searchProducts(
             query = query,
@@ -61,6 +63,7 @@ class CatalogRepositoryImpl(
             maxCarbs = maxCarbs,
             source = source,
             authorId = authorId,
+            tags = tags,
         )
     }
 

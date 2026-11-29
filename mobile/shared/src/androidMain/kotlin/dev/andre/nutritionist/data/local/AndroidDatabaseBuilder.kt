@@ -26,6 +26,7 @@ class AndroidDatabaseBuilder(
                 DatabaseMigrations.MIGRATION_5_6,
                 DatabaseMigrations.MIGRATION_6_7,
                 DatabaseMigrations.MIGRATION_7_8,
+                DatabaseMigrations.MIGRATION_8_9,
             )
             .build()
     }

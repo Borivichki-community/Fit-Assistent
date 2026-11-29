@@ -8,6 +8,7 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 
 class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDetailUiState> {
@@ -67,11 +68,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             append(" · ИНГРЕДИЕНТ")
         }
 
-        val tags = buildList {
-            if (per100g.proteins >= 10.0) add("Высокий белок")
-            if (per100g.carbs <= 5.0) add("Без сахара")
-            add(state.category.ifBlank { "Продукт" })
-        }
+        val tags = TagFormatter.labels(state.dietTags, per100g)
 
         return ProductDetailUiState(
             planPicker = state.planPicker,
@@ -111,6 +108,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             per100gSummaryLabel = "${cal100.toInt()} ккал / 100 г",
             nutritionMatrix = matrix,
             tags = tags,
+            tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
             selectedMealType = state.targetMealType ?: MealType.LUNCH,
             initialDateEpochMs = state.dateEpochMs,
             isDiaryEditMode = state.mealRecordId != null,

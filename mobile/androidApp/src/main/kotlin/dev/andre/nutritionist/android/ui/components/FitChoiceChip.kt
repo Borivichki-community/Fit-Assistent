@@ -22,6 +22,7 @@ fun FitChoiceChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    role: Role = Role.RadioButton,
 ) {
     val tokens = FitThemeTokens.colors
     val accent = tokens.emeraldAccent
@@ -31,7 +32,7 @@ fun FitChoiceChip(
         border = BorderStroke(1.dp, if (selected) accent.copy(alpha = 0.45f) else tokens.glassBorderLevel1),
         modifier = modifier
             .clip(CircleShape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+            .selectable(selected = selected, role = role, onClick = onClick),
     ) {
         Text(
             text = label,

@@ -4,6 +4,7 @@ import dev.andre.nutritionist.data.local.entity.LocalRecipeEntity
 import dev.andre.nutritionist.data.local.entity.LocalRecipeIngredientEntity
 import dev.andre.nutritionist.data.local.entity.LocalRecipeWithIngredients
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.ProductId
@@ -40,6 +41,7 @@ object RecipeEntityMapper {
         ),
         ingredients = ingredients.map { it.toDomain() },
         updatedAt = Instant.fromEpochMilliseconds(recipe.updatedAtEpochMs),
+        tags = DietTag.decode(recipe.tags),
     )
 
     fun LocalRecipeIngredientEntity.toDomain(): RecipeIngredient = RecipeIngredient(
@@ -78,6 +80,7 @@ object RecipeEntityMapper {
         syncStatus = syncStatus.toDbName(),
         idempotencyKey = idempotencyKey,
         isDeleted = isDeleted,
+        tags = DietTag.encode(tags),
         updatedAtEpochMs = (updatedAt ?: now).toEpochMilliseconds(),
     )
 

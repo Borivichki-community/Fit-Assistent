@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.recipedetail
 
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.RecipeIngredientId
+import dev.andre.nutritionist.presentation.formatters.DietTagOption
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
 
@@ -30,6 +31,8 @@ data class RecipeDetailUiState(
     val instructions: String = "",
     val cookingSteps: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
+    /** Варианты отметок для редактора; пусто, когда карточку нельзя редактировать. */
+    val tagOptions: List<DietTagOption> = emptyList(),
     val selectedMealType: MealType = MealType.LUNCH,
     val initialDateEpochMs: Long = 0L,
     val cookingTimeMinutes: Int = 0,

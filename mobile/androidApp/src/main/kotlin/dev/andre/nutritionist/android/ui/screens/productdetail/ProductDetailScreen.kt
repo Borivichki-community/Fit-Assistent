@@ -34,6 +34,7 @@ import dev.andre.nutritionist.android.ui.components.DetailHeroCard
 import dev.andre.nutritionist.android.ui.components.DetailNutritionMatrixSection
 import dev.andre.nutritionist.android.ui.components.DetailTitleAndTagsHeader
 import dev.andre.nutritionist.android.ui.components.DetailTopBar
+import dev.andre.nutritionist.android.ui.components.DietTagSection
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.dialogs.AddToDiaryPickerSheet
@@ -159,6 +160,11 @@ fun ProductDetailScreen(
                     if (uiState.isEditable) {
                         ProductNutritionEditorCard(uiState = uiState, onEvent = onEvent)
                     }
+
+                    DietTagSection(
+                        options = uiState.tagOptions,
+                        onToggle = { onEvent(ProductDetailEvent.Ui.DietTagToggled(it)) },
+                    )
 
                     // 5. Описание продукта + правка ТОЛЬКО описания, производителя и штрихкода
                     ProductDescriptionSection(

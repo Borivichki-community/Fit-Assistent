@@ -195,6 +195,7 @@ class CatalogCommandsFlowHandler(
                                         maxFats = cmd.nutrition.maxFats,
                                         minCarbs = cmd.nutrition.minCarbs,
                                         maxCarbs = cmd.nutrition.maxCarbs,
+                                        tags = cmd.nutrition.tags,
                                         source = source,
                                         regionId = regionId,
                                         pageSize = RESULTS_PER_SOURCE,

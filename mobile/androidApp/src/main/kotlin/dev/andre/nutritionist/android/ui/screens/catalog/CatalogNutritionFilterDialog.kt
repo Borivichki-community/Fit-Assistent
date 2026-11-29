@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.DietTagPicker
 import dev.andre.nutritionist.presentation.catalog.CatalogEvent
 import dev.andre.nutritionist.presentation.catalog.CatalogFilterSheet
 import dev.andre.nutritionist.presentation.catalog.CatalogMealFilter
@@ -53,6 +54,11 @@ internal fun CatalogNutritionFilterDialog(
         ) {
             Text(stringResource(R.string.catalog_nutrition_filters), style = MaterialTheme.typography.titleLarge)
             filters()
+            Text(stringResource(R.string.diet_tags_title))
+            DietTagPicker(
+                options = editing.tagOptions,
+                onToggle = { onEvent(CatalogEvent.Ui.DietTagFilterToggled(it)) },
+            )
             Text(stringResource(R.string.catalog_nutrition_basis))
             val rows = listOf(
                 Triple(R.string.catalog_macro_calories, CatalogNutritionField.MIN_CALORIES, CatalogNutritionField.MAX_CALORIES),

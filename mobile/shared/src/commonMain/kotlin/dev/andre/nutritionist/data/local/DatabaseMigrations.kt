@@ -225,4 +225,13 @@ object DatabaseMigrations {
             )
         }
     }
+
+    /** Диетические отметки в локальном кэше продуктов и рецептов. */
+    val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+        override fun migrate(connection: SQLiteConnection) {
+            listOf("favorite_products", "local_recipes", "saved_recipes").forEach { table ->
+                connection.execSQL("ALTER TABLE `$table` ADD COLUMN `tags` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+    }
 }

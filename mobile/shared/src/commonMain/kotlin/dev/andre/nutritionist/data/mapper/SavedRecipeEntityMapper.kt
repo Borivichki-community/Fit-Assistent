@@ -2,6 +2,7 @@ package dev.andre.nutritionist.data.mapper
 
 import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
@@ -40,6 +41,7 @@ object SavedRecipeEntityMapper {
         instructions = instructions.takeIf { it.isNotEmpty() },
         version = version,
         updatedAt = Instant.fromEpochMilliseconds(savedAt),
+        tags = DietTag.decode(tags),
     )
 
     fun Recipe.toSavedEntity(
@@ -67,6 +69,7 @@ object SavedRecipeEntityMapper {
         totalWeightGrams = totalWeightGrams,
         cookingTimeMinutes = cookingTimeMinutes,
         version = version,
+        tags = DietTag.encode(tags),
     )
 
     internal fun encodeIngredientsJson(ingredients: List<RecipeIngredient>): String =

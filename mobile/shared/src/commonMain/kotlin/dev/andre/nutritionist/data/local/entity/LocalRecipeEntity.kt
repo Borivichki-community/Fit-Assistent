@@ -28,6 +28,7 @@ data class LocalRecipeEntity(
     @ColumnInfo(name = "idempotency_key") val idempotencyKey: String,
     @ColumnInfo(name = "is_deleted") val isDeleted: Boolean = false,
     @ColumnInfo(name = "updated_at") val updatedAtEpochMs: Long,
+    @ColumnInfo(name = "tags", defaultValue = "''") val tags: String = "",
 )
 
 @Entity(

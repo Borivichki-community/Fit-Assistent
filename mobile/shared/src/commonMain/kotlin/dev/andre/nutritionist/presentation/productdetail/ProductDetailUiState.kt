@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.presentation.formatters.DietTagOption
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
@@ -44,6 +45,8 @@ data class ProductDetailUiState(
     val per100gSummaryLabel: String = "0 ккал / 100 г",
     val nutritionMatrix: DetailNutritionMatrixUiModel = DetailNutritionMatrixUiModel(),
     val tags: List<String> = emptyList(),
+    /** Варианты отметок для редактора; пусто, когда карточку нельзя редактировать. */
+    val tagOptions: List<DietTagOption> = emptyList(),
     val selectedMealType: MealType = MealType.LUNCH,
     val initialDateEpochMs: Long = 0L,
     val isDiaryEditMode: Boolean = false,

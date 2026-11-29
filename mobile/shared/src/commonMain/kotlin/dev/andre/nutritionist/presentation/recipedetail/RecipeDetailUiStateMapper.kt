@@ -7,6 +7,7 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import kotlin.math.roundToInt
 
@@ -83,11 +84,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             MealType.DINNER -> "УЖИН"
             MealType.SNACK -> "ПЕРЕКУС"
         }
-        val tags = buildList {
-            if (portionNutrition.proteins >= 15.0) add("Высокий белок")
-            if (state.cookingTimeMinutes in 1..15) add("Быстрое блюдо")
-            if (draft.ingredients.isNotEmpty()) add("${draft.ingredients.size} ингр.")
-        }
+        val tags = TagFormatter.labels(state.dietTags, portionNutrition, state.cookingTimeMinutes)
 
         return RecipeDetailUiState(
             planPicker = state.planPicker,
@@ -104,6 +101,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             instructions = state.instructions,
             cookingSteps = steps,
             tags = tags,
+            tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
             selectedMealType = state.targetMealType,
             initialDateEpochMs = state.dateEpochMs,
             cookingTimeMinutes = state.cookingTimeMinutes,

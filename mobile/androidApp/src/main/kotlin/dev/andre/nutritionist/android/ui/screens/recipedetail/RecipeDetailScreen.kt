@@ -34,6 +34,7 @@ import dev.andre.nutritionist.android.ui.components.DetailHeroCard
 import dev.andre.nutritionist.android.ui.components.DetailNutritionMatrixSection
 import dev.andre.nutritionist.android.ui.components.DetailTitleAndTagsHeader
 import dev.andre.nutritionist.android.ui.components.DetailTopBar
+import dev.andre.nutritionist.android.ui.components.DietTagSection
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.dialogs.AddToDiaryPickerSheet
@@ -173,6 +174,11 @@ fun RecipeDetailScreen(
                             onEvent(RecipeDetailEvent.Ui.IngredientRemoved(ing.id))
                         },
                         onAddClick = { onEvent(RecipeDetailEvent.Ui.AddIngredientClicked) },
+                    )
+
+                    DietTagSection(
+                        options = uiState.tagOptions,
+                        onToggle = { onEvent(RecipeDetailEvent.Ui.DietTagToggled(it)) },
                     )
 
                     // 6. Рецепт и приготовление (ТОЛЬКО описание, время готовки и шаги!)

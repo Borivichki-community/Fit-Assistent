@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
@@ -43,6 +44,7 @@ data class ProductDetailState(
     val originalProduct: Product? = null,
     val originalMealRecord: MealRecord? = null,
     val content: Content = Content.Loading,
+    val dietTags: Set<DietTag> = emptySet(),
 ) {
     val isOwnedByCurrentUser: Boolean
         get() = productId == null || (currentUserId != null && authorId == currentUserId)

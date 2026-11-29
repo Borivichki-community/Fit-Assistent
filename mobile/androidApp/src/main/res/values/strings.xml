@@ -528,4 +528,5 @@
     <string name="statistics_hide">Hide</string>
     <string name="statistics_total">Total for dishes:</string>
     <string name="statistics_no_budget">Set a weekly budget in your profile to see the balance</string>
+    <string name="diet_tags_title">Dietary tags</string>
 </resources>

@@ -27,4 +27,5 @@ data class SavedRecipeEntity(
     @ColumnInfo(name = "total_weight_grams", defaultValue = "0.0") val totalWeightGrams: Double = 0.0,
     @ColumnInfo(name = "cooking_time_minutes", defaultValue = "0") val cookingTimeMinutes: Int = 0,
     @ColumnInfo(name = "version", defaultValue = "0") val version: Long = 0L,
+    @ColumnInfo(name = "tags", defaultValue = "''") val tags: String = "",
 )

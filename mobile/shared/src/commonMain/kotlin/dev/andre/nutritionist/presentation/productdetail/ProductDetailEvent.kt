@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.productdetail
 
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
@@ -51,6 +52,7 @@ sealed interface ProductDetailEvent {
         data object OpenPlans : Ui
         data object ClosePlans : Ui
         data class AddToPlansConfirmed(val placement: MealPlanPlacement) : Ui
+        data class DietTagToggled(val tag: DietTag) : Ui
         data object SaveClicked : Ui
         data object PublishClicked : Ui
         data object UnpublishClicked : Ui

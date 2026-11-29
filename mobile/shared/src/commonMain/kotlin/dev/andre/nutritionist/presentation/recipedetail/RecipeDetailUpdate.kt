@@ -235,6 +235,10 @@ class RecipeDetailUpdate :
 
             RecipeDetailEvent.Ui.ClosePlans -> state { copy(planPicker = DetailPlanPicker.Closed) }
 
+            is RecipeDetailEvent.Ui.DietTagToggled -> ifEditable {
+                copy(dietTags = if (event.tag in dietTags) dietTags - event.tag else dietTags + event.tag)
+            }
+
             RecipeDetailEvent.Ui.SaveClicked, is RecipeDetailEvent.Ui.AddToPlansConfirmed -> {
                 val placement = (event as? RecipeDetailEvent.Ui.AddToPlansConfirmed)?.placement
                 val ready = state.content as? RecipeDetailState.Content.Ready ?: return
@@ -345,6 +349,7 @@ class RecipeDetailUpdate :
                             title = r.title,
                             description = r.description.orEmpty(),
                             instructions = r.instructions.orEmpty(),
+                            dietTags = r.tags,
                             servingsCount = r.servingsCount.coerceAtLeast(1),
                             cookingTimeMinutes = r.cookingTimeMinutes.coerceAtLeast(0),
                             ingredients = updatedIngredients,
@@ -442,6 +447,7 @@ class RecipeDetailUpdate :
                         visibility = saved.visibility,
                         version = saved.version,
                         originalRecipe = saved,
+                        dietTags = saved.tags,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
                         content = RecipeDetailState.Content.Ready(),
                     )
@@ -502,6 +508,7 @@ class RecipeDetailUpdate :
                         version = forked.version,
                         isFavorite = true,
                         title = forked.title,
+                        dietTags = forked.tags,
                         originalRecipe = forked,
                         content = RecipeDetailState.Content.Ready(),
                     )
@@ -625,6 +632,7 @@ class RecipeDetailUpdate :
                 cookingTimeMinutes = s.cookingTimeMinutes.coerceAtLeast(0),
                 version = s.version,
                 overrideNutrition = false,
+                tags = s.dietTags,
             )
         }
 

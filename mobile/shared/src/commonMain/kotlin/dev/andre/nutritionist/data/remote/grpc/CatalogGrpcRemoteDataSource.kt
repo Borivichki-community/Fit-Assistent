@@ -22,6 +22,7 @@ import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DefaultRegions
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
@@ -62,6 +63,7 @@ class CatalogGrpcRemoteDataSource(
         maxCarbs: Double?,
         source: CatalogSearchSource,
         authorId: UserId?,
+        tags: Set<DietTag>,
     ): Result<Pair<List<Product>, String>> = withContext(dispatchers.io) {
         runCatching {
             val request = SearchProductsRequest(
@@ -80,6 +82,7 @@ class CatalogGrpcRemoteDataSource(
             maxCarbs = maxCarbs,
             source = source.wireValue,
             authorId = authorId?.raw,
+                tags = DietTag.codes(tags),
             )
             val response = client.searchProducts(request)
             val products = response.products.map { it.toDomain() }

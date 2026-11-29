@@ -3,6 +3,7 @@ package dev.andre.nutritionist.data.remote
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DefaultRegions
+import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
@@ -28,6 +29,7 @@ interface CatalogRemoteDataSource {
         maxCarbs: Double? = null,
         source: CatalogSearchSource = CatalogSearchSource.ALL,
         authorId: UserId? = null,
+        tags: Set<DietTag> = emptySet(),
     ): Result<Pair<List<Product>, String>>
 
     suspend fun getProduct(id: ProductId, regionId: RegionId? = null): Result<Product>

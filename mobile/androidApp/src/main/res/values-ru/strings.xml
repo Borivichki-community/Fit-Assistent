@@ -528,4 +528,5 @@
     <string name="statistics_hide">Свернуть</string>
     <string name="statistics_total">Сумма по блюдам:</string>
     <string name="statistics_no_budget">Укажите недельный бюджет в профиле, чтобы видеть остаток</string>
+    <string name="diet_tags_title">Отметки блюда</string>
 </resources>

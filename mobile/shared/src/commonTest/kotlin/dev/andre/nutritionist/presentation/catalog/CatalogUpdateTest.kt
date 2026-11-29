@@ -57,11 +57,11 @@ class CatalogUpdateTest {
     }
 
     @Test
-    fun `Catalog does not generate a healthy hashtag for protein-rich recipes`() {
+    fun `Catalog card lists computed tags by energy share`() {
         val recipe = sampleRecipe().copy(nutrition = NutritionFacts(220.0, 20.0, 8.0, 8.0))
         val state = CatalogState(activeTab = CatalogTab.ALL_DISHES, onlineRecipes = listOf(recipe))
 
-        assertEquals(listOf("#Низкоуглеводное"), mapper.map(state).items.single().tags)
+        assertEquals(listOf("Высокий белок", "Мало углеводов"), mapper.map(state).items.single().tags)
     }
 
     @Test
