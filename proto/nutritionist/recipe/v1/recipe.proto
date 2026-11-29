@@ -113,6 +113,9 @@ service RecipeAiService {
 
   // ActivatePurchase turns a store receipt into access once a payment gateway verifies it.
   rpc ActivatePurchase(ActivatePurchaseRequest) returns (ActivatePurchaseResponse);
+
+  // ListCoachingEvents returns what happened in the caller's coaching relationships, newest first.
+  rpc ListCoachingEvents(ListCoachingEventsRequest) returns (ListCoachingEventsResponse);
 }
 
 // TargetPeriod specifies the timeframe or specific meal to plan.
@@ -856,4 +859,48 @@ message ActivatePurchaseRequest {
 // ActivatePurchaseResponse returns the opened access.
 message ActivatePurchaseResponse {
   AccessGrantProto grant = 1;
+}
+
+// CoachingEventType names one step of a coach-client relationship.
+enum CoachingEventType {
+  COACHING_EVENT_TYPE_UNSPECIFIED = 0;
+  COACHING_EVENT_TYPE_LINK_REQUESTED = 1;
+  COACHING_EVENT_TYPE_LINK_INVITED = 2;
+  COACHING_EVENT_TYPE_LINK_ACCEPTED = 3;
+  COACHING_EVENT_TYPE_LINK_DECLINED = 4;
+  COACHING_EVENT_TYPE_LINK_WITHDRAWN = 5;
+  COACHING_EVENT_TYPE_LINK_ENDED = 6;
+  COACHING_EVENT_TYPE_DIARY_ACCESS_GRANTED = 7;
+  COACHING_EVENT_TYPE_DIARY_ACCESS_REVOKED = 8;
+  COACHING_EVENT_TYPE_PLAN_PROPOSED = 9;
+  COACHING_EVENT_TYPE_PLAN_ACCEPTED = 10;
+  COACHING_EVENT_TYPE_PLAN_DECLINED = 11;
+  COACHING_EVENT_TYPE_PLAN_CANCELLED = 12;
+  COACHING_EVENT_TYPE_FEEDBACK_PUBLISHED = 13;
+}
+
+// CoachingEventProto is one entry of the feed. Both participants of the relationship see it.
+message CoachingEventProto {
+  string id = 1;
+  CoachingEventType type = 2;
+  string link_id = 3;
+  string coach_id = 4;
+  string student_id = 5;
+  // actor_id is the participant who performed the action.
+  string actor_id = 6;
+  // plan_title is set for plan events.
+  string plan_title = 7;
+  // note is set for a coach feedback.
+  string note = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+// ListCoachingEventsRequest limits the feed; zero means the server default.
+message ListCoachingEventsRequest {
+  int32 limit = 1;
+}
+
+// ListCoachingEventsResponse returns the caller's feed.
+message ListCoachingEventsResponse {
+  repeated CoachingEventProto events = 1;
 }

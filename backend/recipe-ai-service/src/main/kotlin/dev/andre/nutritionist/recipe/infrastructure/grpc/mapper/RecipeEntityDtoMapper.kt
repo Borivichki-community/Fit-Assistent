@@ -6,6 +6,9 @@ import com.budgetntr.proto.recipe.v1.AuthorType
 import com.budgetntr.proto.recipe.v1.CoachLinkInitiator
 import com.budgetntr.proto.recipe.v1.CoachLinkStatus
 import com.budgetntr.proto.recipe.v1.CoachStudentLinkProto
+import com.budgetntr.proto.recipe.v1.CoachingEventProto
+import dev.andre.nutritionist.recipe.persistence.entity.CoachingEventEntity
+import com.budgetntr.proto.recipe.v1.CoachingEventType as ProtoCoachingEventType
 import com.budgetntr.proto.recipe.v1.ContentVisibility
 import com.budgetntr.proto.recipe.v1.EntitlementProto
 import com.budgetntr.proto.recipe.v1.GrantSource
@@ -141,6 +144,20 @@ fun MealPlanEntity.toProto(includeItems: Boolean = true): MealPlanTemplateProto 
     }
     return builder.build()
 }
+
+fun CoachingEventEntity.toProto(): CoachingEventProto =
+    CoachingEventProto
+        .newBuilder()
+        .setId(id.toString())
+        .setType(ProtoCoachingEventType.valueOf("COACHING_EVENT_TYPE_${type.name}"))
+        .setLinkId(linkId.toString())
+        .setCoachId(coachId)
+        .setStudentId(studentId)
+        .setActorId(actorId)
+        .setPlanTitle(planTitle.orEmpty())
+        .setNote(note.orEmpty())
+        .setCreatedAt(createdAt.toProtoTimestamp())
+        .build()
 
 fun CoachStudentLinkEntity.toProto(feedback: String = ""): CoachStudentLinkProto =
     CoachStudentLinkProto

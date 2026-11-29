@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.recipe
 
+import com.budgetntr.proto.recipe.v1.CoachingEventType
+import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.AccessMode
 import com.budgetntr.proto.recipe.v1.ActivatePurchaseRequest
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
@@ -190,6 +193,92 @@ class CoachingLifecycleIntegrationTest : AbstractPostgresIntegrationTest() {
             .setAccept(accept)
             .setStartDate(startDate)
             .build()
+
+    private suspend fun feed(who: RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineStub) =
+        who.listCoachingEvents(ListCoachingEventsRequest.getDefaultInstance()).eventsList
+
+    @Test
+    fun `both participants read every step in the feed and nobody else does`() =
+        runTest {
+            val request =
+                RequestCoachRequest
+                    .newBuilder()
+                    .setCoachId(coachId)
+                    .setCanViewDiary(true)
+                    .build()
+            val link = client.requestCoach(request).link
+            // Повтор неотвеченной заявки не добавляет второго события.
+            client.requestCoach(request)
+            coach.respondCoachInvite(respond(link.id).build())
+            client.updateCoachLink(
+                UpdateCoachLinkRequest
+                    .newBuilder()
+                    .setLinkId(link.id)
+                    .setCanViewDiary(false)
+                    .build(),
+            )
+            val plan = coach.createMealPlan(planRequest()).mealPlan
+            val assignment = coach.assignMealPlan(assign(link.id, plan.id)).assignment
+            coach.assignMealPlan(assign(link.id, plan.id))
+            client.respondMealPlanAssignment(answer(assignment.id, accept = true, startDate = "2026-12-01"))
+            val keyHeader =
+                Metadata().apply {
+                    put(Metadata.Key.of("idempotency-key", Metadata.ASCII_STRING_MARSHALLER), "note-$run")
+                }
+            val note =
+                PublishCoachFeedbackRequest
+                    .newBuilder()
+                    .setLinkId(link.id)
+                    .setFeedback("Больше белка")
+                    .build()
+            val noting = coach.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(keyHeader))
+            noting.publishCoachFeedback(note)
+            noting.publishCoachFeedback(note)
+            client.endCoachLink(EndCoachLinkRequest.newBuilder().setLinkId(link.id).build())
+
+            val seen = feed(client)
+            assertEquals(
+                listOf(
+                    CoachingEventType.COACHING_EVENT_TYPE_LINK_ENDED,
+                    CoachingEventType.COACHING_EVENT_TYPE_FEEDBACK_PUBLISHED,
+                    CoachingEventType.COACHING_EVENT_TYPE_PLAN_ACCEPTED,
+                    CoachingEventType.COACHING_EVENT_TYPE_PLAN_PROPOSED,
+                    CoachingEventType.COACHING_EVENT_TYPE_DIARY_ACCESS_REVOKED,
+                    CoachingEventType.COACHING_EVENT_TYPE_LINK_ACCEPTED,
+                    CoachingEventType.COACHING_EVENT_TYPE_LINK_REQUESTED,
+                ),
+                seen.map { it.type },
+            )
+            assertEquals(listOf(clientId, coachId, clientId, coachId, clientId, coachId, clientId), seen.map { it.actorId })
+            assertEquals("Больше белка", seen[1].note)
+            assertEquals("План $run", seen[3].planTitle)
+            assertEquals(seen.map { it.id }, feed(coach).map { it.id })
+            assertTrue(feed(stranger).isEmpty())
+        }
+
+    @Test
+    fun `an invitation that is declined or withdrawn is reported as such`() =
+        runTest {
+            val invite =
+                InviteStudentRequest
+                    .newBuilder()
+                    .setStudentId(clientId)
+                    .build()
+            val first = coach.inviteStudent(invite).link
+            client.respondCoachInvite(respond(first.id, accept = false).build())
+            val second = coach.inviteStudent(invite).link
+            coach.endCoachLink(EndCoachLinkRequest.newBuilder().setLinkId(second.id).build())
+
+            assertEquals(
+                listOf(
+                    CoachingEventType.COACHING_EVENT_TYPE_LINK_WITHDRAWN,
+                    CoachingEventType.COACHING_EVENT_TYPE_LINK_INVITED,
+                    CoachingEventType.COACHING_EVENT_TYPE_LINK_DECLINED,
+                    CoachingEventType.COACHING_EVENT_TYPE_LINK_INVITED,
+                ),
+                feed(client).map { it.type },
+            )
+        }
 
     @Test
     fun `a client applies, only the coach answers and the diary permission stays with the client`() =

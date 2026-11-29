@@ -3,6 +3,7 @@ package dev.andre.nutritionist.recipe.domain.service
 import dev.andre.nutritionist.recipe.infrastructure.security.AuthContext
 import dev.andre.nutritionist.recipe.persistence.entity.AccessGrantEntity
 import dev.andre.nutritionist.recipe.persistence.entity.AssignmentStatus
+import dev.andre.nutritionist.recipe.persistence.entity.CoachingEventType
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanAssignmentEntity
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanEntity
 import dev.andre.nutritionist.recipe.persistence.repository.AccessGrantRepository
@@ -33,6 +34,7 @@ class PlanAssignmentService(
     private val links: CoachStudentLinkRepository,
     private val mealPlans: MealPlanRepository,
     private val grants: AccessGrantRepository,
+    private val events: CoachingEventService,
 ) {
     @Transactional
     fun assign(
@@ -79,6 +81,8 @@ class PlanAssignmentService(
             )
             assignment.createdGrant = true
         }
+        // Повторная отправка того же предложения меняет только пожелания: нового уведомления нет.
+        if (open == null) record(CoachingEventType.PLAN_PROPOSED, assignment, plan.title, coachId)
         return view(assignments.save(assignment), plan, coachId)
     }
 
@@ -103,6 +107,8 @@ class PlanAssignmentService(
                     assignment.status = AssignmentStatus.DECLINED
                     closeUnusedGrant(assignment)
                 }
+                val type = if (accept) CoachingEventType.PLAN_ACCEPTED else CoachingEventType.PLAN_DECLINED
+                record(type, assignment, planWithItems(assignment.planId).title, caller)
             }
 
             // Принятый рацион можно перенести на другую дату.
@@ -137,6 +143,7 @@ class PlanAssignmentService(
                 assignment.status = AssignmentStatus.CANCELLED
                 assignment.updatedAt = Instant.now()
                 closeUnusedGrant(assignment)
+                record(CoachingEventType.PLAN_CANCELLED, assignment, planWithItems(assignment.planId).title, caller)
             }
 
             AssignmentStatus.CANCELLED -> {
@@ -202,6 +209,18 @@ class PlanAssignmentService(
             ?.takeIf { it.grantSource == EntitlementService.COACH_GRANT && it.grantedBy == assignment.coachId }
             ?.let(grants::delete)
     }
+
+    private fun record(
+        type: CoachingEventType,
+        assignment: MealPlanAssignmentEntity,
+        planTitle: String,
+        actorId: String,
+    ) = events.record(
+        type = type,
+        parties = CoachingParties(assignment.linkId, assignment.coachId, assignment.studentId),
+        actorId = actorId,
+        planTitle = planTitle,
+    )
 
     private fun requireActiveLink(assignment: MealPlanAssignmentEntity) {
         val link = links.findById(assignment.linkId).orElse(null)

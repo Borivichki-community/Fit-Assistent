@@ -40,6 +40,8 @@ import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsRequest
 import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsResponse
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsRequest
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsResponse
+import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
+import com.budgetntr.proto.recipe.v1.ListCoachingEventsResponse
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
@@ -76,6 +78,7 @@ import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
 import dev.andre.nutritionist.recipe.domain.service.CoachLinkService
+import dev.andre.nutritionist.recipe.domain.service.CoachingEventService
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
 import dev.andre.nutritionist.recipe.domain.service.CoachingStateException
 import dev.andre.nutritionist.recipe.domain.service.DietaryTags
@@ -139,6 +142,7 @@ class RecipeGrpcService(
             .DefaultCoroutineDispatchers(),
     private val authorPrivacy: AuthorPrivacy? = null,
     private val coachFeedback: CoachFeedbackService? = null,
+    private val coachingEvents: CoachingEventService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -817,6 +821,13 @@ class RecipeGrpcService(
                     auth = auth,
                 )
             ActivatePurchaseResponse.newBuilder().setGrant(grant.toProto()).build()
+        }
+
+    override suspend fun listCoachingEvents(request: ListCoachingEventsRequest): ListCoachingEventsResponse =
+        coachingCall { auth ->
+            val service = checkNotNull(coachingEvents) { "CoachingEventService is not configured" }
+            val events = service.listMine(request.limit, auth)
+            ListCoachingEventsResponse.newBuilder().addAllEvents(events.map { it.toProto() }).build()
         }
 
     /** Общая обвязка тренерских вызовов: пользователь, диспетчер, лог-контекст и перевод ошибок в статусы. */

@@ -11,5 +11,6 @@
     <include file="004-recipe-tags.xml" relativeToChangelogFile="true"/>
     <include file="005-recipe-images.xml" relativeToChangelogFile="true"/>
     <include file="006-coaching-assignments.xml" relativeToChangelogFile="true"/>
+    <include file="007-coaching-events.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

@@ -3,6 +3,7 @@ package dev.andre.nutritionist.recipe.domain.service
 import dev.andre.nutritionist.recipe.infrastructure.security.AuthContext
 import dev.andre.nutritionist.recipe.persistence.entity.AssignmentStatus
 import dev.andre.nutritionist.recipe.persistence.entity.CoachStudentLinkEntity
+import dev.andre.nutritionist.recipe.persistence.entity.CoachingEventType
 import dev.andre.nutritionist.recipe.persistence.repository.AccessGrantRepository
 import dev.andre.nutritionist.recipe.persistence.repository.CoachStudentLinkRepository
 import dev.andre.nutritionist.recipe.persistence.repository.MealPlanAssignmentRepository
@@ -21,6 +22,7 @@ class CoachLinkService(
     private val links: CoachStudentLinkRepository,
     private val grants: AccessGrantRepository,
     private val assignments: MealPlanAssignmentRepository,
+    private val events: CoachingEventService,
 ) {
     @Transactional
     fun invite(
@@ -59,22 +61,25 @@ class CoachLinkService(
         val isStudent = link.studentId == caller
         return when (link.status) {
             PENDING -> {
-                val isInitiator = caller == if (link.initiator == INITIATOR_STUDENT) link.studentId else link.coachId
+                val isInitiator = caller == initiatorId(link)
                 if (isInitiator && !auth.isAdmin) throw SecurityException("The other side answers this request")
                 if (accept) {
                     link.status = ACTIVE
                     if (isStudent && canViewDiary != null) link.canViewDiary = canViewDiary
+                    record(CoachingEventType.LINK_ACCEPTED, link, caller)
                     save(link)
                 } else {
+                    record(CoachingEventType.LINK_DECLINED, link, caller)
                     close(link)
                 }
             }
 
             ACTIVE -> {
                 if (accept) {
-                    if (isStudent && canViewDiary != null) link.canViewDiary = canViewDiary
+                    if (isStudent && canViewDiary != null) changeDiaryAccess(link, canViewDiary, caller)
                     save(link)
                 } else {
+                    record(CoachingEventType.LINK_ENDED, link, caller)
                     close(link)
                 }
             }
@@ -96,7 +101,7 @@ class CoachLinkService(
         val link = find(linkId)
         if (link.studentId != caller && !auth.isAdmin) throw SecurityException("Only the client manages diary access")
         if (link.status == REVOKED) throw CoachingStateException("The relationship has ended")
-        link.canViewDiary = canViewDiary
+        if (link.status == ACTIVE) changeDiaryAccess(link, canViewDiary, caller) else link.canViewDiary = canViewDiary
         return save(link)
     }
 
@@ -108,7 +113,15 @@ class CoachLinkService(
         val caller = auth.requireUserId()
         val link = find(linkId)
         requireParticipant(link, caller, auth)
-        return if (link.status == REVOKED) link else close(link)
+        if (link.status == REVOKED) return link
+        val type =
+            when {
+                link.status == ACTIVE -> CoachingEventType.LINK_ENDED
+                caller == initiatorId(link) -> CoachingEventType.LINK_WITHDRAWN
+                else -> CoachingEventType.LINK_DECLINED
+            }
+        record(type, link, caller)
+        return close(link)
     }
 
     private fun open(
@@ -117,17 +130,21 @@ class CoachLinkService(
         initiator: String,
         canViewDiary: Boolean,
     ): CoachStudentLinkEntity {
+        val caller = if (initiator == INITIATOR_STUDENT) studentId else coachId
+        val opened =
+            if (initiator == INITIATOR_STUDENT) CoachingEventType.LINK_REQUESTED else CoachingEventType.LINK_INVITED
         val existing =
             links.findByCoachIdAndStudentId(coachId, studentId)
-                ?: return links.save(
-                    CoachStudentLinkEntity(
-                        coachId = coachId,
-                        studentId = studentId,
-                        status = PENDING,
-                        canViewDiary = canViewDiary,
-                        initiator = initiator,
-                    ),
-                )
+                ?: return links
+                    .save(
+                        CoachStudentLinkEntity(
+                            coachId = coachId,
+                            studentId = studentId,
+                            status = PENDING,
+                            canViewDiary = canViewDiary,
+                            initiator = initiator,
+                        ),
+                    ).also { record(opened, it, caller) }
         return when {
             existing.status == ACTIVE -> {
                 existing
@@ -137,10 +154,13 @@ class CoachLinkService(
                 // Встречная заявка — это согласие. Разрешение остаётся за клиентом.
                 existing.status = ACTIVE
                 if (initiator == INITIATOR_STUDENT) existing.canViewDiary = canViewDiary
+                record(CoachingEventType.LINK_ACCEPTED, existing, caller)
                 save(existing)
             }
 
             else -> {
+                // Повтор неотвеченной заявки не создаёт второго уведомления.
+                if (existing.status != PENDING) record(opened, existing, caller)
                 existing.status = PENDING
                 existing.initiator = initiator
                 existing.canViewDiary = canViewDiary
@@ -164,6 +184,27 @@ class CoachLinkService(
         }
         return save(link)
     }
+
+    private fun changeDiaryAccess(
+        link: CoachStudentLinkEntity,
+        canViewDiary: Boolean,
+        caller: String,
+    ) {
+        if (link.canViewDiary == canViewDiary) return
+        link.canViewDiary = canViewDiary
+        val type =
+            if (canViewDiary) CoachingEventType.DIARY_ACCESS_GRANTED else CoachingEventType.DIARY_ACCESS_REVOKED
+        record(type, link, caller)
+    }
+
+    private fun initiatorId(link: CoachStudentLinkEntity): String =
+        if (link.initiator == INITIATOR_STUDENT) link.studentId else link.coachId
+
+    private fun record(
+        type: CoachingEventType,
+        link: CoachStudentLinkEntity,
+        actorId: String,
+    ) = events.record(type, CoachingParties(link.id, link.coachId, link.studentId), actorId)
 
     private fun find(linkId: UUID): CoachStudentLinkEntity =
         links.findById(linkId).orElseThrow { NoSuchElementException("Coach link with id $linkId not found") }
