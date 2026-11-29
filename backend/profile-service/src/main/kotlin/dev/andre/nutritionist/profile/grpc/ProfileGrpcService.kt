@@ -1,17 +1,25 @@
 package dev.andre.nutritionist.profile.grpc
 
 import com.budgetntr.proto.profile.v1.GetProfileRequest
+import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
+import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
 import com.budgetntr.proto.profile.v1.ProfileProto
 import com.budgetntr.proto.profile.v1.ProfileServiceGrpcKt
+import com.budgetntr.proto.profile.v1.PublicProfileProto
+import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdateProfileRequest
+import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 import dev.andre.nutritionist.profile.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.profile.coroutines.DefaultCoroutineDispatchers
 import dev.andre.nutritionist.profile.domain.mapper.toCommand
 import dev.andre.nutritionist.profile.domain.mapper.toProto
+import dev.andre.nutritionist.profile.domain.model.PublicProfile
 import dev.andre.nutritionist.profile.domain.model.UserId
 import dev.andre.nutritionist.profile.grpc.security.currentAuthContext
 import dev.andre.nutritionist.profile.grpc.validation.ProfileRequestValidator
+import dev.andre.nutritionist.profile.service.ClosedProfileException
 import dev.andre.nutritionist.profile.service.ProfileService
+import dev.andre.nutritionist.profile.service.PublicProfileService
 import io.grpc.Status
 import io.grpc.kotlin.GrpcContextElement
 import kotlinx.coroutines.slf4j.MDCContext
@@ -23,6 +31,7 @@ import org.springframework.grpc.server.service.GrpcService
 class ProfileGrpcService(
     private val profileService: ProfileService,
     private val validator: ProfileRequestValidator,
+    private val publicProfileService: PublicProfileService,
     private val dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
 ) : ProfileServiceGrpcKt.ProfileServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(ProfileGrpcService::class.java)
@@ -63,6 +72,74 @@ class ProfileGrpcService(
             profile.toProto()
         }
     }
+
+    override suspend fun getPublicProfiles(request: GetPublicProfilesRequest): GetPublicProfilesResponse {
+        val caller = requireCaller()
+        val ids =
+            request.userIdsList
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+        if (ids.size > PublicProfileService.MAX_BATCH) {
+            throw Status.INVALID_ARGUMENT
+                .withDescription("At most ${PublicProfileService.MAX_BATCH} user_ids per request")
+                .asException()
+        }
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            GetPublicProfilesResponse
+                .newBuilder()
+                .addAllProfiles(publicProfileService.find(ids.map(::UserId), caller).map { it.toProto() })
+                .build()
+        }
+    }
+
+    override suspend fun updatePublicProfile(request: UpdatePublicProfileRequest): PublicProfileProto {
+        val caller = requireCaller()
+        val displayName = if (request.hasDisplayName()) request.displayName else null
+        val isOpen = if (request.hasIsOpen()) request.isOpen else null
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            logger.info("updatePublicProfile called: visibilityChange={}", isOpen)
+            publicProfileService.update(caller, displayName, isOpen).toProto()
+        }
+    }
+
+    override suspend fun setFollow(request: SetFollowRequest): PublicProfileProto {
+        val caller = requireCaller()
+        val author = request.authorId.trim()
+        if (author.isEmpty() || author.length > PublicProfileService.MAX_USER_ID_LENGTH || author == caller.raw) {
+            throw Status.INVALID_ARGUMENT
+                .withDescription("author_id must identify another user")
+                .asException()
+        }
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            try {
+                publicProfileService.setFollow(caller, UserId(author), request.follow).toProto()
+            } catch (closed: ClosedProfileException) {
+                throw Status.FAILED_PRECONDITION.withDescription(closed.message).asException()
+            }
+        }
+    }
+
+    private fun requireCaller(): UserId {
+        val auth = currentAuthContext()
+        val userId = auth.userId
+        if (!auth.isAuthenticated || userId.isNullOrBlank()) {
+            throw Status.UNAUTHENTICATED
+                .withDescription("Missing or invalid authentication credentials")
+                .asException()
+        }
+        return UserId(userId)
+    }
+
+    private fun PublicProfile.toProto(): PublicProfileProto =
+        PublicProfileProto
+            .newBuilder()
+            .setUserId(userId.raw)
+            .setDisplayName(displayName)
+            .setIsOpen(isOpen)
+            .setFollowersCount(followersCount)
+            .setFollowedByCaller(followedByCaller)
+            .build()
 
     /**
      * Проверка прав доступа к профилю (T-021).

@@ -11,6 +11,15 @@ option java_outer_classname = "ProfileOuterClass";
 service ProfileService {
   rpc GetProfile(GetProfileRequest) returns (ProfileProto);
   rpc UpdateProfile(UpdateProfileRequest) returns (ProfileProto);
+
+  // GetPublicProfiles returns the public part of author profiles. Never exposes e-mail or health data.
+  rpc GetPublicProfiles(GetPublicProfilesRequest) returns (GetPublicProfilesResponse);
+
+  // UpdatePublicProfile changes the caller's own display name and visibility.
+  rpc UpdatePublicProfile(UpdatePublicProfileRequest) returns (PublicProfileProto);
+
+  // SetFollow subscribes the caller to an author or removes the subscription.
+  rpc SetFollow(SetFollowRequest) returns (PublicProfileProto);
 }
 
 enum GenderProto {
@@ -70,4 +79,33 @@ message UpdateProfileRequest {
   NutritionGoalProto nutrition_goal = 7;
   double weekly_budget = 8;
   string region_id = 9;
+}
+
+// PublicProfileProto is what other users may see about an author.
+message PublicProfileProto {
+  string user_id = 1;
+  string display_name = 2;
+  // A closed profile accepts no new followers and forbids copying its recipes, products and plans.
+  bool is_open = 3;
+  int64 followers_count = 4;
+  bool followed_by_caller = 5;
+}
+
+message GetPublicProfilesRequest {
+  repeated string user_ids = 1;
+}
+
+message GetPublicProfilesResponse {
+  repeated PublicProfileProto profiles = 1;
+}
+
+// UpdatePublicProfileRequest changes only the fields that are present.
+message UpdatePublicProfileRequest {
+  optional string display_name = 1;
+  optional bool is_open = 2;
+}
+
+message SetFollowRequest {
+  string author_id = 1;
+  bool follow = 2;
 }
