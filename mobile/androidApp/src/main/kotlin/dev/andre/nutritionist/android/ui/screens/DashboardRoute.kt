@@ -51,6 +51,7 @@ fun DashboardRoute(
     onPendingDeletedRecordConsumed: () -> Unit = {},
     onAddMealClick: (MealType) -> Unit = {},
     onMealItemClick: (MealRecordId) -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     currentDestination: AppDestination = AppDestination.Dashboard,
     diaryViewModel: DiaryViewModel = koinViewModel(),
@@ -122,6 +123,7 @@ fun DashboardRoute(
     MainScreen(
         state = uiState,
         currentDestination = currentDestination,
+        onNotificationsClick = onNotificationsClick,
         onDaySelected = { dateEpochMs ->
             diaryViewModel.dispatch(
                 DiaryEvent.Ui.DateSelected(

@@ -202,6 +202,9 @@ fun AppNavHost(
         composable(AppDestination.Dashboard.route) {
             DashboardRoute(
                 isAiRecipeVisible = isAiRecipeVisible,
+                onNotificationsClick = {
+                    navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
+                },
                 pendingDeletedRecord = pendingDeletedMealRecord,
                 onPendingDeletedRecordConsumed = { pendingDeletedMealRecord = null },
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
