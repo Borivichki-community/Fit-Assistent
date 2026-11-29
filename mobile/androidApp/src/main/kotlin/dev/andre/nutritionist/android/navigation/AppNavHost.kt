@@ -2,6 +2,7 @@ package dev.andre.nutritionist.android.navigation
 
 import dev.andre.nutritionist.presentation.publications.PublicationRef
 import dev.andre.nutritionist.android.ui.screens.settings.SettingsRoute
+import dev.andre.nutritionist.android.ui.screens.statistics.StatisticsRoute
 import dev.andre.nutritionist.android.ui.screens.publications.MyPublicationsRoute
 import dev.andre.nutritionist.android.ui.screens.publications.AuthorRoute
 import dev.andre.nutritionist.android.ui.screens.notifications.NotificationsRoute
@@ -620,13 +621,9 @@ fun AppNavHost(
             )
         }
         composable(AppDestination.Statistics.route) {
-            DashboardRoute(
-                currentDestination = AppDestination.Statistics,
-                isAiRecipeVisible = isAiRecipeVisible,
-                onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
-                onNavigateToAiPlan = { date, calories -> navController.navigate(AppDestination.AiRecipe(MealType.LUNCH, date, calories, isPlan = true).route) },
-                onNavigateToRegistration = {
-                    navController.navigate(AppDestination.Registration.route)
+            StatisticsRoute(
+                onNotificationsClick = {
+                    navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
                 },
                 onDestinationSelected = navigateTab,
             )

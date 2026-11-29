@@ -510,4 +510,22 @@
     <string name="publications_confirm_text">“%1$s” will disappear from search. It stays in your own items.</string>
     <string name="author_title">Author</string>
     <string name="author_empty">No publications yet</string>
+    <string name="statistics_overline">FITAPP ANALYTICS</string>
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_period_week">Week</string>
+    <string name="statistics_period_month">Month</string>
+    <string name="statistics_period_all">All time</string>
+    <string name="statistics_previous">Previous period</string>
+    <string name="statistics_next">Next period</string>
+    <string name="statistics_avg_calories">Average calories</string>
+    <string name="statistics_avg_spending">Average spending</string>
+    <string name="statistics_norm">Target:</string>
+    <string name="statistics_norm_missing">set it in your profile</string>
+    <string name="statistics_planned">Plan</string>
+    <string name="statistics_empty_hint">Add dishes to the diary to see the chart</string>
+    <string name="statistics_days_in_norm">Days on target:</string>
+    <string name="statistics_details">Details</string>
+    <string name="statistics_hide">Hide</string>
+    <string name="statistics_total">Total for dishes:</string>
+    <string name="statistics_no_budget">Set a weekly budget in your profile to see the balance</string>
 </resources>

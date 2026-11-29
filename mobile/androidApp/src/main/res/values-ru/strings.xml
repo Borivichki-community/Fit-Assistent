@@ -510,4 +510,22 @@
     <string name="publications_confirm_text">«%1$s» исчезнет из поиска и останется в ваших материалах.</string>
     <string name="author_title">Автор</string>
     <string name="author_empty">Публикаций пока нет</string>
+    <string name="statistics_overline">FITAPP АНАЛИТИКА</string>
+    <string name="statistics_title">Статистика</string>
+    <string name="statistics_period_week">Неделя</string>
+    <string name="statistics_period_month">Месяц</string>
+    <string name="statistics_period_all">Все время</string>
+    <string name="statistics_previous">Предыдущий период</string>
+    <string name="statistics_next">Следующий период</string>
+    <string name="statistics_avg_calories">Средние калории</string>
+    <string name="statistics_avg_spending">Средний расход</string>
+    <string name="statistics_norm">Норма:</string>
+    <string name="statistics_norm_missing">задайте в профиле</string>
+    <string name="statistics_planned">План</string>
+    <string name="statistics_empty_hint">Добавьте блюда в дневник — здесь появится график</string>
+    <string name="statistics_days_in_norm">Дней в норме:</string>
+    <string name="statistics_details">Подробно</string>
+    <string name="statistics_hide">Свернуть</string>
+    <string name="statistics_total">Сумма по блюдам:</string>
+    <string name="statistics_no_budget">Укажите недельный бюджет в профиле, чтобы видеть остаток</string>
 </resources>
