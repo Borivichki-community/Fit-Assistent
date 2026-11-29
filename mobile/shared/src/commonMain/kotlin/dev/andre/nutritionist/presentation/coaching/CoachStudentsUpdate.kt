@@ -28,6 +28,8 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
 
             is CoachStudentsEvent.Ui.SearchChanged -> state { copy(searchQuery = event.value) }
 
+            is CoachStudentsEvent.Ui.FilterSelected -> state { copy(filter = event.filter) }
+
             CoachStudentsEvent.Ui.InviteFormToggled -> state { copy(showInviteForm = !showInviteForm) }
 
             is CoachStudentsEvent.Ui.OpenFeedback -> {
@@ -98,7 +100,9 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
             }
 
             is CoachStudentsEvent.Internal.LinksLoaded -> {
-                state { copy(links = event.links, content = CoachStudentsState.Content.Loaded(event.links)) }
+                state {
+                    copy(links = event.links, overview = event.overview, content = CoachStudentsState.Content.Loaded(event.links))
+                }
             }
 
             is CoachStudentsEvent.Internal.LinksFailed -> {

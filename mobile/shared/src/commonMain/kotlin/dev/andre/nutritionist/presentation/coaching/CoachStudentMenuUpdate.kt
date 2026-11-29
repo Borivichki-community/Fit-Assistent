@@ -40,6 +40,12 @@ class CoachStudentMenuUpdate : DslUpdate<CoachStudentMenuState, CoachStudentMenu
                 commands(CoachStudentMenuCommand.LoadDiary(state.studentId, next))
             }
 
+            is CoachStudentMenuEvent.Ui.DateSelected -> {
+                if (state.dateEpochMs == event.dateEpochMs) return
+                state { copy(dateEpochMs = event.dateEpochMs, diaryRecords = emptyList(), diaryError = null) }
+                commands(CoachStudentMenuCommand.LoadDiary(state.studentId, event.dateEpochMs))
+            }
+
             is CoachStudentMenuEvent.Ui.PlanIdChanged -> {
                 state { copy(selectedPlanIdInput = event.value) }
             }
@@ -108,6 +114,7 @@ class CoachStudentMenuUpdate : DslUpdate<CoachStudentMenuState, CoachStudentMenu
             }
 
             is CoachStudentMenuEvent.Internal.DiaryLoaded -> {
+                if (event.dateEpochMs != null && event.dateEpochMs != state.dateEpochMs) return
                 state {
                     copy(
                         diaryRecords = event.records,

@@ -11,6 +11,7 @@ sealed interface CoachStudentsEvent {
         data class Load(val coachUserId: UserId) : Ui
         data object Retry : Ui
         data class SearchChanged(val value: String) : Ui
+        data class FilterSelected(val filter: CoachClientFilter) : Ui
         data object InviteFormToggled : Ui
         data class OpenFeedback(val linkId: CoachLinkId) : Ui
         data class FeedbackChanged(val text: String) : Ui
@@ -25,7 +26,10 @@ sealed interface CoachStudentsEvent {
     }
 
     sealed interface Internal : CoachStudentsEvent {
-        data class LinksLoaded(val links: List<CoachStudentLink>) : Internal
+        data class LinksLoaded(
+            val links: List<CoachStudentLink>,
+            val overview: Map<UserId, CoachClientOverview> = emptyMap(),
+        ) : Internal
         data class LinksFailed(val error: Throwable) : Internal
         data class StudentInvited(val link: CoachStudentLink) : Internal
         data class InviteFailed(val error: Throwable) : Internal

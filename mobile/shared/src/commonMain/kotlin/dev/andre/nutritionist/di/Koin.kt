@@ -404,7 +404,14 @@ val presentationModule: Module = module {
     }
 
     factory { CoachStudentsUpdate() }
-    factory { CoachStudentsCommandsFlowHandler(coachingRepository = get(), dispatchers = get()) }
+    factory {
+        CoachStudentsCommandsFlowHandler(
+            coachingRepository = get(),
+            dispatchers = get(),
+            diaryRepository = get(),
+            socialRepository = get(),
+        )
+    }
     factory { CoachStudentsUiStateMapper() }
     factory {
         CoachStudentsViewModel(

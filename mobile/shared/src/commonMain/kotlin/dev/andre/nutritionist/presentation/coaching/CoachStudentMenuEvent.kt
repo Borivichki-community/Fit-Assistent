@@ -14,6 +14,7 @@ sealed interface CoachStudentMenuEvent {
         data object Retry : Ui
         data object PreviousDayClicked : Ui
         data object NextDayClicked : Ui
+        data class DateSelected(val dateEpochMs: Long) : Ui
         data class PlanIdChanged(val value: String) : Ui
         data class PlanSelected(val planId: MealPlanTemplateId) : Ui
         data class GrantSourceSelected(val source: GrantSource) : Ui
@@ -34,6 +35,7 @@ sealed interface CoachStudentMenuEvent {
         data class DiaryLoaded(
             val records: List<MealRecord>,
             val error: String?,
+            val dateEpochMs: Long? = null,
         ) : Internal
 
         data class PlanLoaded(val plan: MealPlanTemplate) : Internal

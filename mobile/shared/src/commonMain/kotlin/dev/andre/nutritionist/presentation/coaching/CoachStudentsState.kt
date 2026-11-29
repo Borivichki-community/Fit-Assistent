@@ -5,6 +5,14 @@ import dev.andre.nutritionist.domain.model.IdempotencyKey
 
 import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.model.MealRecord
+
+enum class CoachClientFilter { ALL, NEEDS_ATTENTION, ACTIVE }
+
+data class CoachClientOverview(
+    val name: String? = null,
+    val meals: List<MealRecord>? = null,
+)
 
 data class CoachStudentsState(
     val currentUserId: UserId = UserId(""),
@@ -16,6 +24,8 @@ data class CoachStudentsState(
     val searchQuery: String = "",
     val showInviteForm: Boolean = false,
     val feedback: FeedbackEditor? = null,
+    val overview: Map<UserId, CoachClientOverview> = emptyMap(),
+    val filter: CoachClientFilter = CoachClientFilter.ALL,
 ) {
     data class FeedbackEditor(val linkId: CoachLinkId, val text: String = "", val status: FeedbackStatus = FeedbackStatus.Draft)
 

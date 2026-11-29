@@ -18,6 +18,27 @@ import kotlin.test.assertTrue
 class CoachStudentsFlowTest {
 
     @Test
+    fun searchAndAttentionFilterUseClientNamesAndKnownDiaryState() {
+        val first = CoachStudentLink(CoachLinkId("first"), UserId("coach"), UserId("client-1"), CoachLinkStatus.ACTIVE)
+        val second = CoachStudentLink(CoachLinkId("second"), UserId("coach"), UserId("client-2"), CoachLinkStatus.ACTIVE)
+        val state = CoachStudentsState(
+            content = CoachStudentsState.Content.Loaded(listOf(first, second)),
+            overview = mapOf(
+                first.studentId to CoachClientOverview("Мария Петрова", meals = emptyList()),
+                second.studentId to CoachClientOverview("Марина Соколова"),
+            ),
+            searchQuery = "мар",
+            filter = CoachClientFilter.NEEDS_ATTENTION,
+        )
+
+        val mapped = CoachStudentsUiStateMapper().map(state)
+        val clients = assertIs<CoachStudentsUiState.Content.Success>(mapped.content).links
+        assertEquals(listOf("Мария Петрова"), clients.map { it.studentLabel })
+        assertEquals(listOf("2", "1", "2"), mapped.filters.map { it.countLabel })
+        assertEquals(false, clients.single().nutrition?.hasEntries)
+    }
+
+    @Test
     fun feedbackRetriesWithTheSameKeyAndAppearsForTheClient() {
         val link = CoachStudentLink(
             id = CoachLinkId("link"),

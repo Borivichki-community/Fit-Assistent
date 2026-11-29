@@ -15,7 +15,19 @@ data class CoachStudentLinkUiModel(
     val canOpenDiary: Boolean,
     val feedback: String? = null,
     val feedbackEditor: FeedbackEditorUiModel? = null,
+    val nutrition: CoachClientNutritionUiModel? = null,
 )
+
+data class CoachClientNutritionUiModel(
+    val calories: String,
+    val proteins: String,
+    val fats: String,
+    val carbs: String,
+    val costLabel: String?,
+    val hasEntries: Boolean,
+)
+
+data class CoachClientFilterUiModel(val filter: CoachClientFilter, val countLabel: String)
 
 data class FeedbackEditorUiModel(
     val text: String,
@@ -31,6 +43,8 @@ data class CoachStudentsUiState(
     val content: Content = Content.Loading,
     val searchQuery: String = "",
     val showInviteForm: Boolean = false,
+    val filter: CoachClientFilter = CoachClientFilter.ALL,
+    val filters: List<CoachClientFilterUiModel> = emptyList(),
 ) {
     sealed interface Content {
         data object Loading : Content
