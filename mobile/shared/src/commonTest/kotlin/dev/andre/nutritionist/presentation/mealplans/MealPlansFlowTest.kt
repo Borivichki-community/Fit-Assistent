@@ -94,7 +94,11 @@ class MealPlansFlowTest {
         ).plan
 
         val published = assertIs<MealPlansEvent.Internal.PlanSaved>(
-            handler.handle(flowOf(MealPlansCommand.PublishPlan(created))).toList().single(),
+            handler.handle(
+                flowOf(
+                    MealPlansCommand.UpdatePlan(created.copy(visibility = ContentVisibility.PUBLIC), "Опубликовано"),
+                ),
+            ).toList().single(),
         ).plan
         assertEquals(ContentVisibility.PUBLIC, published.visibility)
 

@@ -1,12 +1,23 @@
 package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.domain.model.AccessMode
-import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealPlanItemId
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
+
+/** Данные, загружаемые при открытии экрана и повторном поиске. */
+data class MealPlansSnapshot(
+    val plans: List<MealPlanTemplate>,
+    val recipes: List<Recipe>,
+    val initialPlan: MealPlanTemplate? = null,
+    val activePlanId: MealPlanTemplateId? = null,
+    val targets: PlanTargets = PlanTargets(),
+    val favoriteIds: Set<String> = emptySet(),
+)
 
 sealed interface MealPlansEvent {
     sealed interface Ui : MealPlansEvent {
@@ -24,11 +35,35 @@ sealed interface MealPlansEvent {
         data class PriceRubChanged(val value: String) : Ui
         data class SearchQueryChanged(val value: String) : Ui
         data object SearchClicked : Ui
+
+        data class PlanSelected(val planId: MealPlanTemplateId) : Ui
+        data class DaySelected(val day: Int) : Ui
+        data class SlotToggled(val slot: MealType) : Ui
+
+        data object NewPlanClicked : Ui
+        data object EditClicked : Ui
+        data object EditSaved : Ui
+        data object MenuClicked : Ui
+        data object SettingsClicked : Ui
+        data object SettingsSaved : Ui
+        data object SheetDismissed : Ui
         data object CreatePlanClicked : Ui
+
+        data class AddDishClicked(val slot: MealType) : Ui
+        data class DishPicked(val recipeId: RecipeId) : Ui
+        data class ItemRemoveClicked(val itemId: MealPlanItemId) : Ui
+        data object UndoRemoveClicked : Ui
+        data class ItemScaled(val itemId: MealPlanItemId, val portionsDelta: Double) : Ui
+        data class FavoriteClicked(val itemId: MealPlanItemId) : Ui
+
         data class PublishPlanClicked(val planId: MealPlanTemplateId) : Ui
-        data class OpenPlanDetailsClicked(val planId: MealPlanTemplateId) : Ui
+        data class UnpublishPlanClicked(val planId: MealPlanTemplateId) : Ui
+        data class SetActiveClicked(val planId: MealPlanTemplateId) : Ui
+        data class DeleteClicked(val planId: MealPlanTemplateId) : Ui
+        data object DeleteConfirmed : Ui
         data class SubscribeToPlanClicked(val planId: MealPlanTemplateId) : Ui
         data class ApplyPlanDayClicked(val planId: MealPlanTemplateId, val dayNumber: Int = 1) : Ui
+
         data class PublishRecipeClicked(val recipeId: RecipeId) : Ui
         data class ForkRecipeClicked(val recipeId: RecipeId) : Ui
         data class LogRecipeToDiaryClicked(val recipeId: RecipeId) : Ui
@@ -36,15 +71,22 @@ sealed interface MealPlansEvent {
     }
 
     sealed interface Internal : MealPlansEvent {
-        data class DataLoaded(
-            val plans: List<MealPlanTemplate>,
-            val selectedPlan: MealPlanTemplate?,
-            val recipes: List<Recipe>,
+        data class DataLoaded(val snapshot: MealPlansSnapshot) : Internal
+        data class LoadFailed(val error: Throwable) : Internal
+        data class PlanSaved(
+            val plan: MealPlanTemplate,
+            val message: String? = null,
+            val extras: Map<MealPlanItemId, PlanItemExtras> = emptyMap(),
         ) : Internal
 
-        data class LoadFailed(val error: Throwable) : Internal
-        data class PlanSaved(val plan: MealPlanTemplate, val message: String) : Internal
-        data class PlanDetailsLoaded(val plan: MealPlanTemplate) : Internal
+        data class PlanDetailsLoaded(
+            val plan: MealPlanTemplate,
+            val extras: Map<MealPlanItemId, PlanItemExtras> = emptyMap(),
+        ) : Internal
+
+        data class PlanDeleted(val planId: MealPlanTemplateId) : Internal
+        data class ActivePlanChanged(val planId: MealPlanTemplateId) : Internal
+        data class FavoriteChanged(val sourceId: String, val isFavorite: Boolean) : Internal
         data class RecipeUpdated(val recipe: Recipe, val message: String) : Internal
         data class ActionSucceeded(val message: String) : Internal
         data class ActionFailed(val error: Throwable) : Internal

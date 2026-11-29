@@ -364,6 +364,12 @@ fun AppNavHost(
                 initialPlanId = rawPlanId?.let(::MealPlanTemplateId),
                 onDestinationSelected = navigateTab.takeIf { rawPlanId == null },
                 onBackClick = { navController.popBackStack() },
+                onOpenRecipe = { recipeId ->
+                    navController.navigate(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
+                },
+                onOpenProduct = { productId ->
+                    navController.navigate(AppDestination.ProductDetail(productId = productId.raw).route)
+                },
             )
         }
         composable(AppDestination.Recipes.route) {

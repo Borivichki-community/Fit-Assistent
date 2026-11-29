@@ -1,0 +1,197 @@
+package dev.andre.nutritionist.presentation.mealplans
+
+import dev.andre.nutritionist.domain.model.MealPlanDay
+import dev.andre.nutritionist.domain.model.MealPlanItem
+import dev.andre.nutritionist.domain.model.MealPlanItemId
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.PlanItemType
+import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.model.findItem
+import dev.andre.nutritionist.domain.model.itemsOfDay
+import dev.andre.nutritionist.domain.usecase.ApplyMealPlanDayToDiaryUseCase
+import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
+import dev.andre.nutritionist.fake.FakeCoachingRepository
+import dev.andre.nutritionist.fake.FakeDiaryRepository
+import dev.andre.nutritionist.fake.FakeMealPlanRepository
+import dev.andre.nutritionist.fake.FakeRecipeCatalogRepository
+import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MealPlansScreenLogicTest {
+
+    private val owner = UserId("owner")
+    private val planId = MealPlanTemplateId("plan")
+    private val update = MealPlansUpdate()
+    private val mapper = MealPlansUiStateMapper()
+
+    private val porridge = item("porridge", MealType.BREAKFAST, weight = 200.0, calories = 320.0)
+    private val chicken = item("chicken", MealType.LUNCH, weight = 300.0, calories = 480.0)
+
+    private val plan = MealPlanTemplate(
+        id = planId,
+        authorId = owner,
+        title = "Сушка 2400",
+        description = "снижение жировой массы",
+        durationDays = 2,
+        days = listOf(MealPlanDay(1, listOf(porridge, chicken))),
+    )
+
+    private val state = MealPlansState(
+        currentUserId = owner,
+        plans = listOf(plan),
+        selectedPlanId = planId,
+        activePlanId = planId,
+        itemExtras = mapOf(
+            porridge.id to PlanItemExtras(cost = Money.fromMinor(18_000), portionWeightGrams = 200.0),
+            chicken.id to PlanItemExtras(portionWeightGrams = 300.0),
+        ),
+        targets = PlanTargets(calories = 2000, dailyBudget = Money.fromMinor(180_000)),
+        content = MealPlansState.Content.Loaded,
+    )
+
+    @Test
+    fun mapperBuildsHeaderSummaryAndMealSections() {
+        val success = assertIs<MealPlansUiState.Content.Success>(mapper.map(state).content)
+
+        assertEquals("Цель: снижение жировой массы", success.header.subtitle)
+        assertTrue(success.header.isActive)
+        assertEquals(listOf("СУШКА 2400"), success.tabs.map { it.title })
+        val selected = requireNotNull(success.plan)
+        assertEquals("из 2 000 ккал", selected.summary.caloriesTargetLabel)
+        // У курицы цена неизвестна, поэтому сумма помечена как неполная.
+        assertEquals("≈ 180 ₽", selected.summary.totalCostLabel)
+        assertEquals("Бюджет: ~1 800 ₽", selected.summary.budgetLabel)
+        assertEquals(MealType.entries.toList(), selected.sections.map { it.section.type })
+        assertEquals("1 блюдо", selected.sections.first().countLabel)
+        assertEquals("16% от суточной нормы", selected.sections.first().section.entries.single().dailyBalanceShareLabel)
+        assertNull(selected.sections.last().countLabel)
+        assertEquals(listOf("День 1", "День 2"), selected.days.map { it.label })
+    }
+
+    @Test
+    fun foreignPlanIsReadOnly() {
+        val foreign = state.copy(currentUserId = UserId("guest"))
+
+        val success = assertIs<MealPlansUiState.Content.Success>(mapper.map(foreign).content)
+
+        assertEquals(false, success.header.canEdit)
+        assertEquals(false, success.plan?.summary?.canAddDish)
+        assertTrue(update.update(foreign, MealPlansEvent.Ui.ItemRemoveClicked(porridge.id)).commands.isEmpty())
+    }
+
+    @Test
+    fun removedDishCanBeRestored() {
+        val removal = update.update(state, MealPlansEvent.Ui.ItemRemoveClicked(porridge.id))
+        val removed = requireNotNull(removal.state)
+
+        assertNull(removed.selectedPlan?.findItem(porridge.id))
+        assertIs<MealPlansNews.ShowUndoRemove>(removal.news.single())
+        assertIs<MealPlansCommand.UpdatePlan>(removal.commands.single())
+
+        val saved = requireNotNull(
+            update.update(removed, MealPlansEvent.Internal.PlanSaved(requireNotNull(removed.selectedPlan))).state,
+        )
+        val restore = update.update(saved, MealPlansEvent.Ui.UndoRemoveClicked)
+
+        assertEquals(porridge, restore.state?.selectedPlan?.findItem(porridge.id))
+        assertIs<MealPlansCommand.UpdatePlan>(restore.commands.single())
+    }
+
+    @Test
+    fun portionScalingRecalculatesNutritionAndStopsAtHalfPortion() {
+        val half = update.update(state, MealPlansEvent.Ui.ItemScaled(porridge.id, -0.5))
+        val scaled = requireNotNull(half.state?.selectedPlan?.findItem(porridge.id))
+
+        assertEquals(100.0, scaled.weightGrams)
+        assertEquals(160.0, scaled.nutrition.calories)
+        assertEquals(Money.fromMinor(9_000), half.state?.itemExtras?.get(porridge.id)?.cost)
+
+        val idle = requireNotNull(half.state).copy(isSubmitting = false)
+        assertTrue(update.update(idle, MealPlansEvent.Ui.ItemScaled(porridge.id, -0.5)).commands.isEmpty())
+    }
+
+    @Test
+    fun deletingPlanRequiresConfirmation() {
+        val asked = requireNotNull(update.update(state, MealPlansEvent.Ui.DeleteClicked(planId)).state)
+        assertEquals(MealPlansSheet.ConfirmDelete(planId), asked.sheet)
+
+        val confirmed = update.update(asked, MealPlansEvent.Ui.DeleteConfirmed)
+
+        assertEquals(MealPlansCommand.DeletePlan(planId), confirmed.commands.single())
+    }
+
+    @Test
+    fun loadedDataPrefersActivePlanAndRequestsItsDetails() {
+        val other = plan.copy(id = MealPlanTemplateId("other"))
+
+        val next = update.update(
+            MealPlansState(currentUserId = owner),
+            MealPlansEvent.Internal.DataLoaded(
+                MealPlansSnapshot(plans = listOf(plan, other), recipes = emptyList(), activePlanId = other.id),
+            ),
+        )
+
+        assertEquals(other.id, next.state?.selectedPlanId)
+        assertEquals(MealPlansCommand.LoadPlanDetails(other.id), next.commands.single())
+    }
+
+    @Test
+    fun pickedRecipeIsAddedToSelectedDayAndSlot() = runTest {
+        val plans = FakeMealPlanRepository().apply { plans.add(plan) }
+        val recipes = FakeRecipeCatalogRepository()
+        val soup = Recipe(
+            id = RecipeId("soup"),
+            title = "Суп",
+            totalWeightGrams = 600.0,
+            servingsCount = 2,
+            nutrition = NutritionFacts(calories = 50.0),
+            estimatedCost = Money.fromMinor(30_000),
+        )
+        recipes.saveRecipe(soup)
+        val dispatchers = TestCoroutineDispatchers()
+        val handler = MealPlansCommandsFlowHandler(
+            mealPlanRepository = plans,
+            recipeCatalogRepository = recipes,
+            coachingRepository = FakeCoachingRepository(),
+            logRecipeToDiaryUseCase = LogRecipeToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+            applyMealPlanDayToDiaryUseCase = ApplyMealPlanDayToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+            dispatchers = dispatchers,
+        )
+
+        val event = handler.handle(
+            flowOf(MealPlansCommand.AddDish(owner, planId, 2, MealType.DINNER, soup)),
+        ).toList().single()
+
+        val saved = assertIs<MealPlansEvent.Internal.PlanSaved>(event).plan
+        val added = saved.itemsOfDay(2).single()
+        assertEquals(MealType.DINNER, added.mealSlot)
+        assertEquals(300.0, added.weightGrams)
+        assertEquals(150.0, added.nutrition.calories)
+        assertEquals(2, saved.itemsOfDay(1).size)
+    }
+
+    private fun item(id: String, slot: MealType, weight: Double, calories: Double) = MealPlanItem(
+        id = MealPlanItemId(id),
+        planId = MealPlanTemplateId("plan"),
+        dayNumber = 1,
+        mealSlot = slot,
+        itemType = PlanItemType.RECIPE,
+        itemId = "recipe-$id",
+        nameSnapshot = id,
+        weightGrams = weight,
+        nutrition = NutritionFacts(calories = calories, proteins = 20.0, fats = 10.0, carbs = 30.0),
+    )
+}

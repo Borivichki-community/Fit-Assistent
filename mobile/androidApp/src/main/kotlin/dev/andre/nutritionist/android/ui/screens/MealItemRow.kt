@@ -82,6 +82,7 @@ fun MealItemRow(
     onDragDelta: (Offset) -> Unit = {},
     onDragEnd: () -> Unit = {},
     onDragCancel: () -> Unit = {},
+    canDelete: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -123,6 +124,7 @@ fun MealItemRow(
         state = dismissState,
         modifier = modifier.clip(shape),
         enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = canDelete,
         gesturesEnabled = !isDragging,
         backgroundContent = {
             if (hintOffset.value != 0f || dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
@@ -155,7 +157,11 @@ fun MealItemRow(
                 }
                 .alpha(if (isDragging) 0.35f else 1f)
                 .clickable(onClick = onClick)
-                .semantics { customActions = listOf(CustomAccessibilityAction(deleteLabel) { currentDelete(); true }) }
+                .semantics {
+                    if (canDelete) {
+                        customActions = listOf(CustomAccessibilityAction(deleteLabel) { currentDelete(); true })
+                    }
+                }
                 .testTag("meal_item_${entry.id.raw}"),
             shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,

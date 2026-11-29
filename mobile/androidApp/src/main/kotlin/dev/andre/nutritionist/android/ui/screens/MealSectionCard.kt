@@ -62,6 +62,10 @@ fun MealSectionCard(
     onItemDragDelta: (Offset) -> Unit = {},
     onItemDragEnd: () -> Unit = {},
     onItemDragCancel: () -> Unit = {},
+    badgeLabel: String? = null,
+    canAdd: Boolean = true,
+    canDelete: Boolean = true,
+    showEmptyBreakfastCard: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -113,6 +117,7 @@ fun MealSectionCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -153,7 +158,22 @@ fun MealSectionCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
+                if (badgeLabel != null) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = extendedColors.emeraldAccent.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.28f)),
+                    ) {
+                        Text(
+                            text = badgeLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = extendedColors.emeraldAccent,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                if (canAdd) Surface(
                     onClick = { onAddMealClick(meal.type) },
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -203,6 +223,7 @@ fun MealSectionCard(
                         onFavoriteClick = { onToggleFavoriteClick(entry.id) },
                         onScalePortion = { onScaleMeal(entry.id, it) },
                         showDeleteHint = showDeleteHint && index == 0,
+                        canDelete = canDelete,
                         isDragging = draggingRecordId == entry.id,
                         onDragStart = { pointerWindow -> onItemDragStart(entry, pointerWindow) },
                         onDragDelta = onItemDragDelta,
@@ -212,7 +233,7 @@ fun MealSectionCard(
                 }
             }
         }
-        if (meal.isExpanded && meal.type == MealType.BREAKFAST && meal.entries.isEmpty()) {
+        if (showEmptyBreakfastCard && meal.isExpanded && meal.type == MealType.BREAKFAST && meal.entries.isEmpty()) {
             EmptyBreakfastCard(
                 onGenerate = onGenerateBreakfast,
                 onCreateManually = { onAddMealClick(meal.type) },

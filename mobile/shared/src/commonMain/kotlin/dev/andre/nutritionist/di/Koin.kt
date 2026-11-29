@@ -342,6 +342,10 @@ val presentationModule: Module = module {
             logRecipeToDiaryUseCase = get(),
             applyMealPlanDayToDiaryUseCase = get(),
             dispatchers = get(),
+            profileRepository = getOrNull(),
+            catalogRepository = getOrNull(),
+            recipeRepository = getOrNull(),
+            settingsRepository = getOrNull(),
         )
     }
     factory { MealPlansUiStateMapper() }

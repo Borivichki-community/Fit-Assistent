@@ -21,6 +21,7 @@ import kotlin.uuid.Uuid
 data class MealPlanPlacement(
     val plans: Set<MealPlanTemplateId>,
     val meal: MealType,
+    val dayNumber: Int = 1,
 )
 
 sealed interface PlannedFoodSource {
@@ -60,13 +61,14 @@ class PlaceFoodInMealPlansUseCase(private val repository: MealPlanRepository) {
             is PlannedFoodSource.Product -> PlanItemType.PRODUCT to source.id.raw
             is PlannedFoodSource.Recipe -> PlanItemType.RECIPE to source.id.raw
         }
-        require(sourceId.isNotBlank() && placement.plans.isNotEmpty())
+        require(sourceId.isNotBlank() && placement.plans.isNotEmpty() && placement.dayNumber >= 1)
         for (id in placement.plans) {
             val plan = repository.getMealPlanById(id).getOrThrow()
             if (plan.authorId != userId) {
                 throw DomainError.ValidationError(field = "plan", reason = "Plan must belong to the current user")
             }
-            val day = plan.days.firstOrNull { it.dayNumber == 1 } ?: MealPlanDay(dayNumber = 1)
+            val dayNumber = placement.dayNumber
+            val day = plan.days.firstOrNull { it.dayNumber == dayNumber } ?: MealPlanDay(dayNumber = dayNumber)
             if (day.items.any {
                 it.mealSlot == placement.meal && it.itemType == itemType && it.itemId == sourceId &&
                     it.nameSnapshot == food.name && it.weightGrams == food.grams && it.nutrition == food.nutrition &&
@@ -75,7 +77,7 @@ class PlaceFoodInMealPlansUseCase(private val repository: MealPlanRepository) {
             val item = MealPlanItem(
                 id = MealPlanItemId(Uuid.random().toString()),
                 planId = id,
-                dayNumber = 1,
+                dayNumber = dayNumber,
                 mealSlot = placement.meal,
                 itemType = itemType,
                 itemId = sourceId,
@@ -84,8 +86,8 @@ class PlaceFoodInMealPlansUseCase(private val repository: MealPlanRepository) {
                 nutrition = food.nutrition,
                 estimatedCost = food.cost,
             )
-            val updatedDay = MealPlanDay(dayNumber = 1, items = day.items + item)
-            val updated = plan.copy(days = (plan.days.filterNot { it.dayNumber == 1 } + updatedDay).sortedBy { it.dayNumber })
+            val updatedDay = MealPlanDay(dayNumber = dayNumber, items = day.items + item)
+            val updated = plan.copy(days = (plan.days.filterNot { it.dayNumber == dayNumber } + updatedDay).sortedBy { it.dayNumber })
             repository.updateMealPlan(updated).getOrThrow()
         }
     }

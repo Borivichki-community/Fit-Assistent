@@ -2,14 +2,17 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealPlanItem
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 
 sealed interface MealPlansCommand {
     data class LoadAll(
+        val userId: UserId,
         val query: String,
         val initialPlanId: MealPlanTemplateId?,
     ) : MealPlansCommand
@@ -26,8 +29,19 @@ sealed interface MealPlansCommand {
         val starterRecipe: Recipe?,
     ) : MealPlansCommand
 
-    data class PublishPlan(val plan: MealPlanTemplate) : MealPlansCommand
+    data class UpdatePlan(val plan: MealPlanTemplate, val message: String?) : MealPlansCommand
     data class LoadPlanDetails(val planId: MealPlanTemplateId) : MealPlansCommand
+    data class AddDish(
+        val userId: UserId,
+        val planId: MealPlanTemplateId,
+        val dayNumber: Int,
+        val slot: MealType,
+        val recipe: Recipe,
+    ) : MealPlansCommand
+
+    data class DeletePlan(val planId: MealPlanTemplateId) : MealPlansCommand
+    data class SetActivePlan(val planId: MealPlanTemplateId) : MealPlansCommand
+    data class ToggleFavorite(val item: MealPlanItem) : MealPlansCommand
     data class SubscribeToPlan(val userId: UserId, val planId: MealPlanTemplateId) : MealPlansCommand
     data class ApplyPlanDay(val plan: MealPlanTemplate, val dayNumber: Int) : MealPlansCommand
     data class PublishRecipe(val recipeId: RecipeId) : MealPlansCommand
