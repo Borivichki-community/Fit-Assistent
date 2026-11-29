@@ -1816,3 +1816,8 @@
 
 
 
+
+### 2026-11-29 — Develop integration after PR #77
+
+- Verification: Git merge trees and GitHub PR mergeability. The squash merge of KAN-91 has the same tree as the original PR head. Added updated develop to KAN-93 through KAN-97 while retaining each feature tree.
+- KAN-93 through KAN-97 target develop in PRs #78 through #82. GitHub reports all five as mergeable. Gradle tests were not rerun because the merges did not change source files.
