@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.catalog
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
@@ -114,7 +115,7 @@ class CatalogCommandsFlowHandler(
                 .debounce { cmd -> if (cmd.forceRefresh) 0L else debounceMillis }
                 .distinctUntilChanged { old, new ->
                     !new.forceRefresh && old.query == new.query && old.filterType == new.filterType &&
-                        old.nutrition == new.nutrition && old.source == new.source
+                        old.nutrition == new.nutrition && old.sources == new.sources
                 }
                 .flatMapLatest { cmd -> executeOnlineSearch(cmd) }
                 .collect { send(it) }
@@ -140,11 +141,12 @@ class CatalogCommandsFlowHandler(
 
     private fun executeLoadDailyTarget(): Flow<CatalogEvent> = flow {
         val userId = userIdProvider.getUserId()
-        val profile = userId?.let { profileRepository.observeProfile(it).firstOrNull() } ?: return@flow
+        val profile = userId?.let { profileRepository.observeProfile(it).firstOrNull() }
         emit(
             CatalogEvent.Internal.DailyTargetLoaded(
-                targetCalories = profile.nutritionGoal.targetCalories,
-                regionId = profile.regionId,
+                targetCalories = profile?.nutritionGoal?.targetCalories ?: 2000,
+                regionId = profile?.regionId,
+                currentUserId = userId,
             ),
         )
     }
@@ -154,41 +156,62 @@ class CatalogCommandsFlowHandler(
             emit(CatalogEvent.Internal.ConnectivityChanged(false))
             return@flow
         }
-        val regionId = userIdProvider.getUserId()
-            ?.let { profileRepository.observeProfile(it).firstOrNull() }
-            ?.regionId
+        val userId = userIdProvider.getUserId()
+        val regionId = userId?.let { profileRepository.observeProfile(it).firstOrNull()?.regionId }
+        val sources = cmd.sources.ifEmpty { setOf(CatalogSearchSource.ALL) }
         try {
             val result = coroutineScope {
                 val productsDeferred = if (cmd.filterType != CatalogFilterType.RECIPES) {
                     async {
-                        catalogRepository.searchProducts(
-                            query = cmd.query,
-                            minCalories = cmd.nutrition.minCalories,
-                            maxCalories = cmd.nutrition.maxCalories,
-                            minProteins = cmd.nutrition.minProteins,
-                            maxProteins = cmd.nutrition.maxProteins,
-                            minFats = cmd.nutrition.minFats,
-                            maxFats = cmd.nutrition.maxFats,
-                            minCarbs = cmd.nutrition.minCarbs,
-                            maxCarbs = cmd.nutrition.maxCarbs,
-                            source = cmd.source,
-                            regionId = regionId,
-                            pageSize = 30,
-                        )
+                        runCatching {
+                            sources.flatMap { source ->
+                                val selection = setOf(source)
+                                matchingSearchPage(
+                                    matches = { it: Product -> it.matchesCatalogSources(selection, userId) },
+                                ) { token ->
+                                    catalogRepository.searchProducts(
+                                        query = cmd.query,
+                                        minCalories = cmd.nutrition.minCalories,
+                                        maxCalories = cmd.nutrition.maxCalories,
+                                        minProteins = cmd.nutrition.minProteins,
+                                        maxProteins = cmd.nutrition.maxProteins,
+                                        minFats = cmd.nutrition.minFats,
+                                        maxFats = cmd.nutrition.maxFats,
+                                        minCarbs = cmd.nutrition.minCarbs,
+                                        maxCarbs = cmd.nutrition.maxCarbs,
+                                        source = source,
+                                        regionId = regionId,
+                                        pageSize = RESULTS_PER_SOURCE,
+                                        pageToken = token.orEmpty(),
+                                    ).getOrThrow()
+                                }
+                            }.distinctBy(Product::id)
+                        }
                     }
                 } else {
                     null
                 }
                 val recipesDeferred = if (cmd.filterType != CatalogFilterType.PRODUCTS) {
                     async {
-                        recipeCatalogRepository.searchPublicRecipes(
-                            RecipeSearchCriteria(
-                                query = cmd.query,
-                                nutrition = cmd.nutrition,
-                                source = cmd.source,
-                                pageSize = 30,
-                            ),
-                        )
+                        runCatching {
+                            sources.flatMap { source ->
+                                val selection = setOf(source)
+                                matchingSearchPage(
+                                    matches = { it: Recipe -> it.matchesCatalogSources(selection, userId) },
+                                ) { token ->
+                                    val page = recipeCatalogRepository.searchPublicRecipes(
+                                        RecipeSearchCriteria(
+                                            query = cmd.query,
+                                            nutrition = cmd.nutrition,
+                                            source = source,
+                                            pageSize = RESULTS_PER_SOURCE,
+                                            pageToken = token,
+                                        ),
+                                    ).getOrThrow()
+                                    page.items to page.nextPageToken
+                                }
+                            }.distinctBy(Recipe::id)
+                        }
                     }
                 } else {
                     null
@@ -202,8 +225,8 @@ class CatalogCommandsFlowHandler(
                 if (productsErr is CancellationException) throw productsErr
                 if (recipesErr is CancellationException) throw recipesErr
 
-                val products = productsRes?.getOrNull()?.first.orEmpty()
-                val recipes = recipesRes?.getOrNull()?.items.orEmpty()
+                val products = productsRes?.getOrNull().orEmpty()
+                val recipes = recipesRes?.getOrNull().orEmpty()
 
                 val shouldFail = when (cmd.filterType) {
                     CatalogFilterType.ALL -> productsErr != null && recipesErr != null
@@ -249,6 +272,22 @@ class CatalogCommandsFlowHandler(
         }
     }
 
+    private suspend fun <T> matchingSearchPage(
+        matches: (T) -> Boolean,
+        load: suspend (pageToken: String?) -> Pair<List<T>, String?>,
+    ): List<T> {
+        val items = mutableListOf<T>()
+        val seenTokens = mutableSetOf<String>()
+        // mutable by design: each request uses the previous page's cursor.
+        var token: String? = null
+        do {
+            val (page, next) = load(token)
+            items += page.filter(matches)
+            token = next?.takeIf { it.isNotBlank() && seenTokens.add(it) }
+        } while (items.size < RESULTS_PER_SOURCE && token != null)
+        return items.take(RESULTS_PER_SOURCE)
+    }
+
     private fun executeToggleFavoriteProduct(product: Product): Flow<CatalogEvent> = flow {
         val regionId = userIdProvider.getUserId()
             ?.let { profileRepository.observeProfile(it).firstOrNull() }
@@ -278,5 +317,6 @@ class CatalogCommandsFlowHandler(
 
     companion object {
         const val DEFAULT_DEBOUNCE_MILLIS: Long = 300L
+        private const val RESULTS_PER_SOURCE = 30
     }
 }

@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
@@ -37,6 +38,23 @@ class CatalogUpdateTest {
         cookingTimeMinutes = 15,
         nutrition = NutritionFacts(calories = 220.0, proteins = 14.0, fats = 8.0, carbs = 22.0),
     )
+
+    @Test
+    fun `type and source chips combine and can be deselected`() {
+        val initial = CatalogState()
+        val products = requireNotNull(update.update(initial, CatalogEvent.Ui.FilterTypeSelected(CatalogFilterType.PRODUCTS)).state)
+        assertEquals(CatalogFilterType.PRODUCTS, products.filterType)
+        val both = requireNotNull(update.update(products, CatalogEvent.Ui.FilterTypeSelected(CatalogFilterType.RECIPES)).state)
+        assertEquals(setOf(CatalogFilterType.PRODUCTS, CatalogFilterType.RECIPES), both.selectedTypes)
+        assertEquals(CatalogFilterType.ALL, both.filterType)
+
+        val mine = requireNotNull(update.update(both, CatalogEvent.Ui.SourceSelected(CatalogSearchSource.MINE)).state)
+        val combined = update.update(mine, CatalogEvent.Ui.SourceSelected(CatalogSearchSource.COMMUNITY))
+        val search = combined.commands.single() as CatalogCommand.SearchOnline
+        assertEquals(setOf(CatalogSearchSource.MINE, CatalogSearchSource.COMMUNITY), search.sources)
+        val community = requireNotNull(update.update(requireNotNull(combined.state), CatalogEvent.Ui.SourceSelected(CatalogSearchSource.MINE)).state)
+        assertEquals(setOf(CatalogSearchSource.COMMUNITY), community.sources)
+    }
 
     @Test
     fun `Catalog does not generate a healthy hashtag for protein-rich recipes`() {

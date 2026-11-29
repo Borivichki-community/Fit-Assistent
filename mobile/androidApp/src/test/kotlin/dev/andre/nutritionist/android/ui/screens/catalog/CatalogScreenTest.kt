@@ -37,7 +37,7 @@ class CatalogScreenTest {
     }
 
     @Test
-    fun `type filters are visible and advanced filters open`() {
+    fun `type and source filters open together in one row`() {
         val current = mutableStateOf(CatalogUiState(content = CatalogUiState.Content.Empty))
         composeTestRule.setContent {
             FitAssistantTheme(darkTheme = false) {
@@ -52,11 +52,11 @@ class CatalogScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("catalog_filter_all").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("catalog_filter_products").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("catalog_filter_recipes").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("catalog_advanced_filters").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("catalog_filter_row").assertDoesNotExist()
         composeTestRule.onNodeWithTag("catalog_filters_toggle").performClick()
+        composeTestRule.onNodeWithTag("catalog_filter_row").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("catalog_filter_products").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("catalog_source_MINE").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("catalog_nutrition_MIN_CALORIES").assertIsDisplayed()
     }
 
@@ -120,6 +120,8 @@ class CatalogScreenTest {
         }
 
         composeTestRule.onNodeWithText("Овсяноблин с сыром").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("catalog_fav_rec-1").performClick()
+        assertTrue(captured.contains(CatalogEvent.Ui.ToggleFavorite("rec-1", CatalogItemKind.RECIPE)))
         composeTestRule.onNodeWithTag("catalog_item_rec-1").performClick()
         assertTrue(captured.contains(CatalogEvent.Ui.ItemClicked("rec-1", CatalogItemKind.RECIPE)))
         composeTestRule.onNodeWithTag("catalog_create_product_btn").assertIsDisplayed().performClick()

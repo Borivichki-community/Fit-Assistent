@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
@@ -36,6 +37,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         mode = event.mode,
                         activeTab = event.initialTab,
                         filterType = effectiveFilterType,
+                        selectedTypes = if (effectiveFilterType == CatalogFilterType.PRODUCTS) setOf(effectiveFilterType) else emptySet(),
                         content = initialContent,
                     )
                 }
@@ -48,7 +50,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     commands(
                         CatalogCommand.SearchOnline(
                             nutrition = state.nutritionFilter,
-                            source = state.source,
+                            sources = state.sources,
                             query = state.query.trim(),
                             filterType = effectiveFilterType,
                             forceRefresh = true,
@@ -78,7 +80,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                             commands(
                                 CatalogCommand.SearchOnline(
                                     nutrition = state.nutritionFilter,
-                                    source = state.source,
+                                    sources = state.sources,
                                     query = state.query.trim(),
                                     filterType = state.filterType,
                                     forceRefresh = true,
@@ -130,7 +132,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                             commands(
                                 CatalogCommand.SearchOnline(
                                     nutrition = state.nutritionFilter,
-                                    source = state.source,
+                                    sources = state.sources,
                                     query = event.query.trim(),
                                     filterType = state.filterType,
                                 ),
@@ -187,50 +189,29 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             is CatalogEvent.Ui.SourceSelected -> {
-                if (state.source == event.source) return
-                state { copy(source = event.source) }
-                refreshAdvancedSearch(state.copy(source = event.source))
+                val selected = when {
+                    event.source == CatalogSearchSource.ALL -> emptySet()
+                    event.source in state.sources -> state.sources - event.source
+                    else -> state.sources + event.source
+                }
+                val next = state.copy(sources = selected)
+                state { next }
+                refreshAdvancedSearch(next)
             }
 
             is CatalogEvent.Ui.FilterTypeSelected -> {
-                if (state.filterType == event.filterType) return
-                when (state.activeTab) {
-                    CatalogTab.ALL_DISHES -> {
-                        if (!state.isOnline) {
-                            state {
-                                copy(filterType = event.filterType, content = CatalogState.Content.Offline)
-                            }
-                        } else {
-                            state {
-                                copy(filterType = event.filterType, content = CatalogState.Content.Loading)
-                            }
-                            commands(
-                                CatalogCommand.SearchOnline(
-                                    nutrition = state.nutritionFilter,
-                                    source = state.source,
-                                    query = state.query.trim(),
-                                    filterType = event.filterType,
-                                    forceRefresh = true,
-                                ),
-                            )
-                        }
-                    }
-
-                    CatalogTab.FAVORITES -> {
-                        state {
-                            copy(
-                                filterType = event.filterType,
-                                content = evaluateLocalFavoritesContent(
-                                    products = favoriteProducts,
-                                    recipes = favoriteRecipes,
-                                    query = query,
-                                    filterType = event.filterType,
-                                    mealFilter = mealFilter,
-                                ),
-                            )
-                        }
-                    }
+                if (state.mode == CatalogLaunchMode.PickIngredient) return
+                val selected = when {
+                    event.filterType == CatalogFilterType.ALL -> emptySet()
+                    event.filterType in state.selectedTypes -> state.selectedTypes - event.filterType
+                    else -> state.selectedTypes + event.filterType
                 }
+                val next = state.copy(
+                    selectedTypes = selected,
+                    filterType = selected.singleOrNull() ?: CatalogFilterType.ALL,
+                )
+                state { next }
+                refreshAdvancedSearch(next)
             }
 
             is CatalogEvent.Ui.MealFilterSelected -> {
@@ -298,7 +279,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         commands(
                             CatalogCommand.SearchOnline(
                                 nutrition = state.nutritionFilter,
-                                source = state.source,
+                                sources = state.sources,
                                 query = state.query.trim(),
                                 filterType = state.filterType,
                                 forceRefresh = true,
@@ -327,7 +308,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     commands(
                         CatalogCommand.SearchOnline(
                             nutrition = state.nutritionFilter,
-                            source = state.source,
+                            sources = state.sources,
                             query = state.query.trim(),
                             filterType = state.filterType,
                             forceRefresh = true,
@@ -341,6 +322,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     copy(
                         dailyTargetCalories = event.targetCalories.coerceAtLeast(1),
                         userRegionId = event.regionId,
+                        currentUserId = event.currentUserId,
                     )
                 }
             }
@@ -435,7 +417,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     commands(
                         CatalogCommand.SearchOnline(
                             nutrition = state.nutritionFilter,
-                            source = state.source,
+                            sources = state.sources,
                             query = newQuery.trim(),
                             filterType = state.filterType,
                             forceRefresh = true,
@@ -462,14 +444,26 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
     }
 
     private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.refreshAdvancedSearch(next: CatalogState) {
-        if (!next.isOnline || next.activeTab != CatalogTab.ALL_DISHES) return
+        if (next.activeTab == CatalogTab.FAVORITES) {
+            state {
+                copy(content = evaluateLocalFavoritesContent(
+                    products = next.favoriteProducts,
+                    recipes = next.favoriteRecipes,
+                    query = next.query,
+                    filterType = next.filterType,
+                    mealFilter = next.mealFilter,
+                ))
+            }
+            return
+        }
+        if (!next.isOnline) return
         state { copy(content = CatalogState.Content.Loading) }
         commands(CatalogCommand.SearchOnline(
             query = next.query.trim(),
             filterType = next.filterType,
             forceRefresh = true,
             nutrition = next.nutritionFilter,
-            source = next.source,
+            sources = next.sources,
         ))
     }
 

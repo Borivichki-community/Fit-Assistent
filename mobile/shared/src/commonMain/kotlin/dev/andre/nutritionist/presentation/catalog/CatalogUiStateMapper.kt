@@ -32,8 +32,14 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             mealFilter = state.mealFilter,
         )
 
-        val recipes = filtered.recipes.filter { state.nutritionFilter.matches(it.nutrition) }
-        val products = filtered.products.filter { state.nutritionFilter.matches(it.nutritionPer100g) }
+        val recipes = filtered.recipes.filter {
+            state.nutritionFilter.matches(it.nutrition) &&
+                (state.activeTab != CatalogTab.FAVORITES || it.matchesCatalogSources(state.sources, state.currentUserId))
+        }
+        val products = filtered.products.filter {
+            state.nutritionFilter.matches(it.nutritionPer100g) &&
+                (state.activeTab != CatalogTab.FAVORITES || it.matchesCatalogSources(state.sources, state.currentUserId))
+        }
         val (systemRecipes, otherRecipes) = recipes.partition { it.authorType == dev.andre.nutritionist.domain.model.RecipeAuthorType.SYSTEM }
         val (systemProducts, otherProducts) = products.partition { it.authorId == null }
         val cards = systemRecipes.map { it.toCardUiModel(state) } +
@@ -56,7 +62,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             filterType = state.filterType,
             mealFilter = state.mealFilter,
             nutritionFilter = state.nutritionFilter,
-            source = state.source,
+            sources = state.sources,
+            selectedTypes = state.selectedTypes,
             filterSheet = state.filterSheet,
             isPickForDiaryMode = state.mode is CatalogLaunchMode.PickForDiary,
             isPickIngredientMode = state.mode is CatalogLaunchMode.PickIngredient,

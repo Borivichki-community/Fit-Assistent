@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.catalog
 import app.cash.turbine.test
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.Product
@@ -100,6 +101,37 @@ class CatalogCommandsFlowHandlerTest {
                 val loaded = assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem())
                 assertEquals(1, loaded.products.size)
                 assertEquals(1, loaded.recipes.size)
+
+                val product = loaded.products.single()
+                val mine = product.copy(id = ProductId("mine"), authorId = UserId("user-1"), visibility = ContentVisibility.PRIVATE)
+                val community = product.copy(id = ProductId("community"), authorId = UserId("user-2"))
+                catalogRepo.products[mine.id] = mine
+                catalogRepo.products[community.id] = community
+                val query = CatalogCommand.SearchOnline(
+                    query = product.name,
+                    filterType = CatalogFilterType.PRODUCTS,
+                    forceRefresh = true,
+                    sources = setOf(CatalogSearchSource.MINE),
+                )
+
+                commands.emit(query)
+                runCurrent()
+                assertEquals(listOf(mine), assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem()).products)
+
+                commands.emit(query.copy(sources = setOf(CatalogSearchSource.COMMUNITY)))
+                runCurrent()
+                assertEquals(listOf(community), assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem()).products)
+
+                commands.emit(query.copy(sources = setOf(CatalogSearchSource.MINE, CatalogSearchSource.COMMUNITY)))
+                runCurrent()
+                assertEquals(setOf(mine, community), assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem()).products.toSet())
+
+                catalogRepo.searchResultHandler = { _, _, cursor ->
+                    Result.success(if (cursor.isEmpty()) listOf(product) to "next" else listOf(mine) to "")
+                }
+                commands.emit(query)
+                runCurrent()
+                assertEquals(listOf(mine), assertIs<CatalogEvent.Internal.OnlineLoaded>(awaitItem()).products)
 
                 cancelAndIgnoreRemainingEvents()
             }

@@ -7,6 +7,7 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.UserId
 
 sealed interface CatalogEvent {
 
@@ -48,6 +49,7 @@ sealed interface CatalogEvent {
         data class DailyTargetLoaded(
             val targetCalories: Int,
             val regionId: RegionId? = null,
+            val currentUserId: UserId? = null,
         ) : Internal
 
         data class OnlineLoaded(

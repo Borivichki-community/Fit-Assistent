@@ -424,7 +424,7 @@
     <string name="catalog_source_system">System</string>
     <string name="catalog_source_mine">Mine</string>
     <string name="catalog_source_community">Community</string>
-    <string name="catalog_nutrition_filters">Nutrition filters</string>
+    <string name="catalog_nutrition_filters">Catalog filters</string>
     <string name="catalog_nutrition_basis">Values per 100 g</string>
     <string name="catalog_macro_calories">Calories</string>
     <string name="catalog_macro_proteins">Protein</string>

@@ -424,7 +424,7 @@
     <string name="catalog_source_system">Системные</string>
     <string name="catalog_source_mine">Мои</string>
     <string name="catalog_source_community">Общие</string>
-    <string name="catalog_nutrition_filters">Фильтры КБЖУ</string>
+    <string name="catalog_nutrition_filters">Фильтры каталога</string>
     <string name="catalog_nutrition_basis">Значения на 100 г</string>
     <string name="catalog_macro_calories">Калории</string>
     <string name="catalog_macro_proteins">Белки</string>

@@ -10,6 +10,7 @@ import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.UserId
 
 enum class CatalogTab {
     ALL_DISHES,
@@ -51,13 +52,15 @@ data class CatalogState(
     val activeTab: CatalogTab = CatalogTab.ALL_DISHES,
     val query: String = "",
     val filterType: CatalogFilterType = CatalogFilterType.ALL,
+    val selectedTypes: Set<CatalogFilterType> = emptySet(),
     val mealFilter: CatalogMealFilter = CatalogMealFilter.ALL,
     val nutritionFilter: CatalogNutritionFilter = CatalogNutritionFilter(),
-    val source: CatalogSearchSource = CatalogSearchSource.ALL,
+    val sources: Set<CatalogSearchSource> = emptySet(),
     val filterSheet: CatalogFilterSheet = CatalogFilterSheet.Closed,
     val isOnline: Boolean = true,
     val dailyTargetCalories: Int = 2000,
     val userRegionId: RegionId? = null,
+    val currentUserId: UserId? = null,
     val onlineProducts: List<Product> = emptyList(),
     val onlineRecipes: List<Recipe> = emptyList(),
     val averagePrices: Map<ProductId, Money> = emptyMap(),

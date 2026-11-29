@@ -15,7 +15,7 @@ sealed interface CatalogCommand {
         val filterType: CatalogFilterType,
         val forceRefresh: Boolean = false,
         val nutrition: CatalogNutritionFilter = CatalogNutritionFilter(),
-        val source: CatalogSearchSource = CatalogSearchSource.ALL,
+        val sources: Set<CatalogSearchSource> = emptySet(),
     ) : CatalogCommand
 
     data class ToggleFavoriteProduct(val product: Product) : CatalogCommand
