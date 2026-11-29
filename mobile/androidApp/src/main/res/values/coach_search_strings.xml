@@ -1,5 +1,5 @@
 <resources>
-    <string name="coach_workspace_search">Search clients</string>
+    <string name="coach_workspace_search">Search clients…</string>
     <string name="coach_workspace_add">Add</string>
     <string name="coach_workspace_no_matches">No matching clients</string>
     <string name="coach_feedback_write">Write feedback</string>
@@ -13,18 +13,6 @@
     <string name="student_workspace_profile_title">Client profile</string>
     <string name="coach_filter_all">All</string>
     <string name="coach_filter_attention">Needs attention</string>
-    <string name="coach_filter_active">Connected</string>
-    <string name="coach_client_pending">Awaiting confirmation</string>
-    <string name="coach_client_revoked">Access revoked</string>
-    <string name="coach_client_unavailable">Status unavailable</string>
-    <string name="coach_client_today">TODAY’S DIARY</string>
-    <string name="coach_client_logged">Diary entries logged</string>
-    <string name="coach_client_not_logged">No entries today</string>
-    <string name="coach_diary_title">Client diary</string>
-    <string name="coach_diary_meals">Client meals</string>
-    <string name="coach_diary_no_plan">No meal plan selected</string>
-    <string name="coach_diary_assign">Select a meal plan</string>
-    <string name="coach_diary_no_food">No meals recorded</string>
-    <string name="coach_calendar_previous">Previous day</string>
-    <string name="coach_calendar_next">Next day</string>
+    <string name="coach_filter_active">In touch</string>
+    <string name="coach_client_today">ACTUAL / PLAN TODAY</string>
 </resources>

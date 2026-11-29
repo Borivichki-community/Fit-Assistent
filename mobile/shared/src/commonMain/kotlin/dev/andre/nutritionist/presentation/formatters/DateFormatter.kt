@@ -220,6 +220,9 @@ object DateFormatter {
     fun formatDayMonthShort(date: LocalDate): String =
         "${date.day} ${monthGenitive(date.month).take(SHORT_MONTH_LENGTH)}"
 
+    /** Понедельник недели, в которую входит дата. */
+    fun mondayOf(date: LocalDate): LocalDate = date.minus(dayOffsetFromMonday(date.dayOfWeek), DateTimeUnit.DAY)
+
     fun formatMonthTitle(date: LocalDate): String = "${monthNominative(date.month)} ${date.year}"
 
     /** «Пн, 2 ноября». */

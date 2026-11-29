@@ -263,29 +263,24 @@
     <string name="add_meal_empty_subtitle">Попробуйте изменить запрос или проверьте подключение</string>
 
     <!-- Тренер <-> Клиент MVP -->
-    <string name="coaching_section_title">Тренер и меню</string>
-    <string name="coaching_role_badge_format">Текущая роль: %1$s</string>
     <string name="coaching_role_coach">Тренер</string>
     <string name="coaching_role_client">Клиент</string>
     <string name="coaching_switch_role">Переключить роль</string>
     <string name="coaching_mode_coach_title">Клиенты</string>
     <string name="coaching_mode_student_title">Мой тренер</string>
-    <string name="coach_workspace_plans">Рационы клиентов</string>
     <string name="coach_workspace_profile_tab">Профиль</string>
     <string name="coach_workspace_profile_title">Профиль тренера</string>
     <string name="coach_workspace_subscription">Подписка</string>
     <string name="coach_workspace_subscription_description">Здесь будут доступны тарифы и управление подпиской тренера.</string>
     <string name="coaching_mode_plans_title">Меню и общий доступ</string>
 
-    <string name="coach_students_title">Ученики и приглашения</string>
     <string name="coach_students_invite_placeholder">ID, логин или email ученика</string>
-    <string name="coach_students_allow_diary">Доступ к дневнику</string>
+    <string name="coach_students_allow_diary">Запросить доступ к дневнику</string>
     <string name="coach_students_invite_btn">Пригласить ученика</string>
     <string name="coach_students_open_diary">Открыть дневник</string>
-    <string name="coach_students_assign_menu">Назначить меню</string>
+    <string name="coach_students_assign_menu">Назначить рацион</string>
     <string name="coach_students_empty">Пока нет привязанных учеников</string>
 
-    <string name="student_coaching_title">Мои тренеры и доступы</string>
     <string name="student_coaching_my_id_label">Мой ID ученика (передайте тренеру)</string>
     <string name="student_coaching_copy_id">Копировать</string>
     <string name="student_coaching_id_copied">ID ученика скопирован</string>
@@ -294,7 +289,6 @@
     <string name="student_coaching_accept">Принять</string>
     <string name="student_coaching_decline">Отклонить</string>
     <string name="student_coaching_revoke">Отвязать тренера</string>
-    <string name="student_coaching_plan_id_placeholder">ID меню (planId)</string>
     <string name="student_coaching_allow_diary_checkbox">Разрешить просмотр дневника</string>
     <string name="student_coaching_request_header">Подать заявку тренеру</string>
     <string name="student_coaching_coach_id_label">ID тренера</string>
@@ -314,13 +308,6 @@
     <string name="assigned_refresh">Обновить</string>
     <string name="assigned_more_dishes">Ещё блюд: %1$d</string>
 
-    <string name="coach_menu_title">Меню и дневник ученика</string>
-    <string name="coach_menu_plan_section">План (назначенное меню)</string>
-    <string name="coach_menu_fact_section">Факт (дневник за день)</string>
-    <string name="coach_menu_assign_section">Назначить меню</string>
-    <string name="coach_menu_grant_btn">Выдать доступ к меню</string>
-    <string name="coach_menu_revoke_btn">Отозвать доступ</string>
-    <string name="coach_menu_expires_placeholder">Срок действия в днях (опционально)</string>
 
     <string name="common_back">Назад</string>
     <string name="common_search">Найти</string>
@@ -466,6 +453,9 @@
     <string name="plans_description">Цель или описание</string>
     <string name="plans_duration_day">На день</string>
     <string name="plans_duration_week">На неделю</string>
+    <string name="plans_duration_two_weeks">2 недели</string>
+    <string name="plans_duration_month">30 дней</string>
+    <string name="plans_duration_days">Дней: %1$d</string>
     <string name="plans_access">Доступ</string>
     <string name="plans_price">Цена, ₽</string>
     <string name="plans_create">Создать план</string>
@@ -551,4 +541,21 @@
     <string name="photo_after_save">Фото — после сохранения</string>
     <string name="photo_description">Фото</string>
     <string name="avatar_change">Изменить фото профиля</string>
+    <string name="coach_clients_title">Клиенты</string>
+    <string name="coach_filter_offline">Офлайн</string>
+    <string name="coach_client_withdraw">Отозвать приглашение</string>
+    <string name="coach_students_allow_diary_hint">Клиент подтверждает это, принимая приглашение</string>
+    <string name="coach_feedback_sent">Ваша заметка: %1$s</string>
+    <string name="coach_client_diary">Дневник клиента</string>
+    <string name="coach_client_meals">Приёмы пищи клиента</string>
+    <string name="coach_client_fact_plan">ФАКТ / ПЛАН</string>
+    <string name="coach_client_assignments">Назначенные рационы</string>
+    <string name="coach_client_withdraw_plan">Отозвать</string>
+    <string name="coach_client_approve_day">Одобрить рацион за день</string>
+    <string name="coach_assign_no_plans">У вас пока нет своих рационов. Составьте рацион в разделе «Мои планы».</string>
+    <string name="coach_assign_note">Комментарий клиенту</string>
+    <string name="coach_assign_term">Срок доступа</string>
+    <string name="coach_assign_send">Отправить клиенту</string>
+    <string name="coaching_section_title">Тренер и меню</string>
+    <string name="coaching_role_badge_format">Текущая роль: %1$s</string>
 </resources>

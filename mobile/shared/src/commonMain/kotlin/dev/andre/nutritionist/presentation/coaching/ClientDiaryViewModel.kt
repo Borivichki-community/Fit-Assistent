@@ -10,21 +10,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-class CoachStudentMenuViewModel(
-    update: CoachStudentMenuUpdate,
-    commandsFlowHandler: CoachStudentMenuCommandsFlowHandler,
-    private val uiStateMapper: CoachStudentMenuUiStateMapper,
+class ClientDiaryViewModel(
+    update: ClientDiaryUpdate,
+    commandsFlowHandler: ClientDiaryCommandsFlowHandler,
+    private val uiStateMapper: ClientDiaryUiStateMapper,
 ) : ViewModel() {
 
-    private val store: Store<CoachStudentMenuState, CoachStudentMenuEvent.Ui, CoachStudentMenuNews> =
+    private val store: Store<ClientDiaryState, ClientDiaryEvent.Ui, ClientDiaryNews> =
         KoteaStoreFactory.create(
-            initialState = CoachStudentMenuState(),
+            initialState = ClientDiaryState(),
             update = update,
             commandsFlowHandler = commandsFlowHandler,
             scope = viewModelScope,
         )
 
-    val state: StateFlow<CoachStudentMenuUiState> =
+    val state: StateFlow<ClientDiaryUiState> =
         store.state
             .map(uiStateMapper::map)
             .stateIn(
@@ -33,9 +33,9 @@ class CoachStudentMenuViewModel(
                 initialValue = uiStateMapper.map(store.state.value),
             )
 
-    val news: Flow<CoachStudentMenuNews> = store.news
+    val news: Flow<ClientDiaryNews> = store.news
 
-    fun dispatch(event: CoachStudentMenuEvent.Ui) {
+    fun dispatch(event: ClientDiaryEvent.Ui) {
         store.dispatch(event)
     }
 }

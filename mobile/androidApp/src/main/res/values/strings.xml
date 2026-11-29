@@ -263,29 +263,24 @@
     <string name="add_meal_empty_subtitle">Try another query or check your connection</string>
 
     <!-- Coach <-> Student MVP -->
-    <string name="coaching_section_title">Coaching &amp; Meal Plans</string>
-    <string name="coaching_role_badge_format">Active role: %1$s</string>
     <string name="coaching_role_coach">Coach</string>
     <string name="coaching_role_client">Client</string>
     <string name="coaching_switch_role">Switch role</string>
     <string name="coaching_mode_coach_title">Clients</string>
     <string name="coaching_mode_student_title">My coach</string>
-    <string name="coach_workspace_plans">Client meal plans</string>
     <string name="coach_workspace_profile_tab">Profile</string>
     <string name="coach_workspace_profile_title">Coach profile</string>
     <string name="coach_workspace_subscription">Subscription</string>
     <string name="coach_workspace_subscription_description">Manage your coaching subscription here when plans become available.</string>
     <string name="coaching_mode_plans_title">Meal plans &amp; public recipes</string>
 
-    <string name="coach_students_title">Students &amp; Invites</string>
     <string name="coach_students_invite_placeholder">Student ID, login, or email</string>
-    <string name="coach_students_allow_diary">Allow viewing diary</string>
+    <string name="coach_students_allow_diary">Ask for diary access</string>
     <string name="coach_students_invite_btn">Invite student</string>
     <string name="coach_students_open_diary">Open diary</string>
-    <string name="coach_students_assign_menu">Assign menu</string>
+    <string name="coach_students_assign_menu">Assign plan</string>
     <string name="coach_students_empty">No invited or active students yet</string>
 
-    <string name="student_coaching_title">My Coaches &amp; Access</string>
     <string name="student_coaching_my_id_label">My Student ID (share with coach)</string>
     <string name="student_coaching_copy_id">Copy</string>
     <string name="student_coaching_id_copied">Student ID copied</string>
@@ -294,7 +289,6 @@
     <string name="student_coaching_accept">Accept</string>
     <string name="student_coaching_decline">Decline</string>
     <string name="student_coaching_revoke">Unlink coach</string>
-    <string name="student_coaching_plan_id_placeholder">Meal plan ID (planId)</string>
     <string name="student_coaching_allow_diary_checkbox">Allow diary view</string>
     <string name="student_coaching_request_header">Apply to a coach</string>
     <string name="student_coaching_coach_id_label">Coach ID</string>
@@ -314,13 +308,6 @@
     <string name="assigned_refresh">Refresh</string>
     <string name="assigned_more_dishes">And %1$d more dishes</string>
 
-    <string name="coach_menu_title">Student Menu &amp; Diary</string>
-    <string name="coach_menu_plan_section">Assigned / selected meal plan</string>
-    <string name="coach_menu_fact_section">Student diary (Actual)</string>
-    <string name="coach_menu_assign_section">Assign meal plan</string>
-    <string name="coach_menu_grant_btn">Grant menu access</string>
-    <string name="coach_menu_revoke_btn">Revoke access</string>
-    <string name="coach_menu_expires_placeholder">Expires in days (optional)</string>
 
     <string name="common_back">Back</string>
     <string name="common_search">Search</string>
@@ -466,6 +453,9 @@
     <string name="plans_description">Goal or description</string>
     <string name="plans_duration_day">One day</string>
     <string name="plans_duration_week">One week</string>
+    <string name="plans_duration_two_weeks">Two weeks</string>
+    <string name="plans_duration_month">30 days</string>
+    <string name="plans_duration_days">Days: %1$d</string>
     <string name="plans_access">Access</string>
     <string name="plans_price">Price, ₽</string>
     <string name="plans_create">Create plan</string>
@@ -551,4 +541,21 @@
     <string name="photo_after_save">Save to add a photo</string>
     <string name="photo_description">Photo</string>
     <string name="avatar_change">Change profile photo</string>
+    <string name="coach_clients_title">Clients</string>
+    <string name="coach_filter_offline">Offline</string>
+    <string name="coach_client_withdraw">Withdraw invitation</string>
+    <string name="coach_students_allow_diary_hint">The client confirms it when accepting</string>
+    <string name="coach_feedback_sent">Your note: %1$s</string>
+    <string name="coach_client_diary">Client diary</string>
+    <string name="coach_client_meals">Client meals</string>
+    <string name="coach_client_fact_plan">ACTUAL / PLAN</string>
+    <string name="coach_client_assignments">Assigned plans</string>
+    <string name="coach_client_withdraw_plan">Withdraw</string>
+    <string name="coach_client_approve_day">Approve the day</string>
+    <string name="coach_assign_no_plans">You have no plans yet. Create one in My plans.</string>
+    <string name="coach_assign_note">Comment for the client</string>
+    <string name="coach_assign_term">Access term</string>
+    <string name="coach_assign_send">Send to client</string>
+    <string name="coaching_section_title">Coaching &amp; Meal Plans</string>
+    <string name="coaching_role_badge_format">Active role: %1$s</string>
 </resources>

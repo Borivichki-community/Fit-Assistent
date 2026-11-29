@@ -80,10 +80,6 @@ import dev.andre.nutritionist.presentation.catalog.CatalogSearchCommandsFlowHand
 import dev.andre.nutritionist.presentation.catalog.CatalogSearchUiStateMapper
 import dev.andre.nutritionist.presentation.catalog.CatalogSearchUpdate
 import dev.andre.nutritionist.presentation.catalog.CatalogSearchViewModel
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuCommandsFlowHandler
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuUiStateMapper
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuUpdate
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuViewModel
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsCommandsFlowHandler
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsUiStateMapper
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsUpdate
@@ -465,6 +461,7 @@ val presentationModule: Module = module {
             dispatchers = get(),
             diaryRepository = get(),
             socialRepository = get(),
+            coachPlans = get(),
         )
     }
     factory { CoachStudentsUiStateMapper() }
@@ -510,18 +507,20 @@ val presentationModule: Module = module {
         )
     }
 
-    factory { CoachStudentMenuUpdate() }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUpdate() }
     factory {
-        CoachStudentMenuCommandsFlowHandler(
+        dev.andre.nutritionist.presentation.coaching.ClientDiaryCommandsFlowHandler(
             coachingRepository = get(),
+            coachPlans = get(),
             mealPlanRepository = get(),
             diaryRepository = get(),
+            socialRepository = get(),
             dispatchers = get(),
         )
     }
-    factory { CoachStudentMenuUiStateMapper() }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUiStateMapper() }
     factory {
-        CoachStudentMenuViewModel(
+        dev.andre.nutritionist.presentation.coaching.ClientDiaryViewModel(
             update = get(),
             commandsFlowHandler = get(),
             uiStateMapper = get(),
