@@ -61,7 +61,10 @@ class CatalogUpdateTest {
         val recipe = sampleRecipe().copy(nutrition = NutritionFacts(220.0, 20.0, 8.0, 8.0))
         val state = CatalogState(activeTab = CatalogTab.ALL_DISHES, onlineRecipes = listOf(recipe))
 
-        assertEquals(listOf("Высокий белок", "Мало углеводов"), mapper.map(state).items.single().tags)
+        assertEquals(
+            listOf("Высокий белок", "Мало углеводов", "Быстрое блюдо"),
+            mapper.map(state).items.single().tags,
+        )
     }
 
     @Test

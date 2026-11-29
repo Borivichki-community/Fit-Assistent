@@ -46,7 +46,8 @@ class StatisticsScreenTest {
     fun showsWeekSummaryAndDispatchesPeriodAndBarChoices() {
         show(sampleState())
 
-        compose.onNodeWithText("Статистика").assertIsDisplayed()
+        // «Статистика» повторяется в нижней панели, поэтому шапка проверяется по надзаголовку.
+        compose.onNodeWithText("FITAPP АНАЛИТИКА").assertIsDisplayed()
         compose.onNodeWithText("2 — 8 ноября 2026").assertIsDisplayed()
         compose.onNodeWithText("2 140").assertIsDisplayed()
         compose.onNodeWithText("В рамках лимита").assertIsDisplayed()
