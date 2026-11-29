@@ -32,7 +32,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                         content = if (content == MealPlansState.Content.Loaded) content else MealPlansState.Content.Loading,
                     )
                 }
-                commands(MealPlansCommand.LoadAll(event.userId, state.searchQuery.trim(), event.initialPlanId))
+                commands(MealPlansCommand.LoadAll(event.userId, state.searchQuery.trim(), event.initialPlanId, event.clientPlansOnly))
             }
 
             MealPlansEvent.Ui.Retry -> {
@@ -229,6 +229,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
             }
 
             is MealPlansEvent.Ui.ApplyPlanDayClicked -> {
+                if (state.clientPlansOnly) return
                 val plan = state.plans.firstOrNull { it.id == event.planId } ?: return
                 state { copy(sheet = null) }
                 commands(MealPlansCommand.ApplyPlanDay(plan, event.dayNumber))
@@ -370,7 +371,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
     }
 
     private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.loadAll(): MealPlansCommand.LoadAll =
-        MealPlansCommand.LoadAll(state.currentUserId, state.searchQuery.trim(), state.initialPlanId)
+        MealPlansCommand.LoadAll(state.currentUserId, state.searchQuery.trim(), state.initialPlanId, state.clientPlansOnly)
 
     private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.ownSelectedPlan(): MealPlanTemplate? =
         state.selectedPlan?.takeIf { state.isOwn(it) }

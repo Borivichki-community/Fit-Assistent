@@ -70,9 +70,13 @@ class MealPlansCommandsFlowHandler(
                     val event = try {
                         coroutineScope {
                             val plansDeferred = async(dispatchers.io) {
-                                mealPlanRepository.searchMealPlans(
-                                    MealPlanSearchCriteria(query = command.query, pageSize = 30),
-                                )
+                                if (command.clientPlansOnly) {
+                                    placeFood.ownedPlans(command.userId, command.query)
+                                } else {
+                                    mealPlanRepository.searchMealPlans(
+                                        MealPlanSearchCriteria(query = command.query, pageSize = 30),
+                                    ).map { it.items }
+                                }
                             }
                             val publicRecipesDeferred = async(dispatchers.io) {
                                 recipeCatalogRepository.searchPublicRecipes(
@@ -100,7 +104,7 @@ class MealPlansCommandsFlowHandler(
                                 (recipes.map { it.id.raw } + products.map { it.id.raw }).toSet()
                             }
 
-                            if (plansResult.isFailure && recipesResult.isFailure && localRecipes.isEmpty()) {
+                            if (plansResult.isFailure && (command.clientPlansOnly || recipesResult.isFailure && localRecipes.isEmpty())) {
                                 val err = plansResult.exceptionOrNull()
                                     ?: recipesResult.exceptionOrNull()
                                     ?: IllegalStateException("Ошибка загрузки планов")
@@ -111,7 +115,7 @@ class MealPlansCommandsFlowHandler(
                                     .distinctBy { it.id }
                                 MealPlansEvent.Internal.DataLoaded(
                                     MealPlansSnapshot(
-                                        plans = plansResult.getOrNull()?.items.orEmpty(),
+                                        plans = plansResult.getOrNull().orEmpty(),
                                         recipes = mergedRecipes,
                                         initialPlan = selectedPlan,
                                         activePlanId = settingsRepository?.settings?.value?.activeMealPlanId,

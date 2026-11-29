@@ -72,7 +72,10 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
     }
 
     private fun header(state: MealPlansState, plan: MealPlanTemplate?): PlanHeaderUiModel {
-        if (plan == null) return PlanHeaderUiModel(title = "Мои планы", subtitle = "Создайте первый рацион")
+        if (plan == null) {
+            val title = if (state.clientPlansOnly) "Рационы клиентов" else "Мои планы"
+            return PlanHeaderUiModel(title = title, subtitle = "Создайте первый рацион")
+        }
         val description = plan.description?.takeIf { it.isNotBlank() }
         val subtitle = when {
             description == null -> "${durationLabel(plan.durationDays)} · ${visibilityLabel(plan.visibility)}"
@@ -120,16 +123,18 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
         fun share(value: Double): Float = if (energy > 0.0) (value / energy).toFloat() else 0f
         return PlanSummaryUiModel(
             caloriesValue = NutritionFormatter.formatCaloriesNumber(total.calories),
-            caloriesTargetLabel = "из ${NutritionFormatter.formatCalories(state.targets.calories.toDouble())}",
+            caloriesTargetLabel = if (state.clientPlansOnly) "ккал"
+            else "из ${NutritionFormatter.formatCalories(state.targets.calories.toDouble())}",
             macrosLabel = listOf(total.proteins, total.fats, total.carbs)
                 .joinToString(" / ") { "${NutritionFormatter.formatMacroValue(it)}г" },
             proteinsShare = share(proteinEnergy),
             fatsShare = share(fatEnergy),
             carbsShare = share(carbEnergy),
             totalCostLabel = costLabel(state, items) ?: "нет цен",
-            budgetLabel = state.targets.dailyBudget?.let { "Бюджет: ~${MoneyFormatter.format(it)}" },
+            budgetLabel = state.targets.dailyBudget?.takeUnless { state.clientPlansOnly }
+                ?.let { "Бюджет: ~${MoneyFormatter.format(it)}" },
             canAddDish = canEdit,
-            canApplyDay = items.isNotEmpty(),
+            canApplyDay = !state.clientPlansOnly && items.isNotEmpty(),
         )
     }
 
@@ -181,7 +186,7 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
             syncStatus = SyncStatus.SYNCED,
         )
         val model = record.toUiModel(
-            targetCalories = state.targets.calories,
+            targetCalories = state.targets.calories.takeUnless { state.clientPlansOnly } ?: 0,
             recipePortionWeight = extras.portionWeightGrams,
         )
         model.copy(
@@ -221,7 +226,7 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
                     canEdit = state.isOwn(it),
                     isPublic = it.visibility == ContentVisibility.PUBLIC,
                     isActive = it.id == state.activePlanId,
-                    canApplyDay = it.itemsOfDay(state.selectedDay).isNotEmpty(),
+                    canApplyDay = !state.clientPlansOnly && it.itemsOfDay(state.selectedDay).isNotEmpty(),
                 )
             }
             MealPlansSheet.Settings -> plan?.let {

@@ -38,13 +38,15 @@ data class PlannedFood(
 )
 
 class PlaceFoodInMealPlansUseCase(private val repository: MealPlanRepository) {
-    suspend fun ownedPlans(userId: UserId): Result<List<MealPlanTemplate>> = result {
+    suspend fun ownedPlans(userId: UserId, query: String = ""): Result<List<MealPlanTemplate>> = result {
         val plans = linkedMapOf<MealPlanTemplateId, MealPlanTemplate>()
         val seenTokens = mutableSetOf<String>()
         // mutable by design: search pages are fetched sequentially using the cursor.
         var token: String? = null
         do {
-            val page = repository.searchMealPlans(MealPlanSearchCriteria(pageSize = 50, pageToken = token)).getOrThrow()
+            val page = repository.searchMealPlans(
+                MealPlanSearchCriteria(query = query, pageSize = 50, pageToken = token),
+            ).getOrThrow()
             page.items.filter { it.authorId == userId }.forEach { plans[it.id] = it }
             token = page.nextPageToken?.takeIf { it.isNotBlank() && seenTokens.add(it) }
         } while (token != null)
