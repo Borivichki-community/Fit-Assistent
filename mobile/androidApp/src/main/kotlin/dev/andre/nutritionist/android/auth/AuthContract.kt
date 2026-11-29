@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.android.auth
 
 import android.content.Intent
+import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 
 /**
@@ -32,11 +33,13 @@ sealed interface AuthEvent {
         data class AuthResponseReceived(val intent: Intent) : Ui
         data object AuthCancelled : Ui
         data object LogoutClicked : Ui
+        data object CheckProfile : Ui
     }
 
     sealed interface Internal : AuthEvent {
         data class AuthIntentPrepared(val intent: Intent) : Internal
         data object AuthSuccess : Internal
+        data class ProfileChecked(val destination: AppDestination) : Internal
         data class AuthFailed(val error: Throwable) : Internal
         data object LoggedOut : Internal
     }
@@ -51,6 +54,7 @@ sealed interface AuthCommand {
         val prompt: String? = null,
     ) : AuthCommand
     data class ProcessAuthResponse(val intent: Intent) : AuthCommand
+    data object CheckProfile : AuthCommand
     data object Logout : AuthCommand
 }
 
@@ -60,6 +64,7 @@ sealed interface AuthCommand {
 sealed interface AuthNews {
     data class LaunchAuthTab(val intent: Intent) : AuthNews
     data object NavigateToMain : AuthNews
+    data class NavigateAfterProfileCheck(val destination: AppDestination) : AuthNews
     data object NavigateToAuth : AuthNews
     data class ShowSnackbar(val message: String) : AuthNews
 }

@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import dev.andre.nutritionist.android.R
@@ -166,11 +168,13 @@ class MainScreenTest {
     @Test
     fun `lunch section renders Epica Yogurt card and delete triggers callback`() {
         var deletedId: MealRecordId? = null
+        val scaleEvents = mutableListOf<Pair<MealRecordId, Double>>()
         composeTestRule.setContent {
             FitAssistantTheme(darkTheme = false) {
                 MainScreen(
                     state = sampleEpicaUiState(),
                     onDeleteRecordClick = { deletedId = it },
+                    onScaleMeal = { id, delta -> scaleEvents += id to delta },
                 )
             }
         }
@@ -179,9 +183,11 @@ class MainScreenTest {
         composeTestRule.onNodeWithText("85 ккал").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("95 ₽").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Порций: 1,3").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("increase_portions_seed-epica-lunch-1").performScrollTo().performClick()
+        assertEquals(listOf(MealRecordId("seed-epica-lunch-1") to 0.5), scaleEvents)
         composeTestRule.onNodeWithText("3% от суточной нормы").performScrollTo().assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("delete_meal_seed-epica-lunch-1").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("meal_item_seed-epica-lunch-1").performScrollTo().performTouchInput { swipeLeft() }
         assertEquals(MealRecordId("seed-epica-lunch-1"), deletedId)
     }
 
@@ -223,7 +229,7 @@ class MainScreenTest {
 
         composeTestRule.onAllNodesWithText("0").onFirst().performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("0%").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_ai_title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.diary_btn_ai_generate)).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_snack_title)).assertDoesNotExist()
         composeTestRule.onNodeWithText(context.getString(R.string.diary_empty_dinner_title)).assertDoesNotExist()
     }

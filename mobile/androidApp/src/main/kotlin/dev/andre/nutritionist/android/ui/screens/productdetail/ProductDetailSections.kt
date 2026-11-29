@@ -75,118 +75,22 @@ internal fun ProductTitleEditorCard(
 }
 
 @Composable
-internal fun PortionStepperCard(
-    portionWeightLabel: String,
-    portionPriceLabel: String?,
+internal fun ProductBasisCard(
     per100gSummaryLabel: String,
     isEditable: Boolean,
-    isEditingPrice: Boolean,
-    onTogglePriceEdit: () -> Unit,
-    showEditAction: Boolean,
-    onDelta: (Double) -> Unit,
-    priceEditorContent: @Composable () -> Unit = {},
-    modifier: Modifier = Modifier,
+    priceEditorContent: @Composable () -> Unit,
 ) {
-    val extendedColors = FitThemeTokens.colors
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = stringResource(R.string.detail_portion_size_label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = portionWeightLabel,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.testTag("detail_portion_weight"),
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StepChip("-50г") { onDelta(-50.0) }
-                    StepChip("-10г") { onDelta(-10.0) }
-                    StepChip("+10г") { onDelta(10.0) }
-                    StepChip("+50г", tag = "detail_portion_plus50") { onDelta(50.0) }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = per100gSummaryLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (portionPriceLabel != null) {
-                        Text(
-                            text = portionPriceLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = extendedColors.emeraldAccent,
-                        )
-                    }
-                    if (showEditAction) {
-                        Surface(
-                            onClick = onTogglePriceEdit,
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = FitIcons.Edit,
-                                    contentDescription = null,
-                                    tint = extendedColors.emeraldAccent,
-                                    modifier = Modifier.size(12.dp),
-                                )
-                                Text(
-                                    text = stringResource(
-                                        if (isEditable && isEditingPrice) R.string.detail_done_mini else R.string.detail_edit_mini,
-                                    ),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (isEditable && isEditingPrice) {
-                priceEditorContent()
-            }
+            Text(per100gSummaryLabel, style = MaterialTheme.typography.titleSmall)
+            if (isEditable) priceEditorContent()
         }
     }
 }
@@ -227,29 +131,6 @@ internal fun ProductPriceEditorCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-@Composable
-private fun StepChip(
-    label: String,
-    tag: String? = null,
-    onClick: () -> Unit,
-) {
-    val extendedColors = FitThemeTokens.colors
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-        modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, fontSize = 11.sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-        )
     }
 }
 
@@ -323,8 +204,6 @@ internal fun ProductNutritionEditorCard(
 internal fun ProductDescriptionSection(
     uiState: ProductDetailUiState,
     isEditingMetadata: Boolean,
-    onToggleEdit: () -> Unit,
-    showEditAction: Boolean,
     onEvent: (ProductDetailEvent.Ui) -> Unit,
     onVerifyBarcode: () -> Unit,
 ) {
@@ -355,39 +234,6 @@ internal fun ProductDescriptionSection(
                 )
             }
 
-            if (showEditAction) {
-                Surface(
-                    onClick = onToggleEdit,
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(
-                            imageVector = FitIcons.Edit,
-                            contentDescription = null,
-                            tint = extendedColors.emeraldAccent,
-                            modifier = Modifier.size(13.dp),
-                        )
-                        Text(
-                            text = stringResource(
-                                if (isEditingMetadata) R.string.detail_done_mini else R.string.detail_edit_mini,
-                            ),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
-            }
         }
 
         Surface(

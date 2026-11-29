@@ -45,6 +45,7 @@ fun LoginRoute(
                 is AuthNews.NavigateToMain -> {
                     onLoginSuccess()
                 }
+                is AuthNews.NavigateAfterProfileCheck -> Unit
                 is AuthNews.NavigateToAuth -> Unit
                 is AuthNews.ShowSnackbar -> {
                     // Разовое уведомление об ошибке

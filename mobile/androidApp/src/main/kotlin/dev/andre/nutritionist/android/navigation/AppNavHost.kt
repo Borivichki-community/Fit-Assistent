@@ -64,6 +64,13 @@ fun AppNavHost(
     authViewModel: AuthViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
 ) {
+    val navigateTab: (AppDestination) -> Unit = { destination ->
+        navController.navigate(destination.route) {
+            popUpTo(AppDestination.Dashboard.route) { saveState = destination != AppDestination.Dashboard }
+            launchSingleTop = true
+            restoreState = destination != AppDestination.Dashboard
+        }
+    }
     val currentEntry by navController.currentBackStackEntryAsState()
     val isAiRecipeVisible = currentEntry?.destination?.route == AppDestination.AiRecipe.pattern
     val authState by authViewModel.state.collectAsStateWithLifecycle()
@@ -99,7 +106,7 @@ fun AppNavHost(
         composable(AppDestination.Auth.route) {
             LoginRoute(
                 onLoginSuccess = {
-                    navController.navigate(AppDestination.Dashboard.route) {
+                    navController.navigate(AppDestination.PostAuth.route) {
                         popUpTo(AppDestination.Auth.route) { inclusive = true }
                     }
                 },
@@ -109,11 +116,22 @@ fun AppNavHost(
                 viewModel = authViewModel,
             )
         }
+        composable(AppDestination.PostAuth.route) {
+            PostAuthRoute(
+                viewModel = authViewModel,
+                onDestination = { destination ->
+                    navController.navigate(destination.route) {
+                        popUpTo(AppDestination.PostAuth.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
         composable(AppDestination.SignUp.route) {
             SignUpRoute(
                 onRegistrationSuccess = { _ ->
                     navController.navigate(AppDestination.RoleSelection.route) {
-                        popUpTo(AppDestination.SignUp.route) { inclusive = true }
+                        popUpTo(AppDestination.Auth.route) { inclusive = true }
                     }
                 },
                 onNavigateBack = {
@@ -177,19 +195,10 @@ fun AppNavHost(
                     }
                     navController.navigate(dest.route)
                 },
-                onNavigateToProfile = {
-                    navController.navigate(AppDestination.Profile.route) {
-                        launchSingleTop = true
-                    }
-                },
                 onNavigateToRegistration = {
                     navController.navigate(AppDestination.Registration.route)
                 },
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
             )
         }
         dialog(
@@ -274,11 +283,7 @@ fun AppNavHost(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
                 onOpenCoachModeClick = {
                     navController.navigate(AppDestination.CoachStudents.route) {
                         launchSingleTop = true
@@ -353,6 +358,7 @@ fun AppNavHost(
                 userId = currentUserId,
                 isCoach = isCoach,
                 initialPlanId = rawPlanId?.let(::MealPlanTemplateId),
+                onDestinationSelected = navigateTab.takeIf { rawPlanId == null },
                 onBackClick = { navController.popBackStack() },
             )
         }
@@ -360,11 +366,7 @@ fun AppNavHost(
             CatalogRoute(
                 mode = CatalogLaunchMode.Browse,
                 initialTab = CatalogTab.ALL_DISHES,
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
                 onNavigateToProductDetail = { productId, isEditable, mealType ->
                     navController.navigate(
                         AppDestination.ProductDetail(
@@ -414,11 +416,7 @@ fun AppNavHost(
                 mode = launchMode,
                 initialTab = tab,
                 onBackClick = { navController.popBackStack() },
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
                 onNavigateToProductDetail = { productId, isEditable, mealType ->
                     navController.navigate(
                         AppDestination.ProductDetail(
@@ -522,21 +520,13 @@ fun AppNavHost(
         }
         composable(AppDestination.Statistics.route) {
             DashboardRoute(
+                currentDestination = AppDestination.Statistics,
                 isAiRecipeVisible = isAiRecipeVisible,
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
-                onNavigateToProfile = {
-                    navController.navigate(AppDestination.Profile.route) {
-                        launchSingleTop = true
-                    }
-                },
                 onNavigateToRegistration = {
                     navController.navigate(AppDestination.Registration.route)
                 },
-                onDestinationSelected = { dest ->
-                    navController.navigate(dest.route) {
-                        launchSingleTop = true
-                    }
-                },
+                onDestinationSelected = navigateTab,
             )
         }
     }

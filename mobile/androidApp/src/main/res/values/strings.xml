@@ -12,8 +12,11 @@
     <string name="nav_dashboard">Dashboard</string>
     <string name="nav_profile">Profile</string>
     <string name="nav_diary">Diary</string>
+    <string name="post_auth_profile_error">Could not load your profile</string>
+    <string name="post_auth_retry">Retry</string>
     <string name="nav_recipes">Meals</string>
-    <string name="nav_statistics">Analytics</string>
+    <string name="nav_meal_plans">My plans</string>
+    <string name="nav_statistics">Statistics</string>
     <string name="action_menu">Menu</string>
 
     <!-- Dashboard / Main Screen -->
@@ -413,4 +416,8 @@
     <string name="diary_next_month">Next month</string>
     <string name="diary_expand_calendar">Expand month calendar</string>
     <string name="diary_collapse_calendar">Collapse month calendar</string>
+    <string name="detail_add_to_plans">Add to my plans</string>
+    <string name="detail_plans_load_error">Could not load your plans</string>
+    <string name="detail_plans_empty">You have no meal plans yet</string>
+    <string name="detail_plan_first_day">Select plans and a meal for day one</string>
 </resources>

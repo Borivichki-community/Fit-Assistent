@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
@@ -35,6 +36,7 @@ import dev.andre.nutritionist.android.ui.components.DetailTopBar
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.dialogs.AddToDiaryPickerSheet
+import dev.andre.nutritionist.android.ui.dialogs.DetailPlanPickerDialog
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailEvent
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiState
@@ -51,18 +53,6 @@ fun ProductDetailScreen(
     val extendedColors = FitThemeTokens.colors
     val coroutineScope = rememberCoroutineScope()
 
-    var isEditingTitle by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
-    var isEditingPrice by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
-    var isEditingNutrition by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
-    var isEditingDescription by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
     var showAddToDiarySheet by remember { mutableStateOf(false) }
 
     val sharePlaceholderMsg = stringResource(R.string.detail_share)
@@ -123,8 +113,8 @@ fun ProductDetailScreen(
 
                     // 1. Hero Photo Card (цена порции + единица цены + бейдж верификации)
                     DetailHeroCard(
-                        primaryBadgeText = uiState.portionPriceLabel ?: uiState.per100gSummaryLabel,
-                        primaryBadgeHighlight = uiState.portionPriceLabel != null,
+                        primaryBadgeText = uiState.pricePer100gLabel ?: uiState.per100gSummaryLabel,
+                        primaryBadgeHighlight = uiState.pricePer100gLabel != null,
                         secondaryBadgeText = uiState.priceBasisLabel,
                         statusBadgeText = when {
                             uiState.isVerified -> stringResource(R.string.detail_verified_badge)
@@ -132,7 +122,6 @@ fun ProductDetailScreen(
                             else -> stringResource(R.string.detail_private_badge)
                         },
                         isRecipe = false,
-                        showCameraButton = false,
                     )
 
                     // 2. Заголовок + Категория + единственное Избранное + точечное редактирование названия
@@ -143,37 +132,16 @@ fun ProductDetailScreen(
                         tags = uiState.tags,
                         onToggleFavorite = { onEvent(ProductDetailEvent.Ui.ToggleFavorite) },
                         favoriteButtonTag = "product_favorite_button",
-                        isEditable = uiState.isEditable,
-                        isEditingTitle = uiState.isEditable && isEditingTitle,
-                        editTitleTag = "product_title_edit_toggle",
-                        onEditTitleClick = if (uiState.isCreateMode) null else ({
-                            if (uiState.isEditable) {
-                                isEditingTitle = !isEditingTitle
-                            } else {
-                                onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
-                            }
-                        }),
+                        isEditingTitle = uiState.isEditable,
                         editableTitleContent = {
                             ProductTitleEditorCard(uiState = uiState, onEvent = onEvent)
                         },
                     )
 
                     // 3. Компактный степпер порции + отдельная правка цены / единицы
-                    PortionStepperCard(
-                        portionWeightLabel = uiState.portionWeightLabel,
-                        portionPriceLabel = uiState.portionPriceLabel,
+                    ProductBasisCard(
                         per100gSummaryLabel = uiState.per100gSummaryLabel,
                         isEditable = uiState.isEditable,
-                        isEditingPrice = uiState.isEditable && isEditingPrice,
-                        showEditAction = !uiState.isCreateMode,
-                        onTogglePriceEdit = {
-                            if (uiState.isEditable) {
-                                isEditingPrice = !isEditingPrice
-                            } else {
-                                onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
-                            }
-                        },
-                        onDelta = { delta -> onEvent(ProductDetailEvent.Ui.PortionDelta(delta)) },
                         priceEditorContent = {
                             ProductPriceEditorCard(uiState = uiState, onEvent = onEvent)
                         },
@@ -182,38 +150,18 @@ fun ProductDetailScreen(
                     // 4. Пищевая ценность (КБЖУ) 2x2 матрица + правка ТОЛЬКО КБЖУ при нажатии «Изменить»
                     DetailNutritionMatrixSection(
                         matrix = uiState.nutritionMatrix,
-                        actionButtonLabel = if (uiState.isEditable && !uiState.isCreateMode) {
-                            stringResource(
-                                if (isEditingNutrition) R.string.detail_done_mini else R.string.detail_edit_short,
-                            )
-                        } else {
-                            stringResource(R.string.detail_edit_short)
-                        },
-                        onActionClick = {
-                            if (uiState.isEditable) {
-                                isEditingNutrition = !isEditingNutrition
-                            } else {
-                                onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
-                            }
-                        },
+                        actionButtonLabel = null,
+                        onActionClick = null,
                     )
 
-                    if (uiState.isEditable && isEditingNutrition) {
+                    if (uiState.isEditable) {
                         ProductNutritionEditorCard(uiState = uiState, onEvent = onEvent)
                     }
 
                     // 5. Описание продукта + правка ТОЛЬКО описания, производителя и штрихкода
                     ProductDescriptionSection(
                         uiState = uiState,
-                        isEditingMetadata = uiState.isEditable && isEditingDescription,
-                        showEditAction = !uiState.isCreateMode,
-                        onToggleEdit = {
-                            if (uiState.isEditable) {
-                                isEditingDescription = !isEditingDescription
-                            } else {
-                                onEvent(ProductDetailEvent.Ui.CloneToMineClicked)
-                            }
-                        },
+                        isEditingMetadata = uiState.isEditable,
                         onEvent = onEvent,
                         onVerifyBarcode = {
                             val code = uiState.barcode.ifBlank { "—" }
@@ -224,12 +172,21 @@ fun ProductDetailScreen(
                     // 6. Нижний стек CTA кнопок
                     val isBusy = content.isSaving || content.isPublishing || content.isLoggingToDiary
                     if (uiState.isEditable) {
+                        if (!uiState.isCreateMode && !uiState.isDiaryEditMode) {
+                            TextButton(
+                                onClick = { onEvent(ProductDetailEvent.Ui.SaveClicked) },
+                                enabled = !isBusy,
+                                modifier = Modifier.fillMaxWidth().testTag("product_save_button"),
+                            ) { Text(stringResource(R.string.detail_save_changes)) }
+                        }
                         DetailBottomActionsStack(
-                            primaryLabel = stringResource(R.string.detail_save_changes),
-                            primaryTag = "product_save_button",
+                            primaryLabel = stringResource(if (uiState.isDiaryEditMode) R.string.detail_save_changes else R.string.detail_add_to_plans),
+                            primaryTag = if (uiState.isDiaryEditMode) "product_save_button" else "product_add_to_plans_button",
                             primaryEnabled = !isBusy,
-                            onPrimaryClick = { onEvent(ProductDetailEvent.Ui.SaveClicked) },
-                            secondaryLeftLabel = stringResource(R.string.detail_add_to_diary),
+                            onPrimaryClick = {
+                                onEvent(if (uiState.isDiaryEditMode) ProductDetailEvent.Ui.SaveClicked else ProductDetailEvent.Ui.OpenPlans)
+                            },
+                            secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
                             secondaryLeftIcon = FitIcons.Document,
                             secondaryLeftTag = "product_add_to_diary_button",
                             secondaryLeftEnabled = !isBusy,
@@ -255,15 +212,15 @@ fun ProductDetailScreen(
                         )
                     } else {
                         DetailBottomActionsStack(
-                            primaryLabel = stringResource(R.string.detail_add_to_diary),
-                            primaryTag = "product_add_to_diary_button",
+                            primaryLabel = stringResource(R.string.detail_add_to_plans),
+                            primaryTag = "product_add_to_plans_button",
                             primaryEnabled = !isBusy,
-                            onPrimaryClick = { showAddToDiarySheet = true },
+                            onPrimaryClick = { onEvent(ProductDetailEvent.Ui.OpenPlans) },
                             secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
                             secondaryLeftIcon = FitIcons.Copy,
-                            secondaryLeftTag = "product_clone_button",
-                            secondaryLeftEnabled = !isBusy && !uiState.isOwnedByCurrentUser,
-                            onSecondaryLeftClick = { onEvent(ProductDetailEvent.Ui.CloneToMineClicked) },
+                            secondaryLeftTag = "product_add_to_diary_button",
+                            secondaryLeftEnabled = !isBusy,
+                            onSecondaryLeftClick = { showAddToDiarySheet = true },
                             secondaryMidLabel = stringResource(R.string.detail_publish),
                             secondaryMidIcon = FitIcons.Rocket,
                             secondaryMidTag = null,
@@ -289,6 +246,15 @@ fun ProductDetailScreen(
         }
     }
 
+    DetailPlanPickerDialog(
+        picker = uiState.planPicker,
+        initialMeal = uiState.selectedMealType,
+        busy = (uiState.content as? ProductDetailUiState.Content.Ready)?.isSaving == true,
+        onConfirm = { onEvent(ProductDetailEvent.Ui.AddToPlansConfirmed(it)) },
+        onRetry = { onEvent(ProductDetailEvent.Ui.OpenPlans) },
+        onDismiss = { onEvent(ProductDetailEvent.Ui.ClosePlans) },
+    )
+
     if (showAddToDiarySheet) {
         val summary = buildString {
             append(uiState.portionWeightLabel)
@@ -304,9 +270,13 @@ fun ProductDetailScreen(
             portionSummary = summary,
             initialDateEpochMs = uiState.initialDateEpochMs,
             initialMealType = uiState.selectedMealType,
-            onConfirm = { dateEpochMs, mealType ->
+            onConfirm = { datesEpochMs, mealType ->
                 showAddToDiarySheet = false
-                onEvent(ProductDetailEvent.Ui.AddToDiaryConfirmed(dateEpochMs = dateEpochMs, mealType = mealType))
+                onEvent(ProductDetailEvent.Ui.AddToDiaryConfirmed(
+                    dateEpochMs = datesEpochMs.first(),
+                    mealType = mealType,
+                    additionalDatesEpochMs = datesEpochMs.drop(1),
+                ))
             },
             onDismiss = { showAddToDiarySheet = false },
         )

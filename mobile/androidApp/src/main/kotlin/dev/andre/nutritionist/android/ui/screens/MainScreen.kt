@@ -69,6 +69,8 @@ fun MainScreen(
     onDaySelected: (Long) -> Unit = {},
     onPreviousWeekClick: () -> Unit = {},
     onNextWeekClick: () -> Unit = {},
+    onScaleMeal: (MealRecordId, Double) -> Unit = { _, _ -> },
+    onGenerateBreakfast: () -> Unit = {},
     onToggleMealSection: (MealType) -> Unit = {},
     onDeleteRecordClick: (MealRecordId) -> Unit = {},
     onToggleFavoriteClick: (MealRecordId) -> Unit = {},
@@ -79,11 +81,11 @@ fun MainScreen(
     onPlanDismissClick: (String) -> Unit = {},
     onAddNutritionClick: () -> Unit = {},
     onCompleteProfileClick: () -> Unit = {},
-    onNavigateToProfile: () -> Unit = {},
     onDestinationSelected: (AppDestination) -> Unit = {},
     onRetryClick: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
+    currentDestination: AppDestination = AppDestination.Dashboard,
 ) {
     val scrollState = rememberScrollState()
     val extendedColors = FitThemeTokens.colors
@@ -122,14 +124,8 @@ fun MainScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             FitBottomNavigationBar(
-                currentDestination = AppDestination.Dashboard,
-                onDestinationSelected = { destination ->
-                    if (destination == AppDestination.Profile) {
-                        onNavigateToProfile()
-                    } else {
-                        onDestinationSelected(destination)
-                    }
-                },
+                currentDestination = currentDestination,
+                onDestinationSelected = onDestinationSelected,
             )
         },
     ) { paddingValues ->
@@ -220,10 +216,14 @@ fun MainScreen(
                     .padding(horizontal = Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                val firstPopulatedSection = state.mealSections.firstOrNull { it.isExpanded && it.entries.isNotEmpty() }
                 state.mealSections.forEach { meal ->
                     MealSectionCard(
                         meal = meal,
                         onAddMealClick = onAddMealClick,
+                        onScaleMeal = onScaleMeal,
+                        onGenerateBreakfast = onGenerateBreakfast,
+                        showDeleteHint = meal == firstPopulatedSection,
                         onToggleExpand = onToggleMealSection,
                         onMealItemClick = onMealItemClick,
                         onDeleteRecordClick = onDeleteRecordClick,

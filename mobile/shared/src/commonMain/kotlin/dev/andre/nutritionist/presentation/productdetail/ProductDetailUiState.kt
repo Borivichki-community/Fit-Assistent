@@ -4,7 +4,10 @@ import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+
 data class ProductDetailUiState(
+    val planPicker: DetailPlanPicker = DetailPlanPicker.Closed,
     val title: String = "",
     val categoryOverline: String = "ПРОДУКТ · ИНГРЕДИЕНТ",
     val isCreateMode: Boolean = false,
@@ -36,6 +39,7 @@ data class ProductDetailUiState(
     val portionFatsLabel: String = "0 г",
     val portionCarbsLabel: String = "0 г",
     val portionPriceLabel: String? = null,
+    val pricePer100gLabel: String? = null,
     val dailyShareLabel: String = "0% от суточной нормы",
     val per100gSummaryLabel: String = "0 ккал / 100 г",
     val nutritionMatrix: DetailNutritionMatrixUiModel = DetailNutritionMatrixUiModel(),

@@ -252,7 +252,7 @@ class UnifiedGrpcClientInterceptor(
             if (!current.isNullOrBlank() && current != failedToken) {
                 Result.success(current)
             } else {
-                provider.forceRefresh().mapCatching { refreshed ->
+                provider.forceRefresh(failedToken).mapCatching { refreshed ->
                     if (refreshed.isBlank()) {
                         throw DomainError.Unauthorized("Refreshed token is blank")
                     }

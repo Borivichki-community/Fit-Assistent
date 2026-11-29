@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val targetDestination = intent.getStringExtra(EXTRA_START_DESTINATION)
                 val startDestination = targetDestination ?: if (authRepository.isAuthenticated()) {
-                    AppDestination.Dashboard.route
+                    AppDestination.PostAuth.route
                 } else {
                     AppDestination.Auth.route
                 }

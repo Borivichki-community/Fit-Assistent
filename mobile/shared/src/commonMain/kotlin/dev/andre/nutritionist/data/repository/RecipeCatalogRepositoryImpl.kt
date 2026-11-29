@@ -34,6 +34,11 @@ class RecipeCatalogRepositoryImpl(
             .map { entities -> entities.map { it.toDomain() } }
             .flowOn(dispatchers.io)
 
+    override fun observeCachedRecipes(): Flow<List<Recipe>> =
+        localRecipeDao.observeAllActive()
+            .map { recipes -> recipes.map { it.toDomain() } }
+            .flowOn(dispatchers.io)
+
     override suspend fun searchPublicRecipes(criteria: RecipeSearchCriteria): Result<PagedResult<Recipe>> =
         withContext(dispatchers.io) {
             remoteDataSource.searchRecipes(criteria)
@@ -69,11 +74,17 @@ class RecipeCatalogRepositoryImpl(
         }
 
     override suspend fun saveRecipe(recipe: Recipe): Result<Recipe> =
+        saveRecipe(recipe, create = recipe.version == 0L)
+
+    override suspend fun saveRecipe(recipe: Recipe, create: Boolean): Result<Recipe> =
         withContext(dispatchers.io) {
             val now = Clock.System.now()
-            val effectiveUpdatedAt = recipe.updatedAt ?: now
-            val existing = localRecipeDao.getRawById(recipe.id.raw)
-            val idempotencyKey = existing?.idempotencyKey ?: IdempotencyKey.generate().raw
+            val effectiveUpdatedAt = now
+            val existing = localRecipeDao.getRecipeWithIngredients(recipe.id.raw)
+            val pending = existing?.takeIf { it.recipe.syncStatus == SyncStatus.PENDING.name }?.toDomain()
+            val retryingSameSave = pending?.copy(updatedAt = null) == recipe.copy(updatedAt = null)
+            val idempotencyKey = existing?.recipe?.idempotencyKey?.takeIf { retryingSameSave }
+                ?: IdempotencyKey.generate().raw
 
             val pendingRecipe = recipe.copy(updatedAt = effectiveUpdatedAt)
             localRecipeDao.upsertRecipeWithIngredients(
@@ -86,7 +97,7 @@ class RecipeCatalogRepositoryImpl(
                 ingredients = pendingRecipe.ingredients.map { it.toEntity(pendingRecipe.id.raw) },
             )
 
-            val remoteResult = if (recipe.version == 0L) {
+            val remoteResult = if (create) {
                 remoteDataSource.createRecipe(pendingRecipe, idempotencyKey = idempotencyKey)
             } else {
                 remoteDataSource.updateRecipe(pendingRecipe, idempotencyKey = idempotencyKey)

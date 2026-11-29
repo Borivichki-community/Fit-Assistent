@@ -13,6 +13,9 @@ import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RecipeIngredientId
 import dev.andre.nutritionist.domain.model.UserId
 
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+
 sealed interface RecipeDetailEvent {
 
     sealed interface Ui : RecipeDetailEvent {
@@ -56,8 +59,12 @@ sealed interface RecipeDetailEvent {
         data class AddToDiaryConfirmed(
             val dateEpochMs: Long,
             val mealType: MealType,
+            val additionalDatesEpochMs: List<Long> = emptyList(),
         ) : Ui
         data object ForkToMineClicked : Ui
+        data object OpenPlans : Ui
+        data object ClosePlans : Ui
+        data class AddToPlansConfirmed(val placement: MealPlanPlacement) : Ui
         data object SaveClicked : Ui
         data object PublishClicked : Ui
         data object DeleteFromDiaryClicked : Ui
@@ -65,6 +72,8 @@ sealed interface RecipeDetailEvent {
     }
 
     sealed interface Internal : RecipeDetailEvent {
+        data class PlansLoaded(val picker: DetailPlanPicker) : Internal
+        data object AddedToPlans : Internal
         data class Loaded(
             val recipe: Recipe?,
             val mealRecord: MealRecord?,

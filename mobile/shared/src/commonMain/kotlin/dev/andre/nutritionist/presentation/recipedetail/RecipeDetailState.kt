@@ -14,7 +14,10 @@ import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RecipeIngredient
 import dev.andre.nutritionist.domain.model.UserId
 
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+
 data class RecipeDetailState(
+    val planPicker: DetailPlanPicker = DetailPlanPicker.Closed,
     val recipeId: RecipeId? = null,
     val isEditable: Boolean = false,
     val mealRecordId: MealRecordId? = null,

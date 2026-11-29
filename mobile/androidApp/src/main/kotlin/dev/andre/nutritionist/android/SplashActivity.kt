@@ -136,7 +136,7 @@ class SplashActivity : ComponentActivity() {
     private fun navigateToMain(isAuth: Boolean) {
         val intent = Intent(this, MainActivity::class.java).apply {
             val destination = if (isAuth) {
-                AppDestination.Dashboard.route
+                AppDestination.PostAuth.route
             } else {
                 AppDestination.Auth.route
             }

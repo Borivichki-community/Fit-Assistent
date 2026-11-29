@@ -25,6 +25,7 @@ sealed interface DiaryEvent {
         data object UndoDeleteRecord : Ui
         data class ShowExternalDeletedRecord(val record: MealRecord) : Ui
         data class ToggleFavorite(val id: MealRecordId) : Ui
+        data class ScaleRecord(val recordId: MealRecordId, val delta: Double) : Ui
         data class MoveRecordToMeal(val recordId: MealRecordId, val targetMealType: MealType) : Ui
         data object ManualSyncClicked : Ui
     }

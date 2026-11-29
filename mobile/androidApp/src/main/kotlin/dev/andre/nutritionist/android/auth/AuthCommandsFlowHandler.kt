@@ -1,7 +1,10 @@
 package dev.andre.nutritionist.android.auth
 
+import dev.andre.nutritionist.android.navigation.resolvePostAuthDestination
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.repository.ProfileRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
@@ -12,6 +15,7 @@ class AuthCommandsFlowHandler(
     private val authRepository: AuthRepository,
     private val authIntentProvider: AuthIntentProvider,
     private val dispatchers: CoroutineDispatchers,
+    private val profileRepository: ProfileRepository? = null,
 ) : CommandsFlowHandler<AuthCommand, AuthEvent> {
 
     override fun handle(commands: Flow<AuthCommand>): Flow<AuthEvent> = flow {
@@ -48,6 +52,24 @@ class AuthCommandsFlowHandler(
                                     }
                                 },
                             )
+                    }
+                    emit(event)
+                }
+                AuthCommand.CheckProfile -> {
+                    val event = withContext(dispatchers.io) {
+                        runCatching {
+                            resolvePostAuthDestination(
+                                userId = authRepository.getUserId(),
+                                role = authRepository.getUserRole(),
+                                profiles = checkNotNull(profileRepository),
+                            )
+                        }.fold(
+                            onSuccess = { AuthEvent.Internal.ProfileChecked(it) },
+                            onFailure = { error ->
+                                if (error is CancellationException) throw error
+                                AuthEvent.Internal.AuthFailed(error)
+                            },
+                        )
                     }
                     emit(event)
                 }

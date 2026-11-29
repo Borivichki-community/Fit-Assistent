@@ -19,6 +19,8 @@ import kotlin.math.roundToLong
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+
 class RecipeDetailUpdate :
     DslUpdate<RecipeDetailState, RecipeDetailEvent, RecipeDetailCommand, RecipeDetailNews>() {
 
@@ -58,7 +60,7 @@ class RecipeDetailUpdate :
                             content = RecipeDetailState.Content.Loading,
                         )
                     }
-                    commands(RecipeDetailCommand.Load(recipeId = event.recipeId, mealRecordId = event.mealRecordId))
+                    commands(RecipeDetailCommand.Load(recipeId = event.recipeId, mealRecordId = event.mealRecordId, isEditable = event.isEditable))
                 }
             }
 
@@ -213,6 +215,7 @@ class RecipeDetailUpdate :
                         portionGrams = updatedState.portionGrams,
                         mealType = event.mealType,
                         dateEpochMs = event.dateEpochMs,
+                        additionalDatesEpochMs = event.additionalDatesEpochMs,
                     ),
                 )
             }
@@ -225,9 +228,17 @@ class RecipeDetailUpdate :
                 commands(RecipeDetailCommand.ForkToMine(originId = originId, newTitle = state.title.takeIf { it.isNotBlank() }))
             }
 
-            RecipeDetailEvent.Ui.SaveClicked -> {
+            RecipeDetailEvent.Ui.OpenPlans -> {
+                state { copy(planPicker = DetailPlanPicker.Loading) }
+                commands(RecipeDetailCommand.LoadPlans)
+            }
+
+            RecipeDetailEvent.Ui.ClosePlans -> state { copy(planPicker = DetailPlanPicker.Closed) }
+
+            RecipeDetailEvent.Ui.SaveClicked, is RecipeDetailEvent.Ui.AddToPlansConfirmed -> {
+                val placement = (event as? RecipeDetailEvent.Ui.AddToPlansConfirmed)?.placement
                 val ready = state.content as? RecipeDetailState.Content.Ready ?: return
-                if (!state.isEditable || ready.isSaving) return
+                if ((placement == null && !state.isEditable) || ready.isSaving) return
                 if (state.title.isBlank()) {
                     news(RecipeDetailNews.ShowSnackbar("Введите название рецепта"))
                     return
@@ -243,6 +254,8 @@ class RecipeDetailUpdate :
                         mealType = state.targetMealType,
                         originalMealRecord = state.originalMealRecord,
                         isFavorite = state.isFavorite,
+                        placement = placement,
+                        persistDraft = state.isEditable,
                     ),
                 )
             }
@@ -275,7 +288,16 @@ class RecipeDetailUpdate :
 
             RecipeDetailEvent.Ui.Retry -> {
                 state { copy(content = RecipeDetailState.Content.Loading) }
-                commands(RecipeDetailCommand.Load(recipeId = state.recipeId, mealRecordId = state.mealRecordId))
+                commands(RecipeDetailCommand.Load(recipeId = state.recipeId, mealRecordId = state.mealRecordId, isEditable = state.isEditable))
+            }
+
+            is RecipeDetailEvent.Internal.PlansLoaded -> {
+                if (state.planPicker == DetailPlanPicker.Loading) state { copy(planPicker = event.picker) }
+            }
+
+            RecipeDetailEvent.Internal.AddedToPlans -> {
+                state { copy(planPicker = DetailPlanPicker.Closed, content = RecipeDetailState.Content.Ready()) }
+                news(RecipeDetailNews.ShowSnackbar("Добавлено в мои планы"))
             }
 
             is RecipeDetailEvent.Internal.Loaded -> {

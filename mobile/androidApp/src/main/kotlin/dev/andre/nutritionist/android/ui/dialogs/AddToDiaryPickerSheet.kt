@@ -1,6 +1,5 @@
 package dev.andre.nutritionist.android.ui.dialogs
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,14 +22,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,40 +57,24 @@ fun AddToDiaryPickerSheet(
     portionSummary: String,
     initialDateEpochMs: Long,
     initialMealType: MealType,
-    onConfirm: (dateEpochMs: Long, mealType: MealType) -> Unit,
+    onConfirm: (datesEpochMs: List<Long>, mealType: MealType) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val extendedColors = FitThemeTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val nowMs = remember { Clock.System.now().toEpochMilliseconds() }
-    val todayNoonMs = remember(nowMs) {
-        DateFormatter.dayRangeEpochMs(nowMs, TimeZone.currentSystemDefault()).first + 12L * 3_600_000L
+    val timeZone = remember { TimeZone.currentSystemDefault() }
+    val today = remember(timeZone) { DateFormatter.dayRangeEpochMs(Clock.System.now().toEpochMilliseconds(), timeZone).first }
+    val yesterday = remember(today) { DateFormatter.shiftDaysEpochMs(today, -1, timeZone) }
+    val tomorrow = remember(today) { DateFormatter.shiftDaysEpochMs(today, 1, timeZone) }
+    val start = remember(initialDateEpochMs, today) {
+        if (initialDateEpochMs > 0L) DateFormatter.dayRangeEpochMs(initialDateEpochMs, timeZone).first else today
     }
-    val yesterdayNoonMs = remember(todayNoonMs) {
-        DateFormatter.shiftDaysEpochMs(todayNoonMs, -1, TimeZone.currentSystemDefault())
-    }
-    val tomorrowNoonMs = remember(todayNoonMs) {
-        DateFormatter.shiftDaysEpochMs(todayNoonMs, 1, TimeZone.currentSystemDefault())
-    }
-    val startEpochMs = remember(initialDateEpochMs, todayNoonMs) {
-        if (initialDateEpochMs > 0L) initialDateEpochMs else todayNoonMs
-    }
-
-    var selectedDateEpochMs by remember { mutableLongStateOf(startEpochMs) }
-    var selectedMealType by remember { mutableStateOf(initialMealType) }
+    var selectedDates by remember(start) { mutableStateOf(setOf(start)) }
+    var selectedMealType by remember(initialMealType) { mutableStateOf(initialMealType) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
 
-    val selectedDayStart = remember(selectedDateEpochMs) {
-        DateFormatter.dayRangeEpochMs(selectedDateEpochMs, TimeZone.currentSystemDefault()).first
-    }
-    val yesterdayStart = remember(yesterdayNoonMs) {
-        DateFormatter.dayRangeEpochMs(yesterdayNoonMs, TimeZone.currentSystemDefault()).first
-    }
-    val todayStart = remember(todayNoonMs) {
-        DateFormatter.dayRangeEpochMs(todayNoonMs, TimeZone.currentSystemDefault()).first
-    }
-    val tomorrowStart = remember(tomorrowNoonMs) {
-        DateFormatter.dayRangeEpochMs(tomorrowNoonMs, TimeZone.currentSystemDefault()).first
+    fun toggleDate(date: Long) {
+        selectedDates = if (date in selectedDates) selectedDates - date else selectedDates + date
     }
 
     ModalBottomSheet(
@@ -134,31 +115,19 @@ fun AddToDiaryPickerSheet(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(
-                        selected = selectedDayStart == yesterdayStart,
-                        onClick = { selectedDateEpochMs = yesterdayNoonMs },
-                        label = { Text(stringResource(R.string.add_to_diary_yesterday)) },
-                    )
-                    FilterChip(
-                        selected = selectedDayStart == todayStart,
-                        onClick = { selectedDateEpochMs = todayNoonMs },
-                        label = { Text(stringResource(R.string.add_to_diary_today)) },
-                    )
-                    FilterChip(
-                        selected = selectedDayStart == tomorrowStart,
-                        onClick = { selectedDateEpochMs = tomorrowNoonMs },
-                        label = { Text(stringResource(R.string.add_to_diary_tomorrow)) },
-                    )
-                    val customSelected = selectedDayStart != yesterdayStart &&
-                        selectedDayStart != todayStart &&
-                        selectedDayStart != tomorrowStart
-                    val customLabel = if (customSelected) {
-                        DateFormatter.formatDateLabel(selectedDateEpochMs, TimeZone.currentSystemDefault())
-                    } else {
-                        stringResource(R.string.add_to_diary_pick_date)
+                    listOf(
+                        yesterday to R.string.add_to_diary_yesterday,
+                        today to R.string.add_to_diary_today,
+                        tomorrow to R.string.add_to_diary_tomorrow,
+                    ).forEach { (date, label) ->
+                        FilterChip(
+                            selected = date in selectedDates,
+                            onClick = { toggleDate(date) },
+                            label = { Text(stringResource(label)) },
+                        )
                     }
                     FilterChip(
-                        selected = customSelected,
+                        selected = false,
                         onClick = { showDatePickerDialog = true },
                         leadingIcon = {
                             Icon(
@@ -167,7 +136,7 @@ fun AddToDiaryPickerSheet(
                                 modifier = Modifier.size(16.dp),
                             )
                         },
-                        label = { Text(customLabel) },
+                        label = { Text(stringResource(R.string.add_to_diary_pick_date)) },
                         modifier = Modifier.testTag("add_to_diary_pick_date_btn"),
                     )
                 }
@@ -202,42 +171,22 @@ fun AddToDiaryPickerSheet(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                modifier = Modifier.fillMaxWidth(),
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = DateFormatter.formatDateLabel(selectedDateEpochMs, TimeZone.currentSystemDefault()),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    val mealTitle = stringResource(
-                        when (selectedMealType) {
-                            MealType.BREAKFAST -> R.string.meal_breakfast
-                            MealType.LUNCH -> R.string.meal_lunch
-                            MealType.DINNER -> R.string.meal_dinner
-                            MealType.SNACK -> R.string.meal_snack
-                        },
-                    )
-                    Text(
-                        text = mealTitle,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = extendedColors.emeraldAccent,
+                selectedDates.sorted().forEach { date ->
+                    FilterChip(
+                        selected = true,
+                        onClick = { toggleDate(date) },
+                        label = { Text(DateFormatter.formatDateLabel(date, timeZone)) },
                     )
                 }
             }
 
             Button(
-                onClick = { onConfirm(selectedDateEpochMs, selectedMealType) },
+                onClick = { onConfirm(selectedDates.sorted(), selectedMealType) },
+                enabled = selectedDates.isNotEmpty(),
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = extendedColors.emeraldAccent,
@@ -262,14 +211,14 @@ fun AddToDiaryPickerSheet(
     }
 
     if (showDatePickerDialog) {
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedDateEpochMs)
+        val datePickerState = rememberDatePickerState()
         DatePickerDialog(
             onDismissRequest = { showDatePickerDialog = false },
             confirmButton = {
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { picked ->
-                            selectedDateEpochMs = picked + 12L * 3_600_000L
+                            selectedDates = selectedDates + DateFormatter.utcPickerDayToLocalStart(picked, timeZone)
                         }
                         showDatePickerDialog = false
                     },

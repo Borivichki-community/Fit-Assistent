@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.recipedetail
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.RecipeIngredientId
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
 
 data class RecipeIngredientUiModel(
     val id: RecipeIngredientId,
@@ -15,6 +16,7 @@ data class RecipeIngredientUiModel(
 )
 
 data class RecipeDetailUiState(
+    val planPicker: DetailPlanPicker = DetailPlanPicker.Closed,
     val title: String = "",
     val headerTitle: String = "",
     val headerOverline: String = "РЕЦЕПТ · ОБЕД",

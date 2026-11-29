@@ -58,6 +58,12 @@ object DateFormatter {
         return start to (endExclusive - 1L)
     }
 
+    fun utcPickerDayToLocalStart(
+        epochMs: Long,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): Long = Instant.fromEpochMilliseconds(epochMs)
+        .toLocalDateTime(TimeZone.UTC).date.atStartOfDayIn(timeZone).toEpochMilliseconds()
+
     fun weekRangeEpochMs(
         epochMs: Long,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),

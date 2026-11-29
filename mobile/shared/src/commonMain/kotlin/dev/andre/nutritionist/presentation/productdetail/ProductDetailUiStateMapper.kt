@@ -26,7 +26,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
         val portion = NutritionCalculator.calculatePortion(per100g, state.portionGrams)
         val effectiveGoal = state.dailyGoal?.takeIf { it.targetCalories > 0 }
             ?: DetailNutritionMatrixMapper.defaultGoalForCalories(state.dailyTargetCalories)
-        val matrix = DetailNutritionMatrixMapper.build(portion = portion, goal = effectiveGoal)
+        val matrix = DetailNutritionMatrixMapper.build(portion = per100g, goal = effectiveGoal)
 
         val shareRatio = if (effectiveGoal.targetCalories > 0) {
             portion.calories / effectiveGoal.targetCalories.toDouble()
@@ -74,6 +74,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
         }
 
         return ProductDetailUiState(
+            planPicker = state.planPicker,
             title = title,
             categoryOverline = overline,
             isCreateMode = state.productId == null && state.mealRecordId == null,
@@ -103,6 +104,9 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             portionFatsLabel = NutritionFormatter.formatGram(portion.fats),
             portionCarbsLabel = NutritionFormatter.formatGram(portion.carbs),
             portionPriceLabel = portionPrice,
+            pricePer100gLabel = parsedPrice?.takeIf { it > 0.0 }?.let {
+                MoneyFormatter.format(ProductPriceCalculator.calculatePortionCostFromRubles(it, state.priceUnit, 100.0))
+            },
             dailyShareLabel = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы",
             per100gSummaryLabel = "${cal100.toInt()} ккал / 100 г",
             nutritionMatrix = matrix,

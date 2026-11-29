@@ -9,7 +9,10 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.UserId
 
+import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+
 data class ProductDetailState(
+    val planPicker: DetailPlanPicker = DetailPlanPicker.Closed,
     val productId: ProductId? = null,
     val isEditable: Boolean = false,
     val mealRecordId: MealRecordId? = null,

@@ -109,11 +109,6 @@ internal fun RecipePortionStepperCard(
     portionSummaryLabel: String,
     multiplierLabel: String,
     unitPriceLabel: String?,
-    isEditable: Boolean,
-    isEditingServings: Boolean,
-    servingsLabel: String,
-    onToggleServingsEdit: () -> Unit,
-    onServingsDelta: (Int) -> Unit,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
 ) {
@@ -224,62 +219,6 @@ internal fun RecipePortionStepperCard(
                     Spacer(modifier = Modifier.width(1.dp))
                 }
 
-                if (isEditable) {
-                    Surface(
-                        onClick = onToggleServingsEdit,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                imageVector = FitIcons.Edit,
-                                contentDescription = null,
-                                tint = extendedColors.emeraldAccent,
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (isEditingServings) R.string.detail_done_mini else R.string.recipe_detail_servings_label,
-                                ),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (isEditable && isEditingServings) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.recipe_detail_servings_label),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { onServingsDelta(-1) }) { Text("−") }
-                        Text(
-                            text = servingsLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        )
-                        TextButton(onClick = { onServingsDelta(1) }) { Text("+") }
-                    }
-                }
             }
         }
     }
@@ -454,14 +393,6 @@ internal fun RecipeIngredientsCard(
                                             maxLines = 1,
                                             softWrap = false,
                                         )
-                                        if (isEditable) {
-                                            Icon(
-                                                imageVector = FitIcons.Edit,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(12.dp),
-                                            )
-                                        }
                                     }
                                 }
 
@@ -541,9 +472,7 @@ internal fun RecipeCookingStepsCard(
     cookingTimeLabel: String,
     description: String,
     steps: List<String>,
-    isEditable: Boolean,
     isEditingMetadata: Boolean,
-    onToggleEdit: () -> Unit,
     editableContent: @Composable () -> Unit,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -600,39 +529,6 @@ internal fun RecipeCookingStepsCard(
                     )
                 }
 
-                if (isEditable) {
-                    Surface(
-                        onClick = onToggleEdit,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                imageVector = FitIcons.Edit,
-                                contentDescription = null,
-                                tint = extendedColors.emeraldAccent,
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                text = stringResource(
-                                    if (isEditingMetadata) R.string.detail_done_mini else R.string.detail_edit_mini,
-                                ),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                    }
-                }
             }
         }
 
@@ -648,7 +544,7 @@ internal fun RecipeCookingStepsCard(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (isEditable && isEditingMetadata) {
+                if (isEditingMetadata) {
                     editableContent()
                 } else {
                     if (description.isNotBlank()) {

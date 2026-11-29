@@ -90,6 +90,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
         }
 
         return RecipeDetailUiState(
+            planPicker = state.planPicker,
             title = state.title,
             headerTitle = headerTitle,
             headerOverline = "РЕЦЕПТ · $mealTitle",

@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
@@ -35,6 +36,7 @@ import dev.andre.nutritionist.android.ui.components.DetailTopBar
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.dialogs.AddToDiaryPickerSheet
+import dev.andre.nutritionist.android.ui.dialogs.DetailPlanPickerDialog
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailEvent
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailUiState
@@ -51,13 +53,6 @@ fun RecipeDetailScreen(
     val extendedColors = FitThemeTokens.colors
     val coroutineScope = rememberCoroutineScope()
 
-    var isEditingTitle by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
-    var isEditingServings by remember { mutableStateOf(false) }
-    var isEditingCookingSteps by remember(uiState.isCreateMode) {
-        mutableStateOf(uiState.isCreateMode)
-    }
     var showAddToDiarySheet by remember { mutableStateOf(false) }
 
     val sharePlaceholderMsg = stringResource(R.string.detail_share)
@@ -126,10 +121,6 @@ fun RecipeDetailScreen(
                             else -> stringResource(R.string.detail_private_badge)
                         },
                         isRecipe = true,
-                        showCameraButton = true,
-                        onCameraClick = {
-                            coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
-                        },
                     )
 
                     // 2. Заголовок + Карандаш ТОЛЬКО для названия и категории приёма пищи + Единственный лайк
@@ -140,16 +131,7 @@ fun RecipeDetailScreen(
                         tags = uiState.tags,
                         onToggleFavorite = { onEvent(RecipeDetailEvent.Ui.ToggleFavorite) },
                         favoriteButtonTag = "recipe_favorite_button",
-                        isEditable = uiState.isEditable,
-                        isEditingTitle = uiState.isEditable && isEditingTitle,
-                        editTitleTag = "recipe_title_edit_toggle",
-                        onEditTitleClick = {
-                            if (uiState.isEditable) {
-                                isEditingTitle = !isEditingTitle
-                            } else {
-                                onEvent(RecipeDetailEvent.Ui.ForkToMineClicked)
-                            }
-                        },
+                        isEditingTitle = uiState.isEditable,
                         editableTitleContent = {
                             RecipeTitleAndMealEditorCard(uiState = uiState, onEvent = onEvent)
                         },
@@ -160,11 +142,6 @@ fun RecipeDetailScreen(
                         portionSummaryLabel = uiState.portionSummaryLabel,
                         multiplierLabel = uiState.portionMultiplierLabel,
                         unitPriceLabel = uiState.portionUnitPriceLabel,
-                        isEditable = uiState.isEditable,
-                        isEditingServings = uiState.isEditable && isEditingServings,
-                        servingsLabel = uiState.servingsLabel,
-                        onToggleServingsEdit = { isEditingServings = !isEditingServings },
-                        onServingsDelta = { d -> onEvent(RecipeDetailEvent.Ui.ServingsDelta(d)) },
                         onDecrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(-0.5)) },
                         onIncrement = { onEvent(RecipeDetailEvent.Ui.PortionDelta(0.5)) },
                     )
@@ -201,15 +178,7 @@ fun RecipeDetailScreen(
                         cookingTimeLabel = uiState.cookingTimeLabel,
                         description = uiState.description,
                         steps = uiState.cookingSteps,
-                        isEditable = uiState.isEditable,
-                        isEditingMetadata = uiState.isEditable && isEditingCookingSteps,
-                        onToggleEdit = {
-                            if (uiState.isEditable) {
-                                isEditingCookingSteps = !isEditingCookingSteps
-                            } else {
-                                onEvent(RecipeDetailEvent.Ui.ForkToMineClicked)
-                            }
-                        },
+                        isEditingMetadata = uiState.isEditable,
                         editableContent = {
                             RecipeCookingOnlyEditorSection(uiState = uiState, onEvent = onEvent)
                         },
@@ -218,12 +187,21 @@ fun RecipeDetailScreen(
                     // 7. Нижний стек CTA кнопок
                     val isBusy = content.isSaving || content.isPublishing || content.isLoggingToDiary
                     if (uiState.isEditable) {
+                        if (!uiState.isCreateMode && !uiState.isDiaryEditMode) {
+                            TextButton(
+                                onClick = { onEvent(RecipeDetailEvent.Ui.SaveClicked) },
+                                enabled = !isBusy,
+                                modifier = Modifier.fillMaxWidth().testTag("recipe_save_button"),
+                            ) { Text(stringResource(R.string.detail_save_changes)) }
+                        }
                         DetailBottomActionsStack(
-                            primaryLabel = stringResource(R.string.detail_save_changes),
-                            primaryTag = "recipe_save_button",
+                            primaryLabel = stringResource(if (uiState.isDiaryEditMode) R.string.detail_save_changes else R.string.detail_add_to_plans),
+                            primaryTag = if (uiState.isDiaryEditMode) "recipe_save_button" else "recipe_add_to_plans_button",
                             primaryEnabled = !isBusy,
-                            onPrimaryClick = { onEvent(RecipeDetailEvent.Ui.SaveClicked) },
-                            secondaryLeftLabel = stringResource(R.string.detail_add_to_diary),
+                            onPrimaryClick = {
+                                onEvent(if (uiState.isDiaryEditMode) RecipeDetailEvent.Ui.SaveClicked else RecipeDetailEvent.Ui.OpenPlans)
+                            },
+                            secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
                             secondaryLeftIcon = FitIcons.Document,
                             secondaryLeftTag = "recipe_add_to_diary_button",
                             secondaryLeftEnabled = !isBusy,
@@ -257,15 +235,15 @@ fun RecipeDetailScreen(
                         )
                     } else {
                         DetailBottomActionsStack(
-                            primaryLabel = stringResource(R.string.detail_add_to_diary),
-                            primaryTag = "recipe_add_to_diary_button",
+                            primaryLabel = stringResource(R.string.detail_add_to_plans),
+                            primaryTag = "recipe_add_to_plans_button",
                             primaryEnabled = !isBusy,
-                            onPrimaryClick = { showAddToDiarySheet = true },
+                            onPrimaryClick = { onEvent(RecipeDetailEvent.Ui.OpenPlans) },
                             secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
                             secondaryLeftIcon = FitIcons.Copy,
                             secondaryLeftTag = "recipe_fork_button",
-                            secondaryLeftEnabled = !isBusy && !uiState.isOwnedByCurrentUser,
-                            onSecondaryLeftClick = { onEvent(RecipeDetailEvent.Ui.ForkToMineClicked) },
+                            secondaryLeftEnabled = !isBusy,
+                            onSecondaryLeftClick = { showAddToDiarySheet = true },
                             secondaryMidLabel = stringResource(
                                 if (uiState.isPublic) R.string.detail_published_badge else R.string.detail_publish,
                             ),
@@ -293,6 +271,15 @@ fun RecipeDetailScreen(
         }
     }
 
+    DetailPlanPickerDialog(
+        picker = uiState.planPicker,
+        initialMeal = uiState.selectedMealType,
+        busy = (uiState.content as? RecipeDetailUiState.Content.Ready)?.isSaving == true,
+        onConfirm = { onEvent(RecipeDetailEvent.Ui.AddToPlansConfirmed(it)) },
+        onRetry = { onEvent(RecipeDetailEvent.Ui.OpenPlans) },
+        onDismiss = { onEvent(RecipeDetailEvent.Ui.ClosePlans) },
+    )
+
     if (showAddToDiarySheet) {
         val summary = buildString {
             append(uiState.portionWeightLabel)
@@ -308,9 +295,13 @@ fun RecipeDetailScreen(
             portionSummary = summary,
             initialDateEpochMs = uiState.initialDateEpochMs,
             initialMealType = uiState.selectedMealType,
-            onConfirm = { dateEpochMs, mealType ->
+            onConfirm = { datesEpochMs, mealType ->
                 showAddToDiarySheet = false
-                onEvent(RecipeDetailEvent.Ui.AddToDiaryConfirmed(dateEpochMs = dateEpochMs, mealType = mealType))
+                onEvent(RecipeDetailEvent.Ui.AddToDiaryConfirmed(
+                    dateEpochMs = datesEpochMs.first(),
+                    mealType = mealType,
+                    additionalDatesEpochMs = datesEpochMs.drop(1),
+                ))
             },
             onDismiss = { showAddToDiarySheet = false },
         )
