@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.profile.domain.model
 
+import java.util.UUID
+
 /** Публичная часть профиля автора, видимая другим пользователям. */
 data class PublicProfile(
     val userId: UserId,
@@ -7,4 +9,5 @@ data class PublicProfile(
     val isOpen: Boolean,
     val followersCount: Long,
     val followedByCaller: Boolean,
+    val avatarImageId: UUID? = null,
 )

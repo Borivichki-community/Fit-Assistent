@@ -10,5 +10,6 @@
     <include file="v1/003-seed-epica-yogurt.xml" relativeToChangelogFile="true"/>
     <include file="v1/004-product-author-visibility.xml" relativeToChangelogFile="true"/>
     <include file="v1/005-product-tags.xml" relativeToChangelogFile="true"/>
+    <include file="v1/006-product-images.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

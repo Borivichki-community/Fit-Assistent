@@ -60,6 +60,7 @@ dependencies {
     implementation(platform(libs.spring.boot.bom))
     testImplementation(platform(libs.spring.boot.bom))
 
+    implementation(project(":backend:media"))
     implementation(project(":shared:contracts"))
 
     implementation(libs.spring.boot.starter)

@@ -3,13 +3,16 @@ package dev.andre.nutritionist.catalog.grpc
 import com.budgetntr.proto.catalog.v1.CatalogServiceGrpcKt
 import com.budgetntr.proto.catalog.v1.CreateProductRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
+import com.budgetntr.proto.catalog.v1.GetProductImageRequest
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.NutritionFacts
 import com.budgetntr.proto.catalog.v1.PublishProductRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsRequest
+import com.budgetntr.proto.catalog.v1.SetProductImageRequest
 import com.budgetntr.proto.catalog.v1.TagSelection
 import com.budgetntr.proto.catalog.v1.UpdateProductRequest
 import com.budgetntr.proto.catalog.v1.UpsertPriceRequest
+import com.google.protobuf.ByteString
 import dev.andre.nutritionist.catalog.AbstractPostgresIntegrationTest
 import dev.andre.nutritionist.catalog.grpc.interceptor.GrpcExceptionInterceptor
 import dev.andre.nutritionist.catalog.grpc.security.SecurityGrpcInterceptor
@@ -413,4 +416,66 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
             val reloaded = author.getProduct(GetProductRequest.newBuilder().setProductId(created.id).build()).product
             assertEquals(listOf("HALAL"), reloaded.tagsList.toList())
         }
+
+    @Test
+    fun `product photo is changed only by its author and stays private with the product`() =
+        runTest {
+            val author = stubWithAuth("usr_photo_author", "ROLE_USER")
+            val stranger = stubWithAuth("usr_photo_stranger", "ROLE_USER")
+            val product =
+                author
+                    .createProduct(
+                        CreateProductRequest
+                            .newBuilder()
+                            .setName("Продукт с фото")
+                            .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(50.0))
+                            .build(),
+                    ).product
+            val upload =
+                SetProductImageRequest
+                    .newBuilder()
+                    .setProductId(product.id)
+                    .setContent(samplePhoto())
+                    .build()
+
+            val denied = assertThrowsSuspend<StatusException> { stranger.setProductImage(upload) }
+            assertEquals(Status.Code.PERMISSION_DENIED, denied.status.code)
+            val invalid =
+                assertThrowsSuspend<StatusException> {
+                    author.setProductImage(upload.toBuilder().setContent(ByteString.copyFromUtf8("text")).build())
+                }
+            assertEquals(Status.Code.INVALID_ARGUMENT, invalid.status.code)
+
+            val imageId = author.setProductImage(upload).product.imageId
+            assertTrue(imageId.isNotBlank())
+            assertEquals(imageId, author.setProductImage(upload).product.imageId)
+            val request = GetProductImageRequest.newBuilder().setImageId(imageId).build()
+            assertEquals("image/jpeg", author.getProductImage(request).contentType)
+            val hidden = assertThrowsSuspend<StatusException> { stranger.getProductImage(request) }
+            assertEquals(Status.Code.NOT_FOUND, hidden.status.code)
+
+            author.publishProduct(
+                PublishProductRequest
+                    .newBuilder()
+                    .setProductId(product.id)
+                    .setVisibility("PUBLIC")
+                    .build(),
+            )
+            assertTrue(stranger.getProductImage(request).content.size() > 0)
+            val reloaded = stranger.getProduct(GetProductRequest.newBuilder().setProductId(product.id).build()).product
+            assertEquals(imageId, reloaded.imageId)
+
+            val removed = author.setProductImage(upload.toBuilder().clearContent().build()).product
+            assertEquals("", removed.imageId)
+        }
+
+    private fun samplePhoto(width: Int = 40): ByteString {
+        val bytes = java.io.ByteArrayOutputStream()
+        javax.imageio.ImageIO.write(
+            java.awt.image.BufferedImage(width, 20, java.awt.image.BufferedImage.TYPE_INT_RGB),
+            "png",
+            bytes,
+        )
+        return ByteString.copyFrom(bytes.toByteArray())
+    }
 }

@@ -56,6 +56,8 @@ class RecipeEntity(
     var createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant = Instant.now(),
+    @Column(name = "image_id")
+    var imageId: UUID? = null,
     @OneToMany(
         mappedBy = "recipe",
         cascade = [CascadeType.ALL],

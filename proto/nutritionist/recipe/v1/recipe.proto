@@ -40,6 +40,12 @@ service RecipeAiService {
   // PublishRecipe changes recipe visibility (e.g. to PUBLIC or LINK_ONLY).
   rpc PublishRecipe(PublishRecipeRequest) returns (PublishRecipeResponse);
 
+  // SetRecipeImage sets or removes the photo of a recipe owned by the caller. Repeating it is harmless.
+  rpc SetRecipeImage(SetRecipeImageRequest) returns (SetRecipeImageResponse);
+
+  // GetRecipeImage returns a photo of a recipe the caller may read.
+  rpc GetRecipeImage(GetRecipeImageRequest) returns (GetRecipeImageResponse);
+
   // --- Управление планами питания (меню) ---
 
   // SearchMealPlans searches meal plans by filters with keyset pagination.
@@ -298,6 +304,30 @@ message RecipeProto {
   repeated RecipeIngredientProto ingredients = 18;
   // Dietary tags chosen by the author: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
   repeated string tags = 19;
+  // Photo identifier, empty without a photo. The content of one identifier never changes.
+  string image_id = 20;
+}
+
+// SetRecipeImageRequest carries a JPEG or PNG up to 2 MB; empty content removes the photo.
+message SetRecipeImageRequest {
+  string recipe_id = 1;
+  bytes content = 2;
+}
+
+// SetRecipeImageResponse returns the updated recipe.
+message SetRecipeImageResponse {
+  RecipeProto recipe = 1;
+}
+
+// GetRecipeImageRequest by photo identifier.
+message GetRecipeImageRequest {
+  string image_id = 1;
+}
+
+// GetRecipeImageResponse contains a JPEG photo.
+message GetRecipeImageResponse {
+  bytes content = 1;
+  string content_type = 2;
 }
 
 // TagSelection replaces the tags of a recipe when present in an update.

@@ -1,14 +1,19 @@
 package dev.andre.nutritionist.profile.grpc
 
+import com.budgetntr.proto.profile.v1.GetAvatarRequest
+import com.budgetntr.proto.profile.v1.GetAvatarResponse
 import com.budgetntr.proto.profile.v1.GetProfileRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
 import com.budgetntr.proto.profile.v1.ProfileProto
 import com.budgetntr.proto.profile.v1.ProfileServiceGrpcKt
 import com.budgetntr.proto.profile.v1.PublicProfileProto
+import com.budgetntr.proto.profile.v1.SetAvatarRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdateProfileRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
+import com.google.protobuf.ByteString
+import dev.andre.nutritionist.media.ImageSanitizer
 import dev.andre.nutritionist.profile.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.profile.coroutines.DefaultCoroutineDispatchers
 import dev.andre.nutritionist.profile.domain.mapper.toCommand
@@ -22,6 +27,7 @@ import dev.andre.nutritionist.profile.service.ProfileService
 import dev.andre.nutritionist.profile.service.PublicProfileService
 import io.grpc.Status
 import io.grpc.kotlin.GrpcContextElement
+import java.util.UUID
 import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
@@ -120,6 +126,43 @@ class ProfileGrpcService(
         }
     }
 
+    override suspend fun setAvatar(request: SetAvatarRequest): PublicProfileProto {
+        val caller = requireCaller()
+        val content = request.content.toByteArray()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            logger.info("setAvatar called: bytes={}", content.size)
+            val image =
+                content.takeIf { it.isNotEmpty() }?.let {
+                    try {
+                        ImageSanitizer.sanitize(it)
+                    } catch (invalid: IllegalArgumentException) {
+                        throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+                    }
+                }
+            publicProfileService.setAvatar(caller, image).toProto()
+        }
+    }
+
+    override suspend fun getAvatar(request: GetAvatarRequest): GetAvatarResponse {
+        val caller = requireCaller()
+        val imageId =
+            runCatching { UUID.fromString(request.imageId) }
+                .getOrElse { throw Status.INVALID_ARGUMENT.withDescription("Invalid image_id format").asException() }
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            val content =
+                try {
+                    publicProfileService.getAvatar(imageId)
+                } catch (missing: NoSuchElementException) {
+                    throw Status.NOT_FOUND.withDescription(missing.message).asException()
+                }
+            GetAvatarResponse
+                .newBuilder()
+                .setContent(ByteString.copyFrom(content))
+                .setContentType(ImageSanitizer.CONTENT_TYPE)
+                .build()
+        }
+    }
+
     private fun requireCaller(): UserId {
         val auth = currentAuthContext()
         val userId = auth.userId
@@ -139,6 +182,7 @@ class ProfileGrpcService(
             .setIsOpen(isOpen)
             .setFollowersCount(followersCount)
             .setFollowedByCaller(followedByCaller)
+            .setAvatarImageId(avatarImageId?.toString().orEmpty())
             .build()
 
     /**

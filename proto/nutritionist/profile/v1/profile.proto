@@ -20,6 +20,12 @@ service ProfileService {
 
   // SetFollow subscribes the caller to an author or removes the subscription.
   rpc SetFollow(SetFollowRequest) returns (PublicProfileProto);
+
+  // SetAvatar sets or removes the caller's own photo. Repeating it is harmless.
+  rpc SetAvatar(SetAvatarRequest) returns (PublicProfileProto);
+
+  // GetAvatar returns a profile photo by its identifier.
+  rpc GetAvatar(GetAvatarRequest) returns (GetAvatarResponse);
 }
 
 enum GenderProto {
@@ -89,6 +95,23 @@ message PublicProfileProto {
   bool is_open = 3;
   int64 followers_count = 4;
   bool followed_by_caller = 5;
+  // Photo identifier, empty without a photo.
+  string avatar_image_id = 6;
+}
+
+// SetAvatarRequest carries a JPEG or PNG up to 2 MB; empty content removes the photo.
+message SetAvatarRequest {
+  bytes content = 1;
+}
+
+message GetAvatarRequest {
+  string image_id = 1;
+}
+
+// GetAvatarResponse contains a JPEG photo.
+message GetAvatarResponse {
+  bytes content = 1;
+  string content_type = 2;
 }
 
 message GetPublicProfilesRequest {

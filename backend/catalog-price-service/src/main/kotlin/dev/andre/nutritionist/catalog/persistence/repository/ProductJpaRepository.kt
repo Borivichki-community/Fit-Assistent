@@ -11,6 +11,8 @@ import java.util.UUID
 interface ProductJpaRepository :
     JpaRepository<ProductEntity, UUID>,
     ProductSearchRepository {
+    fun findByImageId(imageId: UUID): List<ProductEntity>
+
     @EntityGraph(value = "Product.withPricesAndRegions", type = EntityGraph.EntityGraphType.LOAD)
     fun findWithPricesAndRegionsById(id: UUID): ProductEntity?
 

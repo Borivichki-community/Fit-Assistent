@@ -4,13 +4,16 @@ import com.budgetntr.proto.recipe.v1.AuthorType
 import com.budgetntr.proto.recipe.v1.ContentVisibility
 import com.budgetntr.proto.recipe.v1.CreateRecipeRequest
 import com.budgetntr.proto.recipe.v1.ForkRecipeRequest
+import com.budgetntr.proto.recipe.v1.GetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.GetRecipeRequest
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
+import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.TagSelection
 import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
+import com.google.protobuf.ByteString
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
 import dev.andre.nutritionist.recipe.infrastructure.grpc.RecipeGrpcService
@@ -435,4 +438,52 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             val reloaded = author.getRecipe(GetRecipeRequest.newBuilder().setRecipeId(created.id).build()).recipe
             assertTrue(reloaded.tagsList.isEmpty())
         }
+
+    @Test
+    fun `recipe photo belongs to the author and is copied with the recipe`() =
+        runTest {
+            val author = stubForUser("usr_photo_recipe_author")
+            val reader = stubForUser("usr_photo_recipe_reader")
+            val recipe =
+                author
+                    .createRecipe(
+                        CreateRecipeRequest
+                            .newBuilder()
+                            .setTitle("Рецепт с фото")
+                            .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PRIVATE)
+                            .setServingsCount(1)
+                            .build(),
+                    ).recipe
+            val upload =
+                SetRecipeImageRequest
+                    .newBuilder()
+                    .setRecipeId(recipe.id)
+                    .setContent(samplePhoto())
+                    .build()
+
+            val denied = assertThrows<StatusException> { reader.setRecipeImage(upload) }
+            assertEquals(Status.Code.PERMISSION_DENIED, denied.status.code)
+            val imageId = author.setRecipeImage(upload).recipe.imageId
+            assertTrue(imageId.isNotBlank())
+            val request = GetRecipeImageRequest.newBuilder().setImageId(imageId).build()
+            val hidden = assertThrows<StatusException> { reader.getRecipeImage(request) }
+            assertEquals(Status.Code.NOT_FOUND, hidden.status.code)
+
+            val copy = author.forkRecipe(ForkRecipeRequest.newBuilder().setSourceRecipeId(recipe.id).build()).recipe
+            assertEquals(imageId, copy.imageId)
+            val removed = author.setRecipeImage(upload.toBuilder().clearContent().build()).recipe
+            assertEquals("", removed.imageId)
+            // Копия хранит собственное фото.
+            assertTrue(author.getRecipeImage(request).content.size() > 0)
+        }
+
+    private fun samplePhoto(width: Int = 40): ByteString {
+        val bytes = java.io.ByteArrayOutputStream()
+        javax.imageio.ImageIO.write(
+            java.awt.image.BufferedImage(width, 20, java.awt.image.BufferedImage.TYPE_INT_RGB),
+            "png",
+            bytes,
+        )
+        return ByteString.copyFrom(bytes.toByteArray())
+    }
 }

@@ -18,6 +18,8 @@ import com.budgetntr.proto.recipe.v1.GenerateWeekMenuRequest
 import com.budgetntr.proto.recipe.v1.GenerateWeekMenuResponse
 import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GetMealPlanResponse
+import com.budgetntr.proto.recipe.v1.GetRecipeImageRequest
+import com.budgetntr.proto.recipe.v1.GetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.GetRecipeRequest
 import com.budgetntr.proto.recipe.v1.GetRecipeResponse
 import com.budgetntr.proto.recipe.v1.GrantAccessRequest
@@ -41,10 +43,14 @@ import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
 import com.budgetntr.proto.recipe.v1.SearchMealPlansResponse
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
 import com.budgetntr.proto.recipe.v1.SearchRecipesResponse
+import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
+import com.budgetntr.proto.recipe.v1.SetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
 import com.budgetntr.proto.recipe.v1.UpdateRecipeResponse
+import com.google.protobuf.ByteString
+import dev.andre.nutritionist.media.ImageSanitizer
 import dev.andre.nutritionist.recipe.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.recipe.domain.model.MenuRequest
 import dev.andre.nutritionist.recipe.domain.model.ProductId
@@ -387,6 +393,46 @@ class RecipeGrpcService(
                     )
                 redisStore?.evictCachedRecipe("recipe:public:$recipeId")
                 PublishRecipeResponse.newBuilder().setRecipe(published.toProto()).build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    override suspend fun setRecipeImage(request: SetRecipeImageRequest): SetRecipeImageResponse {
+        val auth = currentAuthContext()
+        val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
+        val recipeId =
+            runCatching { UUID.fromString(request.recipeId) }
+                .getOrElse { throw Status.INVALID_ARGUMENT.withDescription("Invalid recipe_id format").asException() }
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
+            try {
+                val content = request.content.toByteArray()
+                val image = content.takeIf { it.isNotEmpty() }?.let(ImageSanitizer::sanitize)
+                val updated = requireCatalog().setRecipeImage(recipeId, image, auth)
+                redisStore?.evictCachedRecipe("recipe:public:$recipeId")
+                SetRecipeImageResponse.newBuilder().setRecipe(updated.toProto()).build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    override suspend fun getRecipeImage(request: GetRecipeImageRequest): GetRecipeImageResponse {
+        val auth = currentAuthContext()
+        val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
+        val imageId =
+            runCatching { UUID.fromString(request.imageId) }
+                .getOrElse { throw Status.INVALID_ARGUMENT.withDescription("Invalid image_id format").asException() }
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
+            try {
+                GetRecipeImageResponse
+                    .newBuilder()
+                    .setContent(ByteString.copyFrom(requireCatalog().getRecipeImage(imageId, auth)))
+                    .setContentType(ImageSanitizer.CONTENT_TYPE)
+                    .build()
             } catch (failure: Exception) {
                 throw mapFailure(failure).asException()
             }

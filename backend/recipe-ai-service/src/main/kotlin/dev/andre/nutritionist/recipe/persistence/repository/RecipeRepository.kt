@@ -8,6 +8,8 @@ import java.util.UUID
 
 @Repository
 interface RecipeRepository : JpaRepository<RecipeEntity, UUID> {
+    fun findByImageId(imageId: UUID): List<RecipeEntity>
+
     @EntityGraph(attributePaths = ["ingredients"])
     fun findWithIngredientsById(id: UUID): RecipeEntity?
 
