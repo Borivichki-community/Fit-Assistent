@@ -29,10 +29,20 @@ class ProductSearchRepositoryImpl(
         val system = cb.isNull(author)
         val rank = cb.selectCase<Int>().`when`(system, 0).otherwise(1)
         val publicVisibility = cb.equal(root.get<String>("visibility"), "PUBLIC")
+        criteria.authorId?.takeIf { it.isNotBlank() }?.let { predicates.add(cb.equal(author, it)) }
         when (criteria.source) {
-            CatalogSourceFilter.ALL -> Unit
-            CatalogSourceFilter.SYSTEM -> predicates.add(system)
-            CatalogSourceFilter.MINE -> predicates.add(criteria.currentUserId?.let { cb.equal(author, it) } ?: cb.disjunction())
+            CatalogSourceFilter.ALL -> {
+                Unit
+            }
+
+            CatalogSourceFilter.SYSTEM -> {
+                predicates.add(system)
+            }
+
+            CatalogSourceFilter.MINE -> {
+                predicates.add(criteria.currentUserId?.let { cb.equal(author, it) } ?: cb.disjunction())
+            }
+
             CatalogSourceFilter.COMMUNITY -> {
                 predicates.add(cb.and(cb.isNotNull(author), publicVisibility))
                 criteria.currentUserId?.let { predicates.add(cb.notEqual(author, it)) }

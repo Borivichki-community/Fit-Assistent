@@ -92,6 +92,8 @@ message SearchProductsRequest {
   optional double min_carbs = 13;
   optional double max_carbs = 14;
   CatalogSourceFilter source = 15;
+  // Ограничивает выдачу одним автором; чужие приватные продукты не возвращаются.
+  optional string author_id = 16;
 }
 
 // CatalogSourceFilter selects products by author.
