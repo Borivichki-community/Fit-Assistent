@@ -5,6 +5,14 @@
 
 Обновлено: 2026-11-29
 
+### KAN-95 — Возврат из Keycloak и открытие профиля
+
+- Skills `android-compose-feature`, `kmp-shared-feature`, `testing-and-verification`, `diagnose-build-failure`.
+- Лог устройства подтвердил, что браузер возвращал OAuth redirect после потери состояния AppAuth. Незавершённый запрос PKCE теперь записывается в зашифрованное хранилище до открытия браузера. Callback проверяет redirect URI, `state`, срок действия и одноразовость. В тесте проверено восстановление запроса после пересоздания обработчика. Коммит `0ac253c`.
+- На эмуляторе обновлённый callback вернул пользователя в FitApp без ручного перезапуска. Затем отдельная проверка профиля выявила ошибку Room `A migration from 11 to 8 was required but not found`.
+- Для совместимости перенесена схема Room v11 из `feature/KAN-97-coach-client` и миграции 8 → 9 → 10 → 11. Очистка БД и destructive migrations не использованы. Коммит `0b2be42`.
+- `:mobile:shared:allTests` (316), `:mobile:androidApp:testDebugUnitTest` (116) и `:mobile:androidApp:assembleDebug` прошли. После установки совместимого APK на `emulator-5554` Дневник открылся при первом запуске с существующей сессией и базой. Экран проверки профиля отображает фон темы, текст прогресса и действия восстановления.
+
 ### KAN-95 — Повторная сверка макетов тренера
 
 - Активны `android-compose-feature`, `kmp-shared-feature`, `testing-and-verification`. Сверены PNG и HTML из `fitapp_coach1` (список) и `fitapp_coach` (дневник).
