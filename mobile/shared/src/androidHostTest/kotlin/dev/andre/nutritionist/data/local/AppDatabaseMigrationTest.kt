@@ -20,6 +20,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+private const val OWNER = "user-owner"
+
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class AppDatabaseMigrationTest {
@@ -79,6 +81,7 @@ class AppDatabaseMigrationTest {
                 DatabaseMigrations.MIGRATION_8_9,
                 DatabaseMigrations.MIGRATION_9_10,
                 DatabaseMigrations.MIGRATION_10_11,
+                DatabaseMigrations.MIGRATION_11_12,
             )
             .build()
 
@@ -190,11 +193,13 @@ class AppDatabaseMigrationTest {
                 DatabaseMigrations.MIGRATION_8_9,
                 DatabaseMigrations.MIGRATION_9_10,
                 DatabaseMigrations.MIGRATION_10_11,
+                DatabaseMigrations.MIGRATION_11_12,
             )
             .build()
 
         try {
-            val meal = migratedDb.mealRecordDao().getById("meal-v2-keep")
+            // Профиля на устройстве нет: владелец записи неизвестен.
+            val meal = migratedDb.mealRecordDao().getUnownedRecords().firstOrNull { it.id == "meal-v2-keep" }
             assertNotNull(meal)
             assertEquals("PENDING", meal.syncStatus)
             assertEquals("idem-v2-keep", meal.idempotencyKey)
@@ -268,22 +273,24 @@ class AppDatabaseMigrationTest {
                 DatabaseMigrations.MIGRATION_8_9,
                 DatabaseMigrations.MIGRATION_9_10,
                 DatabaseMigrations.MIGRATION_10_11,
+                DatabaseMigrations.MIGRATION_11_12,
             )
             .build()
 
         try {
             val mealDao = migratedDb.mealRecordDao()
-            val preserved = mealDao.getById("meal-v4-keep")
+            mealDao.claimUnowned(OWNER, listOf("meal-v4-keep"))
+            val preserved = mealDao.getById(OWNER, "meal-v4-keep")
             assertNotNull(preserved)
             assertFalse(preserved.isDeleted)
             assertEquals("SYNCED", preserved.syncStatus)
 
-            mealDao.markAsDeleted("meal-v4-keep")
-            assertEquals(1, mealDao.getPendingDeletedRecords().size)
-            assertTrue(mealDao.getDailyRecords(0L, 2_000_000_000_000L).isEmpty())
+            mealDao.markAsDeleted(OWNER, "meal-v4-keep")
+            assertEquals(1, mealDao.getPendingDeletedRecords(OWNER).size)
+            assertTrue(mealDao.getDailyRecords(OWNER, 0L, 2_000_000_000_000L).isEmpty())
 
-            mealDao.deletePermanently("meal-v4-keep")
-            assertEquals(null, mealDao.getById("meal-v4-keep"))
+            mealDao.deletePermanently(OWNER, "meal-v4-keep")
+            assertEquals(null, mealDao.getById(OWNER, "meal-v4-keep"))
         } finally {
             migratedDb.close()
         }
@@ -346,6 +353,7 @@ class AppDatabaseMigrationTest {
                 DatabaseMigrations.MIGRATION_8_9,
                 DatabaseMigrations.MIGRATION_9_10,
                 DatabaseMigrations.MIGRATION_10_11,
+                DatabaseMigrations.MIGRATION_11_12,
             )
             .build()
 
@@ -364,6 +372,31 @@ class AppDatabaseMigrationTest {
             assertEquals(1, savedRecipe.servingsCount)
         } finally {
             migratedDb.close()
+        }
+    }
+
+    @Test
+    fun migrate11To12_leavesRecordsUnownedWhenSeveralProfilesUsedTheDevice() = runTest {
+        val connection = AndroidSQLiteDriver().open(tempFolder.newFile("migration_11_12_test.db").absolutePath)
+        try {
+            connection.execSQL("CREATE TABLE profiles (userId TEXT NOT NULL PRIMARY KEY)")
+            connection.execSQL(
+                "CREATE TABLE meal_records (id TEXT NOT NULL PRIMARY KEY, recorded_at_epoch INTEGER NOT NULL)",
+            )
+            connection.execSQL("INSERT INTO profiles VALUES ('user-a'), ('user-b')")
+            connection.execSQL("INSERT INTO meal_records VALUES ('meal', 1)")
+
+            DatabaseMigrations.MIGRATION_11_12.migrate(connection)
+
+            val statement = connection.prepare("SELECT user_id FROM meal_records")
+            try {
+                assertTrue(statement.step())
+                assertEquals("", statement.getText(0))
+            } finally {
+                statement.close()
+            }
+        } finally {
+            connection.close()
         }
     }
 

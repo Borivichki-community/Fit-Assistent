@@ -24,6 +24,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
+private const val OWNER = "user-owner"
+
 class DiaryTombstoneSyncTest {
 
     private lateinit var dao: FakeMealRecordDao
@@ -42,6 +44,7 @@ class DiaryTombstoneSyncTest {
             dao = dao,
             remoteDataSource = remoteDataSource,
             dispatchers = dispatchers,
+            userIdProvider = { UserId(OWNER) },
             syncScheduler = syncScheduler,
         )
     }
@@ -60,7 +63,7 @@ class DiaryTombstoneSyncTest {
             assertTrue(deleteResult.isSuccess)
 
             assertTrue(awaitItem().isEmpty())
-            assertNull(dao.getById("rec-del-online"))
+            assertNull(dao.getById(OWNER, "rec-del-online"))
             assertEquals(listOf("rec-del-online"), remoteDataSource.deletedEntryIds)
             assertEquals(0, syncScheduler.scheduleCallCount)
 
@@ -87,7 +90,7 @@ class DiaryTombstoneSyncTest {
             assertTrue(awaitItem().isEmpty())
 
             // Tombstone remains stored in Room with isDeleted = true and DELETED_PENDING status
-            val stored = dao.getById("rec-del-offline")
+            val stored = dao.getById(OWNER, "rec-del-offline")
             assertNotNull(stored)
             assertTrue(stored.isDeleted)
             assertEquals(SyncStatus.DELETED_PENDING.name, stored.syncStatus)
@@ -95,7 +98,7 @@ class DiaryTombstoneSyncTest {
             // Excluded from daily records & pending additions, included in pending deletions
             assertTrue(repository.getDailyRecords(fromEpoch, toEpoch).getOrThrow().isEmpty())
             assertTrue(repository.getPendingRecords().isEmpty())
-            assertEquals(listOf("rec-del-offline"), dao.getPendingDeletedRecords().map { it.id })
+            assertEquals(listOf("rec-del-offline"), dao.getPendingDeletedRecords(OWNER).map { it.id })
             assertEquals(1, syncScheduler.scheduleCallCount)
 
             cancelAndIgnoreRemainingEvents()
@@ -116,8 +119,8 @@ class DiaryTombstoneSyncTest {
         val toAdd = createRecord(id = "rec-to-add", timestampMs = 1700006000000L)
         repository.addEntry(toAdd)
 
-        assertEquals(1, dao.getPendingRecords().size)
-        assertEquals(1, dao.getPendingDeletedRecords().size)
+        assertEquals(1, dao.getPendingRecords(OWNER).size)
+        assertEquals(1, dao.getPendingDeletedRecords(OWNER).size)
 
         // 3. Network returns
         remoteDataSource.shouldFail = null
@@ -128,10 +131,10 @@ class DiaryTombstoneSyncTest {
         assertEquals(2, syncResult.getOrThrow())
 
         // Addition is SYNCED, tombstone is permanently removed
-        assertEquals(SyncStatus.SYNCED.name, dao.getById("rec-to-add")?.syncStatus)
-        assertNull(dao.getById("rec-to-delete"))
-        assertTrue(dao.getPendingRecords().isEmpty())
-        assertTrue(dao.getPendingDeletedRecords().isEmpty())
+        assertEquals(SyncStatus.SYNCED.name, dao.getById(OWNER, "rec-to-add")?.syncStatus)
+        assertNull(dao.getById(OWNER, "rec-to-delete"))
+        assertTrue(dao.getPendingRecords(OWNER).isEmpty())
+        assertTrue(dao.getPendingDeletedRecords(OWNER).isEmpty())
         assertEquals(listOf("rec-to-delete"), remoteDataSource.deletedEntryIds)
         assertEquals(listOf("rec-to-add"), remoteDataSource.sentRecords.map { it.id.raw })
     }
@@ -151,7 +154,7 @@ class DiaryTombstoneSyncTest {
             val syncResult = repository.syncPendingRecords()
 
             assertEquals(1, syncResult.getOrThrow())
-            assertNull(dao.getById(record.id.raw))
+            assertNull(dao.getById(OWNER, record.id.raw))
             remoteDataSource.shouldFailDelete = null
         }
     }
@@ -166,7 +169,7 @@ class DiaryTombstoneSyncTest {
         val syncResult = repository.syncPendingRecords()
 
         assertEquals(0, syncResult.getOrThrow())
-        assertEquals(listOf("rec-forbidden"), dao.getPendingDeletedRecords().map { it.id })
+        assertEquals(listOf("rec-forbidden"), dao.getPendingDeletedRecords(OWNER).map { it.id })
     }
 
     @Test

@@ -26,89 +26,95 @@ class FakeMealRecordDao : MealRecordDao {
         return records.size
     }
 
-    override suspend fun getById(id: String): MealRecordEntity? {
-        val error = shouldThrow
-        if (error != null) throw error
-        return records[id]
+    override suspend fun getById(userId: String, id: String): MealRecordEntity? {
+        failIfAsked()
+        return records[id]?.takeIf { it.userId == userId }
     }
 
-    override suspend fun getPendingRecords(): List<MealRecordEntity> {
-        val error = shouldThrow
-        if (error != null) throw error
-        return records.values.filter { !it.isDeleted && it.syncStatus == "PENDING" }
+    override suspend fun getPendingRecords(userId: String): List<MealRecordEntity> {
+        failIfAsked()
+        return own(userId).filter { !it.isDeleted && it.syncStatus == "PENDING" }
     }
 
-    override suspend fun getPendingDeletedRecords(): List<MealRecordEntity> {
-        val error = shouldThrow
-        if (error != null) throw error
-        return records.values.filter { it.isDeleted && it.syncStatus == "DELETED_PENDING" }
+    override suspend fun getPendingDeletedRecords(userId: String): List<MealRecordEntity> {
+        failIfAsked()
+        return own(userId).filter { it.isDeleted && it.syncStatus == "DELETED_PENDING" }
     }
 
-    override suspend fun getFailedRecords(): List<MealRecordEntity> {
-        val error = shouldThrow
-        if (error != null) throw error
-        return records.values.filter { it.syncStatus == "FAILED" }
+    override suspend fun getFailedRecords(userId: String): List<MealRecordEntity> {
+        failIfAsked()
+        return own(userId).filter { it.syncStatus == "FAILED" }
     }
 
-    override suspend fun requeueFailed() {
-        requeue(deleted = false, status = "PENDING")
+    override suspend fun requeueFailed(userId: String) {
+        requeue(userId, deleted = false, status = "PENDING")
     }
 
-    override suspend fun requeueFailedDeletes() {
-        requeue(deleted = true, status = "DELETED_PENDING")
+    override suspend fun requeueFailedDeletes(userId: String) {
+        requeue(userId, deleted = true, status = "DELETED_PENDING")
     }
 
-    private fun requeue(deleted: Boolean, status: String) {
-        records.values.filter { it.syncStatus == "FAILED" && it.isDeleted == deleted }.forEach {
+    private fun requeue(userId: String, deleted: Boolean, status: String) {
+        own(userId).filter { it.syncStatus == "FAILED" && it.isDeleted == deleted }.forEach {
             records[it.id] = it.copy(syncStatus = status)
         }
-        recordsFlow.value = records.values.toList()
+        publish()
     }
 
-    override suspend fun updateSyncStatus(id: String, status: String) {
-        val error = shouldThrow
-        if (error != null) throw error
-        val existing = records[id]
-        if (existing != null) {
-            records[id] = existing.copy(syncStatus = status)
-            recordsFlow.value = records.values.toList()
-        }
+    override suspend fun updateSyncStatus(userId: String, id: String, status: String) {
+        failIfAsked()
+        change(userId, id) { it.copy(syncStatus = status) }
     }
 
-    override suspend fun markAsDeleted(id: String, status: String) {
-        val error = shouldThrow
-        if (error != null) throw error
-        val existing = records[id]
-        if (existing != null) {
-            records[id] = existing.copy(isDeleted = true, syncStatus = status)
-            recordsFlow.value = records.values.toList()
-        }
+    override suspend fun markAsDeleted(userId: String, id: String, status: String) {
+        failIfAsked()
+        change(userId, id) { it.copy(isDeleted = true, syncStatus = status) }
     }
 
-    override fun getDailyRecordsFlow(fromEpoch: Long, toEpoch: Long): Flow<List<MealRecordEntity>> {
+    override fun getDailyRecordsFlow(userId: String, fromEpoch: Long, toEpoch: Long): Flow<List<MealRecordEntity>> {
         return recordsFlow.map { list ->
-            list.filter { !it.isDeleted && it.recordedAtEpoch in fromEpoch..toEpoch }
+            list.filter { it.userId == userId && !it.isDeleted && it.recordedAtEpoch in fromEpoch..toEpoch }
                 .sortedBy { it.recordedAtEpoch }
         }
     }
 
-    override suspend fun getDailyRecords(fromEpoch: Long, toEpoch: Long): List<MealRecordEntity> {
-        val error = shouldThrow
-        if (error != null) throw error
-        return records.values
+    override suspend fun getDailyRecords(userId: String, fromEpoch: Long, toEpoch: Long): List<MealRecordEntity> {
+        failIfAsked()
+        return own(userId)
             .filter { !it.isDeleted && it.recordedAtEpoch in fromEpoch..toEpoch }
             .sortedBy { it.recordedAtEpoch }
     }
 
-    override suspend fun deletePermanently(id: String) {
-        val error = shouldThrow
-        if (error != null) throw error
-        records.remove(id)
+    override suspend fun deletePermanently(userId: String, id: String) {
+        failIfAsked()
+        if (records[id]?.userId == userId) records.remove(id)
+        publish()
+    }
+
+    override suspend fun getUnownedRecords(): List<MealRecordEntity> {
+        failIfAsked()
+        return own("")
+    }
+
+    override suspend fun claimUnowned(userId: String, ids: List<String>) {
+        failIfAsked()
+        ids.forEach { id -> change("", id) { it.copy(userId = userId) } }
+    }
+
+    private fun own(userId: String) = records.values.filter { it.userId == userId }
+
+    private fun change(userId: String, id: String, transform: (MealRecordEntity) -> MealRecordEntity) {
+        val existing = records[id]?.takeIf { it.userId == userId } ?: return
+        records[id] = transform(existing)
+        publish()
+    }
+
+    private fun publish() {
         recordsFlow.value = records.values.toList()
     }
 
-    override suspend fun deleteById(id: String) {
-        deletePermanently(id)
+    private fun failIfAsked() {
+        shouldThrow?.let { throw it }
     }
 
     fun reset() {

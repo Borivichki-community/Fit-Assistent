@@ -175,7 +175,9 @@ val localDataModule: Module = module {
     }
     single<FavoriteProductDao> { get<AppDatabase>().favoriteProductDao() }
     single<SavedRecipeDao> { get<AppDatabase>().savedRecipeDao() }
-    single<DiaryInitialSeeder> { RoomDiaryInitialSeeder(mealRecordDao = get(), dispatchers = get()) }
+    single<DiaryInitialSeeder> {
+        RoomDiaryInitialSeeder(mealRecordDao = get(), dispatchers = get(), userIdProvider = get())
+    }
 }
 
 val dataModule: Module = module {
@@ -194,6 +196,7 @@ val dataModule: Module = module {
             dao = get(),
             remoteDataSource = get(),
             dispatchers = get(),
+            userIdProvider = get(),
             syncScheduler = getOrNull(),
         )
     }

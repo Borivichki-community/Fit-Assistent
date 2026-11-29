@@ -131,6 +131,7 @@ class RecipeDatabaseMigrationTest {
                 DatabaseMigrations.MIGRATION_8_9,
                 DatabaseMigrations.MIGRATION_9_10,
                 DatabaseMigrations.MIGRATION_10_11,
+                DatabaseMigrations.MIGRATION_11_12,
             )
             .build()
 
@@ -141,7 +142,7 @@ class RecipeDatabaseMigrationTest {
             assertEquals("prof-v2", migratedProfile.profileId)
             assertEquals(2400, migratedProfile.targetCalories)
 
-            val migratedMeal = migratedDb.mealRecordDao().getById("meal-v2")
+            val migratedMeal = migratedDb.mealRecordDao().getById("user-v2", "meal-v2")
             assertNotNull(migratedMeal)
             assertEquals("Овсянка", migratedMeal.nameSnapshot)
             assertEquals("SYNCED", migratedMeal.syncStatus)

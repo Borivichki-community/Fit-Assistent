@@ -92,6 +92,12 @@ class DiaryCommandsFlowHandler(
         }
 
         launch {
+            // Один раз за подписку: вернуть свои старые записи и дослать неотправленные.
+            runCatching { diaryRepository.resumeOwnRecords() }
+                .onFailure { if (it is CancellationException) throw it }
+        }
+
+        launch {
             observeChannel.receiveAsFlow()
                 .flatMapLatest { cmd -> observeDate(cmd.dateEpochMs, cmd.userId) }
                 .collect { send(it) }

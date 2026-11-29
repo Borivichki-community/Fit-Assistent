@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.remote.grpc
 
+import dev.andre.nutritionist.domain.model.UserId
 import androidx.room.Room
 import dev.andre.nutritionist.data.local.AppDatabase
 import dev.andre.nutritionist.data.local.dao.MealRecordDao
@@ -36,6 +37,8 @@ import org.robolectric.annotation.Config
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.UUID
+
+private const val OWNER = "user-owner"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -91,7 +94,7 @@ class LiveMicroservicesE2ETest {
             diaryChannel = ch
             val client = AndroidDiaryGrpcServiceClient(ch)
             diaryDataSource = DiaryGrpcRemoteDataSource(client, dispatchers)
-            diaryRepository = DiaryRepositoryImpl(mealRecordDao, diaryDataSource, dispatchers)
+            diaryRepository = DiaryRepositoryImpl(mealRecordDao, diaryDataSource, dispatchers, userIdProvider = { UserId(OWNER) })
         }
 
         if (isRecipeReachable) {
@@ -215,7 +218,7 @@ class LiveMicroservicesE2ETest {
         println("Local Room & Remote save successful: ID=${savedRecord.id.raw}, status=${savedRecord.syncStatus}")
 
         // 3b: Проверка записи в локальной Room БД
-        val localEntity = mealRecordDao.getById(entryId)
+        val localEntity = mealRecordDao.getById(OWNER, entryId)
         assertNotNull("Record must be present in local Room DB", localEntity)
         assertEquals("SYNCED", localEntity?.syncStatus)
         assertEquals(recipeTitle, localEntity?.nameSnapshot)

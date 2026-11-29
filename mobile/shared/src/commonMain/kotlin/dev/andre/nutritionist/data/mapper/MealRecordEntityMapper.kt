@@ -48,8 +48,9 @@ object MealRecordEntityMapper {
         },
     )
 
-    fun MealRecord.toEntity(): MealRecordEntity = MealRecordEntity(
+    fun MealRecord.toEntity(ownerId: String): MealRecordEntity = MealRecordEntity(
         id = id.raw,
+        userId = ownerId,
         idempotencyKey = idempotencyKey.raw,
         syncStatus = syncStatus.name,
         mealType = mealType.name,

@@ -271,4 +271,22 @@ object DatabaseMigrations {
             )
         }
     }
+
+    /**
+     * Владелец записи дневника. Если на устройстве бывал ровно один профиль, старые записи принадлежат ему.
+     * Иначе владелец неизвестен: записи не показываются и не отправляются, пока сервер не подтвердит, чьи они.
+     */
+    val MIGRATION_11_12: Migration = object : Migration(11, 12) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `meal_records` ADD COLUMN `user_id` TEXT NOT NULL DEFAULT ''")
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_meal_records_user_id_recorded_at_epoch` " +
+                    "ON `meal_records` (`user_id`, `recorded_at_epoch`)",
+            )
+            connection.execSQL(
+                "UPDATE `meal_records` SET `user_id` = (SELECT `userId` FROM `profiles` LIMIT 1) " +
+                    "WHERE (SELECT COUNT(*) FROM `profiles`) = 1",
+            )
+        }
+    }
 }

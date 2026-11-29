@@ -4,6 +4,7 @@ import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.mapper.MealRecordEntityMapper.toDomain
 import dev.andre.nutritionist.data.mapper.MealRecordEntityMapper.toEntity
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
+import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.IdempotencyKey
@@ -15,6 +16,8 @@ import dev.andre.nutritionist.domain.repository.DiaryRepository
 import dev.andre.nutritionist.domain.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -23,21 +26,30 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 class DiaryRepositoryImpl(
     private val dao: MealRecordDao,
     private val remoteDataSource: DiaryRemoteDataSource,
     private val dispatchers: CoroutineDispatchers,
+    private val userIdProvider: UserIdProvider,
     private val syncScheduler: SyncScheduler? = null,
 ) : DiaryRepository {
+
+    private fun currentOwner(): String? = userIdProvider.getUserId()?.raw?.takeIf { it.isNotBlank() }
+
+    private fun requireOwner(): String =
+        currentOwner() ?: throw DomainError.Unauthorized("Войдите в аккаунт, чтобы вести дневник")
 
     override suspend fun addEntry(record: MealRecord): Result<MealRecord> =
         withContext(dispatchers.io) {
             runCatching {
+                val owner = requireOwner()
                 // a. Create entity with PENDING status
                 val pendingRecord = record.copy(syncStatus = SyncStatus.PENDING)
                 // b. Save immediately to Room local DB -> UI updates instantly via Flow
-                dao.insert(pendingRecord.toEntity())
+                dao.insert(pendingRecord.toEntity(owner))
 
                 // c. Attempt to send to remote diary-service
                 val remoteResult = remoteDataSource.addEntry(pendingRecord)
@@ -45,7 +57,7 @@ class DiaryRepositoryImpl(
                 // d. If remote call succeeded -> update Room status to SYNCED
                 if (remoteResult.isSuccess) {
                     val syncedRecord = pendingRecord.copy(syncStatus = SyncStatus.SYNCED)
-                    dao.updateSyncStatus(pendingRecord.id.raw, SyncStatus.SYNCED.name)
+                    dao.updateSyncStatus(owner, pendingRecord.id.raw, SyncStatus.SYNCED.name)
                     syncedRecord
                 } else {
                     val error = remoteResult.exceptionOrNull()
@@ -60,15 +72,16 @@ class DiaryRepositoryImpl(
     override suspend fun updateEntry(record: MealRecord): Result<MealRecord> =
         withContext(dispatchers.io) {
             runCatching {
-                val existing = dao.getById(record.id.raw)
+                val owner = requireOwner()
+                val existing = dao.getById(owner, record.id.raw)
                 val effectiveKey = existing?.idempotencyKey?.let(::IdempotencyKey) ?: record.idempotencyKey
                 val updatedPending = record.copy(idempotencyKey = effectiveKey, syncStatus = SyncStatus.PENDING)
-                dao.insert(updatedPending.toEntity())
+                dao.insert(updatedPending.toEntity(owner))
 
                 val remoteResult = remoteDataSource.updateEntry(updatedPending)
                 if (remoteResult.isSuccess) {
                     val synced = updatedPending.copy(syncStatus = SyncStatus.SYNCED)
-                    dao.updateSyncStatus(updatedPending.id.raw, SyncStatus.SYNCED.name)
+                    dao.updateSyncStatus(owner, updatedPending.id.raw, SyncStatus.SYNCED.name)
                     synced
                 } else {
                     val error = remoteResult.exceptionOrNull()
@@ -81,19 +94,26 @@ class DiaryRepositoryImpl(
 
     override suspend fun getEntryById(id: MealRecordId): MealRecord? =
         withContext(dispatchers.io) {
-            dao.getById(id.raw)?.takeIf { !it.isDeleted }?.toDomain()
+            val owner = currentOwner() ?: return@withContext null
+            dao.getById(owner, id.raw)?.takeIf { !it.isDeleted }?.toDomain()
         }
 
+    // Владелец определяется при каждой подписке: после смены аккаунта экран подписывается заново.
     override fun observeDailyRecords(fromEpochMs: Long, toEpochMs: Long): Flow<List<MealRecord>> =
-        dao.getDailyRecordsFlow(fromEpochMs, toEpochMs)
+        flow {
+            val owner = currentOwner()
+            if (owner == null) {
+                emit(emptyList())
+            } else {
+                emitAll(dao.getDailyRecordsFlow(owner, fromEpochMs, toEpochMs))
+            }
+        }
             .map { list -> list.map { it.toDomain() } }
             .flowOn(dispatchers.io)
 
     override suspend fun getDailyRecords(fromEpochMs: Long, toEpochMs: Long): Result<List<MealRecord>> =
         withContext(dispatchers.io) {
-            runCatching {
-                dao.getDailyRecords(fromEpochMs, toEpochMs).map { it.toDomain() }
-            }
+            runCatching { ownRecords(currentOwner(), fromEpochMs, toEpochMs) }
         }
 
     override suspend fun getRange(
@@ -120,6 +140,7 @@ class DiaryRepositoryImpl(
                 )
             }
 
+            val owner = currentOwner()
             val remoteResult = remoteDataSource.getRange(
                 fromIso = fromIso,
                 untilIso = untilIso,
@@ -134,12 +155,18 @@ class DiaryRepositoryImpl(
             val fromEpochMs = fromDate.atStartOfDayIn(tz).toEpochMilliseconds()
             val toEpochMs = untilDate.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds() - 1L
 
+            // Аккаунт сменился, пока шёл запрос: чужой ответ и чужой локальный дневник не смешиваем.
+            if (owner != currentOwner()) {
+                return@withContext Result.failure(DomainError.Unauthorized("Аккаунт изменился, повторите запрос"))
+            }
+
             remoteResult.fold(
                 onSuccess = { remoteRecords ->
-                    val deletedIds = dao.getPendingDeletedRecords().mapTo(HashSet()) { it.id }
-                    val pendingLocal = dao.getDailyRecords(fromEpochMs, toEpochMs)
-                        .filter { it.syncStatus == SyncStatus.PENDING.name && it.id !in deletedIds }
-                        .map { it.toDomain() }
+                    if (owner != null) claim(owner, remoteRecords.map { it.id.raw })
+                    val deletedIds = owner?.let { dao.getPendingDeletedRecords(it) }.orEmpty()
+                        .mapTo(HashSet()) { it.id }
+                    val pendingLocal = ownRecords(owner, fromEpochMs, toEpochMs)
+                        .filter { it.syncStatus == SyncStatus.PENDING && it.id.raw !in deletedIds }
                     val filteredRemote = remoteRecords.filterNot { it.id.raw in deletedIds }
                     val mergedById = LinkedHashMap<String, MealRecord>(filteredRemote.size + pendingLocal.size)
                     for (record in filteredRemote) {
@@ -155,7 +182,7 @@ class DiaryRepositoryImpl(
                     if (error is DomainError.Unauthorized || error is DomainError.Forbidden) {
                         Result.failure(error)
                     } else {
-                        Result.success(dao.getDailyRecords(fromEpochMs, toEpochMs).map { it.toDomain() })
+                        Result.success(ownRecords(owner, fromEpochMs, toEpochMs))
                     }
                 },
             )
@@ -163,33 +190,47 @@ class DiaryRepositoryImpl(
 
     override suspend fun getPendingRecords(): List<MealRecord> =
         withContext(dispatchers.io) {
-            dao.getPendingRecords().map { it.toDomain() }
+            currentOwner()?.let { dao.getPendingRecords(it) }.orEmpty().map { it.toDomain() }
         }
 
     override suspend fun getFailedRecords(): List<MealRecord> =
         withContext(dispatchers.io) {
-            dao.getFailedRecords().map { it.toDomain() }
+            currentOwner()?.let { dao.getFailedRecords(it) }.orEmpty().map { it.toDomain() }
         }
 
     override suspend fun retryFailedRecords(): Result<Int> {
         withContext(dispatchers.io) {
-            dao.requeueFailed()
-            dao.requeueFailedDeletes()
+            currentOwner()?.let {
+                dao.requeueFailed(it)
+                dao.requeueFailedDeletes(it)
+            }
         }
         return syncPendingRecords()
+    }
+
+    override suspend fun resumeOwnRecords(): Unit = withContext(dispatchers.io) {
+        val owner = currentOwner() ?: return@withContext
+        claimFromServer(owner)
+        if (dao.getPendingRecords(owner).isNotEmpty() || dao.getPendingDeletedRecords(owner).isNotEmpty()) {
+            syncScheduler?.scheduleDiarySync()
+        }
     }
 
     override suspend fun syncPendingRecords(): Result<Int> =
         withContext(dispatchers.io) {
             runCatching {
                 var syncedCount = 0
+                val owner = currentOwner() ?: return@runCatching syncedCount
+                claimFromServer(owner)
 
-                val pending = dao.getPendingRecords()
+                val pending = dao.getPendingRecords(owner)
                 for (entity in pending) {
+                    // Запись уходит только под своим аккаунтом.
+                    if (currentOwner() != owner) return@runCatching syncedCount
                     // Send to remote with the EXACT SAME idempotencyKey
                     val result = remoteDataSource.pushPendingRecord(entity.toDomain())
                     if (result.isSuccess) {
-                        dao.updateSyncStatus(entity.id, SyncStatus.SYNCED.name)
+                        dao.updateSyncStatus(owner, entity.id, SyncStatus.SYNCED.name)
                         syncedCount++
                     } else {
                         val error = result.exceptionOrNull()
@@ -197,11 +238,12 @@ class DiaryRepositoryImpl(
                     }
                 }
 
-                val pendingDeletions = dao.getPendingDeletedRecords()
+                val pendingDeletions = dao.getPendingDeletedRecords(owner)
                 for (entity in pendingDeletions) {
+                    if (currentOwner() != owner) return@runCatching syncedCount
                     val result = remoteDataSource.deletePendingRecord(entity.id)
                     if (result.isSuccess) {
-                        dao.deletePermanently(entity.id)
+                        dao.deletePermanently(owner, entity.id)
                         syncedCount++
                     } else {
                         val error = result.exceptionOrNull()
@@ -216,13 +258,14 @@ class DiaryRepositoryImpl(
     override suspend fun deleteEntry(id: MealRecordId): Result<Unit> =
         withContext(dispatchers.io) {
             runCatching {
-                val existing = dao.getById(id.raw)
+                val owner = requireOwner()
+                val existing = dao.getById(owner, id.raw)
                 // Immediately mark tombstone in Room so reactive Flow excludes it from UI
-                dao.markAsDeleted(id.raw, SyncStatus.DELETED_PENDING.name)
+                dao.markAsDeleted(owner, id.raw, SyncStatus.DELETED_PENDING.name)
 
                 val remoteResult = remoteDataSource.deletePendingRecord(id.raw)
                 if (remoteResult.isSuccess) {
-                    dao.deletePermanently(id.raw)
+                    dao.deletePermanently(owner, id.raw)
                 } else {
                     val error = remoteResult.exceptionOrNull()
                     if (error is CancellationException) throw error
@@ -235,4 +278,38 @@ class DiaryRepositoryImpl(
                 Unit
             }.onFailure { if (it is CancellationException) throw it }
         }
+
+    private suspend fun ownRecords(owner: String?, fromEpochMs: Long, toEpochMs: Long): List<MealRecord> =
+        owner?.let { dao.getDailyRecords(it, fromEpochMs, toEpochMs) }.orEmpty().map { it.toDomain() }
+
+    /** Спрашивает у сервера, какие из записей без владельца принадлежат [owner]. */
+    private suspend fun claimFromServer(owner: String) {
+        val unowned = dao.getUnownedRecords()
+        if (unowned.isEmpty()) return
+        val zone = TimeZone.currentSystemDefault()
+        fun date(epochMs: Long) = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(zone).date
+        val last = date(unowned.maxOf { it.recordedAtEpoch })
+        // Сервер ограничивает длину периода, поэтому идём по записям от новых к старым кусками.
+        var from = date(unowned.minOf { it.recordedAtEpoch })
+        while (from <= last) {
+            val until = minOf(from.plus(CLAIM_WINDOW_DAYS - 1, DateTimeUnit.DAY), last)
+            val remote = remoteDataSource.getRange(from.toString(), until.toString(), zone.id, null)
+            remote.exceptionOrNull()?.let {
+                if (it is CancellationException) throw it
+                return
+            }
+            if (currentOwner() != owner) return
+            claim(owner, remote.getOrDefault(emptyList()).map { it.id.raw })
+            from = until.plus(1, DateTimeUnit.DAY)
+        }
+    }
+
+    private suspend fun claim(owner: String, remoteIds: List<String>) {
+        remoteIds.chunked(CLAIM_BATCH).forEach { dao.claimUnowned(owner, it) }
+    }
+
+    private companion object {
+        const val CLAIM_WINDOW_DAYS = 31
+        const val CLAIM_BATCH = 500
+    }
 }

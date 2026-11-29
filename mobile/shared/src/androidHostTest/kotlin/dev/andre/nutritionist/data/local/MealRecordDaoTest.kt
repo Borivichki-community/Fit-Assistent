@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.entity.MealRecordEntity
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -19,6 +20,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+
+private const val OWNER = "user-owner"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -46,7 +49,7 @@ class MealRecordDaoTest {
         val entity = createEntity(id = "rec-1", name = "Куриное филе")
         dao.insert(entity)
 
-        val loaded = dao.getById("rec-1")
+        val loaded = dao.getById(OWNER, "rec-1")
         assertNotNull(loaded)
         assertEquals("rec-1", loaded?.id)
         assertEquals("Куриное филе", loaded?.nameSnapshot)
@@ -64,7 +67,7 @@ class MealRecordDaoTest {
         dao.insert(synced)
         dao.insert(pending2)
 
-        val pendingList = dao.getPendingRecords()
+        val pendingList = dao.getPendingRecords(OWNER)
         assertEquals(2, pendingList.size)
         assertTrue(pendingList.any { it.id == "p-1" })
         assertTrue(pendingList.any { it.id == "p-2" })
@@ -75,9 +78,9 @@ class MealRecordDaoTest {
         val entity = createEntity(id = "rec-sync", syncStatus = "PENDING")
         dao.insert(entity)
 
-        dao.updateSyncStatus("rec-sync", "SYNCED")
+        dao.updateSyncStatus(OWNER, "rec-sync", "SYNCED")
 
-        val updated = dao.getById("rec-sync")
+        val updated = dao.getById(OWNER, "rec-sync")
         assertNotNull(updated)
         assertEquals("SYNCED", updated?.syncStatus)
     }
@@ -91,7 +94,7 @@ class MealRecordDaoTest {
         val inRange2 = createEntity(id = "r-2", timestampEpoch = 1700050000000L)
         val outOfRange = createEntity(id = "r-out", timestampEpoch = 1700100000000L)
 
-        dao.getDailyRecordsFlow(dayStart, dayEnd).test {
+        dao.getDailyRecordsFlow(OWNER, dayStart, dayEnd).test {
             val initial = awaitItem()
             assertTrue(initial.isEmpty())
 
@@ -114,10 +117,10 @@ class MealRecordDaoTest {
     fun deleteById_removesRecord() = runTest {
         val entity = createEntity(id = "to-del")
         dao.insert(entity)
-        assertNotNull(dao.getById("to-del"))
+        assertNotNull(dao.getById(OWNER, "to-del"))
 
-        dao.deleteById("to-del")
-        assertNull(dao.getById("to-del"))
+        dao.deletePermanently(OWNER, "to-del")
+        assertNull(dao.getById(OWNER, "to-del"))
     }
 
     @Test
@@ -127,21 +130,21 @@ class MealRecordDaoTest {
         val entity = createEntity(id = "tomb-1", syncStatus = "SYNCED", timestampEpoch = 1700010000000L)
         dao.insert(entity)
 
-        dao.getDailyRecordsFlow(dayStart, dayEnd).test {
+        dao.getDailyRecordsFlow(OWNER, dayStart, dayEnd).test {
             assertEquals(1, awaitItem().size)
 
-            dao.markAsDeleted("tomb-1")
+            dao.markAsDeleted(OWNER, "tomb-1")
             assertEquals(0, awaitItem().size)
 
-            val pendingDeleted = dao.getPendingDeletedRecords()
+            val pendingDeleted = dao.getPendingDeletedRecords(OWNER)
             assertEquals(1, pendingDeleted.size)
             assertEquals("tomb-1", pendingDeleted.first().id)
             assertEquals("DELETED_PENDING", pendingDeleted.first().syncStatus)
             assertTrue(pendingDeleted.first().isDeleted)
 
-            dao.deletePermanently("tomb-1")
-            assertNull(dao.getById("tomb-1"))
-            assertTrue(dao.getPendingDeletedRecords().isEmpty())
+            dao.deletePermanently(OWNER, "tomb-1")
+            assertNull(dao.getById(OWNER, "tomb-1"))
+            assertTrue(dao.getPendingDeletedRecords(OWNER).isEmpty())
 
             cancelAndIgnoreRemainingEvents()
         }
@@ -159,6 +162,7 @@ class MealRecordDaoTest {
         val seeder = RoomDiaryInitialSeeder(
             mealRecordDao = dao,
             dispatchers = dispatchers,
+            userIdProvider = { UserId(OWNER) },
             nowProvider = { fixedNowMs },
         )
 
@@ -166,7 +170,7 @@ class MealRecordDaoTest {
         seeder.ensureSeeded() // Повторный вызов идемпотентен
 
         assertEquals(1, dao.countAllIncludingDeleted())
-        val seeded = dao.getById(RoomDiaryInitialSeeder.EPICA_RECORD_ID)
+        val seeded = dao.getById(OWNER, RoomDiaryInitialSeeder.EPICA_RECORD_ID)
         assertNotNull(seeded)
         assertEquals("Йогурт Epica", seeded?.nameSnapshot)
         assertEquals("LUNCH", seeded?.mealType)
@@ -175,17 +179,49 @@ class MealRecordDaoTest {
         assertEquals(9500L, seeded?.costAmountMinor)
 
         // После удаления пользователем повторная инициализация не восстанавливает запись
-        dao.markAsDeleted(RoomDiaryInitialSeeder.EPICA_RECORD_ID)
+        dao.markAsDeleted(OWNER, RoomDiaryInitialSeeder.EPICA_RECORD_ID)
         seeder.ensureSeeded()
 
         assertEquals(1, dao.countAllIncludingDeleted())
-        val activeToday = dao.getDailyRecords(fixedNowMs - 10_000L, fixedNowMs + 10_000L)
+        val activeToday = dao.getDailyRecords(OWNER, fixedNowMs - 10_000L, fixedNowMs + 10_000L)
         assertTrue(activeToday.isEmpty())
 
         // Даже после физического удаления записи в БД в рамках сессии повторный вызов не воскрешает её
-        dao.deletePermanently(RoomDiaryInitialSeeder.EPICA_RECORD_ID)
+        dao.deletePermanently(OWNER, RoomDiaryInitialSeeder.EPICA_RECORD_ID)
         seeder.ensureSeeded()
         assertEquals(0, dao.countAllIncludingDeleted())
+    }
+
+    @Test
+    fun anotherUsersRecordsAreInvisibleAndUntouchable() = runTest {
+        dao.insert(createEntity(id = "mine"))
+        dao.insert(createEntity(id = "theirs", owner = "user-other"))
+
+        assertEquals(listOf("mine"), dao.getPendingRecords(OWNER).map { it.id })
+        assertEquals(listOf("mine"), dao.getDailyRecords(OWNER, 0L, Long.MAX_VALUE).map { it.id })
+        assertNull(dao.getById(OWNER, "theirs"))
+
+        dao.updateSyncStatus(OWNER, "theirs", "SYNCED")
+        dao.markAsDeleted(OWNER, "theirs")
+        dao.deletePermanently(OWNER, "theirs")
+
+        val theirs = dao.getById("user-other", "theirs")
+        assertEquals("PENDING", theirs?.syncStatus)
+        assertEquals(false, theirs?.isDeleted)
+    }
+
+    @Test
+    fun unownedRecordsAreClaimedOnlyById() = runTest {
+        dao.insert(createEntity(id = "confirmed", owner = ""))
+        dao.insert(createEntity(id = "unknown", owner = ""))
+        dao.insert(createEntity(id = "theirs", owner = "user-other"))
+
+        assertTrue(dao.getDailyRecords(OWNER, 0L, Long.MAX_VALUE).isEmpty())
+        dao.claimUnowned(OWNER, listOf("confirmed", "theirs"))
+
+        assertEquals(listOf("confirmed"), dao.getDailyRecords(OWNER, 0L, Long.MAX_VALUE).map { it.id })
+        assertEquals(listOf("unknown"), dao.getUnownedRecords().map { it.id })
+        assertNotNull(dao.getById("user-other", "theirs"))
     }
 
     private fun createEntity(
@@ -193,8 +229,10 @@ class MealRecordDaoTest {
         name: String = "Test Meal",
         syncStatus: String = "PENDING",
         timestampEpoch: Long = 1700000000000L,
+        owner: String = OWNER,
     ) = MealRecordEntity(
         id = id,
+        userId = owner,
         idempotencyKey = "idem-key-1",
         syncStatus = syncStatus,
         mealType = "BREAKFAST",

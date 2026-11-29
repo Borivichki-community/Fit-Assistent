@@ -2,11 +2,17 @@ package dev.andre.nutritionist.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "meal_records")
+/**
+ * Запись локального дневника. [userId] — владелец: чужие записи не читаются и не отправляются.
+ * Пустая строка остаётся только у записей из старой схемы, владельца которых определить не удалось.
+ */
+@Entity(tableName = "meal_records", indices = [Index(value = ["user_id", "recorded_at_epoch"])])
 data class MealRecordEntity(
     @PrimaryKey val id: String,
+    @ColumnInfo(name = "user_id", defaultValue = "''") val userId: String,
     @ColumnInfo(name = "idempotency_key") val idempotencyKey: String,
     @ColumnInfo(name = "sync_status") val syncStatus: String = "PENDING",
     @ColumnInfo(name = "meal_type") val mealType: String,

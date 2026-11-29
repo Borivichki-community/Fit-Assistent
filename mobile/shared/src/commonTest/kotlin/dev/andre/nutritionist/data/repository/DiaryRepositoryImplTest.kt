@@ -9,6 +9,7 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.SyncStatus
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.fake.FakeDiaryRemoteDataSource
 import dev.andre.nutritionist.fake.FakeMealRecordDao
 import dev.andre.nutritionist.fake.FakeSyncScheduler
@@ -20,6 +21,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+
+private const val OWNER = "user-owner"
 
 class DiaryRepositoryImplTest {
 
@@ -39,6 +42,7 @@ class DiaryRepositoryImplTest {
             dao = dao,
             remoteDataSource = remoteDataSource,
             dispatchers = dispatchers,
+            userIdProvider = { UserId(OWNER) },
             syncScheduler = syncScheduler,
         )
     }
@@ -55,7 +59,7 @@ class DiaryRepositoryImplTest {
         assertEquals(SyncStatus.SYNCED, returned.syncStatus)
 
         // Verify Room has SYNCED and SyncScheduler was not triggered
-        val inRoom = dao.getById("rec-1")
+        val inRoom = dao.getById(OWNER, "rec-1")
         assertNotNull(inRoom)
         assertEquals("SYNCED", inRoom.syncStatus)
         assertEquals(key.raw, inRoom.idempotencyKey)
@@ -81,7 +85,7 @@ class DiaryRepositoryImplTest {
         assertEquals(1, syncScheduler.scheduleCallCount)
 
         // Room keeps PENDING with unchanged idempotencyKey
-        val inRoom = dao.getById("rec-offline")
+        val inRoom = dao.getById(OWNER, "rec-offline")
         assertNotNull(inRoom)
         assertEquals("PENDING", inRoom.syncStatus)
         assertEquals(key.raw, inRoom.idempotencyKey)
@@ -94,7 +98,7 @@ class DiaryRepositoryImplTest {
         remoteDataSource.shouldFail = RuntimeException("Network offline")
         repository.addEntry(createRecord(id = "rec-pending", key = key))
 
-        assertEquals(1, dao.getPendingRecords().size)
+        assertEquals(1, dao.getPendingRecords(OWNER).size)
 
         // Network is restored!
         remoteDataSource.shouldFail = null
@@ -104,7 +108,7 @@ class DiaryRepositoryImplTest {
         assertEquals(1, syncResult.getOrThrow())
 
         // Verify record in Room is now SYNCED
-        val inRoom = dao.getById("rec-pending")
+        val inRoom = dao.getById(OWNER, "rec-pending")
         assertNotNull(inRoom)
         assertEquals("SYNCED", inRoom.syncStatus)
 
@@ -134,6 +138,50 @@ class DiaryRepositoryImplTest {
 
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `another account neither sees nor sends the records left on the device`() = runTest {
+        var account: UserId? = UserId(OWNER)
+        val shared = DiaryRepositoryImpl(dao, remoteDataSource, dispatchers, { account }, syncScheduler)
+        remoteDataSource.shouldFail = RuntimeException("Offline")
+        shared.addEntry(createRecord(id = "rec-client", key = IdempotencyKey.generate()))
+        remoteDataSource.shouldFail = null
+        val sentBefore = remoteDataSource.addEntryCallCount
+
+        account = UserId("user-coach")
+        assertTrue(shared.getDailyRecords(0L, Long.MAX_VALUE).getOrThrow().isEmpty())
+        assertTrue(shared.getPendingRecords().isEmpty())
+        shared.observeDailyRecords(0L, Long.MAX_VALUE).test {
+            assertTrue(awaitItem().isEmpty())
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(0, shared.syncPendingRecords().getOrThrow())
+        assertEquals(sentBefore, remoteDataSource.addEntryCallCount)
+
+        account = null
+        assertTrue(shared.addEntry(createRecord(id = "rec-nobody", key = IdempotencyKey.generate())).isFailure)
+
+        account = UserId(OWNER)
+        assertEquals(1, shared.syncPendingRecords().getOrThrow())
+    }
+
+    @Test
+    fun `reopening the diary claims the records the server confirms and requeues pending ones`() = runTest {
+        remoteDataSource.shouldFail = RuntimeException("Offline")
+        repository.addEntry(createRecord(id = "rec-waiting", key = IdempotencyKey.generate()))
+        remoteDataSource.shouldFail = null
+        val legacy = requireNotNull(dao.getById(OWNER, "rec-waiting"))
+        dao.insert(legacy.copy(id = "rec-legacy", userId = "", syncStatus = "SYNCED"))
+        dao.insert(legacy.copy(id = "rec-foreign", userId = "", syncStatus = "SYNCED"))
+        remoteDataSource.sentRecords.add(createRecord(id = "rec-legacy", key = IdempotencyKey.generate()))
+        val scheduledBefore = syncScheduler.scheduleCallCount
+
+        repository.resumeOwnRecords()
+
+        assertNotNull(dao.getById(OWNER, "rec-legacy"))
+        assertEquals(listOf("rec-foreign"), dao.getUnownedRecords().map { it.id })
+        assertEquals(scheduledBefore + 1, syncScheduler.scheduleCallCount)
     }
 
     private fun createRecord(

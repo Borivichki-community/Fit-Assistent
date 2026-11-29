@@ -14,6 +14,7 @@ import dev.andre.nutritionist.data.mapper.MealRecordEntityMapper.toDomain
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
 import dev.andre.nutritionist.data.repository.deletePendingRecord
 import dev.andre.nutritionist.data.repository.pushPendingRecord
+import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.SyncStatus
 import kotlinx.coroutines.CancellationException
@@ -34,12 +35,14 @@ class SyncDiaryWorker(
     private val mealRecordDao: MealRecordDao by inject()
     private val diaryRemoteDataSource: DiaryRemoteDataSource by inject()
     private val dispatchers: CoroutineDispatchers by inject()
+    private val userIdProvider: UserIdProvider by inject()
 
     override suspend fun doWork(): Result =
         syncPendingEntries(
             mealRecordDao = mealRecordDao,
             diaryRemoteDataSource = diaryRemoteDataSource,
             dispatchers = dispatchers,
+            userIdProvider = userIdProvider,
             runAttemptCount = runAttemptCount,
         )
 
@@ -66,20 +69,24 @@ class SyncDiaryWorker(
             mealRecordDao: MealRecordDao,
             diaryRemoteDataSource: DiaryRemoteDataSource,
             dispatchers: CoroutineDispatchers,
+            userIdProvider: UserIdProvider,
             runAttemptCount: Int,
         ): Result = withContext(dispatchers.io) {
             try {
-                val pendingRecords = mealRecordDao.getPendingRecords()
-                val pendingDeletions = mealRecordDao.getPendingDeletedRecords()
+                // Отправляются только записи вошедшего пользователя; чужие ждут входа своего владельца.
+                val owner = userIdProvider.getUserId()?.raw ?: return@withContext Result.success()
+                val pendingRecords = mealRecordDao.getPendingRecords(owner)
+                val pendingDeletions = mealRecordDao.getPendingDeletedRecords(owner)
                 if (pendingRecords.isEmpty() && pendingDeletions.isEmpty()) {
                     return@withContext Result.success()
                 }
 
                 val failedAdditions = mutableListOf<MealRecordEntity>()
                 for (entity in pendingRecords) {
+                    if (userIdProvider.getUserId()?.raw != owner) return@withContext Result.success()
                     val remoteResult = diaryRemoteDataSource.pushPendingRecord(entity.toDomain())
                     if (remoteResult.isSuccess) {
-                        mealRecordDao.updateSyncStatus(entity.id, SyncStatus.SYNCED.name)
+                        mealRecordDao.updateSyncStatus(owner, entity.id, SyncStatus.SYNCED.name)
                     } else {
                         val error = remoteResult.exceptionOrNull()
                         if (error is CancellationException) throw error
@@ -89,9 +96,10 @@ class SyncDiaryWorker(
 
                 val failedDeletions = mutableListOf<MealRecordEntity>()
                 for (entity in pendingDeletions) {
+                    if (userIdProvider.getUserId()?.raw != owner) return@withContext Result.success()
                     val remoteResult = diaryRemoteDataSource.deletePendingRecord(entity.id)
                     if (remoteResult.isSuccess) {
-                        mealRecordDao.deletePermanently(entity.id)
+                        mealRecordDao.deletePermanently(owner, entity.id)
                     } else {
                         val error = remoteResult.exceptionOrNull()
                         if (error is CancellationException) throw error
@@ -105,10 +113,10 @@ class SyncDiaryWorker(
 
                 if (runAttemptCount >= MAX_RETRIES) {
                     for (failed in failedAdditions) {
-                        mealRecordDao.updateSyncStatus(failed.id, SyncStatus.FAILED.name)
+                        mealRecordDao.updateSyncStatus(owner, failed.id, SyncStatus.FAILED.name)
                     }
                     for (failedDel in failedDeletions) {
-                        mealRecordDao.updateSyncStatus(failedDel.id, SyncStatus.FAILED.name)
+                        mealRecordDao.updateSyncStatus(owner, failedDel.id, SyncStatus.FAILED.name)
                     }
                     Result.failure()
                 } else {

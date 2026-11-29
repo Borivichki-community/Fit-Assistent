@@ -2,6 +2,7 @@ package dev.andre.nutritionist.data.local
 
 import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.entity.MealRecordEntity
+import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealType
@@ -29,6 +30,7 @@ interface DiaryInitialSeeder {
 class RoomDiaryInitialSeeder(
     private val mealRecordDao: MealRecordDao,
     private val dispatchers: CoroutineDispatchers,
+    private val userIdProvider: UserIdProvider,
     private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : DiaryInitialSeeder {
 
@@ -40,10 +42,13 @@ class RoomDiaryInitialSeeder(
         withContext(dispatchers.io) {
             seedMutex.withLock {
                 if (hasAttemptedSeed) return@withLock
+                // Без вошедшего пользователя записи некому принадлежать.
+                val owner = userIdProvider.getUserId()?.raw ?: return@withLock
                 if (mealRecordDao.countAllIncludingDeleted() == 0) {
                     mealRecordDao.insert(
                         MealRecordEntity(
                             id = EPICA_RECORD_ID,
+                            userId = owner,
                             idempotencyKey = EPICA_RECORD_ID,
                             syncStatus = SyncStatus.SYNCED.name,
                             mealType = MealType.LUNCH.name,

@@ -27,4 +27,10 @@ interface DiaryRepository {
     /** Возвращает неотправленные записи в очередь с прежними ключами идемпотентности и синхронизирует. */
     suspend fun retryFailedRecords(): Result<Int> = syncPendingRecords()
     suspend fun deleteEntry(id: MealRecordId): Result<Unit>
+
+    /**
+     * Вызывается при открытии дневника: возвращает владельцу записи старой схемы, подтверждённые сервером,
+     * и снова ставит в очередь отправку, если у него остались неотправленные записи.
+     */
+    suspend fun resumeOwnRecords() {}
 }

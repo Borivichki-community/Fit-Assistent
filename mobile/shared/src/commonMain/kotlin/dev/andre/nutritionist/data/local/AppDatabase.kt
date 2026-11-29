@@ -38,7 +38,7 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         AssignedPlanEntity::class,
         AssignedPlanItemEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
