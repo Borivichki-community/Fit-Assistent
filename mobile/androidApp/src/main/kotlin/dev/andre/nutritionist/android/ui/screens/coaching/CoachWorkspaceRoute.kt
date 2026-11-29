@@ -1,7 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -21,14 +22,16 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.CircleIconButton
 import dev.andre.nutritionist.android.ui.components.FitIcons
@@ -36,8 +39,11 @@ import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.coaching.CoachStudentsUiState
+import dev.andre.nutritionist.presentation.coaching.CoachStudentsViewModel
+import org.koin.androidx.compose.koinViewModel
 
-private enum class CoachPage {
+internal enum class CoachingPage {
     CLIENTS,
     PLANS,
     PROFILE,
@@ -46,42 +52,52 @@ private enum class CoachPage {
 @Composable
 internal fun CoachWorkspaceRoute(
     coachUserId: UserId,
+    displayName: String?,
+    email: String?,
     onBackClick: () -> Unit,
+    onSwitchRole: () -> Unit,
+    onNotificationsClick: () -> Unit,
     onOpenRecipe: (RecipeId) -> Unit,
     onOpenProduct: (ProductId) -> Unit,
+    studentsViewModel: CoachStudentsViewModel = koinViewModel(),
 ) {
-    var page by rememberSaveable { mutableStateOf(CoachPage.CLIENTS) }
+    var page by rememberSaveable { mutableStateOf(CoachingPage.CLIENTS) }
     var selectedStudent by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(enabled = page == CoachPage.CLIENTS && selectedStudent != null) { selectedStudent = null }
+    val students by studentsViewModel.state.collectAsStateWithLifecycle()
+    BackHandler(enabled = page == CoachingPage.CLIENTS && selectedStudent != null) { selectedStudent = null }
     Scaffold(
         bottomBar = {
-            CoachWorkspaceNavigation(page = page, onPageSelected = { page = it })
+            CoachingWorkspaceNavigation(page = page, onPageSelected = { page = it })
         },
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         when (page) {
-            CoachPage.CLIENTS -> {
+            CoachingPage.CLIENTS -> {
                 val student = selectedStudent
                 if (student == null) {
                     CoachStudentsRoute(
                         coachUserId = coachUserId,
                         onBackClick = onBackClick,
                         onNavigateToStudentMenu = { selectedStudent = it.raw },
-                        onNavigateToMealPlans = { page = CoachPage.PLANS },
+                        onNavigateToMealPlans = { page = CoachingPage.PLANS },
                         modifier = contentModifier,
                         showMealPlansShortcut = false,
+                        onNotificationsClick = onNotificationsClick,
+                        viewModel = studentsViewModel,
                     )
                 } else {
                     CoachStudentMenuRoute(
                         studentId = UserId(student),
                         onBackClick = { selectedStudent = null },
-                        onNavigateToMealPlans = { page = CoachPage.PLANS },
+                        onNavigateToMealPlans = { page = CoachingPage.PLANS },
                         modifier = contentModifier,
+                        studentLabel = (students.content as? CoachStudentsUiState.Content.Success)?.links
+                            ?.firstOrNull { it.studentId.raw == student }?.studentLabel,
                     )
                 }
             }
 
-            CoachPage.PLANS -> MealPlansAndPublishRoute(
+            CoachingPage.PLANS -> MealPlansAndPublishRoute(
                 userId = coachUserId,
                 isCoach = true,
                 initialPlanId = null,
@@ -92,31 +108,42 @@ internal fun CoachWorkspaceRoute(
                 clientPlansOnly = true,
             )
 
-            CoachPage.PROFILE -> CoachProfileScreen(onBackClick, contentModifier)
+            CoachingPage.PROFILE -> CoachingAccountScreen(
+                displayName = displayName,
+                email = email,
+                isCoach = true,
+                onBackClick = onBackClick,
+                onSwitchRole = onSwitchRole,
+                modifier = contentModifier,
+            )
         }
     }
 }
 
 @Composable
-private fun CoachWorkspaceNavigation(page: CoachPage, onPageSelected: (CoachPage) -> Unit) {
+internal fun CoachingWorkspaceNavigation(
+    page: CoachingPage,
+    onPageSelected: (CoachingPage) -> Unit,
+    isCoach: Boolean = true,
+) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = Spacing.medium, vertical = Spacing.small),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = coachCardColor,
     ) {
         NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = coachCardColor,
             windowInsets = WindowInsets(0, 0, 0, 0),
         ) {
-            CoachPage.entries.forEach { destination ->
+            CoachingPage.entries.forEach { destination ->
                 val (icon, title) = when (destination) {
-                    CoachPage.CLIENTS -> FitIcons.Coach to R.string.coaching_mode_coach_title
-                    CoachPage.PLANS -> FitIcons.Meals to R.string.coach_workspace_plans
-                    CoachPage.PROFILE -> FitIcons.Profile to R.string.coach_workspace_profile_tab
+                    CoachingPage.CLIENTS -> FitIcons.Coach to if (isCoach) R.string.coaching_mode_coach_title
+                    else R.string.coaching_mode_student_title
+                    CoachingPage.PLANS -> FitIcons.Meals to R.string.coaching_workspace_plans_tab
+                    CoachingPage.PROFILE -> FitIcons.Profile to R.string.coach_workspace_profile_tab
                 }
                 NavigationBarItem(
                     selected = page == destination,
@@ -124,9 +151,9 @@ private fun CoachWorkspaceNavigation(page: CoachPage, onPageSelected: (CoachPage
                     icon = { Icon(imageVector = icon, contentDescription = null) },
                     label = { Text(stringResource(title), style = MaterialTheme.typography.labelSmall) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        selectedIconColor = coachAccent,
+                        selectedTextColor = coachAccent,
+                        indicatorColor = coachCardColor,
                     ),
                 )
             }
@@ -135,20 +162,54 @@ private fun CoachWorkspaceNavigation(page: CoachPage, onPageSelected: (CoachPage
 }
 
 @Composable
-private fun CoachProfileScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CoachingAccountScreen(
+    displayName: String?,
+    email: String?,
+    isCoach: Boolean,
+    onBackClick: () -> Unit,
+    onSwitchRole: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
-        modifier = modifier.padding(Spacing.medium),
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             CircleIconButton(
                 icon = FitIcons.ChevronLeft,
                 contentDescription = stringResource(R.string.common_back),
                 onClick = onBackClick,
             )
-            Text(stringResource(R.string.coach_workspace_profile_title), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(if (isCoach) R.string.coach_workspace_profile_title else R.string.student_workspace_profile_title),
+                style = MaterialTheme.typography.headlineSmall,
+            )
         }
         Card(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.padding(Spacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+            ) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Icon(
+                        FitIcons.Profile,
+                        contentDescription = null,
+                        modifier = Modifier.padding(Spacing.medium),
+                    )
+                }
+                Column {
+                    val role = stringResource(if (isCoach) R.string.coaching_role_coach else R.string.coaching_role_client)
+                    Text(displayName ?: email ?: role, style = MaterialTheme.typography.titleLarge)
+                    if (email != null && displayName != null) Text(email, style = MaterialTheme.typography.bodyMedium)
+                    Text(role, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        if (isCoach) Card(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -156,6 +217,9 @@ private fun CoachProfileScreen(onBackClick: () -> Unit, modifier: Modifier = Mod
                 Text(stringResource(R.string.coach_workspace_subscription), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.coach_workspace_subscription_description))
             }
+        }
+        OutlinedButton(onClick = onSwitchRole, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.coaching_switch_role))
         }
     }
 }

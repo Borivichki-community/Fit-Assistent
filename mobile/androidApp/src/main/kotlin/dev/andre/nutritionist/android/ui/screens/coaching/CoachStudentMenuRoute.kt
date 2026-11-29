@@ -22,6 +22,7 @@ fun CoachStudentMenuRoute(
     onNavigateToMealPlans: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CoachStudentMenuViewModel = koinViewModel(key = studentId.raw),
+    studentLabel: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -51,5 +52,6 @@ fun CoachStudentMenuRoute(
         onBackClick = onBackClick,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
+        studentLabel = studentLabel,
     )
 }

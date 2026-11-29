@@ -17,7 +17,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
-import dev.andre.nutritionist.domain.model.UserRole
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.auth.AuthNews
 import dev.andre.nutritionist.android.auth.AuthRepository
@@ -47,7 +46,6 @@ fun ProfileRoute(
     onDestinationSelected: (AppDestination) -> Unit = {},
     onOpenCoachModeClick: () -> Unit = {},
     onOpenStudentModeClick: () -> Unit = {},
-    onOpenMealPlansClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     onOpenPublicationsClick: () -> Unit = {},
@@ -61,7 +59,7 @@ fun ProfileRoute(
     val scope = rememberCoroutineScope()
     val displayName = remember(authRepository) { authRepository.getUserDisplayName() }
     val email = remember(authRepository) { authRepository.getUserEmail() }
-    var userRole by remember(authRepository) { mutableStateOf(authRepository.getUserRole()) }
+    val userRole = authRepository.getUserRole()
     var hasNotifications by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val noBrowserMessage = stringResource(R.string.link_open_failed)
@@ -124,16 +122,5 @@ fun ProfileRoute(
         snackbarHostState = snackbarHostState,
         onOpenCoachModeClick = onOpenCoachModeClick,
         onOpenStudentModeClick = onOpenStudentModeClick,
-        onOpenMealPlansClick = onOpenMealPlansClick,
-        onToggleDebugRoleClick = {
-            val nextRole = when (userRole ?: UserRole.CLIENT) {
-                UserRole.COACH -> UserRole.CLIENT
-                UserRole.CLIENT -> UserRole.COACH
-            }
-            scope.launch {
-                authRepository.setUserRole(nextRole)
-                userRole = nextRole
-            }
-        },
     )
 }

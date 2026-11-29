@@ -36,8 +36,6 @@ fun ProfileScreen(
     onHelpClick: () -> Unit = {},
     onOpenCoachModeClick: () -> Unit = {},
     onOpenStudentModeClick: () -> Unit = {},
-    onOpenMealPlansClick: () -> Unit = {},
-    onToggleDebugRoleClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onOpenPublicationsClick: () -> Unit = {},
     hasNotifications: Boolean = false,
@@ -105,8 +103,6 @@ fun ProfileScreen(
                             onHelpClick = onHelpClick,
                             onOpenCoachModeClick = onOpenCoachModeClick,
                             onOpenStudentModeClick = onOpenStudentModeClick,
-                            onOpenMealPlansClick = onOpenMealPlansClick,
-                            onToggleDebugRoleClick = onToggleDebugRoleClick,
                         )
                     }
                     is ProfileUiState.Content.Form -> {

@@ -20,7 +20,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import dev.andre.nutritionist.android.ui.components.CircleIconButton
+import dev.andre.nutritionist.android.ui.components.FitIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,6 +47,7 @@ fun CoachStudentMenuScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    studentLabel: String? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -61,31 +66,27 @@ fun CoachStudentMenuScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
-                Row(
+                CircleIconButton(FitIcons.ChevronLeft, stringResource(R.string.common_back), onBackClick)
+                Text(
+                    stringResource(R.string.coach_diary_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = onBackClick) {
-                        Text(stringResource(R.string.common_back))
-                    }
-                    Column {
-                        Text(
-                            text = stringResource(R.string.coach_menu_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = state.studentIdLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                OutlinedButton(onClick = { onEvent(CoachStudentMenuEvent.Ui.OpenMealPlansClicked) }) {
-                    Text(
-                        text = stringResource(R.string.coaching_mode_plans_title),
-                        maxLines = 2,
-                    )
+                )
+                CircleIconButton(
+                    icon = FitIcons.Meals,
+                    contentDescription = stringResource(R.string.coaching_workspace_plans_tab),
+                    onClick = { onEvent(CoachStudentMenuEvent.Ui.OpenMealPlansClicked) },
+                )
+            }
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = coachCardColor),
+                shape = RoundedCornerShape(22.dp),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(Spacing.medium)) {
+                    Text(studentLabel ?: state.studentIdLabel, style = MaterialTheme.typography.titleMedium)
+                    Text(state.dateLabel, color = coachAccent, style = MaterialTheme.typography.labelMedium)
                 }
             }
 
@@ -94,16 +95,38 @@ fun CoachStudentMenuScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedButton(onClick = { onEvent(CoachStudentMenuEvent.Ui.PreviousDayClicked) }) {
-                    Text("<")
-                }
-                Text(
-                    text = state.dateLabel,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                CircleIconButton(
+                    FitIcons.ChevronLeft,
+                    stringResource(R.string.coach_calendar_previous),
+                    onClick = { onEvent(CoachStudentMenuEvent.Ui.PreviousDayClicked) },
                 )
-                OutlinedButton(onClick = { onEvent(CoachStudentMenuEvent.Ui.NextDayClicked) }) {
-                    Text(">")
+                Text(state.monthLabel, style = MaterialTheme.typography.titleSmall)
+                CircleIconButton(
+                    FitIcons.ChevronRight,
+                    stringResource(R.string.coach_calendar_next),
+                    onClick = { onEvent(CoachStudentMenuEvent.Ui.NextDayClicked) },
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                state.weekDays.forEach { day ->
+                    Surface(
+                        onClick = { onEvent(CoachStudentMenuEvent.Ui.DateSelected(day.dateEpochMs)) },
+                        color = if (day.isSelected) coachAccent else coachCardColor,
+                        contentColor = if (day.isSelected) Color(0xFF00391E) else MaterialTheme.colorScheme.onSurface,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(day.dayOfWeekName, style = MaterialTheme.typography.labelSmall)
+                            Text(day.dayOfMonth, style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
                 }
             }
 
@@ -128,7 +151,7 @@ fun CoachStudentMenuScreen(
                         item {
                             Card(
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    containerColor = coachCardColor,
                                 ),
                             ) {
                                 Column(
@@ -141,7 +164,7 @@ fun CoachStudentMenuScreen(
                                         fontWeight = FontWeight.Bold,
                                     )
                                     Text(
-                                        text = content.selectedPlanTitle ?: "Меню не выбрано",
+                                        text = content.selectedPlanTitle ?: stringResource(R.string.coach_diary_no_plan),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold,
                                     )
@@ -159,23 +182,23 @@ fun CoachStudentMenuScreen(
                         item {
                             Card(
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    containerColor = coachCardColor,
                                 ),
                             ) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.coach_menu_fact_section),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    Text(
-                                        text = content.factSummaryLabel,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
+                                    val nutrition = content.nutrition
+                                    if (nutrition == null) {
+                                        Text(
+                                            text = content.factSummaryLabel,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = coachAccent,
+                                        )
+                                    } else {
+                                        CoachClientNutrition(nutrition)
+                                    }
                                     content.diaryError?.takeIf { it.isNotBlank() }?.let { errorMessage ->
                                         Text(
                                             text = errorMessage,
@@ -187,22 +210,38 @@ fun CoachStudentMenuScreen(
                             }
                         }
 
-                        items(content.diaryEntries, key = { it.id }) { entry ->
+                        item {
+                            Text(
+                                stringResource(R.string.coach_diary_meals),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            if (content.diaryEntries.isEmpty() && content.diaryError == null) {
+                                Text(stringResource(R.string.coach_diary_no_food))
+                            }
+                        }
+
+                        items(content.sections, key = { it.label }) { section ->
                             Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                ),
+                                colors = CardDefaults.cardColors(containerColor = coachCardColor),
+                                shape = RoundedCornerShape(22.dp),
                             ) {
-                                Column(modifier = Modifier.fillMaxWidth().padding(Spacing.small)) {
-                                    Text(
-                                        text = "${entry.mealTypeLabel}: ${entry.title}",
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    Text(
-                                        text = entry.nutritionLabel,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
+                                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                                ) {
+                                    Text(section.label, color = coachAccent, style = MaterialTheme.typography.titleMedium)
+                                    section.entries.forEach { entry ->
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            shape = RoundedCornerShape(10.dp),
+                                        ) {
+                                            Column(Modifier.fillMaxWidth().padding(Spacing.small)) {
+                                                Text(entry.title, fontWeight = FontWeight.SemiBold)
+                                                Text(entry.nutritionLabel, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -210,7 +249,7 @@ fun CoachStudentMenuScreen(
                         item {
                             Card(
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    containerColor = coachCardColor,
                                 ),
                             ) {
                                 Column(

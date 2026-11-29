@@ -32,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -84,8 +83,6 @@ fun ProfileSuccessContent(
     onHelpClick: () -> Unit = {},
     onOpenCoachModeClick: () -> Unit = {},
     onOpenStudentModeClick: () -> Unit = {},
-    onOpenMealPlansClick: () -> Unit = {},
-    onToggleDebugRoleClick: () -> Unit = {},
     onOpenPublicationsClick: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
@@ -319,76 +316,22 @@ fun ProfileSuccessContent(
             }
         }
 
-        // 4.5. Быстрый доступ к разделам «Тренер <-> Клиент» и переключению роли
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(Spacing.innerCardRadius),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-            shadowElevation = cardShadow,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                val roleLabel = when (profile.userRole) {
-                    UserRole.COACH -> stringResource(R.string.coaching_role_coach)
-                    UserRole.CLIENT, null -> stringResource(R.string.coaching_role_client)
-                }
-                SettingsActionRow(
-                    icon = FitIcons.Coach,
-                    title = stringResource(R.string.coaching_section_title),
-                    subtitle = stringResource(R.string.coaching_role_badge_format, roleLabel),
-                    iconTint = extendedColors.emeraldAccent,
-                    iconContainerColor = extendedColors.emeraldAccent.copy(alpha = 0.14f),
-                    trailingBadge = {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.coaching_switch_role),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                    },
-                    onClick = onToggleDebugRoleClick,
-                )
-                HorizontalDivider(
-                    color = extendedColors.glassBorderLevel1,
-                    modifier = Modifier.padding(horizontal = Spacing.medium),
-                )
-                SettingsActionRow(
-                    icon = FitIcons.Coach,
-                    title = stringResource(
-                        when (profile.userRole) {
-                            UserRole.COACH -> R.string.coaching_mode_coach_title
-                            UserRole.CLIENT, null -> R.string.coaching_mode_student_title
-                        },
-                    ),
-                    subtitle = null,
-                    iconTint = extendedColors.budgetAccent,
-                    iconContainerColor = extendedColors.budgetAccent.copy(alpha = 0.14f),
-                    onClick = when (profile.userRole) {
-                        UserRole.COACH -> onOpenCoachModeClick
-                        UserRole.CLIENT, null -> onOpenStudentModeClick
-                    },
-                )
-                HorizontalDivider(
-                    color = extendedColors.glassBorderLevel1,
-                    modifier = Modifier.padding(horizontal = Spacing.medium),
-                )
-                SettingsActionRow(
-                    icon = FitIcons.Meals,
-                    title = stringResource(R.string.coaching_mode_plans_title),
-                    subtitle = null,
-                    iconTint = extendedColors.planAccent,
-                    iconContainerColor = extendedColors.planAccent.copy(alpha = 0.14f),
-                    onClick = onOpenMealPlansClick,
-                )
-            }
-        }
+        SettingsActionRow(
+            icon = FitIcons.Coach,
+            title = stringResource(
+                when (profile.userRole) {
+                    UserRole.COACH -> R.string.coaching_mode_coach_title
+                    UserRole.CLIENT, null -> R.string.coaching_mode_student_title
+                },
+            ),
+            subtitle = null,
+            iconTint = extendedColors.budgetAccent,
+            iconContainerColor = extendedColors.budgetAccent.copy(alpha = 0.14f),
+            onClick = when (profile.userRole) {
+                UserRole.COACH -> onOpenCoachModeClick
+                UserRole.CLIENT, null -> onOpenStudentModeClick
+            },
+        )
 
         // 5. Выделенная кнопка выхода из аккаунта
         Surface(

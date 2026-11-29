@@ -10,6 +10,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.DialogProperties
@@ -38,7 +40,7 @@ import dev.andre.nutritionist.android.ui.screens.catalog.CatalogRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachStudentMenuRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachWorkspaceRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.MealPlansAndPublishRoute
-import dev.andre.nutritionist.android.ui.screens.coaching.StudentCoachingRoute
+import dev.andre.nutritionist.android.ui.screens.coaching.StudentWorkspaceRoute
 import dev.andre.nutritionist.android.ui.screens.onboarding.RegistrationWizardRoute
 import dev.andre.nutritionist.android.ui.screens.productdetail.ProductDetailRoute
 import dev.andre.nutritionist.android.ui.screens.recipedetail.RecipeDetailRoute
@@ -71,6 +73,7 @@ fun AppNavHost(
     openNotificationsRequested: Boolean = false,
     onNotificationsOpened: () -> Unit = {},
 ) {
+    val scope = rememberCoroutineScope()
     val navigateTab: (AppDestination) -> Unit = { destination ->
         navController.navigate(destination.route) {
             popUpTo(AppDestination.Dashboard.route) { saveState = destination != AppDestination.Dashboard }
@@ -323,11 +326,6 @@ fun AppNavHost(
                         launchSingleTop = true
                     }
                 },
-                onOpenMealPlansClick = {
-                    navController.navigate(AppDestination.MealPlans().route) {
-                        launchSingleTop = true
-                    }
-                },
                 onSettingsClick = {
                     navController.navigate(AppDestination.Settings.route) { launchSingleTop = true }
                 },
@@ -367,6 +365,15 @@ fun AppNavHost(
             val currentUserId = authRepository.getUserId() ?: return@composable
             CoachWorkspaceRoute(
                 coachUserId = currentUserId,
+                onNotificationsClick = { navController.navigate(AppDestination.Notifications.route) },
+                displayName = authRepository.getUserDisplayName(),
+                email = authRepository.getUserEmail(),
+                onSwitchRole = {
+                    scope.launch {
+                        authRepository.setUserRole(UserRole.CLIENT)
+                        navController.popBackStack()
+                    }
+                },
                 onBackClick = { navController.popBackStack() },
                 onOpenRecipe = { recipeId ->
                     navController.navigate(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
@@ -378,8 +385,16 @@ fun AppNavHost(
         }
         composable(AppDestination.StudentCoaching.route) {
             val currentUserId = authRepository.getUserId() ?: return@composable
-            StudentCoachingRoute(
+            StudentWorkspaceRoute(
                 studentUserId = currentUserId,
+                displayName = authRepository.getUserDisplayName(),
+                email = authRepository.getUserEmail(),
+                onSwitchRole = {
+                    scope.launch {
+                        authRepository.setUserRole(UserRole.COACH)
+                        navController.popBackStack()
+                    }
+                },
                 onBackClick = { navController.popBackStack() },
                 onNavigateToMealPlan = { planId ->
                     navController.navigate(AppDestination.MealPlans(planId).route)
