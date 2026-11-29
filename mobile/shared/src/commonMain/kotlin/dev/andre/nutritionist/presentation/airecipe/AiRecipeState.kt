@@ -47,6 +47,9 @@ data class AiRecipePrompt(
 
     companion object {
         const val NO_BUDGET_LIMIT = 0
+
+        /** Совпадает с ограничением `excluded_titles` в recipe-ai-service. */
+        const val MAX_EXCLUDED_TITLES = 50
         const val MAX_SUPPORTED_BUDGET_RUB = 10_000_000
     }
 }

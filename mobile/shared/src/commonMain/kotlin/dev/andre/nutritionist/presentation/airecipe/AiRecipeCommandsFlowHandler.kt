@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.MealPlan
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.TargetPeriod
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
@@ -62,35 +63,39 @@ class AiRecipeCommandsFlowHandler(
                     )
                     flow<AiRecipeEvent> {
                         val days = period?.days ?: 1
-                        val generated = (1..days).map { day ->
+                        val rejected = command.excludedTitles.map(::normalizedTitle).toSet()
+                        val generated = (1..days).fold(emptyList<List<Recipe>>()) { previousDays, day ->
                             emit(AiRecipeEvent.Internal.ProgressUpdated(
                                 if (period == null) "Подбираем ингредиенты…" else "Генерируем день $day из $days…",
                                 (day - 1f) / days,
                             ))
-                            val excluded = command.excludedTitles.map { it.trim().lowercase() }.toSet()
-                            val diversity = command.excludedTitles.distinct().takeLast(15)
-                                .takeIf { it.isNotEmpty() }
-                                ?.joinToString(prefix = "Предложи другие блюда. Исключи: ").orEmpty()
-                            val baseNote = listOf(prompt.query, prompt.dietaryPreference, diversity,
+                            val shownTitles = (command.excludedTitles + previousDays.flatten().map { it.title })
+                                .distinct()
+                                .takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
+                            val baseNote = listOf(prompt.query, prompt.dietaryPreference,
                                 if (days > 1) "Меню на день $day из $days. Сделай его разнообразным." else "",
                             ).filter(String::isNotBlank).joinToString(" ")
-                            val plan = (1..3).firstNotNullOfOrNull { attempt ->
+                            val plan = (1..GENERATION_ATTEMPTS).firstNotNullOfOrNull { attempt ->
                                 val note = if (attempt == 1) baseNote else "$baseNote Вариант $attempt. Подбери другой состав."
                                 var result: MealPlan? = null // mutable by design: collect the final streamed plan
-                                generate(params.copy(userNote = note)).getOrThrow().collect { progress ->
-                                    if (progress is MenuGenerationProgress.Completed) result = progress.plan
-                                }
+                                generate(params.copy(userNote = note, excludedTitles = shownTitles)).getOrThrow()
+                                    .collect { progress ->
+                                        if (progress is MenuGenerationProgress.Completed) result = progress.plan
+                                    }
                                 result?.takeIf { candidate ->
-                                    candidate.meals.isNotEmpty() && candidate.meals.none { it.title.trim().lowercase() in excluded }
+                                    // Одно блюдо должно быть новым; в дневном меню достаточно, чтобы не повторился весь набор.
+                                    val checked = if (period == null) candidate.meals.take(1) else candidate.meals
+                                    checked.any { normalizedTitle(it.title) !in rejected }
                                 }
                             } ?: error("Не удалось подобрать другой вариант")
-                            if (period == null) {
+                            val meals = if (period == null) {
                                 listOf(withIngredientPrices(plan.meals.first(), regionId).let {
                                     it.copy(instructions = it.instructions ?: plan.cookingInstructions)
                                 })
                             } else {
                                 plan.meals
                             }
+                            previousDays + listOf(meals)
                         }
                         if (period == null) emit(AiRecipeEvent.Internal.RecipeGenerated(generated.single().single()))
                         else emit(AiRecipeEvent.Internal.PlanGenerated(generated))
@@ -111,6 +116,8 @@ class AiRecipeCommandsFlowHandler(
                 }
             }
         }
+    private fun normalizedTitle(title: String): String = title.trim().lowercase()
+
     private suspend fun withIngredientPrices(
         recipe: dev.andre.nutritionist.domain.model.Recipe,
         regionId: RegionId?,
@@ -126,5 +133,9 @@ class AiRecipeCommandsFlowHandler(
             val computed = price?.let { ProductPriceCalculator.calculatePortionCost(it, ingredient.weightGrams) }
             ingredient.copy(cost = ingredient.cost ?: computed)
         })
+    }
+
+    private companion object {
+        const val GENERATION_ATTEMPTS = 3
     }
 }

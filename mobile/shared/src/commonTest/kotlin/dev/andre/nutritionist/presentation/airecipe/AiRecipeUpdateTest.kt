@@ -16,6 +16,21 @@ class AiRecipeUpdateTest {
     }
 
     @Test
+    fun regenerationKeepsTheWholeHistoryOfShownDishes() {
+        fun dish(title: String) = Recipe(RecipeId(title), title, nutrition = NutritionFacts.ZERO)
+        val first = requireNotNull(update.update(initial, AiRecipeEvent.Ui.GenerateClicked).state)
+        val shownFirst = requireNotNull(update.update(first, AiRecipeEvent.Internal.RecipeGenerated(dish("Каша"))).state)
+        val second = requireNotNull(update.update(shownFirst, AiRecipeEvent.Ui.RegenerateClicked).state)
+        val shownSecond = requireNotNull(update.update(second, AiRecipeEvent.Internal.RecipeGenerated(dish("Омлет"))).state)
+
+        val command = assertIs<AiRecipeCommand.Generate>(
+            update.update(shownSecond, AiRecipeEvent.Ui.RegenerateClicked).commands.single(),
+        )
+
+        assertEquals(listOf("Каша", "Омлет"), command.excludedTitles)
+    }
+
+    @Test
     fun generationSaveAndRetry() {
         val generating = requireNotNull(update.update(initial, AiRecipeEvent.Ui.GenerateClicked).state)
         assertIs<AiRecipeState.Content.Generating>(generating.content)

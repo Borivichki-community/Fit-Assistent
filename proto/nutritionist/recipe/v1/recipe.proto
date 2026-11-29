@@ -106,6 +106,8 @@ message GenerateMealPlanRequest {
   repeated string preferred_products = 6;
   repeated string excluded_products = 7;
   string user_note = 8;
+  // Titles of dishes already shown to the user; the next variant must differ from them.
+  repeated string excluded_titles = 9;
 }
 
 // GenerateMealPlanResponse contains the generated meal plan and cooking guide.

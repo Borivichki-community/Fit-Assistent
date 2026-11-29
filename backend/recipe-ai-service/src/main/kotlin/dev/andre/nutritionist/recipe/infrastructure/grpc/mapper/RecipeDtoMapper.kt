@@ -23,6 +23,7 @@ fun GenerateMealPlanRequest.toDomain(): MealPlanRequest =
         preferredProducts = preferredProductsList,
         excludedProducts = excludedProductsList,
         userNote = userNote,
+        excludedTitles = excludedTitlesList.filter { it.isNotBlank() },
     )
 
 fun ProtoTargetPeriod.toDomain(): TargetPeriod =

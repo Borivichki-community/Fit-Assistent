@@ -89,7 +89,7 @@ class RecipeMenuService(
         products: List<CatalogProduct>,
     ): GeneratedMealPlan {
         val candidate =
-            products.firstOrNull { it.caloriesPer100g > 0 }
+            selectFallbackProduct(products, request.excludedTitles)
                 ?: CatalogProduct(
                     dev.andre.nutritionist.recipe.domain.model
                         .ProductId("fallback"),
@@ -113,7 +113,7 @@ class RecipeMenuService(
         val meal =
             GeneratedMeal(
                 type = mealType,
-                title = "Сбалансированное блюдо: ${candidate.name}",
+                title = fallbackTitle(candidate),
                 ingredients = listOf(MenuIngredient(candidate.id.raw, candidate.name, grams)),
                 nutrition =
                     TargetNutrition(
@@ -139,6 +139,26 @@ class RecipeMenuService(
             source = MenuSource.MENU_SOURCE_FALLBACK,
         )
     }
+
+    /**
+     * Резервное блюдо должно меняться при перегенерации: сначала берутся белковые продукты,
+     * названия которых пользователь ещё не видел. Когда все показаны, список проходится по кругу.
+     */
+    private fun selectFallbackProduct(
+        products: List<CatalogProduct>,
+        excludedTitles: List<String>,
+    ): CatalogProduct? {
+        val ordered =
+            products
+                .filter { it.caloriesPer100g > 0 }
+                .sortedByDescending { it.proteinsPer100g >= FALLBACK_MIN_PROTEINS }
+        if (ordered.isEmpty()) return null
+        val seen = excludedTitles.map { it.trim().lowercase() }.toSet()
+        return ordered.firstOrNull { fallbackTitle(it).lowercase() !in seen }
+            ?: ordered[excludedTitles.size % ordered.size]
+    }
+
+    private fun fallbackTitle(product: CatalogProduct): String = "Сбалансированное блюдо: ${product.name}"
 
     suspend fun warmup(request: MenuRequest) {
         require(request.isTypical)
@@ -219,6 +239,7 @@ class RecipeMenuService(
                 request.maxBudgetMinor,
                 request.preferredProducts.sorted(),
                 request.excludedProducts.sorted(),
+                request.excludedTitles.sorted(),
                 products.map { listOf(it.id.raw, it.name, it.caloriesPer100g, it.pricePer100gMinor) },
             )
         return "recipe:mealplan:${digest(json.writeValueAsString(canonical))}"
@@ -230,6 +251,8 @@ class RecipeMenuService(
     private fun WeekMenu.withSource(source: MenuSource): WeekMenu = toBuilder().setSummary(summary.toBuilder().setSource(source)).build()
 
     companion object {
+        private const val FALLBACK_MIN_PROTEINS = 5.0
+
         internal fun isDependencyFailure(error: Exception): Boolean =
             error is MenuUnavailable || error is ProviderFailure || error is InvalidMenu || error is TimeoutException ||
                 error is CallNotPermittedException || error is StatusException || error is StatusRuntimeException

@@ -30,6 +30,50 @@ class AiRecipeCommandsFlowHandlerTest {
     }
 
     @Test
+    fun regenerationSendsShownTitlesAndRetriesUntilTheDishIsNew() = runTest {
+        val dispatchers = TestCoroutineDispatchers()
+        fun planOf(title: String) = MealPlan(
+            title, TargetPeriod.DINNER,
+            listOf(Recipe(RecipeId(title), title, nutrition = NutritionFacts.ZERO)),
+            NutritionFacts.ZERO, Money.ZERO,
+        )
+        val recipes = FakeRecipeRepository().apply { plansToReturn = listOf(planOf("Каша"), planOf("Омлет")) }
+        val catalog = FakeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(recipes, catalog, dispatchers),
+            catalog, LogRecipeToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+        )
+
+        val events = handler.handle(
+            flowOf(AiRecipeCommand.Generate(AiRecipePrompt(MealType.DINNER, 400), listOf("Каша"))),
+        ).toList()
+
+        assertEquals("Омлет", assertIs<AiRecipeEvent.Internal.RecipeGenerated>(events.last()).recipe.title)
+        assertEquals(listOf(listOf("Каша"), listOf("Каша")), recipes.requestedParams.map { it.excludedTitles })
+    }
+
+    @Test
+    fun weeklyPlanExcludesDishesOfEarlierDays() = runTest {
+        val dispatchers = TestCoroutineDispatchers()
+        val dish = Recipe(RecipeId("dish"), "Овощи", nutrition = NutritionFacts.ZERO)
+        val recipes = FakeRecipeRepository().apply {
+            planToReturn = MealPlan("plan", TargetPeriod.DAY, listOf(dish), NutritionFacts.ZERO, Money.ZERO)
+        }
+        val catalog = FakeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(recipes, catalog, dispatchers),
+            catalog, LogRecipeToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+        )
+
+        handler.handle(
+            flowOf(AiRecipeCommand.Generate(AiRecipePrompt(MealType.LUNCH, 2_000, planPeriod = AiPlanPeriod.WEEK))),
+        ).toList()
+
+        assertEquals(emptyList(), recipes.requestedParams.first().excludedTitles)
+        assertEquals(listOf("Овощи"), recipes.requestedParams.last().excludedTitles)
+    }
+
+    @Test
     fun cancelsInFlightGeneration() = runTest {
         val dispatchers = TestCoroutineDispatchers(kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
         val recipes = FakeRecipeRepository().apply { generateDelayMs = 10_000 }

@@ -29,12 +29,13 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
                     news(AiRecipeNews.ShowSnackbar("Введите от 1 до 10 000 ккал и неотрицательные значения БЖУ"))
                     return
                 }
-                val previous = when (current) {
+                val shown = when (current) {
                     is Content.Success -> listOf(current.recipe.title)
                     is Content.PlanSuccess -> current.days.flatten().map { it.title }
-                    is Content.Error -> state.excludedTitles
-                    Content.Configuring, is Content.Generating -> emptyList()
+                    is Content.Error, Content.Configuring, is Content.Generating -> emptyList()
                 }
+                // История копится, иначе вторая перегенерация вернула бы самое первое блюдо.
+                val previous = (state.excludedTitles + shown).distinct().takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
                 commands(AiRecipeCommand.Generate(state.prompt, previous))
                 state { copy(content = Content.Generating("Подготавливаем запрос…", 0f), excludedTitles = previous) }
             }
