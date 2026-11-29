@@ -510,4 +510,6 @@
     <string name="publications_confirm_text">“%1$s” will disappear from search. It stays in your own items.</string>
     <string name="author_title">Author</string>
     <string name="author_empty">No publications yet</string>
+    <string name="post_auth_loading_profile">Signed in. Loading your profile…</string>
+    <string name="post_auth_switch_account">Use another account</string>
 </resources>

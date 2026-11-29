@@ -510,4 +510,6 @@
     <string name="publications_confirm_text">«%1$s» исчезнет из поиска и останется в ваших материалах.</string>
     <string name="author_title">Автор</string>
     <string name="author_empty">Публикаций пока нет</string>
+    <string name="post_auth_loading_profile">Вход выполнен. Загружаем профиль…</string>
+    <string name="post_auth_switch_account">Войти в другой аккаунт</string>
 </resources>

@@ -1,10 +1,9 @@
 package dev.andre.nutritionist.android.ui.screens.auth
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import dev.andre.nutritionist.android.auth.AuthEvent
 import dev.andre.nutritionist.android.auth.AuthNews
 import dev.andre.nutritionist.android.auth.AuthViewModel
@@ -22,22 +21,13 @@ fun SignUpRoute(
     modifier: Modifier = Modifier,
     viewModel: AuthViewModel = koinViewModel(),
 ) {
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        val data = result.data
-        if (data != null) {
-            viewModel.dispatch(AuthEvent.Ui.AuthResponseReceived(data))
-        } else {
-            viewModel.dispatch(AuthEvent.Ui.AuthCancelled)
-        }
-    }
+    val context = LocalContext.current
 
     LaunchedEffect(viewModel.news) {
         viewModel.news.collect { news ->
             when (news) {
                 is AuthNews.LaunchAuthTab -> {
-                    launcher.launch(news.intent)
+                    context.startActivity(news.intent)
                 }
                 is AuthNews.NavigateToMain -> {
                     onRegistrationSuccess("registered_user")

@@ -97,7 +97,9 @@ class MainActivity : ComponentActivity() {
     private fun handleAuthRedirect(intent: Intent?) {
         val data = intent?.data
         if (data != null && (data.scheme == "com.budgetntr.fitassistant") && (data.host == "oauth2redirect")) {
-            authViewModel.dispatch(AuthEvent.Ui.AuthResponseReceived(intent))
+            val response = Intent(intent)
+            intent.data = null
+            authViewModel.dispatch(AuthEvent.Ui.AuthResponseReceived(response))
         }
     }
 

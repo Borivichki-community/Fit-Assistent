@@ -18,6 +18,7 @@ class FakeAuthStorage(
     var savedRole: String? = initialRole
     var saveCallCount: Int = 0
     var clearCallCount: Int = 0
+    private var pendingAuthorization: String? = null
 
     override fun getAuthStateJsonSync(): String? = savedJson
 
@@ -35,9 +36,16 @@ class FakeAuthStorage(
     }
 
     override suspend fun clear() {
+        pendingAuthorization = null
         savedJson = null
         savedRole = null
         clearCallCount++
+    }
+
+    override suspend fun getPendingAuthorization(): String? = pendingAuthorization
+
+    override suspend fun savePendingAuthorization(value: String?) {
+        pendingAuthorization = value
     }
 }
 

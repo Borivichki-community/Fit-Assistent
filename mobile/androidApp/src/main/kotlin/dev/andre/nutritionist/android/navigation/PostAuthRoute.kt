@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,7 +19,6 @@ import dev.andre.nutritionist.android.auth.AuthEvent
 import dev.andre.nutritionist.android.auth.AuthNews
 import dev.andre.nutritionist.android.auth.AuthUiState
 import dev.andre.nutritionist.android.auth.AuthViewModel
-import dev.andre.nutritionist.android.ui.components.FullScreenLoading
 import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.UserId
@@ -36,9 +37,9 @@ internal fun PostAuthRoute(
         viewModel.news.collect { news ->
             when (news) {
                 is AuthNews.NavigateAfterProfileCheck -> onDestination(news.destination)
+                AuthNews.NavigateToAuth -> onDestination(AppDestination.Auth)
                 is AuthNews.LaunchAuthTab,
                 AuthNews.NavigateToMain,
-                AuthNews.NavigateToAuth,
                 is AuthNews.ShowSnackbar,
                 -> Unit
             }
@@ -47,11 +48,12 @@ internal fun PostAuthRoute(
     PostAuthScreen(
         failed = state.content is AuthUiState.Content.Error,
         onRetry = { viewModel.dispatch(AuthEvent.Ui.CheckProfile) },
+        onSwitchAccount = { viewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
     )
 }
 
 @Composable
-private fun PostAuthScreen(failed: Boolean, onRetry: () -> Unit) {
+private fun PostAuthScreen(failed: Boolean, onRetry: () -> Unit, onSwitchAccount: () -> Unit) {
     if (failed) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -60,9 +62,17 @@ private fun PostAuthScreen(failed: Boolean, onRetry: () -> Unit) {
         ) {
             Text(stringResource(R.string.post_auth_profile_error))
             Button(onClick = onRetry) { Text(stringResource(R.string.post_auth_retry)) }
+            TextButton(onClick = onSwitchAccount) { Text(stringResource(R.string.post_auth_switch_account)) }
         }
     } else {
-        FullScreenLoading()
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CircularProgressIndicator()
+            Text(stringResource(R.string.post_auth_loading_profile))
+        }
     }
 }
 
