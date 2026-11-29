@@ -32,6 +32,7 @@ import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DietTag
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
+import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.MealPlanDay
 import dev.andre.nutritionist.domain.model.MealPlanItem
 import dev.andre.nutritionist.domain.model.MealPlanItemId
@@ -102,6 +103,7 @@ object RecipeCatalogDtoMapper {
         createdAt = createdAt?.toInstantOrNull(),
         updatedAt = updatedAt?.toInstantOrNull(),
         tags = DietTag.fromCodes(tags),
+        imageId = imageId.takeIf { it.isNotBlank() }?.let(::ImageId),
     )
 
     fun RecipeIngredientDtoProto.toDomain(): RecipeIngredient = RecipeIngredient(

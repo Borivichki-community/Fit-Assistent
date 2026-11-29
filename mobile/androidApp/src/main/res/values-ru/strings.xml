@@ -529,4 +529,10 @@
     <string name="statistics_total">Сумма по блюдам:</string>
     <string name="statistics_no_budget">Укажите недельный бюджет в профиле, чтобы видеть остаток</string>
     <string name="diet_tags_title">Отметки блюда</string>
+    <string name="photo_add">Добавить фото</string>
+    <string name="photo_change">Изменить фото</string>
+    <string name="photo_remove">Удалить фото</string>
+    <string name="photo_after_save">Фото — после сохранения</string>
+    <string name="photo_description">Фото</string>
+    <string name="avatar_change">Изменить фото профиля</string>
 </resources>

@@ -177,6 +177,7 @@ internal object RecipeCatalogWireCodec {
             cos.writeByteArray(18, ingredientToBytes(ing))
         }
         value.tags.forEach { cos.writeString(19, it) }
+        if (value.imageId.isNotEmpty()) cos.writeString(20, value.imageId)
     }
 
     fun recipeFromBytes(bytes: ByteArray): RecipeCatalogDtoProto {
@@ -200,6 +201,7 @@ internal object RecipeCatalogWireCodec {
         var updatedAt: TimestampProto? = null
         val ingredients = mutableListOf<RecipeIngredientDtoProto>()
         val tags = mutableListOf<String>()
+        var imageId = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -224,11 +226,13 @@ internal object RecipeCatalogWireCodec {
                 (17 shl 3) or 2 -> updatedAt = readTimestamp(cis.readByteArray())
                 (18 shl 3) or 2 -> ingredients.add(ingredientFromBytes(cis.readByteArray()))
                 (19 shl 3) or 2 -> tags.add(cis.readString())
+                (20 shl 3) or 2 -> imageId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
         return RecipeCatalogDtoProto(
             tags = tags,
+            imageId = imageId,
             id = id,
             authorType = authorType,
             authorId = authorId,

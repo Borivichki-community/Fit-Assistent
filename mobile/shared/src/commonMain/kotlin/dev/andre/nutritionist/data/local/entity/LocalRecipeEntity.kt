@@ -29,6 +29,7 @@ data class LocalRecipeEntity(
     @ColumnInfo(name = "is_deleted") val isDeleted: Boolean = false,
     @ColumnInfo(name = "updated_at") val updatedAtEpochMs: Long,
     @ColumnInfo(name = "tags", defaultValue = "''") val tags: String = "",
+    @ColumnInfo(name = "image_id") val imageId: String? = null,
 )
 
 @Entity(

@@ -85,6 +85,7 @@ data class PublicProfileProto(
     val isOpen: Boolean = false,
     val followersCount: Long = 0L,
     val followedByCaller: Boolean = false,
+    val avatarImageId: String = "",
 )
 
 data class GetPublicProfilesRequest(val userIds: List<String> = emptyList())

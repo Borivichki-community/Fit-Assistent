@@ -6,6 +6,7 @@ import dev.andre.nutritionist.data.remote.ProfileRemoteDataSource
 import dev.andre.nutritionist.data.remote.RecipeRemoteDataSource
 import dev.andre.nutritionist.data.remote.grpc.AndroidCatalogGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.AndroidDiaryGrpcServiceClient
+import dev.andre.nutritionist.data.remote.grpc.AndroidPhotoGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.AndroidProfileGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.AndroidRecipeGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.CatalogGrpcRemoteDataSource
@@ -14,6 +15,7 @@ import dev.andre.nutritionist.data.remote.grpc.DiaryGrpcRemoteDataSource
 import dev.andre.nutritionist.data.remote.grpc.DiaryGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.GrpcClientFactory
 import dev.andre.nutritionist.data.remote.grpc.GrpcErrorMapper
+import dev.andre.nutritionist.data.remote.grpc.PhotoGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.ProfileGrpcRemoteDataSource
 import dev.andre.nutritionist.data.remote.grpc.ProfileGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.AndroidSocialGrpcServiceClient
@@ -53,6 +55,7 @@ val androidRemoteDataModule = module {
     } bind io.grpc.Channel::class
     single<ProfileGrpcServiceClient> { AndroidProfileGrpcServiceClient(channel = get()) }
     single<SocialGrpcServiceClient> { AndroidSocialGrpcServiceClient(channel = get()) }
+    single<PhotoGrpcServiceClient> { AndroidPhotoGrpcServiceClient(channel = get()) }
     single { ProfileGrpcRemoteDataSource(client = get(), dispatchers = get()) } bind ProfileRemoteDataSource::class
 
     single<CatalogGrpcServiceClient> { AndroidCatalogGrpcServiceClient(channel = get()) }

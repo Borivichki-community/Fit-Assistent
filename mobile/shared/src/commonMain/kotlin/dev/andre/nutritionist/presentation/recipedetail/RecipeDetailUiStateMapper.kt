@@ -5,6 +5,9 @@ import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
+import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
@@ -102,6 +105,12 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             cookingSteps = steps,
             tags = tags,
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
+            photo = state.imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
+            photoTarget = state.recipeId
+                ?.takeIf { state.isEditable && state.isOwnedByCurrentUser }
+                ?.let { PhotoTarget.OfRecipe(it) },
+            isPhotoAvailableAfterSave = state.isEditable && state.recipeId == null &&
+                state.mealRecordId == null,
             selectedMealType = state.targetMealType,
             initialDateEpochMs = state.dateEpochMs,
             cookingTimeMinutes = state.cookingTimeMinutes,

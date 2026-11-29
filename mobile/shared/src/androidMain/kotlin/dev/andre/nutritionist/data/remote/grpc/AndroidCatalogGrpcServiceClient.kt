@@ -445,6 +445,7 @@ internal object ProductItemMarshallerHelper {
         if (value.storageConditions.isNotEmpty()) cos.writeString(15, value.storageConditions)
         if (value.isVerified) cos.writeBool(16, value.isVerified)
         value.tags.forEach { cos.writeString(17, it) }
+        if (value.imageId.isNotEmpty()) cos.writeString(18, value.imageId)
 
         cos.flush()
         return baos.toByteArray()
@@ -500,6 +501,7 @@ internal object ProductItemMarshallerHelper {
         var storageConditions = ""
         var isVerified = false
         val tags = mutableListOf<String>()
+        var imageId = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -572,6 +574,7 @@ internal object ProductItemMarshallerHelper {
                 (15 shl 3) or 2 -> storageConditions = cis.readString()
                 (16 shl 3) or 0 -> isVerified = cis.readBool()
                 (17 shl 3) or 2 -> tags.add(cis.readString())
+                (18 shl 3) or 2 -> imageId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -593,6 +596,7 @@ internal object ProductItemMarshallerHelper {
             storageConditions = storageConditions,
             isVerified = isVerified,
             tags = tags,
+            imageId = imageId,
         )
     }
 

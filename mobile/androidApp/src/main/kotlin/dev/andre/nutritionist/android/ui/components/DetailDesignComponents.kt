@@ -137,6 +137,7 @@ internal fun DetailHeroCard(
     secondaryBadgeText: String?,
     statusBadgeText: String,
     isRecipe: Boolean,
+    photo: HeroPhoto = HeroPhoto(),
 ) {
     val extendedColors = FitThemeTokens.colors
     val accent = if (isRecipe) extendedColors.emeraldAccent else extendedColors.infoAccent
@@ -162,22 +163,26 @@ internal fun DetailHeroCard(
                     ),
                 ),
         ) {
-            // Центрированный визуальный знак блюда / продукта
-            Surface(
-                shape = CircleShape,
-                color = accent.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-                modifier = Modifier
-                    .size(104.dp)
-                    .align(Alignment.Center),
+            // Фото карточки, а без него — центрированный визуальный знак блюда / продукта
+            RemotePhoto(
+                ref = photo.ref,
+                contentDescription = stringResource(R.string.photo_description),
+                modifier = Modifier.fillMaxSize(),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (isRecipe) FitIcons.Bowl else FitIcons.MealForkKnife,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(44.dp),
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = accent.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                    modifier = Modifier.size(104.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isRecipe) FitIcons.Bowl else FitIcons.MealForkKnife,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(44.dp),
+                        )
+                    }
                 }
             }
 
@@ -226,6 +231,11 @@ internal fun DetailHeroCard(
                 }
 
             }
+
+            HeroPhotoControls(
+                photo = photo,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp),
+            )
 
             // Нижний бейдж верификации / статуса
             Surface(

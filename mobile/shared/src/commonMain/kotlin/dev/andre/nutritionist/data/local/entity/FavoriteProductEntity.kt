@@ -28,4 +28,5 @@ data class FavoriteProductEntity(
     @ColumnInfo(name = "price_unit", defaultValue = "'100G'") val priceUnit: String = "100G",
     @ColumnInfo(name = "currency", defaultValue = "'RUB'") val currency: String = "RUB",
     @ColumnInfo(name = "tags", defaultValue = "''") val tags: String = "",
+    @ColumnInfo(name = "image_id") val imageId: String? = null,
 )

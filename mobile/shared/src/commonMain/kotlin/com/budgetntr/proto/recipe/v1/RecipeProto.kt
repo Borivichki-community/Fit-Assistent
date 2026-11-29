@@ -237,6 +237,7 @@ data class RecipeCatalogDtoProto(
     val updatedAt: TimestampProto? = null,
     val ingredients: List<RecipeIngredientDtoProto> = emptyList(),
     val tags: List<String> = emptyList(),
+    val imageId: String = "",
 )
 
 data class MealPlanItemDtoProto(

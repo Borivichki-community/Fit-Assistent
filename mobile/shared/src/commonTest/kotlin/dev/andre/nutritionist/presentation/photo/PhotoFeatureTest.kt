@@ -1,0 +1,179 @@
+package dev.andre.nutritionist.presentation.photo
+
+import dev.andre.nutritionist.data.mapper.FavoriteProductEntityMapper.toFavoriteEntity
+import dev.andre.nutritionist.data.remote.grpc.PhotoGrpcServiceClient
+import dev.andre.nutritionist.data.repository.PhotoRepositoryImpl
+import dev.andre.nutritionist.domain.model.ImageId
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
+import dev.andre.nutritionist.domain.model.PhotoTarget
+import dev.andre.nutritionist.domain.model.Product
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.PublicProfile
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.repository.PhotoCache
+import dev.andre.nutritionist.domain.repository.PhotoProcessor
+import dev.andre.nutritionist.fake.FakeFavoriteProductDao
+import dev.andre.nutritionist.fake.FakeLocalRecipeDao
+import dev.andre.nutritionist.fake.FakeSavedRecipeDao
+import dev.andre.nutritionist.fake.FakeSocialRepository
+import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import dev.andre.nutritionist.presentation.productdetail.ProductDetailState
+import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiStateMapper
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class PhotoFeatureTest {
+
+    private val product = PhotoTarget.OfProduct(ProductId("p-1"))
+    private val update = PhotoUpdate()
+    private val mapper = PhotoUiStateMapper()
+
+    private val client = FakePhotoClient()
+    private val cache = MemoryPhotoCache()
+    private val favorites = FakeFavoriteProductDao()
+    private val repository = PhotoRepositoryImpl(
+        client = client,
+        cache = cache,
+        favoriteProductDao = favorites,
+        localRecipeDao = FakeLocalRecipeDao(),
+        savedRecipeDao = FakeSavedRecipeDao(),
+        dispatchers = TestCoroutineDispatchers(),
+    )
+
+    @Test
+    fun `picking a photo uploads it once and reports the new image`() {
+        val bound = reduce(PhotoState(), PhotoEvent.Ui.Bound(product, null))
+
+        val picked = update.update(bound, PhotoEvent.Ui.Picked("content://photo"))
+        val uploading = requireNotNull(picked.state)
+
+        assertEquals(listOf<PhotoCommand>(PhotoCommand.Upload(product, "content://photo")), picked.commands)
+        assertTrue(mapper.map(uploading).isBusy)
+        assertTrue(update.update(uploading, PhotoEvent.Ui.Picked("content://other")).commands.isEmpty())
+
+        val done = update.update(uploading, PhotoEvent.Internal.Uploaded(product, ImageId("img-1")))
+        assertEquals(PhotoNews.Changed(product, ImageId("img-1")), done.news.first())
+        assertEquals(PhotoRef(PhotoKind.PRODUCT, ImageId("img-1")), mapper.map(requireNotNull(done.state)).photo)
+    }
+
+    @Test
+    fun `failed upload keeps the previous photo and repeated binding changes nothing`() {
+        val bound = reduce(PhotoState(), PhotoEvent.Ui.Bound(product, ImageId("old")))
+        val uploading = reduce(bound, PhotoEvent.Ui.Picked("content://photo"))
+
+        assertNull(update.update(uploading, PhotoEvent.Ui.Bound(product, ImageId("old"))).state)
+        val failed = reduce(uploading, PhotoEvent.Internal.Failed(product, "Ошибка"))
+
+        assertEquals(ImageId("old"), failed.currentImageId)
+        assertTrue(mapper.map(failed).canRemove)
+    }
+
+    @Test
+    fun `handler removes the photo with empty content and reports unreadable files`() = runTest {
+        val broken = PhotoCommandsFlowHandler(repository, FailingProcessor, FakeSocialRepository())
+
+        val removed = broken.handle(flowOf<PhotoCommand>(PhotoCommand.Remove(product))).toList()
+        val unreadable = broken.handle(flowOf<PhotoCommand>(PhotoCommand.Upload(product, "content://x"))).toList()
+
+        assertEquals(listOf<PhotoEvent>(PhotoEvent.Internal.Uploaded(product, null)), removed)
+        assertEquals(0, client.uploads.single().size)
+        assertEquals(
+            listOf<PhotoEvent>(PhotoEvent.Internal.Failed(product, "Не удалось открыть это изображение")),
+            unreadable,
+        )
+    }
+
+    @Test
+    fun `handler loads the avatar of the opened profile`() = runTest {
+        val userId = UserId("me")
+        val social = FakeSocialRepository().apply {
+            profiles[userId] = PublicProfile(userId, "Анна", isOpen = true, avatarImageId = ImageId("face"))
+        }
+        val handler = PhotoCommandsFlowHandler(repository, FailingProcessor, social)
+
+        val events = handler.handle(flowOf<PhotoCommand>(PhotoCommand.LoadAvatar(userId))).toList()
+
+        assertEquals(listOf<PhotoEvent>(PhotoEvent.Internal.AvatarLoaded(userId, ImageId("face"))), events)
+    }
+
+    @Test
+    fun `repository downloads once and updates the favorite copy after upload`() = runTest {
+        val ref = PhotoRef(PhotoKind.PRODUCT, ImageId("img-1"))
+        assertContentEquals(client.content, repository.load(ref).getOrThrow())
+        assertContentEquals(client.content, repository.load(ref).getOrThrow())
+        assertEquals(1, client.downloads)
+
+        val saved = Product(
+            id = ProductId("p-1"),
+            name = "Тофу",
+            category = "OTHER",
+            nutritionPer100g = NutritionFacts.ZERO,
+        )
+        favorites.upsert(saved.toFavoriteEntity())
+        client.nextImageId = "img-2"
+
+        val imageId = repository.upload(product, byteArrayOf(1)).getOrThrow()
+
+        assertEquals(ImageId("img-2"), imageId)
+        assertEquals("img-2", favorites.items.getValue("p-1").imageId)
+    }
+
+    @Test
+    fun `only the owner of a saved card may change its photo`() {
+        val own = ProductDetailState(
+            productId = ProductId("p-1"),
+            isEditable = true,
+            currentUserId = UserId("me"),
+            authorId = UserId("me"),
+            imageId = ImageId("img"),
+        )
+        val detail = ProductDetailUiStateMapper()
+
+        assertEquals(product, detail.map(own).photoTarget)
+        assertNull(detail.map(own.copy(authorId = UserId("other"))).photoTarget)
+        assertNull(detail.map(own.copy(isEditable = false)).photoTarget)
+        assertEquals(ImageId("img"), detail.map(own.copy(isEditable = false)).photo?.id)
+        assertTrue(detail.map(ProductDetailState(isEditable = true)).isPhotoAvailableAfterSave)
+    }
+
+    private fun reduce(state: PhotoState, event: PhotoEvent): PhotoState =
+        update.update(state, event).state ?: state
+
+    private class FakePhotoClient : PhotoGrpcServiceClient {
+        val content = byteArrayOf(7, 8, 9)
+        val uploads = mutableListOf<ByteArray>()
+        var downloads = 0
+        var nextImageId = ""
+
+        override suspend fun upload(target: PhotoTarget, content: ByteArray): String {
+            uploads.add(content)
+            return nextImageId
+        }
+
+        override suspend fun download(ref: PhotoRef): ByteArray {
+            downloads++
+            return content
+        }
+    }
+
+    private class MemoryPhotoCache : PhotoCache {
+        private val items = mutableMapOf<ImageId, ByteArray>()
+        override suspend fun read(id: ImageId): ByteArray? = items[id]
+        override suspend fun write(id: ImageId, content: ByteArray) {
+            items[id] = content
+        }
+    }
+
+    private object FailingProcessor : PhotoProcessor {
+        override suspend fun prepareJpeg(sourceUri: String): Result<ByteArray> =
+            Result.failure(IllegalStateException("cannot decode"))
+    }
+}

@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.android
 
+import dev.andre.nutritionist.android.media.PhotoLoader
+import dev.andre.nutritionist.android.media.LocalPhotoLoader
+import androidx.compose.runtime.CompositionLocalProvider
 import org.koin.core.context.GlobalContext
 import dev.andre.nutritionist.domain.settings.ThemeMode
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
@@ -33,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private val authViewModel: AuthViewModel by viewModel()
     private val authRepository: AuthRepository by inject()
     private val settingsRepository: AppSettingsRepository by inject()
+    private val photoLoader: PhotoLoader by inject()
     private var openNotificationsRequested by mutableStateOf(false)
 
     override fun attachBaseContext(newBase: Context) {
@@ -63,22 +67,24 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
             FitAssistantTheme(darkTheme = darkTheme) {
-                val navController = rememberNavController()
-                val targetDestination = intent.getStringExtra(EXTRA_START_DESTINATION)
-                val startDestination = targetDestination ?: if (authRepository.isAuthenticated()) {
-                    AppDestination.PostAuth.route
-                } else {
-                    AppDestination.Auth.route
-                }
+                CompositionLocalProvider(LocalPhotoLoader provides photoLoader) {
+                    val navController = rememberNavController()
+                    val targetDestination = intent.getStringExtra(EXTRA_START_DESTINATION)
+                    val startDestination = targetDestination ?: if (authRepository.isAuthenticated()) {
+                        AppDestination.PostAuth.route
+                    } else {
+                        AppDestination.Auth.route
+                    }
 
-                AppNavHost(
-                    navController = navController,
-                    startDestination = startDestination,
-                    authViewModel = authViewModel,
-                    authRepository = authRepository,
-                    openNotificationsRequested = openNotificationsRequested,
-                    onNotificationsOpened = { openNotificationsRequested = false },
-                )
+                    AppNavHost(
+                        navController = navController,
+                        startDestination = startDestination,
+                        authViewModel = authViewModel,
+                        authRepository = authRepository,
+                        openNotificationsRequested = openNotificationsRequested,
+                        onNotificationsOpened = { openNotificationsRequested = false },
+                    )
+                }
             }
         }
     }

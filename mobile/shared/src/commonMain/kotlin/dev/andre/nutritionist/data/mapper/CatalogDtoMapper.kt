@@ -7,6 +7,7 @@ import com.budgetntr.proto.catalog.v1.RegionalPriceItemProto
 import com.budgetntr.proto.catalog.v1.UpdateProductRequest
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.Price
@@ -38,6 +39,7 @@ object CatalogDtoMapper {
         shelfLife = shelfLife.ifEmpty { null },
         storageConditions = storageConditions.ifEmpty { null },
         tags = DietTag.fromCodes(tags),
+        imageId = imageId.takeIf { it.isNotBlank() }?.let(::ImageId),
         isVerified = isVerified,
     )
 

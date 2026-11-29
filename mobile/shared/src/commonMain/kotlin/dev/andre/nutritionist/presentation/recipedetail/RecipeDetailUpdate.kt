@@ -235,6 +235,10 @@ class RecipeDetailUpdate :
 
             RecipeDetailEvent.Ui.ClosePlans -> state { copy(planPicker = DetailPlanPicker.Closed) }
 
+            is RecipeDetailEvent.Ui.PhotoChanged -> state {
+                copy(imageId = event.imageId, originalRecipe = originalRecipe?.copy(imageId = event.imageId))
+            }
+
             is RecipeDetailEvent.Ui.DietTagToggled -> ifEditable {
                 copy(dietTags = if (event.tag in dietTags) dietTags - event.tag else dietTags + event.tag)
             }
@@ -350,6 +354,7 @@ class RecipeDetailUpdate :
                             description = r.description.orEmpty(),
                             instructions = r.instructions.orEmpty(),
                             dietTags = r.tags,
+                            imageId = r.imageId,
                             servingsCount = r.servingsCount.coerceAtLeast(1),
                             cookingTimeMinutes = r.cookingTimeMinutes.coerceAtLeast(0),
                             ingredients = updatedIngredients,
@@ -448,6 +453,7 @@ class RecipeDetailUpdate :
                         version = saved.version,
                         originalRecipe = saved,
                         dietTags = saved.tags,
+                        imageId = saved.imageId,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
                         content = RecipeDetailState.Content.Ready(),
                     )
@@ -509,6 +515,7 @@ class RecipeDetailUpdate :
                         isFavorite = true,
                         title = forked.title,
                         dietTags = forked.tags,
+                        imageId = forked.imageId,
                         originalRecipe = forked,
                         content = RecipeDetailState.Content.Ready(),
                     )
@@ -633,6 +640,7 @@ class RecipeDetailUpdate :
                 version = s.version,
                 overrideNutrition = false,
                 tags = s.dietTags,
+                imageId = s.imageId,
             )
         }
 

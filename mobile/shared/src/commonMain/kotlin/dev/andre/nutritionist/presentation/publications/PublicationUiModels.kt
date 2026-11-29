@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.publications
 
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
@@ -24,6 +26,7 @@ data class PublicationItemUiModel(
     val title: String,
     val metaLabel: String,
     val isBusy: Boolean,
+    val photo: PhotoRef? = null,
 )
 
 object PublicationItemMapper {
@@ -34,6 +37,7 @@ object PublicationItemMapper {
             title = recipe.title,
             metaLabel = "Рецепт · ${NutritionFormatter.formatCalories(recipe.nutrition.calories)} на 100 г",
             isBusy = ref.key == busyKey,
+            photo = recipe.imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
         )
     }
 
@@ -44,6 +48,7 @@ object PublicationItemMapper {
             title = product.name,
             metaLabel = "Продукт · ${NutritionFormatter.formatCalories(product.nutritionPer100g.calories)} на 100 г",
             isBusy = ref.key == busyKey,
+            photo = product.imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
         )
     }
 }

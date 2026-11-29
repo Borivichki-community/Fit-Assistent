@@ -41,6 +41,9 @@ value class FoodItemId(val raw: String)
 value class ProfileId(val raw: String)
 
 @JvmInline
+value class ImageId(val raw: String)
+
+@JvmInline
 value class RecipeIngredientId(val raw: String)
 
 @JvmInline

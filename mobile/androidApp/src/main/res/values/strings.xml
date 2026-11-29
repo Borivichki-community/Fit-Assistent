@@ -529,4 +529,10 @@
     <string name="statistics_total">Total for dishes:</string>
     <string name="statistics_no_budget">Set a weekly budget in your profile to see the balance</string>
     <string name="diet_tags_title">Dietary tags</string>
+    <string name="photo_add">Add photo</string>
+    <string name="photo_change">Change photo</string>
+    <string name="photo_remove">Remove photo</string>
+    <string name="photo_after_save">Save to add a photo</string>
+    <string name="photo_description">Photo</string>
+    <string name="avatar_change">Change profile photo</string>
 </resources>

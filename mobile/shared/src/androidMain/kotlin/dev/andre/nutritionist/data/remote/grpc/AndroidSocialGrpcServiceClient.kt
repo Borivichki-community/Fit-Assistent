@@ -180,6 +180,7 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
         if (value.isOpen) output.writeBool(3, true)
         if (value.followersCount != 0L) output.writeInt64(4, value.followersCount)
         if (value.followedByCaller) output.writeBool(5, true)
+        if (value.avatarImageId.isNotEmpty()) output.writeString(6, value.avatarImageId)
         output.flush()
         return buffer.toByteArray()
     }
@@ -193,6 +194,7 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
         var isOpen = false
         var followers = 0L
         var followed = false
+        var avatarImageId = ""
         input.forEachField { tag ->
             when (tag) {
                 (1 shl 3 or 2) -> userId = input.readString()
@@ -200,9 +202,10 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
                 (3 shl 3 or 0) -> isOpen = input.readBool()
                 (4 shl 3 or 0) -> followers = input.readInt64()
                 (5 shl 3 or 0) -> followed = input.readBool()
+                (6 shl 3 or 2) -> avatarImageId = input.readString()
                 else -> input.skipField(tag)
             }
         }
-        return PublicProfileProto(userId, displayName, isOpen, followers, followed)
+        return PublicProfileProto(userId, displayName, isOpen, followers, followed, avatarImageId)
     }
 }

@@ -1,5 +1,11 @@
 package dev.andre.nutritionist.android.di
 
+import dev.andre.nutritionist.android.media.AndroidPhotoCache
+import dev.andre.nutritionist.android.media.AndroidPhotoProcessor
+import dev.andre.nutritionist.android.media.PhotoLoader
+import dev.andre.nutritionist.android.media.RepositoryPhotoLoader
+import dev.andre.nutritionist.domain.repository.PhotoCache
+import dev.andre.nutritionist.domain.repository.PhotoProcessor
 import dev.andre.nutritionist.domain.repository.PlatformCache
 import dev.andre.nutritionist.domain.notification.ReminderScheduler
 import dev.andre.nutritionist.android.work.WorkManagerReminderScheduler
@@ -90,6 +96,9 @@ val settingsModule = module {
         SharedPreferencesAppSettingsRepository(context = get(), dispatchers = get())
     }
     single<PlatformCache> { AndroidFileCache(context = get(), dispatchers = get()) }
+    single<PhotoCache> { AndroidPhotoCache(context = get(), dispatchers = get()) }
+    single<PhotoProcessor> { AndroidPhotoProcessor(context = get(), dispatchers = get()) }
+    single<PhotoLoader> { RepositoryPhotoLoader(repository = get(), dispatchers = get()) }
     single<ReminderScheduler> { WorkManagerReminderScheduler(context = get()) }
     single { SystemNotifier(context = get()) }
 }

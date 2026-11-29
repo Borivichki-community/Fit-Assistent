@@ -16,4 +16,5 @@ data class Product(
     val storageConditions: String? = null,
     val isVerified: Boolean = false,
     val tags: Set<DietTag> = emptySet(),
+    val imageId: ImageId? = null,
 )

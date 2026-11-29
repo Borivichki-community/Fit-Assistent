@@ -47,4 +47,5 @@ data class Recipe(
     val updatedAt: Instant? = null,
     val overrideNutrition: Boolean = false,
     val tags: Set<DietTag> = emptySet(),
+    val imageId: ImageId? = null,
 )

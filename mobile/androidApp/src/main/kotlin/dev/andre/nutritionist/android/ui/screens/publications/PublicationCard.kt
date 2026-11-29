@@ -16,10 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.RemotePhoto
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.publications.PublicationItemUiModel
@@ -47,15 +49,21 @@ fun PublicationCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            Icon(
-                imageVector = when (item.ref) {
-                    is PublicationRef.Recipe -> FitIcons.MealForkKnife
-                    is PublicationRef.Product -> FitIcons.Bowl
-                },
+            RemotePhoto(
+                ref = item.photo,
                 contentDescription = null,
-                tint = tokens.emeraldAccent,
-                modifier = Modifier.size(22.dp),
-            )
+                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+            ) {
+                Icon(
+                    imageVector = when (item.ref) {
+                        is PublicationRef.Recipe -> FitIcons.MealForkKnife
+                        is PublicationRef.Product -> FitIcons.Bowl
+                    },
+                    contentDescription = null,
+                    tint = tokens.emeraldAccent,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = item.title,

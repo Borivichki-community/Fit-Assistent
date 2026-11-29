@@ -1,5 +1,11 @@
 package dev.andre.nutritionist.di
 
+import dev.andre.nutritionist.data.repository.PhotoRepositoryImpl
+import dev.andre.nutritionist.domain.repository.PhotoRepository
+import dev.andre.nutritionist.presentation.photo.PhotoCommandsFlowHandler
+import dev.andre.nutritionist.presentation.photo.PhotoUiStateMapper
+import dev.andre.nutritionist.presentation.photo.PhotoUpdate
+import dev.andre.nutritionist.presentation.photo.PhotoViewModel
 import dev.andre.nutritionist.presentation.settings.SettingsViewModel
 import dev.andre.nutritionist.presentation.settings.SettingsUpdate
 import dev.andre.nutritionist.presentation.settings.SettingsUiStateMapper
@@ -217,6 +223,16 @@ val dataModule: Module = module {
         )
     }
     single<SocialRepository> { SocialRepositoryImpl(client = get(), dispatchers = get()) }
+    single<PhotoRepository> {
+        PhotoRepositoryImpl(
+            client = get(),
+            cache = get(),
+            favoriteProductDao = get(),
+            localRecipeDao = get(),
+            savedRecipeDao = get(),
+            dispatchers = get(),
+        )
+    }
     single<LocalCacheRepository> {
         val database = get<AppDatabase>()
         LocalCacheRepositoryImpl(
@@ -236,6 +252,13 @@ val dataModule: Module = module {
 }
 
 val presentationModule: Module = module {
+    factory { PhotoUpdate() }
+    factory {
+        PhotoCommandsFlowHandler(photoRepository = get(), photoProcessor = get(), socialRepository = get())
+    }
+    factory { PhotoUiStateMapper() }
+    factory { PhotoViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
     factory { StatisticsUpdate() }
     factory {
         val getNotifications = get<GetNotificationsUseCase>()

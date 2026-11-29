@@ -6,6 +6,9 @@ import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
+import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
@@ -109,6 +112,12 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             nutritionMatrix = matrix,
             tags = tags,
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
+            photo = state.imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
+            photoTarget = state.productId
+                ?.takeIf { state.isEditable && state.isOwnedByCurrentUser }
+                ?.let { PhotoTarget.OfProduct(it) },
+            isPhotoAvailableAfterSave = state.isEditable && state.productId == null &&
+                state.mealRecordId == null,
             selectedMealType = state.targetMealType ?: MealType.LUNCH,
             initialDateEpochMs = state.dateEpochMs,
             isDiaryEditMode = state.mealRecordId != null,

@@ -150,6 +150,10 @@ class ProductDetailUpdate :
 
             ProductDetailEvent.Ui.ClosePlans -> state { copy(planPicker = DetailPlanPicker.Closed) }
 
+            is ProductDetailEvent.Ui.PhotoChanged -> state {
+                copy(imageId = event.imageId, originalProduct = originalProduct?.copy(imageId = event.imageId))
+            }
+
             is ProductDetailEvent.Ui.DietTagToggled -> ifEditable {
                 copy(dietTags = if (event.tag in dietTags) dietTags - event.tag else dietTags + event.tag)
             }
@@ -250,6 +254,7 @@ class ProductDetailUpdate :
                             shelfLife = p.shelfLife.orEmpty(),
                             storageConditions = p.storageConditions.orEmpty(),
                             dietTags = p.tags,
+                            imageId = p.imageId,
                             caloriesInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.calories),
                             proteinsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.proteins),
                             fatsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.fats),
@@ -317,6 +322,7 @@ class ProductDetailUpdate :
                         visibility = saved.visibility,
                         originalProduct = saved,
                         dietTags = saved.tags,
+                        imageId = saved.imageId,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
                         priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) } ?: priceInput,
                         content = ProductDetailState.Content.Ready(),
@@ -370,6 +376,7 @@ class ProductDetailUpdate :
                         visibility = cloned.visibility,
                         isFavorite = true,
                         dietTags = cloned.tags,
+                        imageId = cloned.imageId,
                         originalProduct = cloned,
                         content = ProductDetailState.Content.Ready(),
                     )
@@ -450,6 +457,7 @@ class ProductDetailUpdate :
             storageConditions = s.storageConditions.trim().ifEmpty { null },
             isVerified = s.isVerified,
             tags = s.dietTags,
+            imageId = s.imageId,
         )
     }
 

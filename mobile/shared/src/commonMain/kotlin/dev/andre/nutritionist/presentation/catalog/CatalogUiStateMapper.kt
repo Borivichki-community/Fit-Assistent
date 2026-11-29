@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.core.kotea.UiStateMapper
@@ -110,6 +112,7 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             dailyShareLabel = shareText,
             dailySharePercentLabel = shareText,
             tags = TagFormatter.labels(tags, nutrition, cookingTimeMinutes),
+            photo = imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
             isFavorite = id in state.favoriteRecipeIds,
             authorId = foreignAuthor(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
             authorLabel = authorLabel(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
@@ -151,6 +154,7 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             dailyShareLabel = shareText,
             dailySharePercentLabel = shareText,
             tags = TagFormatter.labels(tags, nutritionPer100g),
+            photo = imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
             isFavorite = id in state.favoriteProductIds,
             authorId = foreignAuthor(authorId, state),
             authorLabel = authorLabel(authorId, state),

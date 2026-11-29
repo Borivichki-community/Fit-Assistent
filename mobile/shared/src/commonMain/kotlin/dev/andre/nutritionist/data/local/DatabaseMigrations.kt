@@ -234,4 +234,13 @@ object DatabaseMigrations {
             }
         }
     }
+
+    /** Идентификаторы фото в локальном кэше продуктов и рецептов. */
+    val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+        override fun migrate(connection: SQLiteConnection) {
+            listOf("favorite_products", "local_recipes", "saved_recipes").forEach { table ->
+                connection.execSQL("ALTER TABLE `$table` ADD COLUMN `image_id` TEXT")
+            }
+        }
+    }
 }
