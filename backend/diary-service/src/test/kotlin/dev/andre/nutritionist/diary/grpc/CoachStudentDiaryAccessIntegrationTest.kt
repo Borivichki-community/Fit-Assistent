@@ -199,7 +199,8 @@ class CoachStudentDiaryAccessIntegrationTest
 
             val breaker = circuitBreakerRegistry.circuitBreaker(DiaryClientConfiguration.RECIPE_ACCESS_CIRCUIT_BREAKER)
             assertEquals(CircuitBreaker.State.OPEN, breaker.state)
-            assertEquals(3, fakeRecipeService.callCount.get())
+            // Три проверки, в каждой одна повторная попытка. Предохранитель считает проверки, а не попытки.
+            assertEquals(6, fakeRecipeService.callCount.get())
 
             val openDayError =
                 assertThrows(StatusRuntimeException::class.java) {
@@ -211,7 +212,7 @@ class CoachStudentDiaryAccessIntegrationTest
                 }
             assertEquals(Status.Code.UNAVAILABLE, openDayError.status.code)
             assertEquals(Status.Code.UNAVAILABLE, openRangeError.status.code)
-            assertEquals(3, fakeRecipeService.callCount.get())
+            assertEquals(6, fakeRecipeService.callCount.get())
             assertNull(redisTemplate.opsForValue().get(CoachAccessCacheService.formatKey(coachId, studentId)))
         }
 

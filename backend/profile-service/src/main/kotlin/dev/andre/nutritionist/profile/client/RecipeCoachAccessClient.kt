@@ -13,12 +13,14 @@ import io.grpc.StatusException
 import io.grpc.StatusRuntimeException
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.context.event.ApplicationReadyEvent
+import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import java.util.concurrent.TimeUnit
 
 @Component
 class RecipeCoachAccessClient(
-    @Qualifier(RecipeClientConfiguration.RECIPE_CHANNEL) channel: ManagedChannel,
+    @Qualifier(RecipeClientConfiguration.RECIPE_CHANNEL) private val channel: ManagedChannel,
     private val properties: RecipeClientProperties,
     circuitBreakers: CircuitBreakerRegistry,
 ) : CoachAccessChecker {
@@ -46,9 +48,11 @@ class RecipeCoachAccessClient(
         return try {
             val response =
                 circuitBreaker.executeSuspendFunction {
-                    stub
-                        .withDeadlineAfter(properties.deadline.toMillis(), TimeUnit.MILLISECONDS)
-                        .checkCoachAccess(request, headers)
+                    retryOnce {
+                        stub
+                            .withDeadlineAfter(properties.deadline.toMillis(), TimeUnit.MILLISECONDS)
+                            .checkCoachAccess(request, headers)
+                    }
                 }
             response.hasAccess && response.canViewDiary
         } catch (blocked: CallNotPermittedException) {
@@ -58,6 +62,25 @@ class RecipeCoachAccessClient(
         } catch (failure: StatusRuntimeException) {
             throw unavailable(failure)
         }
+    }
+
+    /**
+     * После простоя или рестарта дедлайн первого вызова уходит на установку соединения и прогрев получателя.
+     * Проверка только читает данные, поэтому при таком сбое выполняется ровно одна повторная попытка.
+     */
+    private suspend fun <T> retryOnce(call: suspend () -> T): T =
+        try {
+            call()
+        } catch (failure: StatusException) {
+            if (failure.status.code !in RETRYABLE_CODES) throw failure
+            logger.info("Retrying coach access check after {}", failure.status.code)
+            call()
+        }
+
+    /** Соединение устанавливается при старте, чтобы первый запрос не тратил на него свой дедлайн. */
+    @EventListener(ApplicationReadyEvent::class)
+    fun connect() {
+        channel.getState(true)
     }
 
     /** Без подтверждения доступа данные клиента не отдаются: сбой проверки — это отказ, а не разрешение. */
@@ -71,6 +94,7 @@ class RecipeCoachAccessClient(
 
     private companion object {
         const val CIRCUIT_BREAKER = "profile-recipe-access"
+        val RETRYABLE_CODES = setOf(Status.Code.DEADLINE_EXCEEDED, Status.Code.UNAVAILABLE)
         val USER_ID_HEADER: Metadata.Key<String> = Metadata.Key.of("x-user-id", Metadata.ASCII_STRING_MARSHALLER)
         val ROLES_HEADER: Metadata.Key<String> = Metadata.Key.of("x-user-roles", Metadata.ASCII_STRING_MARSHALLER)
         val DEV_BYPASS_HEADER: Metadata.Key<String> = Metadata.Key.of("x-dev-bypass", Metadata.ASCII_STRING_MARSHALLER)
