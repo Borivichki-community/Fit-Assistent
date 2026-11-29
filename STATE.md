@@ -5,6 +5,11 @@
 
 Обновлено: 2026-11-28
 
+### Синхронизация веток с develop
+
+- В KAN-91, KAN-93, KAN-94, KAN-95, KAN-96 и KAN-97 добавлен merge `origin/develop` (`9a3eb87`).
+- Squash KAN-92 в `develop` имеет дерево, идентичное исходному коммиту `302a590`. Для каждой ветки проверили, что merge с `302a590` как фактической общей базой сохраняет её исходное дерево. Merge-коммиты фиксируют общий предок без изменений кода.
+
 ### Правки после KAN-91
 
 - Активны `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification` и `diagnose-build-failure`.
