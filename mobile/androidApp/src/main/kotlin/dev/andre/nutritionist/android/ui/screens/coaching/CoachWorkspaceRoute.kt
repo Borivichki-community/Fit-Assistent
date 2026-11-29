@@ -1,12 +1,15 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -42,11 +45,12 @@ private enum class CoachPage {
 internal fun CoachWorkspaceRoute(
     coachUserId: UserId,
     onBackClick: () -> Unit,
-    onNavigateToStudentMenu: (UserId) -> Unit,
     onOpenRecipe: (RecipeId) -> Unit,
     onOpenProduct: (ProductId) -> Unit,
 ) {
     var page by rememberSaveable { mutableStateOf(CoachPage.CLIENTS) }
+    var selectedStudent by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = page == CoachPage.CLIENTS && selectedStudent != null) { selectedStudent = null }
     Scaffold(
         bottomBar = {
             CoachWorkspaceNavigation(page = page, onPageSelected = { page = it })
@@ -54,14 +58,26 @@ internal fun CoachWorkspaceRoute(
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding)
         when (page) {
-            CoachPage.CLIENTS -> CoachStudentsRoute(
-                coachUserId = coachUserId,
-                onBackClick = onBackClick,
-                onNavigateToStudentMenu = onNavigateToStudentMenu,
-                onNavigateToMealPlans = { page = CoachPage.PLANS },
-                modifier = contentModifier,
-                showMealPlansShortcut = false,
-            )
+            CoachPage.CLIENTS -> {
+                val student = selectedStudent
+                if (student == null) {
+                    CoachStudentsRoute(
+                        coachUserId = coachUserId,
+                        onBackClick = onBackClick,
+                        onNavigateToStudentMenu = { selectedStudent = it.raw },
+                        onNavigateToMealPlans = { page = CoachPage.PLANS },
+                        modifier = contentModifier,
+                        showMealPlansShortcut = false,
+                    )
+                } else {
+                    CoachStudentMenuRoute(
+                        studentId = UserId(student),
+                        onBackClick = { selectedStudent = null },
+                        onNavigateToMealPlans = { page = CoachPage.PLANS },
+                        modifier = contentModifier,
+                    )
+                }
+            }
 
             CoachPage.PLANS -> MealPlansAndPublishRoute(
                 userId = coachUserId,
@@ -82,12 +98,18 @@ internal fun CoachWorkspaceRoute(
 @Composable
 private fun CoachWorkspaceNavigation(page: CoachPage, onPageSelected: (CoachPage) -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.small),
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = Spacing.medium, vertical = Spacing.small),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+        ) {
             CoachPage.entries.forEach { destination ->
                 val (icon, title) = when (destination) {
                     CoachPage.CLIENTS -> FitIcons.Coach to R.string.coaching_mode_coach_title

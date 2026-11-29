@@ -1274,10 +1274,6 @@ internal object RespondCoachInviteResponseMarshaller : MethodDescriptor.Marshall
     }
 }
 
-internal object ListCoachLinksRequestMarshaller : MethodDescriptor.Marshaller<ListCoachLinksRequest> {
-    override fun stream(value: ListCoachLinksRequest): InputStream = RecipeCatalogWireCodec.marshall<ListCoachLinksRequest> { cos ->
-        if (value.statusFilter != CoachLinkStatusProto.COACH_LINK_STATUS_UNSPECIFIED) {
-            cos.writeInt32(1, value.statusFilter.value)
 internal object PublishCoachFeedbackRequestMarshaller : MethodDescriptor.Marshaller<PublishCoachFeedbackRequest> {
     override fun stream(value: PublishCoachFeedbackRequest): InputStream =
         RecipeCatalogWireCodec.marshall<PublishCoachFeedbackRequest> { output ->
@@ -1320,6 +1316,10 @@ internal object PublishCoachFeedbackResponseMarshaller : MethodDescriptor.Marsha
     }
 }
 
+internal object ListCoachLinksRequestMarshaller : MethodDescriptor.Marshaller<ListCoachLinksRequest> {
+    override fun stream(value: ListCoachLinksRequest): InputStream = RecipeCatalogWireCodec.marshall<ListCoachLinksRequest> { cos ->
+        if (value.statusFilter != CoachLinkStatusProto.COACH_LINK_STATUS_UNSPECIFIED) {
+            cos.writeInt32(1, value.statusFilter.value)
         }
     }
 
