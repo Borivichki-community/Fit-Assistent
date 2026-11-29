@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.startsWith
+import org.mockito.Mockito.anyString
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import tools.jackson.databind.json.JsonMapper
@@ -164,6 +165,13 @@ class RecipeFlowTest {
         val json = JsonMapper.builder().build()
         val validator = MenuValidator(json, settings)
         val redis = mock(RedisMenuStore::class.java)
+        val cacheKeys = mutableListOf<String>()
+        runBlocking {
+            `when`(redis.readMealPlan(anyString())).thenAnswer { call ->
+                cacheKeys.add(call.getArgument(0))
+                null
+            }
+        }
         val meters = SimpleMeterRegistry()
         val breakers = configuration.recipeCircuitBreakers(settings, meters)
         val mealPlanJson =
@@ -226,6 +234,8 @@ class RecipeFlowTest {
             assertEquals("Отварной рис", response.mealsList[0].title)
             assertEquals(150.0 * 200.0 / 100.0, response.mealsList[0].nutrition.calories)
             assertTrue(response.cookingInstructions.isNotBlank())
+            runBlocking { rpc.generateMealPlan(request.toBuilder().setUserNote("Без лактозы").build()) }
+            assertEquals(2, cacheKeys.distinct().size)
         } finally {
             catalogChannel.shutdownNow()
             catalogServer.shutdownNow()
