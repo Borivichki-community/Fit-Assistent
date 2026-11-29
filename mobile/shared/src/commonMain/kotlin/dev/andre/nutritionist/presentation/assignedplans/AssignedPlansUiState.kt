@@ -178,17 +178,14 @@ class AssignedPlansUiStateMapper(
         }
     }
 
+    // Без сети имя тренера неизвестно: обрывок идентификатора клиенту ничего не говорит.
     private fun coachLabel(state: AssignedPlansState, coachId: UserId): String =
-        "Тренер: ${state.coachNames[coachId] ?: coachId.raw.take(SHORT_ID_LENGTH)}"
+        state.coachNames[coachId]?.let { "Тренер: $it" } ?: "От тренера"
 
     private fun summary(assignment: PlanAssignment): String {
         val days = assignment.plan.durationDays
         val calories = assignment.plan.avgDailyNutrition.calories
         val daily = if (calories > 0.0) " · ≈ ${NutritionFormatter.formatCaloriesNumber(calories)} ккал в день" else ""
         return "Дней: $days$daily"
-    }
-
-    private companion object {
-        const val SHORT_ID_LENGTH = 8
     }
 }

@@ -70,6 +70,13 @@ class AssignedPlansFlowTest {
             listOf(AssignedPlansCommand.Apply(accepted, LocalDate(2026, 12, 1), 1)),
             update.update(first, AssignedPlansEvent.Ui.ApplyClicked(id)).commands,
         )
+
+        // После добавления остаётся выбранным тот же день, а не сегодняшний.
+        val done = update.update(
+            first.copy(busy = setOf(id)),
+            AssignedPlansEvent.Internal.Applied(id = id, day = 1, dishes = 1),
+        )
+        assertEquals(mapOf(id to 1), requireNotNull(done.state).selectedDays)
     }
 
     @Test

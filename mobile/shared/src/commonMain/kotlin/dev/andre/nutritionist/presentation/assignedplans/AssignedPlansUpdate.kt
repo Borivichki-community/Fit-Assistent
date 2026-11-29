@@ -97,7 +97,8 @@ class AssignedPlansUpdate :
             }
 
             is AssignedPlansEvent.Internal.Applied -> {
-                state { copy(busy = busy - event.id, selectedDays = selectedDays - event.id) }
+                // Выбор не сбрасываем: клиент должен увидеть отметку именно на добавленном дне.
+                state { copy(busy = busy - event.id) }
                 news(AssignedPlansNews.ShowSnackbar("День ${event.day} добавлен в дневник, блюд: ${event.dishes}"))
             }
 
