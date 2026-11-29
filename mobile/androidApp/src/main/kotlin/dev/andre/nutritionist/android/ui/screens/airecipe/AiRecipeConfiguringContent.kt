@@ -27,8 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -225,6 +223,41 @@ private fun RecipeSettingsPanel(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            val selectedPeriod = state.prompt.planPeriod
+            if (selectedPeriod != null) {
+                RecipeSettingsCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SettingTitle(
+                            icon = FitIcons.Meals,
+                            label = "Период меню",
+                            tint = MintAccent,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AiPlanPeriod.entries.forEach { period ->
+                                BudgetChip(
+                                    label = when (period) {
+                                        AiPlanPeriod.DAY -> "На день"
+                                        AiPlanPeriod.WEEK -> "На неделю"
+                                    },
+                                    selected = selectedPeriod == period,
+                                    onClick = { onEvent(Ui.PlanPeriodChanged(period)) },
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = "Бюджет и КБЖУ задаются на один день",
+                        color = MutedDimText,
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                    )
+                }
+            }
+
             RecipeSettingsCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -332,6 +365,22 @@ private fun RecipeSettingsPanel(
                         }
                     }
                 }
+                Text(
+                    text = "Своя КБЖУ — пустое поле считается автоматически",
+                    color = MutedDimText,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AiNutritionField.entries.forEach { field ->
+                        ManualNutritionInput(
+                            label = field.label,
+                            value = state.prompt.manualNutrition[field].orEmpty(),
+                            onValueChange = { onEvent(Ui.NutritionChanged(field, it)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
 
             RecipeSettingsCard {
@@ -351,35 +400,6 @@ private fun RecipeSettingsPanel(
                         fontSize = 10.sp,
                         lineHeight = 13.sp,
                     )
-                }
-                if (state.prompt.planPeriod != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AiPlanPeriod.entries.forEach { period ->
-                            FilterChip(
-                                selected = state.prompt.planPeriod == period,
-                                onClick = { onEvent(Ui.PlanPeriodChanged(period)) },
-                                label = { Text(when (period) {
-                                    AiPlanPeriod.DAY -> "На день"
-                                    AiPlanPeriod.WEEK -> "На неделю"
-                                }) },
-                            )
-                        }
-                    }
-                    Text("Бюджет и КБЖУ на один день", color = MutedText)
-                }
-                AiNutritionField.entries.chunked(2).forEach { fields ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        fields.forEach { field ->
-                            OutlinedTextField(
-                                value = state.prompt.manualNutrition[field].orEmpty(),
-                                onValueChange = { onEvent(Ui.NutritionChanged(field, it)) },
-                                modifier = Modifier.weight(1f),
-                                label = { Text(field.label) },
-                                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                                singleLine = true,
-                            )
-                        }
-                    }
                 }
                 BasicTextField(
                     value = state.prompt.query,
@@ -474,6 +494,56 @@ private fun RecipeSettingsPanel(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun ManualNutritionInput(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(text = label, color = MutedText, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            cursorBrush = SolidColor(MintAccent),
+            textStyle = MaterialTheme.typography.titleSmall.copy(
+                color = MintAccent,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = label },
+            decorationBox = { field ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 36.dp)
+                        .background(BudgetInputSurface, shape)
+                        .border(1.dp, if (value.isBlank()) InputOutline else MintAccent.copy(alpha = 0.35f), shape)
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (value.isEmpty()) {
+                        Text(text = "авто", color = MutedDimText, fontSize = 12.sp, lineHeight = 15.sp)
+                    }
+                    field()
+                }
+            },
+        )
     }
 }
 

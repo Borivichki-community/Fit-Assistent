@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.airecipe
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -236,15 +237,19 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                 is Content.PlanSuccess -> {
                     Column(
                         modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        c.days.forEach { (day, meals) ->
-                            Text(day, color = ResultMint, fontWeight = FontWeight.Bold)
-                            meals.forEach { meal -> Text(meal, color = Color.White) }
-                        }
+                        c.days.forEach { (day, meals) -> AiPlanDayCard(day = day, meals = meals) }
                     }
-                    OutlinedButton(onClick = { onEvent(Ui.RegenerateClicked) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Перегенерировать")
+                    OutlinedButton(
+                        onClick = { onEvent(Ui.RegenerateClicked) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, ResultMint.copy(alpha = 0.35f)),
+                    ) {
+                        Icon(FitIcons.Sparkle, contentDescription = null, tint = ResultMint, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Перегенерировать", color = ResultMint, fontWeight = FontWeight.Bold)
                     }
                 }
                 is Content.Error -> {
@@ -275,6 +280,31 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiPlanDayCard(day: String, meals: List<String>) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(ResultCardBg)
+            .border(1.dp, ResultOutline, shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(day, color = ResultMint, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        meals.forEach { meal ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(6.dp).background(ResultMint, CircleShape))
+                Text(meal, color = Color.White, fontSize = 14.sp, lineHeight = 18.sp)
             }
         }
     }

@@ -7,6 +7,12 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -232,7 +238,19 @@ internal fun AiRecipeGeneratingContent(
                     },
             )
         }
-        OutlinedButton(onClick = onCancel) { Text("Отменить генерацию") }
+        Spacer(Modifier.height(24.dp))
+        OutlinedButton(
+            onClick = onCancel,
+            modifier = Modifier.heightIn(min = 48.dp),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = Color(0xCC14151A),
+                contentColor = Color.White,
+            ),
+        ) {
+            Text("Отменить генерацию", fontWeight = FontWeight.Bold)
+        }
         }
     }
 }
