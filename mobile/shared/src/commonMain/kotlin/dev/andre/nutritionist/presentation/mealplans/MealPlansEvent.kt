@@ -25,6 +25,7 @@ sealed interface MealPlansEvent {
             val userId: UserId,
             val isCoach: Boolean,
             val initialPlanId: MealPlanTemplateId? = null,
+            val clientPlansOnly: Boolean = false,
         ) : Ui
 
         data object Retry : Ui

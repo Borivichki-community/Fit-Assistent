@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.mealplans
 
+import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.MealPlanDay
 import dev.andre.nutritionist.domain.model.MealPlanItem
 import dev.andre.nutritionist.domain.model.MealPlanItemId
@@ -79,6 +80,30 @@ class MealPlansScreenLogicTest {
         assertEquals("16% от суточной нормы", selected.sections.first().section.entries.single().dailyBalanceShareLabel)
         assertNull(selected.sections.last().countLabel)
         assertEquals(listOf("День 1", "День 2"), selected.days.map { it.label })
+    }
+
+    @Test
+    fun coachWorkspaceKeepsOnlyOwnClientPlansAndCreatesAssignedPlans() {
+        val assigned = plan.copy(id = MealPlanTemplateId("assigned"), accessMode = AccessMode.COACH_ASSIGNED)
+        val foreign = assigned.copy(id = MealPlanTemplateId("foreign"), authorId = UserId("another-coach"))
+        val workspace = state.copy(isCoach = true, clientPlansOnly = true)
+        val loaded = requireNotNull(
+            update.update(
+                workspace,
+                MealPlansEvent.Internal.DataLoaded(MealPlansSnapshot(listOf(plan, assigned), emptyList(), foreign)),
+            ).state,
+        )
+
+        assertEquals(listOf(assigned), loaded.plans)
+        assertEquals(assigned.id, loaded.selectedPlanId)
+        assertNull(update.update(loaded, MealPlansEvent.Internal.PlanDetailsLoaded(foreign, emptyMap())).state)
+
+        val creating = requireNotNull(update.update(loaded, MealPlansEvent.Ui.NewPlanClicked).state)
+        assertEquals(AccessMode.COACH_ASSIGNED, creating.accessMode)
+        assertEquals(
+            AccessMode.COACH_ASSIGNED,
+            update.update(creating, MealPlansEvent.Ui.AccessModeSelected(AccessMode.PAID)).state?.accessMode,
+        )
     }
 
     @Test

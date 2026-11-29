@@ -269,10 +269,10 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
     }
 
     private fun accessOptions(state: MealPlansState): List<AccessOptionUiModel> {
-        val modes = if (state.isCoach) {
-            listOf(AccessMode.FREE, AccessMode.COACH_ASSIGNED, AccessMode.PAID)
-        } else {
-            listOf(AccessMode.FREE)
+        val modes = when {
+            state.clientPlansOnly -> listOf(AccessMode.COACH_ASSIGNED)
+            state.isCoach -> listOf(AccessMode.FREE, AccessMode.COACH_ASSIGNED, AccessMode.PAID)
+            else -> listOf(AccessMode.FREE)
         }
         return modes.map { AccessOptionUiModel(it, accessName(it), it == state.accessMode) }
     }

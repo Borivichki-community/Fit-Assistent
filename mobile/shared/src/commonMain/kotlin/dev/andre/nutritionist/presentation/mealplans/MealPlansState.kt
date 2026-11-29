@@ -38,6 +38,7 @@ sealed interface MealPlansSheet {
 data class MealPlansState(
     val currentUserId: UserId = UserId(""),
     val isCoach: Boolean = false,
+    val clientPlansOnly: Boolean = false,
     val initialPlanId: MealPlanTemplateId? = null,
     val titleInput: String = "",
     val descriptionInput: String = "",
