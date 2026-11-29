@@ -1,0 +1,4 @@
+apiVersion: v2
+name: fitassistant-windows-dev
+version: 0.1.0
+type: application

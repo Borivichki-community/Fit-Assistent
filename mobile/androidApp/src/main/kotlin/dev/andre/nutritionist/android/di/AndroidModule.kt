@@ -30,6 +30,7 @@ import dev.andre.nutritionist.android.auth.AppAuthConnectionBuilder
 import dev.andre.nutritionist.android.auth.TokenExchanger
 import dev.andre.nutritionist.android.work.WorkManagerSyncScheduler
 import dev.andre.nutritionist.di.androidLocalDataModule
+import dev.andre.nutritionist.android.BuildConfig
 import dev.andre.nutritionist.di.androidRemoteDataModule
 import dev.andre.nutritionist.domain.auth.AuthTokenProvider
 import dev.andre.nutritionist.domain.auth.UserIdProvider
@@ -41,7 +42,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val authModule = module {
-    single { AuthConfig() }
+    single { AuthConfig.forHost(BuildConfig.DEV_BACKEND_HOST) }
     single {
         val appAuthConfig = AppAuthConfiguration.Builder()
             .setConnectionBuilder(AppAuthConnectionBuilder)
@@ -108,5 +109,5 @@ val settingsModule = module {
 }
 
 val androidAppModule = module {
-    includes(androidLocalDataModule, authModule, androidRemoteDataModule, workModule, settingsModule)
+    includes(androidLocalDataModule, authModule, androidRemoteDataModule(BuildConfig.DEV_BACKEND_HOST), workModule, settingsModule)
 }

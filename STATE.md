@@ -1850,3 +1850,19 @@
 ### 2026-11-29 — Develop PR integration
 
 - Applied testing-and-verification, kmp-shared-feature and android-compose-feature. Integrated PRs #78 through #81 and reconciled translations, Room v11 migrations and project history for #82.
+
+### 2026-11-29 — Windows kind, Helm и Android через Tailscale
+
+- Локальная ветка реализации: `chore/tailscale-remote-dev` от `develop` (`105b929c8089`). Рабочая копия `Server-develop` используется кнопкой обновления с `git pull --ff-only`.
+- В корне добавлены четыре Windows .cmd. `scripts/windows/server.ps1` управляет kind, сборкой контейнеров с тегом коммита и Helm-релизами. Локальный чарт использует манифесты из серверной копии и настройки Kafka из Compose.
+- `DEV_BACKEND_HOST` переключает Keycloak и gRPC в debug APK. Значение по умолчанию — `10.0.2.2`. В release включена строгая сетевая политика. Адрес для телефона хранится локально, файл `local.properties` игнорируется Git.
+- Проверены PowerShell, `git pull --ff-only`, Helm lint/template и server-side dry run 53 ресурсов. Контрольный узел kind Ready, Envoy Gateway установлен, PostgreSQL и Kafka получили PVC, а четыре задачи bootJar успешно собраны и образы созданы. Полный rollout и запрос с телефона ожидают окончания первой загрузки и сборки образов.
+- Gradle запущен с JDK 21. Android-сборка и тесты остановились при поиске SDK. Проект использует API 37. APK пока отсутствует.
+
+- При первом развёртывании PostgreSQL, Kafka, Schema Registry, Redis и Envoy вышли в Ready. Для Windows kind исправлены адрес одиночного контроллера Kafka, инъекция переменной PORT в Schema Registry и формат локальных TLS-ключей. Keycloak использует имя файла FitAssistant-realm.json и стратегию Recreate для одиночного импорта. Helm lint/template пройдены после правок.
+- Полный rollout завершён. Windows подтвердила HTTP 200 для discovery Keycloak с корректным адресом авторизации и TCP-соединение до Envoy на 9090. Подтверждение входа и gRPC с реального телефона остаётся за проверкой debug APK.
+- После остановки и запуска kind Windows PowerShell 5.1 прерывал проверку `/readyz` на временном EOF. Скрипт теперь повторяет попытки при недоступном API, сохраняя обработку ошибок для команд развёртывания. Проверка PowerShell 5.1 обработала два сбоя внешних команд подряд и затем приняла ответ готового Kubernetes API.
+- Повторный Update после исправления успешно применил Helm revision 3. Все Deployment готовы, Keycloak вернул HTTP 200, Envoy принял TCP на 9090.
+- Пробросы теперь управляются одним процессом запуска. При неожиданном выходе kubectl скрипт показывает причину и восстанавливает только оборванный порт. Проверка под PowerShell 5.1 подтвердила восстановление 9090 при работающем 8080 и повторный Start без конфликтующих пробросов.
+- Start и Update сохраняют адрес Android, выбранный в local.properties. Windows-гайд описывает запуск из Android Studio на эмуляторе и телефоне.
+- Ветка для передачи Windows-стенда и Android-настройки: `KUBIK_DEVELOP_CHENGES`.
