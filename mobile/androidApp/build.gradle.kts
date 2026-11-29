@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -63,7 +64,16 @@ android {
         }
     }
     buildTypes {
+        debug {
+            val local = Properties()
+            rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { local.load(it) }
+            val host = providers.gradleProperty("DEV_BACKEND_HOST").orNull
+                ?: local.getProperty("DEV_BACKEND_HOST", "10.0.2.2")
+            require(host.matches(Regex("[A-Za-z0-9.-]+"))) { "DEV_BACKEND_HOST must be a hostname or IPv4 address" }
+            buildConfigField("String", "DEV_BACKEND_HOST", "\"${host}\"")
+        }
         release {
+            buildConfigField("String", "DEV_BACKEND_HOST", "\"10.0.2.2\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -81,6 +91,7 @@ android {
         }
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }

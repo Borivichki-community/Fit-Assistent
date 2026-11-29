@@ -1,0 +1,45 @@
+{{- $ns := .Release.Namespace }}
+{{- $domain := "recipe-ai-service.budget-nutritionist.svc.cluster.local" }}
+{{- $existing := lookup "v1" "Secret" $ns "fitassistant-dev-ca" }}
+{{- $ca := dict }}
+{{- if $existing }}
+{{- $ca = buildCustomCert (index $existing.data "tls.crt") (index $existing.data "tls.key") }}
+{{- else }}
+{{- $ca = genCA "FitAssistant local development" 1825 }}
+{{- end }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: fitassistant-dev-ca
+type: kubernetes.io/tls
+data:
+  tls.crt: {{ $ca.Cert | b64enc }}
+  tls.key: {{ $ca.Key | b64enc }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: recipe-server-ca
+data:
+  ca.crt: {{ $ca.Cert | quote }}
+{{- range $entry := list (list "recipe-server-tls" $ns $domain) (list "recipe-envoy-client-tls" "envoy-gateway-system" "fitassistant-envoy") (list "recipe-diary-client-tls" $ns "fitassistant-diary") }}
+{{- $name := index $entry 0 }}{{- $namespace := index $entry 1 }}{{- $cn := index $entry 2 }}
+{{- $prior := lookup "v1" "Secret" $namespace $name }}
+{{- $data := dict }}
+{{- if $prior }}
+{{- $data = $prior.data }}
+{{- else }}
+{{- $cert := genSignedCert $cn nil (list $cn) 365 $ca }}
+{{- $data = dict "tls.crt" ($cert.Cert | b64enc) "tls.key" ($cert.Key | b64enc) }}
+{{- if eq $name "recipe-server-tls" }}{{- $_ := set $data "client-ca.crt" ($ca.Cert | b64enc) }}{{- end }}
+{{- end }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  namespace: {{ $namespace }}
+type: kubernetes.io/tls
+data: {{ toYaml $data | nindent 2 }}
+{{- end }}

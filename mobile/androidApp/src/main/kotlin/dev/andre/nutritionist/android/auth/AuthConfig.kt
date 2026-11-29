@@ -22,6 +22,15 @@ data class AuthConfig(
         Uri.parse(discoveryUri.toString().removeSuffix("/.well-known/openid-configuration") + "/account")
 
     companion object {
+        fun forHost(host: String): AuthConfig {
+            val realm = "http://$host:8080/realms/FitAssistant"
+            return AuthConfig(
+                discoveryUri = Uri.parse("$realm/.well-known/openid-configuration"),
+                authEndpoint = Uri.parse("$realm/protocol/openid-connect/auth"),
+                tokenEndpoint = Uri.parse("$realm/protocol/openid-connect/token"),
+            )
+        }
+
         const val DEFAULT_CLIENT_ID: String = "fitassistant-mobile"
         const val DEFAULT_REDIRECT_URI: String = "com.budgetntr.fitassistant://oauth2redirect"
         const val DEFAULT_DISCOVERY_URI: String =

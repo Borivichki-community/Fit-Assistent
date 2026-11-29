@@ -37,7 +37,7 @@ import dev.andre.nutritionist.network.AndroidConnectivityObserver
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-val androidRemoteDataModule = module {
+fun androidRemoteDataModule(host: String) = module {
     single<TraceContextHolder> { DefaultTraceContextHolder() }
     single { AuthCallCredentials(tokenProvider = get(), dispatchers = get()) }
     single { AuthClientInterceptor(credentials = get<AuthCallCredentials>()) }
@@ -52,7 +52,7 @@ val androidRemoteDataModule = module {
     single<ConnectivityObserver> { AndroidConnectivityObserver(context = get()) }
     single {
         GrpcClientFactory.createManagedChannel(
-            host = "10.0.2.2",
+            host = host,
             port = 9090,
             unifiedInterceptor = get(),
         )
