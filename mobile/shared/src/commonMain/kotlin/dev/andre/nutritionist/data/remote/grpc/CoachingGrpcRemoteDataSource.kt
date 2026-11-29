@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.remote.grpc
 
+import dev.andre.nutritionist.domain.model.CoachingEvent
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.EndCoachLinkRequest
@@ -72,6 +73,9 @@ class CoachingGrpcRemoteDataSource(
 
     override suspend fun listEntitlements(): Result<List<Entitlement>> =
         call { client.listMyEntitlements().entitlements.map { it.toDomain() } }
+
+    override suspend fun listCoachingEvents(): Result<List<CoachingEvent>> =
+        call { client.listCoachingEvents().events.map { it.toDomain() } }
 
     override suspend fun getClientTargets(clientId: UserId): Result<ClientTargets> =
         call { client.getClientTargets(clientId.raw).toDomain() }

@@ -77,3 +77,6 @@ value class RefreshToken(val raw: String)
 
 @JvmInline
 value class IdToken(val raw: String)
+
+@JvmInline
+value class CoachingEventId(val raw: String)

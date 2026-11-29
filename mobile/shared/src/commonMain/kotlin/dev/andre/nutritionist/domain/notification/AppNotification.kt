@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.domain.notification
 
+import dev.andre.nutritionist.domain.usecase.InboxEntry
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.UserId
@@ -15,6 +16,14 @@ sealed interface AppNotification {
         val canViewDiary: Boolean,
     ) : AppNotification {
         override val key: String = "invite:${linkId.raw}"
+    }
+
+    /** Новое событие от тренера или клиента. */
+    data class CoachingUpdate(
+        val userId: UserId,
+        val entry: InboxEntry,
+    ) : AppNotification {
+        override val key: String = "event:${userId.raw}:${entry.event.id.raw}"
     }
 
     data class SyncProblem(

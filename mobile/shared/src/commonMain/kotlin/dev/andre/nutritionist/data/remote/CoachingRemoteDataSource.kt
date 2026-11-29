@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.remote
 
+import dev.andre.nutritionist.domain.model.CoachingEvent
 import dev.andre.nutritionist.domain.model.ClientTargets
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachStudentLink
@@ -41,6 +42,8 @@ interface CoachingRemoteDataSource {
     suspend fun listAssignments(): Result<List<PlanAssignment>>
 
     suspend fun listEntitlements(): Result<List<Entitlement>>
+
+    suspend fun listCoachingEvents(): Result<List<CoachingEvent>>
 
     suspend fun getClientTargets(clientId: UserId): Result<ClientTargets>
 }

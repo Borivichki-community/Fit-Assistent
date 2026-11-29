@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.domain.model.CoachingEvent
 import androidx.room.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import dev.andre.nutritionist.data.local.AppDatabase
@@ -133,6 +134,8 @@ class CoachPlanRepositoryTest {
     }
 
     private class FakeRemote : CoachingRemoteDataSource {
+        override suspend fun listCoachingEvents(): Result<List<CoachingEvent>> = Result.success(emptyList())
+
         var assignments: List<PlanAssignment> = emptyList()
         var failure: Throwable? = null
 

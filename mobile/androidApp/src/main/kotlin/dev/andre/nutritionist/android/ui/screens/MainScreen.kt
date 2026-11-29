@@ -78,6 +78,7 @@ fun MainScreen(
     onAddMealClick: (MealType) -> Unit = {},
     onMealItemClick: (MealRecordId) -> Unit = {},
     onNotificationsClick: () -> Unit = {},
+    hasUnreadNotifications: Boolean = false,
     onPlanDismissClick: (String) -> Unit = {},
     onAddNutritionClick: () -> Unit = {},
     onCompleteProfileClick: () -> Unit = {},
@@ -143,6 +144,7 @@ fun MainScreen(
             FitTopBar(
                 title = "FitApp",
                 onNotificationsClick = onNotificationsClick,
+                hasUnread = hasUnreadNotifications,
             )
 
             when (val content = state.content) {

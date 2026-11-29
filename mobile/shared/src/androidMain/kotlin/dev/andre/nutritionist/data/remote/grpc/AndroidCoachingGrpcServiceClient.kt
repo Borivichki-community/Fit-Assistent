@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.data.remote.grpc
 
+import com.budgetntr.proto.recipe.v1.CoachingEventDtoProto
+import com.budgetntr.proto.recipe.v1.ListCoachingEventsResponse
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.ClientTargetsDtoProto
@@ -52,6 +54,9 @@ class AndroidCoachingGrpcServiceClient(
     override suspend fun listMyEntitlements(): ListMyEntitlementsResponse =
         CoachingWire.entitlementsResponse(channel.unaryCall(entitlementsMethod, ByteArray(0)))
 
+    override suspend fun listCoachingEvents(): ListCoachingEventsResponse =
+        CoachingWire.eventsResponse(channel.unaryCall(eventsMethod, ByteArray(0)))
+
     override suspend fun getClientTargets(clientId: String): ClientTargetsDtoProto =
         CoachingWire.clientTargets(channel.unaryCall(clientTargetsMethod, CoachingWire.clientTargetsRequest(clientId)))
 
@@ -67,6 +72,7 @@ class AndroidCoachingGrpcServiceClient(
         val cancelMethod = method(RECIPES, "CancelMealPlanAssignment")
         val listMethod = method(RECIPES, "ListMealPlanAssignments")
         val entitlementsMethod = method(RECIPES, "ListMyEntitlements")
+        val eventsMethod = method(RECIPES, "ListCoachingEvents")
         val clientTargetsMethod = method(PROFILES, "GetClientTargets")
 
         fun method(service: String, name: String): MethodDescriptor<ByteArray, ByteArray> =
@@ -129,6 +135,28 @@ internal object CoachingWire {
 
     fun entitlementsResponse(bytes: ByteArray): ListMyEntitlementsResponse =
         ListMyEntitlementsResponse(repeated(bytes, 1).map(::entitlement))
+
+    fun eventsResponse(bytes: ByteArray): ListCoachingEventsResponse =
+        ListCoachingEventsResponse(repeated(bytes, 1).map(::event))
+
+    private fun event(bytes: ByteArray): CoachingEventDtoProto {
+        var value = CoachingEventDtoProto() // mutable by design: накапливается при разборе
+        read(bytes) { input, field, tag ->
+            value = when (field) {
+                1 -> value.copy(id = input.readString())
+                2 -> value.copy(type = input.readEnum())
+                3 -> value.copy(linkId = input.readString())
+                4 -> value.copy(coachId = input.readString())
+                5 -> value.copy(studentId = input.readString())
+                6 -> value.copy(actorId = input.readString())
+                7 -> value.copy(planTitle = input.readString())
+                8 -> value.copy(note = input.readString())
+                9 -> value.copy(createdAt = RecipeCatalogWireCodec.readTimestamp(input.readByteArray()))
+                else -> value.also { input.skipField(tag) }
+            }
+        }
+        return value
+    }
 
     fun assignment(bytes: ByteArray): PlanAssignmentDtoProto {
         var value = PlanAssignmentDtoProto() // mutable by design: накапливается при разборе

@@ -1,8 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import dev.andre.nutritionist.presentation.inbox.InboxBadgeViewModel
 import dev.andre.nutritionist.android.ui.components.HeroPhoto
 import dev.andre.nutritionist.android.ui.components.rememberPhotoPicker
-import dev.andre.nutritionist.domain.usecase.GetNotificationsUseCase
 import dev.andre.nutritionist.android.ui.openLink
 import dev.andre.nutritionist.android.ui.SUPPORT_COMMUNITY_URL
 import dev.andre.nutritionist.android.R
@@ -13,10 +13,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.andre.nutritionist.presentation.photo.PhotoEvent
 import dev.andre.nutritionist.presentation.photo.PhotoNews
@@ -53,11 +51,12 @@ fun ProfileRoute(
     onOpenStudentModeClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
+    onInboxClick: () -> Unit = {},
     onOpenPublicationsClick: () -> Unit = {},
     viewModel: ProfileViewModel = koinViewModel(),
     authViewModel: AuthViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
-    getNotifications: GetNotificationsUseCase = koinInject(),
+    badgeViewModel: InboxBadgeViewModel = koinViewModel(),
     photoViewModel: PhotoViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -66,14 +65,11 @@ fun ProfileRoute(
     val displayName = remember(authRepository) { authRepository.getUserDisplayName() }
     val email = remember(authRepository) { authRepository.getUserEmail() }
     val userRole = authRepository.getUserRole()
-    var hasNotifications by remember { mutableStateOf(false) }
+    val hasUnread by badgeViewModel.hasUnread.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val noBrowserMessage = stringResource(R.string.link_open_failed)
 
-    // Обновляется при каждом возвращении на экран профиля.
-    LaunchedEffect(userId) {
-        hasNotifications = getNotifications(userId).getOrNull()?.items?.isNotEmpty() == true
-    }
+    LaunchedEffect(userId) { badgeViewModel.watch(userId) }
 
     LaunchedEffect(userId, displayName, email, userRole) {
         viewModel.dispatch(
@@ -138,7 +134,8 @@ fun ProfileRoute(
         onSettingsClick = onSettingsClick,
         onNotificationsClick = onNotificationsClick,
         onOpenPublicationsClick = onOpenPublicationsClick,
-        hasNotifications = hasNotifications,
+        hasNotifications = hasUnread,
+        onInboxClick = onInboxClick,
         onHelpClick = {
             if (!context.openLink(Uri.parse(SUPPORT_COMMUNITY_URL))) {
                 scope.launch { snackbarHostState.showSnackbar(noBrowserMessage) }

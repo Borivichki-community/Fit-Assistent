@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import dev.andre.nutritionist.android.ui.components.UnreadDot
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +81,7 @@ fun CoachStudentsScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onNotificationsClick: () -> Unit = {},
+    hasUnreadNotifications: Boolean = false,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -93,7 +95,7 @@ fun CoachStudentsScreen(
                 .padding(horizontal = Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            CoachHeader(onBackClick, onNotificationsClick)
+            CoachHeader(onBackClick, onNotificationsClick, hasUnreadNotifications)
             SearchAndAdd(state, onEvent)
             Filters(state, onEvent)
             when (val content = state.content) {
@@ -136,6 +138,7 @@ fun CoachStudentsScreen(
 private fun CoachHeader(
     onBackClick: () -> Unit,
     onNotificationsClick: () -> Unit,
+    hasUnread: Boolean,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
@@ -163,11 +166,14 @@ private fun CoachHeader(
                 fontWeight = FontWeight.ExtraBold,
             )
         }
-        CircleIconButton(
-            icon = FitIcons.Notifications,
-            contentDescription = stringResource(R.string.profile_menu_notifications),
-            onClick = onNotificationsClick,
-        )
+        Box {
+            CircleIconButton(
+                icon = FitIcons.Notifications,
+                contentDescription = stringResource(R.string.profile_menu_notifications),
+                onClick = onNotificationsClick,
+            )
+            if (hasUnread) UnreadDot(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp))
+        }
     }
 }
 

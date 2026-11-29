@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.remote.grpc
 
+import com.budgetntr.proto.recipe.v1.ListCoachingEventsResponse
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.ClientTargetsDtoProto
@@ -29,6 +30,8 @@ interface CoachingGrpcServiceClient {
     suspend fun listMealPlanAssignments(): ListMealPlanAssignmentsResponse
 
     suspend fun listMyEntitlements(): ListMyEntitlementsResponse
+
+    suspend fun listCoachingEvents(): ListCoachingEventsResponse
 
     suspend fun getClientTargets(clientId: String): ClientTargetsDtoProto
 }

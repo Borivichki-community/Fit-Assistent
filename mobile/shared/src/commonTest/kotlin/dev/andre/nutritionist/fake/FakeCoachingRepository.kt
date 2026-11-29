@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.fake
 
+import dev.andre.nutritionist.domain.model.CoachingEvent
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
 import dev.andre.nutritionist.domain.model.ClientTargets
@@ -80,6 +81,11 @@ class FakeCoachingRepository : CoachingRepository {
 
     override suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink> =
         change(linkId) { it.copy(status = CoachLinkStatus.REVOKED) }
+
+    val events = mutableListOf<CoachingEvent>()
+
+    override suspend fun getEvents(): Result<List<CoachingEvent>> =
+        errorToThrow?.let { Result.failure(it) } ?: Result.success(events.toList())
 
     override suspend fun getEntitlements(): Result<List<Entitlement>> =
         errorToThrow?.let { Result.failure(it) } ?: Result.success(entitlements.toList())

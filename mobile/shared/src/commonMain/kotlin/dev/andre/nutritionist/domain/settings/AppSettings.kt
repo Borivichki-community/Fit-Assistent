@@ -21,4 +21,6 @@ data class AppSettings(
     val systemAlertsEnabled: Boolean = true,
     /** Ключи уведомлений, о которых система уже сообщала, чтобы не повторяться. */
     val announcedNotificationKeys: Set<String> = emptySet(),
+    /** Время самого нового просмотренного события входящих, по идентификатору пользователя. */
+    val inboxSeenAt: Map<String, Long> = emptyMap(),
 )

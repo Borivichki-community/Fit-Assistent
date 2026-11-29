@@ -21,8 +21,11 @@ internal fun StudentWorkspaceRoute(
     onBackClick: () -> Unit,
     onSwitchRole: () -> Unit,
     onNavigateToMealPlan: (MealPlanTemplateId?) -> Unit,
+    startWithPlans: Boolean = false,
 ) {
-    var page by rememberSaveable { mutableStateOf(CoachingPage.CLIENTS) }
+    var page by rememberSaveable {
+        mutableStateOf(if (startWithPlans) CoachingPage.PLANS else CoachingPage.CLIENTS)
+    }
     Scaffold(
         bottomBar = { CoachingWorkspaceNavigation(page, { page = it }, isCoach = false) },
     ) { padding ->

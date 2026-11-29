@@ -17,7 +17,7 @@ enum class NotificationChannelKind(val id: String) {
     REMINDERS("fit_reminders"),
 }
 
-/** Показывает системные уведомления, открывающие экран уведомлений приложения. */
+/** Показывает системные уведомления, открывающие входящие или экран уведомлений приложения. */
 class SystemNotifier(private val context: Context) {
 
     private val manager: NotificationManager = context.getSystemService(NotificationManager::class.java)
@@ -29,11 +29,20 @@ class SystemNotifier(private val context: Context) {
     }
 
     /** @return false, если система не даёт показывать уведомления. */
-    fun show(channel: NotificationChannelKind, key: String, title: String, body: String): Boolean {
+    fun show(
+        channel: NotificationChannelKind,
+        key: String,
+        title: String,
+        body: String,
+        opensInbox: Boolean = false,
+    ): Boolean {
         if (!canPost()) return false
         ensureChannel(channel)
         val openApp = Intent(context, MainActivity::class.java)
-            .putExtra(MainActivity.EXTRA_OPEN_NOTIFICATIONS, true)
+            .putExtra(
+                if (opensInbox) MainActivity.EXTRA_OPEN_INBOX else MainActivity.EXTRA_OPEN_NOTIFICATIONS,
+                true,
+            )
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pendingIntent = PendingIntent.getActivity(
             context,

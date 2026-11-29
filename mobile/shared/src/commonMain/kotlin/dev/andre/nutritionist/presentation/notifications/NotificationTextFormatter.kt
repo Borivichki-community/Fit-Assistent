@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.notifications
 
+import dev.andre.nutritionist.presentation.inbox.InboxTextFormatter
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.notification.AppNotification
 import dev.andre.nutritionist.presentation.formatters.CountFormatter
@@ -11,6 +12,7 @@ object NotificationTextFormatter {
         is AppNotification.CoachInvite -> "Приглашение от тренера"
         is AppNotification.SyncProblem ->
             if (notification.failedCount > 0) "Ошибка синхронизации" else "Ожидает синхронизации"
+        is AppNotification.CoachingUpdate -> InboxTextFormatter.title(notification.entry)
     }
 
     fun description(notification: AppNotification): String = when (notification) {
@@ -23,6 +25,7 @@ object NotificationTextFormatter {
             notification.failedCount.takeIf { it > 0 }?.let { "Не отправлено: ${records(it)}" },
             notification.pendingCount.takeIf { it > 0 }?.let { "В очереди: ${records(it)}" },
         ).joinToString(". ") + ". Записи сохранены на устройстве"
+        is AppNotification.CoachingUpdate -> InboxTextFormatter.description(notification.entry)
     }
 
     fun reminderTitle(meal: MealType): String = when (meal) {

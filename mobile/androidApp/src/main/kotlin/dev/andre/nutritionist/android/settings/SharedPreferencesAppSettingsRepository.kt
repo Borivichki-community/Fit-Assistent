@@ -50,6 +50,12 @@ class SharedPreferencesAppSettingsRepository(
                 .toSet(),
             systemAlertsEnabled = preferences.getBoolean(KEY_ALERTS, defaults.systemAlertsEnabled),
             announcedNotificationKeys = preferences.getStringSet(KEY_ANNOUNCED, null).orEmpty().toSet(),
+            inboxSeenAt = preferences.getStringSet(KEY_INBOX_SEEN, null).orEmpty()
+                .mapNotNull { entry ->
+                    val time = entry.substringAfterLast(SEEN_SEPARATOR).toLongOrNull()
+                    time?.let { entry.substringBeforeLast(SEEN_SEPARATOR) to it }
+                }
+                .toMap(),
         )
     }
 
@@ -61,6 +67,10 @@ class SharedPreferencesAppSettingsRepository(
             .putStringSet(KEY_REMINDERS, settings.mealReminders.map { it.name }.toSet())
             .putBoolean(KEY_ALERTS, settings.systemAlertsEnabled)
             .putStringSet(KEY_ANNOUNCED, settings.announcedNotificationKeys)
+            .putStringSet(
+                KEY_INBOX_SEEN,
+                settings.inboxSeenAt.map { (userId, time) -> "$userId$SEEN_SEPARATOR$time" }.toSet(),
+            )
             .commit()
     }
 
@@ -72,5 +82,7 @@ class SharedPreferencesAppSettingsRepository(
         const val KEY_REMINDERS = "meal_reminders"
         const val KEY_ALERTS = "system_alerts"
         const val KEY_ANNOUNCED = "announced_notifications"
+        const val KEY_INBOX_SEEN = "inbox_seen_at"
+        const val SEEN_SEPARATOR = '|'
     }
 }

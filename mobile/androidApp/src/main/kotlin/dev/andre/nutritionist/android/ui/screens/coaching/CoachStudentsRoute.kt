@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import dev.andre.nutritionist.presentation.inbox.InboxBadgeViewModel
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,8 +23,11 @@ fun CoachStudentsRoute(
     modifier: Modifier = Modifier,
     viewModel: CoachStudentsViewModel = koinViewModel(),
     onNotificationsClick: () -> Unit = {},
+    badgeViewModel: InboxBadgeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val hasUnread by badgeViewModel.hasUnread.collectAsStateWithLifecycle()
+    LaunchedEffect(coachUserId) { badgeViewModel.watch(coachUserId) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(coachUserId) {
@@ -47,5 +51,6 @@ fun CoachStudentsRoute(
         modifier = modifier,
         snackbarHostState = snackbarHostState,
         onNotificationsClick = onNotificationsClick,
+        hasUnreadNotifications = hasUnread,
     )
 }

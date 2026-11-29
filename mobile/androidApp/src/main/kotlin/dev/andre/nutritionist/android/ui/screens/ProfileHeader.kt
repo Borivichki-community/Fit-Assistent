@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import dev.andre.nutritionist.android.ui.components.UnreadDot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -91,15 +92,7 @@ fun ProfileHeader(
                     modifier = Modifier.size(20.dp),
                 )
                 if (hasNotifications) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 9.dp, end = 9.dp)
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(extendedColors.emeraldAccent)
-                            .testTag("notifications_badge"),
-                    )
+                    UnreadDot(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 9.dp))
                 }
             }
         }

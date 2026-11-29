@@ -1,7 +1,6 @@
 package dev.andre.nutritionist.android.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -28,7 +26,7 @@ import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 
 /**
- * Верхняя панель экрана дневника (FitApp + кнопка уведомлений с изумрудным индикатором).
+ * Верхняя панель экрана дневника (FitApp + колокольчик входящих; точка видна при непрочитанных).
  * Поддерживает тёмную (Aether Zero-G) и светлую (Precision Mint) темы.
  */
 @Composable
@@ -37,6 +35,7 @@ fun FitTopBar(
     onMenuClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     onNotificationsClick: () -> Unit = onMenuClick,
+    hasUnread: Boolean = false,
 ) {
     val extendedColors = FitThemeTokens.colors
     val shadowElevation = if (extendedColors.isDark) 0.dp else 2.dp
@@ -82,14 +81,9 @@ fun FitTopBar(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 8.dp, end = 8.dp)
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(extendedColors.emeraldAccent),
-                )
+                if (hasUnread) {
+                    UnreadDot(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp))
+                }
             }
         }
     }

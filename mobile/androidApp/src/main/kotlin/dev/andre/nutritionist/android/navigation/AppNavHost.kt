@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.navigation
 
+import dev.andre.nutritionist.android.ui.screens.inbox.InboxRoute
+import dev.andre.nutritionist.presentation.inbox.InboxTarget
 import dev.andre.nutritionist.presentation.publications.PublicationRef
 import dev.andre.nutritionist.android.ui.screens.settings.SettingsRoute
 import dev.andre.nutritionist.android.ui.screens.statistics.StatisticsRoute
@@ -73,6 +75,8 @@ fun AppNavHost(
     authRepository: AuthRepository = koinInject(),
     openNotificationsRequested: Boolean = false,
     onNotificationsOpened: () -> Unit = {},
+    openInboxRequested: Boolean = false,
+    onInboxOpened: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var roleSwitchInProgress by remember { mutableStateOf(false) }
@@ -99,12 +103,17 @@ fun AppNavHost(
     }
     val currentEntry by navController.currentBackStackEntryAsState()
     val isAiRecipeVisible = currentEntry?.destination?.route == AppDestination.AiRecipe.pattern
-    // Нажатие на системное уведомление ведёт на экран уведомлений уже после входа и загрузки дневника.
-    LaunchedEffect(openNotificationsRequested, currentEntry) {
+    val openInbox = { navController.navigate(AppDestination.Inbox.route) { launchSingleTop = true } }
+    // Нажатие на системное уведомление ведёт на нужный экран уже после входа и загрузки дневника.
+    LaunchedEffect(openNotificationsRequested, openInboxRequested, currentEntry) {
         val route = currentEntry?.destination?.route
-        if (openNotificationsRequested && route != null && route != AppDestination.Auth.route &&
+        val isReady = route != null && route != AppDestination.Auth.route &&
             route != AppDestination.PostAuth.route && authRepository.isAuthenticated()
-        ) {
+        if (isReady && openInboxRequested) {
+            onInboxOpened()
+            openInbox()
+        }
+        if (isReady && openNotificationsRequested) {
             onNotificationsOpened()
             navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
         }
@@ -202,9 +211,7 @@ fun AppNavHost(
         composable(AppDestination.Dashboard.route) {
             DashboardRoute(
                 isAiRecipeVisible = isAiRecipeVisible,
-                onNotificationsClick = {
-                    navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
-                },
+                onNotificationsClick = openInbox,
                 pendingDeletedRecord = pendingDeletedMealRecord,
                 onPendingDeletedRecordConsumed = { pendingDeletedMealRecord = null },
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
@@ -354,6 +361,7 @@ fun AppNavHost(
                 onOpenPublicationsClick = {
                     navController.navigate(AppDestination.MyPublications.route) { launchSingleTop = true }
                 },
+                onInboxClick = openInbox,
             )
         }
         composable(AppDestination.Settings.route) {
@@ -365,6 +373,21 @@ fun AppNavHost(
         }
         composable(AppDestination.Notifications.route) {
             NotificationsRoute(onBackClick = { navController.popBackStack() })
+        }
+        composable(AppDestination.Inbox.route) {
+            val currentUserId = authRepository.getUserId() ?: return@composable
+            InboxRoute(
+                userId = currentUserId,
+                onBackClick = { navController.popBackStack() },
+                onOpen = { target ->
+                    val destination = when (target) {
+                        InboxTarget.COACH_CLIENTS -> AppDestination.CoachStudents
+                        InboxTarget.CLIENT_COACHES -> AppDestination.StudentCoaching
+                        InboxTarget.CLIENT_PLANS -> AppDestination.StudentPlans
+                    }
+                    navController.navigate(destination.route) { launchSingleTop = true }
+                },
+            )
         }
         composable(AppDestination.MyPublications.route) {
             MyPublicationsRoute(onBackClick = { navController.popBackStack() }, onOpen = openPublication)
@@ -384,7 +407,7 @@ fun AppNavHost(
             val currentUserId = authRepository.getUserId() ?: return@composable
             CoachWorkspaceRoute(
                 coachUserId = currentUserId,
-                onNotificationsClick = { navController.navigate(AppDestination.Notifications.route) },
+                onNotificationsClick = openInbox,
                 displayName = authRepository.getUserDisplayName(),
                 email = authRepository.getUserEmail(),
                 onSwitchRole = { switchRole(UserRole.CLIENT) },
@@ -400,6 +423,20 @@ fun AppNavHost(
         composable(AppDestination.StudentCoaching.route) {
             val currentUserId = authRepository.getUserId() ?: return@composable
             StudentWorkspaceRoute(
+                studentUserId = currentUserId,
+                displayName = authRepository.getUserDisplayName(),
+                email = authRepository.getUserEmail(),
+                onSwitchRole = { switchRole(UserRole.COACH) },
+                onBackClick = { navController.popBackStack() },
+                onNavigateToMealPlan = { planId ->
+                    navController.navigate(AppDestination.MealPlans(planId).route)
+                },
+            )
+        }
+        composable(AppDestination.StudentPlans.route) {
+            val currentUserId = authRepository.getUserId() ?: return@composable
+            StudentWorkspaceRoute(
+                startWithPlans = true,
                 studentUserId = currentUserId,
                 displayName = authRepository.getUserDisplayName(),
                 email = authRepository.getUserEmail(),
@@ -633,9 +670,7 @@ fun AppNavHost(
         }
         composable(AppDestination.Statistics.route) {
             StatisticsRoute(
-                onNotificationsClick = {
-                    navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
-                },
+                onNotificationsClick = openInbox,
                 onDestinationSelected = navigateTab,
             )
         }

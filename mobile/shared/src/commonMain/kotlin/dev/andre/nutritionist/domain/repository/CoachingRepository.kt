@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.domain.repository
 
+import dev.andre.nutritionist.domain.model.CoachingEvent
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
 import dev.andre.nutritionist.domain.model.ClientTargets
@@ -58,4 +59,7 @@ interface CoachingRepository {
     ): Result<AccessGrant>
 
     suspend fun revokeAccess(grantId: AccessGrantId): Result<Unit>
+
+    /** Лента событий вошедшего пользователя, новые сверху. */
+    suspend fun getEvents(): Result<List<CoachingEvent>>
 }

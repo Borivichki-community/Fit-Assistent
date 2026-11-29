@@ -35,6 +35,12 @@ sealed class AppDestination(val route: String) {
     data object CoachStudents : AppDestination("coach_students")
     data object StudentCoaching : AppDestination("student_coaching")
 
+    /** Пространство клиента сразу на вкладке рационов тренера. */
+    data object StudentPlans : AppDestination("student_coaching/plans")
+
+    /** Входящие уведомления тренера и клиента (колокольчик). */
+    data object Inbox : AppDestination("inbox")
+
     data class Catalog(
         val mode: String = MODE_BROWSE,
         val tab: CatalogTab = CatalogTab.ALL_DISHES,

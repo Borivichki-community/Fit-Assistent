@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.domain.model.CoachingEvent
 import dev.andre.nutritionist.data.remote.CoachingRemoteDataSource
 import dev.andre.nutritionist.data.remote.RecipeRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
@@ -106,4 +107,6 @@ class CoachingRepositoryImpl(
                 if (error is CancellationException) throw error
             }
         }
+
+    override suspend fun getEvents(): Result<List<CoachingEvent>> = coaching.listCoachingEvents()
 }

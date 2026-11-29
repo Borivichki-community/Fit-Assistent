@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.ui.test.onNodeWithTag
+import org.junit.Assert.assertFalse
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -37,18 +39,20 @@ class ProfileRedesignTest {
         get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `profile screen renders fitapp_8 header with eyebrow title and notifications button`() {
+    fun `profile screen renders fitapp_8 header and the bell opens the inbox, not the settings`() {
         val state = ProfileUiState(
             content = ProfileUiState.Content.Success(sampleProfile(userRole = UserRole.CLIENT)),
         )
-        var notificationsClicked = false
+        var settingsClicked = false
+        var inboxClicked = false
 
         composeTestRule.setContent {
             FitAssistantTheme(darkTheme = true) {
                 ProfileScreen(
                     state = state,
                     onEvent = {},
-                    onNotificationsClick = { notificationsClicked = true },
+                    onNotificationsClick = { settingsClicked = true },
+                    onInboxClick = { inboxClicked = true },
                 )
             }
         }
@@ -63,7 +67,27 @@ class ProfileRedesignTest {
         composeTestRule.onAllNodesWithContentDescription(context.getString(R.string.profile_menu_notifications))
             .onFirst()
             .performClick()
-        assertTrue(notificationsClicked)
+        assertTrue(inboxClicked)
+        assertFalse(settingsClicked)
+        // Без непрочитанных точки на колокольчике нет.
+        composeTestRule.onNodeWithTag("notifications_badge", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the bell shows its dot only when something is unread`() {
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = true) {
+                ProfileScreen(
+                    state = ProfileUiState(
+                        content = ProfileUiState.Content.Success(sampleProfile(userRole = UserRole.CLIENT)),
+                    ),
+                    onEvent = {},
+                    hasNotifications = true,
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("notifications_badge", useUnmergedTree = true).assertExists()
     }
 
     @Test

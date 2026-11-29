@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.work
 
+import dev.andre.nutritionist.domain.notification.AppNotification
+import dev.andre.nutritionist.domain.usecase.GetInboxUseCase
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -23,8 +25,8 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 /**
- * Доставка уведомлений без push-сервера: приложение само опрашивает приглашения тренера и локальные
- * ошибки синхронизации. Android запускает периодическую задачу не чаще раза в 15 минут.
+ * Доставка уведомлений без push-сервера: приложение само опрашивает приглашения, события тренера и клиента
+ * и локальные ошибки синхронизации. Android запускает периодическую задачу не чаще раза в 15 минут.
  */
 class NotificationsWorker(
     appContext: Context,
@@ -34,6 +36,7 @@ class NotificationsWorker(
     private val authRepository: AuthRepository by inject()
     private val socialRepository: SocialRepository by inject()
     private val getNotifications: GetNotificationsUseCase by inject()
+    private val getInbox: GetInboxUseCase by inject()
     private val settingsRepository: AppSettingsRepository by inject()
     private val notifier: SystemNotifier by inject()
 
@@ -46,13 +49,16 @@ class NotificationsWorker(
         val feed = getNotifications(userId).getOrNull() ?: return Result.success()
         val settings = settingsRepository.settings.value
         if (!settings.systemAlertsEnabled) return Result.success()
-        val plan = AnnouncementPlan.of(feed, settings.announcedNotificationKeys)
+        // null означает, что ленту получить не удалось: прежние отметки о показе сохраняются.
+        val updates = getInbox(userId).getOrNull()?.entries?.map { AppNotification.CoachingUpdate(userId, it) }
+        val plan = AnnouncementPlan.of(feed, settings.announcedNotificationKeys, userId, updates)
         val shown = plan.toAnnounce.filter { notification ->
             notifier.show(
                 channel = NotificationChannelKind.ALERTS,
                 key = notification.key,
                 title = NotificationTextFormatter.title(notification),
                 body = NotificationTextFormatter.description(notification),
+                opensInbox = notification !is AppNotification.SyncProblem,
             )
         }
         settingsRepository.update {

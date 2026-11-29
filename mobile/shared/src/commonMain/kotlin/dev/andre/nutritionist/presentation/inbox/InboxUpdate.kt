@@ -1,0 +1,82 @@
+package dev.andre.nutritionist.presentation.inbox
+
+import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.CoachingEventType
+import dev.andre.nutritionist.domain.usecase.InboxEntry
+
+class InboxUpdate : DslUpdate<InboxState, InboxEvent, InboxCommand, InboxNews>() {
+
+    override fun NextBuilder<InboxState, InboxCommand, InboxNews>.update(event: InboxEvent) {
+        when (event) {
+            is InboxEvent.Ui.Load -> {
+                state {
+                    if (userId == event.userId) this else InboxState(userId = event.userId)
+                }
+                commands(InboxCommand.Load(event.userId))
+            }
+
+            InboxEvent.Ui.Refresh -> {
+                state { copy(content = InboxState.Content.Loading) }
+                commands(InboxCommand.Load(state.userId))
+            }
+
+            is InboxEvent.Ui.AnswerClicked -> {
+                if (state.busyLinkId != null) return
+                state { copy(busyLinkId = event.linkId) }
+                commands(InboxCommand.Answer(event.linkId, event.accept))
+            }
+
+            is InboxEvent.Ui.ItemClicked -> {
+                val content = state.content as? InboxState.Content.Success ?: return
+                val entry = content.inbox.entries.firstOrNull { it.event.id.raw == event.key } ?: return
+                news(InboxNews.Open(targetOf(entry)))
+            }
+
+            is InboxEvent.Internal.Loaded -> state {
+                copy(content = InboxState.Content.Success(event.inbox), busyLinkId = null)
+            }
+
+            InboxEvent.Internal.LoadFailed -> {
+                // Уже показанные уведомления не прячем из-за одной неудачной проверки.
+                if (state.content is InboxState.Content.Success) {
+                    state { copy(busyLinkId = null) }
+                    news(InboxNews.ShowMessage("Не удалось обновить уведомления"))
+                } else {
+                    state { copy(content = InboxState.Content.Error, busyLinkId = null) }
+                }
+            }
+
+            is InboxEvent.Internal.Answered -> {
+                news(InboxNews.ShowMessage(if (event.accepted) "Запрос принят" else "Запрос отклонён"))
+                commands(InboxCommand.Load(state.userId))
+            }
+
+            InboxEvent.Internal.AnswerFailed -> {
+                state { copy(busyLinkId = null) }
+                news(InboxNews.ShowMessage("Не удалось ответить: проверьте сеть"))
+            }
+        }
+    }
+
+    private fun targetOf(entry: InboxEntry): InboxTarget {
+        if (entry.viewerIsCoach) return InboxTarget.COACH_CLIENTS
+        return when (entry.event.type) {
+            CoachingEventType.PLAN_PROPOSED,
+            CoachingEventType.PLAN_ACCEPTED,
+            CoachingEventType.PLAN_DECLINED,
+            CoachingEventType.PLAN_CANCELLED,
+            -> InboxTarget.CLIENT_PLANS
+            CoachingEventType.UNSPECIFIED,
+            CoachingEventType.LINK_REQUESTED,
+            CoachingEventType.LINK_INVITED,
+            CoachingEventType.LINK_ACCEPTED,
+            CoachingEventType.LINK_DECLINED,
+            CoachingEventType.LINK_WITHDRAWN,
+            CoachingEventType.LINK_ENDED,
+            CoachingEventType.DIARY_ACCESS_GRANTED,
+            CoachingEventType.DIARY_ACCESS_REVOKED,
+            CoachingEventType.FEEDBACK_PUBLISHED,
+            -> InboxTarget.CLIENT_COACHES
+        }
+    }
+}

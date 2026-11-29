@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private val settingsRepository: AppSettingsRepository by inject()
     private val photoLoader: PhotoLoader by inject()
     private var openNotificationsRequested by mutableStateOf(false)
+    private var openInboxRequested by mutableStateOf(false)
 
     override fun attachBaseContext(newBase: Context) {
         val language = GlobalContext.getOrNull()?.get<AppSettingsRepository>()?.settings?.value?.language
@@ -83,6 +84,8 @@ class MainActivity : ComponentActivity() {
                         authRepository = authRepository,
                         openNotificationsRequested = openNotificationsRequested,
                         onNotificationsOpened = { openNotificationsRequested = false },
+                        openInboxRequested = openInboxRequested,
+                        onInboxOpened = { openInboxRequested = false },
                     )
                 }
             }
@@ -98,6 +101,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleNotificationRequest(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_OPEN_NOTIFICATIONS, false) == true) openNotificationsRequested = true
+        if (intent?.getBooleanExtra(EXTRA_OPEN_INBOX, false) == true) openInboxRequested = true
     }
 
     private fun handleAuthRedirect(intent: Intent?) {
@@ -112,5 +116,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_START_DESTINATION = "extra_start_destination"
         const val EXTRA_OPEN_NOTIFICATIONS = "extra_open_notifications"
+        const val EXTRA_OPEN_INBOX = "extra_open_inbox"
     }
 }

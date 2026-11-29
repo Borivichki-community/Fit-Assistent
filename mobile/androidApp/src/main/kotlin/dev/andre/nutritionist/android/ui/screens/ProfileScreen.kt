@@ -34,6 +34,7 @@ fun ProfileScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     isOffline: Boolean = false,
     onNotificationsClick: () -> Unit = {},
+    onInboxClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
     onOpenCoachModeClick: () -> Unit = {},
     onOpenStudentModeClick: () -> Unit = {},
@@ -58,8 +59,9 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
+            // Колокольчик открывает входящие; настройки уведомлений остаются в строке меню профиля.
             ProfileHeader(
-                onNotificationsClick = onNotificationsClick,
+                onNotificationsClick = onInboxClick,
                 hasNotifications = hasNotifications,
             )
 

@@ -560,4 +560,7 @@
     <string name="coaching_role_badge_format">Active role: %1$s</string>
     <string name="post_auth_loading_profile">Signed in. Loading your profile…</string>
     <string name="post_auth_switch_account">Use another account</string>
+    <string name="inbox_title">Notifications</string>
+    <string name="inbox_empty">No notifications yet</string>
+    <string name="inbox_unread_indicator">Unread notifications</string>
 </resources>

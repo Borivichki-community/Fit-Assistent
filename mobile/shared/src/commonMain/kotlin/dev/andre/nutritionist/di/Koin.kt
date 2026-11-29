@@ -1,5 +1,13 @@
 package dev.andre.nutritionist.di
 
+import dev.andre.nutritionist.domain.notification.InboxIndicator
+import dev.andre.nutritionist.domain.usecase.GetInboxUseCase
+import dev.andre.nutritionist.presentation.inbox.InboxBadgeViewModel
+import dev.andre.nutritionist.presentation.inbox.InboxCommandsFlowHandler
+import dev.andre.nutritionist.presentation.inbox.InboxUiStateMapper
+import dev.andre.nutritionist.presentation.inbox.InboxUpdate
+import dev.andre.nutritionist.presentation.inbox.InboxViewModel
+import kotlinx.coroutines.flow.first
 import dev.andre.nutritionist.data.repository.PhotoRepositoryImpl
 import dev.andre.nutritionist.domain.repository.PhotoRepository
 import dev.andre.nutritionist.presentation.photo.PhotoCommandsFlowHandler
@@ -250,6 +258,15 @@ val dataModule: Module = module {
             platformCache = getOrNull(),
         )
     }
+    single { InboxIndicator(coachingRepository = get(), settingsRepository = get()) }
+    factory {
+        GetInboxUseCase(
+            coachingRepository = get(),
+            socialRepository = get(),
+            settingsRepository = get(),
+            dispatchers = get(),
+        )
+    }
     single<CoachingRepository> {
         CoachingRepositoryImpl(
             remoteDataSource = get(),
@@ -269,10 +286,13 @@ val presentationModule: Module = module {
 
     factory { StatisticsUpdate() }
     factory {
-        val getNotifications = get<GetNotificationsUseCase>()
+        val indicator = get<InboxIndicator>()
         StatisticsCommandsFlowHandler(
             getStatistics = get(),
-            hasNotifications = { userId -> getNotifications(userId).getOrNull()?.items?.isNotEmpty() == true },
+            hasNotifications = { userId ->
+                indicator.refresh(userId)
+                indicator.hasUnread(userId).first()
+            },
         )
     }
     factory { StatisticsUiStateMapper() }
@@ -291,6 +311,12 @@ val presentationModule: Module = module {
     }
     factory { SettingsUiStateMapper() }
     factory { SettingsViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
+    factory { InboxUpdate() }
+    factory { InboxCommandsFlowHandler(getInbox = get(), coachingRepository = get(), indicator = get()) }
+    factory { InboxUiStateMapper() }
+    factory { InboxViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+    factory { InboxBadgeViewModel(indicator = get()) }
 
     factory { NotificationsUpdate() }
     factory {

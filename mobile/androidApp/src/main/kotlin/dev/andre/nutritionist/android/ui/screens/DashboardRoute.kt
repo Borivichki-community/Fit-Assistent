@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import dev.andre.nutritionist.presentation.inbox.InboxBadgeViewModel
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -57,8 +58,11 @@ fun DashboardRoute(
     diaryViewModel: DiaryViewModel = koinViewModel(),
     addMealViewModel: AddMealViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
+    badgeViewModel: InboxBadgeViewModel = koinViewModel(),
 ) {
     val currentUserId = authRepository.getUserId() ?: UserId("testuser")
+    val hasUnread by badgeViewModel.hasUnread.collectAsStateWithLifecycle()
+    LaunchedEffect(currentUserId) { badgeViewModel.watch(currentUserId) }
     val initialEpochMs = androidx.compose.runtime.saveable.rememberSaveable { Clock.System.now().toEpochMilliseconds() }
     val snackbarHostState = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.common_undo)
@@ -124,6 +128,7 @@ fun DashboardRoute(
         state = uiState,
         currentDestination = currentDestination,
         onNotificationsClick = onNotificationsClick,
+        hasUnreadNotifications = hasUnread,
         onDaySelected = { dateEpochMs ->
             diaryViewModel.dispatch(
                 DiaryEvent.Ui.DateSelected(

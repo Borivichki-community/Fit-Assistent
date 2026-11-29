@@ -87,3 +87,17 @@ data class ClientTargetsDtoProto(
     val targetCarbsGrams: Double = 0.0,
     val weeklyBudget: Double = 0.0,
 )
+
+data class CoachingEventDtoProto(
+    val id: String = "",
+    val type: Int = 0,
+    val linkId: String = "",
+    val coachId: String = "",
+    val studentId: String = "",
+    val actorId: String = "",
+    val planTitle: String = "",
+    val note: String = "",
+    val createdAt: TimestampProto? = null,
+)
+
+data class ListCoachingEventsResponse(val events: List<CoachingEventDtoProto> = emptyList())

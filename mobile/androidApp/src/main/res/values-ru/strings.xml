@@ -560,4 +560,7 @@
     <string name="coaching_role_badge_format">Текущая роль: %1$s</string>
     <string name="post_auth_loading_profile">Вход выполнен. Загружаем профиль…</string>
     <string name="post_auth_switch_account">Войти в другой аккаунт</string>
+    <string name="inbox_title">Уведомления</string>
+    <string name="inbox_empty">Пока нет уведомлений</string>
+    <string name="inbox_unread_indicator">Есть непрочитанные уведомления</string>
 </resources>

@@ -99,3 +99,34 @@ data class ClientTargets(
     val carbsGrams: Double,
     val weeklyBudget: Money,
 )
+
+/** Шаг связи «тренер — клиент», о котором сообщает лента. */
+enum class CoachingEventType {
+    UNSPECIFIED,
+    LINK_REQUESTED,
+    LINK_INVITED,
+    LINK_ACCEPTED,
+    LINK_DECLINED,
+    LINK_WITHDRAWN,
+    LINK_ENDED,
+    DIARY_ACCESS_GRANTED,
+    DIARY_ACCESS_REVOKED,
+    PLAN_PROPOSED,
+    PLAN_ACCEPTED,
+    PLAN_DECLINED,
+    PLAN_CANCELLED,
+    FEEDBACK_PUBLISHED,
+}
+
+data class CoachingEvent(
+    val id: CoachingEventId,
+    val type: CoachingEventType,
+    val linkId: CoachLinkId,
+    val coachId: UserId,
+    val studentId: UserId,
+    /** Участник, совершивший действие. */
+    val actorId: UserId,
+    val planTitle: String = "",
+    val note: String = "",
+    val createdAt: Instant,
+)

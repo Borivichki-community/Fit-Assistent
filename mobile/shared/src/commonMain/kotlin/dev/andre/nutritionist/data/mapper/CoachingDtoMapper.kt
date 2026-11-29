@@ -1,5 +1,9 @@
 package dev.andre.nutritionist.data.mapper
 
+import com.budgetntr.proto.recipe.v1.CoachingEventDtoProto
+import dev.andre.nutritionist.domain.model.CoachingEvent
+import dev.andre.nutritionist.domain.model.CoachingEventId
+import dev.andre.nutritionist.domain.model.CoachingEventType
 import com.budgetntr.proto.recipe.v1.ClientTargetsDtoProto
 import com.budgetntr.proto.recipe.v1.EntitlementDtoProto
 import com.budgetntr.proto.recipe.v1.PlanAssignmentDtoProto
@@ -46,6 +50,19 @@ object CoachingDtoMapper {
 
     fun EntitlementDtoProto.toDomain(): Entitlement =
         Entitlement(grant = grant.toDomain(), title = title, isActive = isActive)
+
+    // Тип, добавленный на сервере позже, приходит как UNSPECIFIED и не показывается.
+    fun CoachingEventDtoProto.toDomain(): CoachingEvent = CoachingEvent(
+        id = CoachingEventId(id),
+        type = CoachingEventType.entries.getOrNull(type) ?: CoachingEventType.UNSPECIFIED,
+        linkId = CoachLinkId(linkId),
+        coachId = UserId(coachId),
+        studentId = UserId(studentId),
+        actorId = UserId(actorId),
+        planTitle = planTitle,
+        note = note,
+        createdAt = createdAt?.let { Instant.fromEpochSeconds(it.seconds, it.nanos) } ?: Instant.fromEpochSeconds(0),
+    )
 
     fun ClientTargetsDtoProto.toDomain(): ClientTargets = ClientTargets(
         clientId = UserId(clientId),
