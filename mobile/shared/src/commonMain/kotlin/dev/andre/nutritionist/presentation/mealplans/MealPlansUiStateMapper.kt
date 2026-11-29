@@ -225,7 +225,7 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
                     selectedDay = state.selectedDay,
                     canEdit = state.isOwn(it),
                     isPublic = it.visibility == ContentVisibility.PUBLIC,
-                    isActive = it.id == state.activePlanId,
+                    canSetActive = !state.clientPlansOnly && it.id != state.activePlanId,
                     canApplyDay = !state.clientPlansOnly && it.itemsOfDay(state.selectedDay).isNotEmpty(),
                 )
             }

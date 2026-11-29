@@ -96,6 +96,9 @@ class MealPlansScreenLogicTest {
 
         assertEquals(listOf(assigned), loaded.plans)
         assertEquals(assigned.id, loaded.selectedPlanId)
+        val menu = requireNotNull(update.update(loaded, MealPlansEvent.Ui.MenuClicked).state)
+        assertEquals(false, assertIs<PlanSheetUiModel.Menu>(mapper.map(menu).sheet).canSetActive)
+        assertTrue(update.update(menu, MealPlansEvent.Ui.SetActiveClicked(assigned.id)).commands.isEmpty())
         assertNull(update.update(loaded, MealPlansEvent.Internal.PlanDetailsLoaded(foreign, emptyMap())).state)
 
         val creating = requireNotNull(update.update(loaded, MealPlansEvent.Ui.NewPlanClicked).state)

@@ -206,6 +206,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
             )
 
             is MealPlansEvent.Ui.SetActiveClicked -> {
+                if (state.clientPlansOnly) return
                 state { copy(sheet = null) }
                 commands(MealPlansCommand.SetActivePlan(event.planId))
             }
