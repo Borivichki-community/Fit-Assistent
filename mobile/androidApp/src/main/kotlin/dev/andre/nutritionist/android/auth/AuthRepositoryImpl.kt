@@ -27,6 +27,7 @@ class AuthRepositoryImpl(
     private val tokenExchanger: TokenExchanger,
     private val dispatchers: CoroutineDispatchers,
     private val authConfig: AuthConfig? = null,
+    private val pendingAuthorization: PendingAuthorization? = null,
 ) : AuthRepository {
 
     private val sessionMutex = Mutex()
@@ -114,7 +115,8 @@ class AuthRepositoryImpl(
             sessionMutex.withLock {
                 runCatching {
                     AuthorizationException.fromIntent(intent)?.let { throw it }
-                    val response = AuthorizationResponse.fromIntent(intent)
+                    val response = intent.data?.let { checkNotNull(pendingAuthorization).consume(it) }
+                        ?: AuthorizationResponse.fromIntent(intent)
                         ?: throw IllegalArgumentException("Intent does not contain a valid AuthorizationResponse")
                     val tokenResponse = tokenExchanger.exchange(response.createTokenExchangeRequest())
                     val updated = AuthState().apply {

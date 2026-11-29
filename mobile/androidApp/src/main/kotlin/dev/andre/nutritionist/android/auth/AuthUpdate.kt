@@ -30,6 +30,7 @@ class AuthUpdate : DslUpdate<AuthState, AuthEvent, AuthCommand, AuthNews>() {
                 commands(AuthCommand.Logout)
             }
             is AuthEvent.Internal.AuthIntentPrepared -> {
+                state { copy(content = AuthState.Content.Idle) }
                 news(AuthNews.LaunchAuthTab(event.intent))
             }
             is AuthEvent.Internal.AuthSuccess -> {

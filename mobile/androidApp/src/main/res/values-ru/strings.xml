@@ -558,4 +558,6 @@
     <string name="coach_assign_send">Отправить клиенту</string>
     <string name="coaching_section_title">Тренер и меню</string>
     <string name="coaching_role_badge_format">Текущая роль: %1$s</string>
+    <string name="post_auth_loading_profile">Вход выполнен. Загружаем профиль…</string>
+    <string name="post_auth_switch_account">Войти в другой аккаунт</string>
 </resources>

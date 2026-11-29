@@ -25,6 +25,7 @@ import dev.andre.nutritionist.android.auth.AuthUiStateMapper
 import dev.andre.nutritionist.android.auth.AuthUpdate
 import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.auth.EncryptedPrefsAuthStorage
+import dev.andre.nutritionist.android.auth.PendingAuthorization
 import dev.andre.nutritionist.android.auth.AppAuthConnectionBuilder
 import dev.andre.nutritionist.android.auth.TokenExchanger
 import dev.andre.nutritionist.android.work.WorkManagerSyncScheduler
@@ -49,6 +50,7 @@ val authModule = module {
         AuthorizationService(get(), appAuthConfig)
     }
     single<AuthStorage> { EncryptedPrefsAuthStorage(context = get(), dispatchers = get()) }
+    single { PendingAuthorization(get()) }
     single<TokenExchanger> { AppAuthTokenExchanger(authService = get()) }
     single<AuthIntentProvider> {
         AppAuthIntentProvider(
@@ -56,6 +58,7 @@ val authModule = module {
             authService = get(),
             dispatchers = get(),
             connectionBuilder = AppAuthConnectionBuilder,
+            pendingAuthorization = get(),
         )
     }
     single {
@@ -64,6 +67,7 @@ val authModule = module {
             tokenExchanger = get(),
             dispatchers = get(),
             authConfig = get(),
+            pendingAuthorization = get(),
         )
     } bind AuthRepository::class bind AuthTokenProvider::class
     single<UserIdProvider> { UserIdProvider { get<AuthRepository>().getUserId() } }
