@@ -11,5 +11,8 @@ interface MealPlanRepository : JpaRepository<MealPlanEntity, UUID> {
     @EntityGraph(attributePaths = ["items"])
     fun findWithItemsById(id: UUID): MealPlanEntity?
 
+    @EntityGraph(attributePaths = ["items"])
+    fun findWithItemsByIdIn(ids: Collection<UUID>): List<MealPlanEntity>
+
     fun findByAuthorId(authorId: String): List<MealPlanEntity>
 }

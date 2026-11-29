@@ -12,6 +12,8 @@ sealed interface CoachStudentsCommand {
         val text: String,
         val key: IdempotencyKey?,
     ) : CoachStudentsCommand
+    data class RespondRequest(val linkId: CoachLinkId, val accept: Boolean) : CoachStudentsCommand
+    data class EndLink(val linkId: CoachLinkId) : CoachStudentsCommand
     data class InviteStudent(
         val coachUserId: UserId,
         val studentId: UserId,

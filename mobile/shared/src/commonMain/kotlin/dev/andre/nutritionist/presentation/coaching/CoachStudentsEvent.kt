@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.IdempotencyKey
 
 import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.UserId
+import kotlinx.datetime.LocalDate
 
 sealed interface CoachStudentsEvent {
     sealed interface Ui : CoachStudentsEvent {
@@ -22,6 +23,8 @@ sealed interface CoachStudentsEvent {
         data object InviteClicked : Ui
         data class OpenDiaryClicked(val studentId: UserId) : Ui
         data class AssignMenuClicked(val studentId: UserId) : Ui
+        data class AnswerRequestClicked(val linkId: CoachLinkId, val accept: Boolean) : Ui
+        data class EndLinkClicked(val linkId: CoachLinkId) : Ui
         data object OpenMealPlansClicked : Ui
     }
 
@@ -29,7 +32,10 @@ sealed interface CoachStudentsEvent {
         data class LinksLoaded(
             val links: List<CoachStudentLink>,
             val overview: Map<UserId, CoachClientOverview> = emptyMap(),
+            val today: LocalDate,
         ) : Internal
+        data class LinkChanged(val link: CoachStudentLink) : Internal
+        data class LinkFailed(val linkId: CoachLinkId, val error: Throwable) : Internal
         data class LinksFailed(val error: Throwable) : Internal
         data class StudentInvited(val link: CoachStudentLink) : Internal
         data class InviteFailed(val error: Throwable) : Internal

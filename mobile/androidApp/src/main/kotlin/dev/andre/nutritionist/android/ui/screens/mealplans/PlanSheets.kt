@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens.mealplans
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -194,22 +197,55 @@ private fun CreatePlanSheet(
 ) {
     SheetColumn(stringResource(R.string.plans_create_title)) {
         PlanTextFields(sheet.titleInput, sheet.descriptionInput, onEvent)
-        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FitChoiceChip(
-                label = stringResource(R.string.plans_duration_day),
-                selected = sheet.durationDays == 1,
-                onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(1)) },
-            )
-            FitChoiceChip(
-                label = stringResource(R.string.plans_duration_week),
-                selected = sheet.durationDays == 7,
-                onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(7)) },
-            )
-        }
+        DurationPicker(sheet.durationDays, onEvent)
         AccessFields(sheet.accessOptions, sheet.priceRubInput, sheet.showPrice, onEvent)
         PrimaryAction(stringResource(R.string.plans_create), enabled = !isSubmitting) {
             onEvent(MealPlansEvent.Ui.CreatePlanClicked)
         }
+    }
+}
+
+/** Длительность рациона от 1 до 30 дней: готовые варианты и точная настройка по дню. */
+@Composable
+private fun DurationPicker(
+    days: Int,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        listOf(
+            1 to R.string.plans_duration_day,
+            7 to R.string.plans_duration_week,
+            14 to R.string.plans_duration_two_weeks,
+            30 to R.string.plans_duration_month,
+        ).forEach { (preset, label) ->
+            FitChoiceChip(
+                label = stringResource(label),
+                selected = days == preset,
+                onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(preset)) },
+            )
+        }
+    }
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.plans_duration_days, days), modifier = Modifier.weight(1f))
+        FitChoiceChip(
+            label = "−",
+            selected = false,
+            onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(days - 1)) },
+            modifier = Modifier.testTag("plan_duration_minus"),
+        )
+        FitChoiceChip(
+            label = "+",
+            selected = false,
+            onClick = { onEvent(MealPlansEvent.Ui.DurationDaysSelected(days + 1)) },
+            modifier = Modifier.testTag("plan_duration_plus"),
+        )
     }
 }
 

@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,9 +14,12 @@ import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.coaching.ClientDiaryEvent
+import dev.andre.nutritionist.presentation.coaching.ClientDiaryUiState
+import dev.andre.nutritionist.presentation.coaching.CoachClientDayUi
+import dev.andre.nutritionist.presentation.coaching.CoachClientState
 import dev.andre.nutritionist.presentation.coaching.CoachStudentLinkUiModel
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuEvent
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuUiState
+import dev.andre.nutritionist.presentation.coaching.MacroMetricUi
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsEvent
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsUiState
 import dev.andre.nutritionist.presentation.coaching.StudentCoachInviteUiModel
@@ -44,40 +49,59 @@ class CoachingScreensTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun coachStudentsScreenRendersLinksAndDispatchesInvite() {
+    fun coachStudentsScreenShowsPlanVersusFactAndDispatchesActions() {
         val events = mutableListOf<CoachStudentsEvent.Ui>()
         val state = CoachStudentsUiState(
             studentIdInput = "student-10",
-            canViewDiary = true,
+            showInviteForm = true,
             content = CoachStudentsUiState.Content.Success(
                 links = listOf(
                     CoachStudentLinkUiModel(
                         linkId = CoachLinkId("l1"),
                         studentId = UserId("student-1"),
-                        studentLabel = "student-1",
-                        status = CoachLinkStatus.ACTIVE,
-                        statusLabel = "ACTIVE",
-                        canViewDiary = true,
-                        diaryAccessLabel = "Доступ к дневнику: Да",
+                        studentLabel = "Алексей Иванов",
+                        state = CoachClientState.ONLINE,
+                        statusLabel = "На связи",
+                        goalLabel = "Цель: похудение",
                         canOpenDiary = true,
+                        day = CoachClientDayUi(
+                            headline = "84% нормы",
+                            isWarning = false,
+                            metrics = listOf(MacroMetricUi("Калории", "1 850", "/ 2 200", isHighlighted = true)),
+                            progress = 0.84f,
+                            diaryLabel = "Дневник заполнен · записей: 3",
+                            hasEntries = true,
+                            spendLabel = "Расход: 180 ₽ из 714 ₽",
+                        ),
+                    ),
+                    CoachStudentLinkUiModel(
+                        linkId = CoachLinkId("l2"),
+                        studentId = UserId("student-2"),
+                        studentLabel = "Мария Петрова",
+                        state = CoachClientState.REQUEST,
+                        statusLabel = "Хочет к вам, дневник открыт",
                     ),
                 ),
             ),
         )
 
         composeRule.setContent {
-            CoachStudentsScreen(
-                state = state,
-                onEvent = { events.add(it) },
-                onBackClick = {},
-            )
+            CoachStudentsScreen(state = state, onEvent = { events.add(it) }, onBackClick = {})
         }
 
-        composeRule.onNodeWithText("student-1").assertIsDisplayed()
-        composeRule.onNodeWithText("Открыть дневник").performClick()
         composeRule.onNodeWithText("Пригласить ученика").performClick()
-        assertTrue(events.contains(CoachStudentsEvent.Ui.OpenDiaryClicked(UserId("student-1"))))
-        assertTrue(events.contains(CoachStudentsEvent.Ui.InviteClicked))
+        composeRule.onNodeWithText("84% нормы").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Открыть дневник").performClick()
+        composeRule.onNodeWithTag("coach_clients").performScrollToNode(hasText("Принять"))
+        composeRule.onNodeWithText("Принять").performClick()
+        assertEquals(
+            listOf(
+                CoachStudentsEvent.Ui.InviteClicked,
+                CoachStudentsEvent.Ui.OpenDiaryClicked(UserId("student-1")),
+                CoachStudentsEvent.Ui.AnswerRequestClicked(CoachLinkId("l2"), accept = true),
+            ),
+            events,
+        )
     }
 
     @Test
@@ -106,7 +130,6 @@ class CoachingScreensTest {
                         feedback = "Проверьте размер порции",
                     ),
                 ),
-                availablePlans = emptyList(),
             ),
         )
 
@@ -126,31 +149,36 @@ class CoachingScreensTest {
     }
 
     @Test
-    fun coachStudentMenuScreenDispatchesGrantAccess() {
-        val menuEvents = mutableListOf<CoachStudentMenuEvent.Ui>()
-        val menuState = CoachStudentMenuUiState(
-            studentIdLabel = "student-1",
-            dateLabel = "Сегодня",
-            planIdInput = "plan-1",
-            content = CoachStudentMenuUiState.Content.Success(
-                selectedPlanTitle = "План 7 дней",
-                selectedPlanSummary = "7 дн. • FREE",
-                availablePlans = emptyList(),
-                factSummaryLabel = "Факт: 400 ккал",
-                diaryError = null,
-                diaryEntries = emptyList(),
-                issuedGrants = emptyList(),
+    fun clientDiaryScreenOffersAssigningAndApproving() {
+        val events = mutableListOf<ClientDiaryEvent.Ui>()
+        val state = ClientDiaryUiState(
+            title = "Алексей Иванов",
+            content = ClientDiaryUiState.Content.Success(
+                goalLabel = "Цель: похудение",
+                planLabel = "Сушка · день 3 из 7",
+                feedback = null,
+                monthLabel = "Ноябрь 2026",
+                weekLabel = "НЕДЕЛЯ 5",
+                weekDays = emptyList(),
+                loggedDates = emptySet(),
+                selectedDateEpochMs = 1_795_867_200_000L,
+                day = null,
+                diaryNotice = "Клиент закрыл доступ к дневнику",
+                remainingLabel = null,
+                slots = emptyList(),
+                assignments = emptyList(),
+                canApprove = true,
             ),
         )
+
         composeRule.setContent {
-            CoachStudentMenuScreen(
-                state = menuState,
-                onEvent = { menuEvents.add(it) },
-                onBackClick = {},
-            )
+            ClientDiaryScreen(state = state, onEvent = { events.add(it) }, onBackClick = {})
         }
-        composeRule.onNodeWithText("Выдать доступ к меню").performClick()
-        assertTrue(menuEvents.contains(CoachStudentMenuEvent.Ui.GrantAccessClicked))
+
+        composeRule.onNodeWithText("Сушка · день 3 из 7").assertIsDisplayed()
+        composeRule.onNodeWithText("Назначить рацион").performClick()
+        composeRule.onNodeWithText("Одобрить рацион за день").performClick()
+        assertEquals(listOf(ClientDiaryEvent.Ui.OpenAssign, ClientDiaryEvent.Ui.ApproveDay), events)
     }
 
     @Test

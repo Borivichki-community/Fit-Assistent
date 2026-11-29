@@ -1,5 +1,11 @@
 package dev.andre.nutritionist.recipe.infrastructure.grpc
 
+import com.budgetntr.proto.recipe.v1.ActivatePurchaseRequest
+import com.budgetntr.proto.recipe.v1.ActivatePurchaseResponse
+import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
+import com.budgetntr.proto.recipe.v1.AssignMealPlanResponse
+import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
+import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessResponse
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
@@ -10,6 +16,8 @@ import com.budgetntr.proto.recipe.v1.DeleteMealPlanRequest
 import com.budgetntr.proto.recipe.v1.DeleteMealPlanResponse
 import com.budgetntr.proto.recipe.v1.DeleteRecipeRequest
 import com.budgetntr.proto.recipe.v1.DeleteRecipeResponse
+import com.budgetntr.proto.recipe.v1.EndCoachLinkRequest
+import com.budgetntr.proto.recipe.v1.EndCoachLinkResponse
 import com.budgetntr.proto.recipe.v1.ForkRecipeRequest
 import com.budgetntr.proto.recipe.v1.ForkRecipeResponse
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanRequest
@@ -28,6 +36,10 @@ import com.budgetntr.proto.recipe.v1.InviteStudentRequest
 import com.budgetntr.proto.recipe.v1.InviteStudentResponse
 import com.budgetntr.proto.recipe.v1.ListCoachLinksRequest
 import com.budgetntr.proto.recipe.v1.ListCoachLinksResponse
+import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsRequest
+import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsResponse
+import com.budgetntr.proto.recipe.v1.ListMyEntitlementsRequest
+import com.budgetntr.proto.recipe.v1.ListMyEntitlementsResponse
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
@@ -35,8 +47,12 @@ import com.budgetntr.proto.recipe.v1.PublishRecipeResponse
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpc
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeProto
+import com.budgetntr.proto.recipe.v1.RequestCoachRequest
+import com.budgetntr.proto.recipe.v1.RequestCoachResponse
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteResponse
+import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentRequest
+import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.RevokeAccessRequest
 import com.budgetntr.proto.recipe.v1.RevokeAccessResponse
 import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
@@ -45,6 +61,8 @@ import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
 import com.budgetntr.proto.recipe.v1.SearchRecipesResponse
 import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.SetRecipeImageResponse
+import com.budgetntr.proto.recipe.v1.UpdateCoachLinkRequest
+import com.budgetntr.proto.recipe.v1.UpdateCoachLinkResponse
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
@@ -57,9 +75,13 @@ import dev.andre.nutritionist.recipe.domain.model.ProductId
 import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
+import dev.andre.nutritionist.recipe.domain.service.CoachLinkService
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
+import dev.andre.nutritionist.recipe.domain.service.CoachingStateException
 import dev.andre.nutritionist.recipe.domain.service.DietaryTags
+import dev.andre.nutritionist.recipe.domain.service.EntitlementService
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
+import dev.andre.nutritionist.recipe.domain.service.PlanAssignmentService
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.AuthorPrivacy
@@ -92,6 +114,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.grpc.server.GlobalServerInterceptor
 import org.springframework.grpc.server.service.GrpcService
 import org.springframework.stereotype.Component
@@ -107,6 +130,9 @@ class RecipeGrpcService(
     private val catalogService: RecipeCatalogService? = null,
     private val mealPlanService: MealPlanService? = null,
     private val coachingAccessService: CoachingAccessService? = null,
+    private val coachLinkService: CoachLinkService? = null,
+    private val planAssignmentService: PlanAssignmentService? = null,
+    private val entitlementService: EntitlementService? = null,
     private val redisStore: RedisMenuStore? = null,
     private val dispatchers: CoroutineDispatchers =
         dev.andre.nutritionist.recipe.coroutines
@@ -121,6 +147,13 @@ class RecipeGrpcService(
     private fun requireMealPlan(): MealPlanService = checkNotNull(mealPlanService) { "MealPlanService is not configured" }
 
     private fun requireCoaching(): CoachingAccessService = checkNotNull(coachingAccessService) { "CoachingAccessService is not configured" }
+
+    private fun requireLinks(): CoachLinkService = checkNotNull(coachLinkService) { "CoachLinkService is not configured" }
+
+    private fun requireAssignments(): PlanAssignmentService =
+        checkNotNull(planAssignmentService) { "PlanAssignmentService is not configured" }
+
+    private fun requireEntitlements(): EntitlementService = checkNotNull(entitlementService) { "EntitlementService is not configured" }
 
     // =========================================================================
     // Существующие RPC генерации меню
@@ -572,10 +605,10 @@ class RecipeGrpcService(
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
             try {
                 val link =
-                    requireCoaching().inviteStudent(
+                    requireLinks().invite(
                         studentId = request.studentId,
                         canViewDiary = request.canViewDiary,
-                        authContext = auth,
+                        auth = auth,
                     )
                 InviteStudentResponse.newBuilder().setLink(link.toProto()).build()
             } catch (failure: Exception) {
@@ -594,10 +627,11 @@ class RecipeGrpcService(
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
             try {
                 val link =
-                    requireCoaching().respondCoachInvite(
+                    requireLinks().respond(
                         linkId = linkId,
                         accept = request.accept,
-                        authContext = auth,
+                        canViewDiary = if (request.hasCanViewDiary()) request.canViewDiary else null,
+                        auth = auth,
                     )
                 RespondCoachInviteResponse.newBuilder().setLink(link.toProto()).build()
             } catch (failure: Exception) {
@@ -631,8 +665,9 @@ class RecipeGrpcService(
 
     override suspend fun publishCoachFeedback(request: PublishCoachFeedbackRequest): PublishCoachFeedbackResponse {
         val userId = currentAuthContext().userId ?: throw Status.UNAUTHENTICATED.asException()
-        val key = RecipeIdentityInterceptor.feedbackKey.get()
-            ?: throw Status.INVALID_ARGUMENT.withDescription("idempotency-key is required").asException()
+        val key =
+            RecipeIdentityInterceptor.feedbackKey.get()
+                ?: throw Status.INVALID_ARGUMENT.withDescription("idempotency-key is required").asException()
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
             try {
                 val service = checkNotNull(coachFeedback) { "Coach feedback service is not configured" }
@@ -655,13 +690,13 @@ class RecipeGrpcService(
             try {
                 val expiresAt = if (request.hasExpiresAt()) request.expiresAt.toInstant() else null
                 val grant =
-                    requireCoaching().grantAccess(
+                    requireEntitlements().grant(
                         targetUserId = request.userId,
                         targetType = request.targetType,
                         targetId = targetId,
                         grantSource = request.grantSource.name,
                         expiresAt = expiresAt,
-                        authContext = auth,
+                        auth = auth,
                     )
                 GrantAccessResponse.newBuilder().setGrant(grant.toProto()).build()
             } catch (failure: Exception) {
@@ -679,7 +714,7 @@ class RecipeGrpcService(
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
             try {
-                val success = requireCoaching().revokeAccess(grantId, auth)
+                val success = requireEntitlements().revoke(grantId, auth)
                 RevokeAccessResponse.newBuilder().setSuccess(success).build()
             } catch (failure: Exception) {
                 throw mapFailure(failure).asException()
@@ -697,6 +732,7 @@ class RecipeGrpcService(
                     requireCoaching().checkCoachAccess(
                         coachId = request.coachId,
                         studentId = request.studentId,
+                        authContext = auth,
                     )
                 CheckCoachAccessResponse
                     .newBuilder()
@@ -708,6 +744,98 @@ class RecipeGrpcService(
             }
         }
     }
+
+    override suspend fun requestCoach(request: RequestCoachRequest): RequestCoachResponse =
+        coachingCall { auth ->
+            val link = requireLinks().request(request.coachId, request.canViewDiary, auth)
+            RequestCoachResponse.newBuilder().setLink(link.toProto()).build()
+        }
+
+    override suspend fun updateCoachLink(request: UpdateCoachLinkRequest): UpdateCoachLinkResponse =
+        coachingCall { auth ->
+            val link = requireLinks().updateDiaryPermission(uuid(request.linkId, "link_id"), request.canViewDiary, auth)
+            UpdateCoachLinkResponse.newBuilder().setLink(link.toProto()).build()
+        }
+
+    override suspend fun endCoachLink(request: EndCoachLinkRequest): EndCoachLinkResponse =
+        coachingCall { auth ->
+            val link = requireLinks().end(uuid(request.linkId, "link_id"), auth)
+            EndCoachLinkResponse.newBuilder().setLink(link.toProto()).build()
+        }
+
+    override suspend fun assignMealPlan(request: AssignMealPlanRequest): AssignMealPlanResponse =
+        coachingCall { auth ->
+            val view =
+                requireAssignments().assign(
+                    linkId = uuid(request.linkId, "link_id"),
+                    planId = uuid(request.planId, "plan_id"),
+                    note = request.note,
+                    suggestedStartDate = request.suggestedStartDate,
+                    auth = auth,
+                )
+            AssignMealPlanResponse.newBuilder().setAssignment(view.toProto()).build()
+        }
+
+    override suspend fun respondMealPlanAssignment(request: RespondMealPlanAssignmentRequest): RespondMealPlanAssignmentResponse =
+        coachingCall { auth ->
+            val view =
+                requireAssignments().respond(
+                    assignmentId = uuid(request.assignmentId, "assignment_id"),
+                    accept = request.accept,
+                    startDate = request.startDate,
+                    auth = auth,
+                )
+            RespondMealPlanAssignmentResponse.newBuilder().setAssignment(view.toProto()).build()
+        }
+
+    override suspend fun cancelMealPlanAssignment(request: CancelMealPlanAssignmentRequest): CancelMealPlanAssignmentResponse =
+        coachingCall { auth ->
+            val view = requireAssignments().cancel(uuid(request.assignmentId, "assignment_id"), auth)
+            CancelMealPlanAssignmentResponse.newBuilder().setAssignment(view.toProto()).build()
+        }
+
+    override suspend fun listMealPlanAssignments(request: ListMealPlanAssignmentsRequest): ListMealPlanAssignmentsResponse =
+        coachingCall { auth ->
+            val views = requireAssignments().list(request.statusFilter.toDomain(), auth)
+            ListMealPlanAssignmentsResponse.newBuilder().addAllAssignments(views.map { it.toProto() }).build()
+        }
+
+    override suspend fun listMyEntitlements(request: ListMyEntitlementsRequest): ListMyEntitlementsResponse =
+        coachingCall { auth ->
+            val entitlements = requireEntitlements().listMine(auth)
+            ListMyEntitlementsResponse.newBuilder().addAllEntitlements(entitlements.map { it.toProto() }).build()
+        }
+
+    override suspend fun activatePurchase(request: ActivatePurchaseRequest): ActivatePurchaseResponse =
+        coachingCall { auth ->
+            val grant =
+                requireEntitlements().activatePurchase(
+                    provider = request.provider.toDomain(),
+                    receipt = request.receipt,
+                    targetType = request.targetType,
+                    targetId = uuid(request.targetId, "target_id"),
+                    auth = auth,
+                )
+            ActivatePurchaseResponse.newBuilder().setGrant(grant.toProto()).build()
+        }
+
+    /** Общая обвязка тренерских вызовов: пользователь, диспетчер, лог-контекст и перевод ошибок в статусы. */
+    private suspend fun <T> coachingCall(block: (AuthContext) -> T): T {
+        val auth = currentAuthContext()
+        val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
+            try {
+                block(auth)
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    private fun uuid(
+        value: String,
+        field: String,
+    ): UUID = requireNotNull(value.takeIf(uuidPattern::matches)?.let(UUID::fromString)) { "Invalid $field format" }
 
     private suspend fun requireCopyConsent(
         originId: UUID,
@@ -740,6 +868,15 @@ class RecipeGrpcService(
 
             is IllegalArgumentException -> {
                 Status.INVALID_ARGUMENT.withDescription(failure.message)
+            }
+
+            is CoachingStateException -> {
+                Status.FAILED_PRECONDITION.withDescription(failure.message)
+            }
+
+            // Одновременные запросы упёрлись в уникальный ключ: клиент может повторить вызов.
+            is DataIntegrityViolationException -> {
+                Status.ABORTED.withDescription("The data changed at the same time, try again")
             }
 
             is QuotaExceeded -> {

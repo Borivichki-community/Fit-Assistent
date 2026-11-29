@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.domain.usecase
 
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.notification.AppNotification
@@ -30,8 +31,12 @@ class GetNotificationsUseCase(
         runCatching {
             val links = coachingRepository.getCoachLinks(CoachLinkStatus.PENDING)
             links.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            // Свои заявки тренеру ответа не требуют: уведомляем только о приглашениях.
             val pendingForMe = links.getOrDefault(emptyList())
-                .filter { it.studentId == userId && it.status == CoachLinkStatus.PENDING }
+                .filter {
+                    it.studentId == userId && it.status == CoachLinkStatus.PENDING &&
+                        it.initiator == CoachLinkInitiator.COACH
+                }
             val names = pendingForMe.map { it.coachId }.distinct()
                 .takeIf { it.isNotEmpty() }
                 ?.let { socialRepository.getPublicProfiles(it).getOrNull() }

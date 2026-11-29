@@ -2,15 +2,17 @@ package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachStudentLink
-import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.UserId
 
 data class StudentCoachingState(
     val currentUserId: UserId = UserId(""),
-    val planIdInput: String = "",
+    val coachIdInput: String = "",
+    val requestCanViewDiary: Boolean = true,
+    val isRequesting: Boolean = false,
+    /** Выбор клиента в ещё не отвеченном приглашении. */
     val diaryConsentOverrides: Map<CoachLinkId, Boolean> = emptyMap(),
     val links: List<CoachStudentLink> = emptyList(),
-    val availablePlans: List<MealPlanTemplate> = emptyList(),
+    val coachNames: Map<UserId, String> = emptyMap(),
     val busyLinkIds: Set<CoachLinkId> = emptySet(),
     val content: Content = Content.Loading,
 ) {

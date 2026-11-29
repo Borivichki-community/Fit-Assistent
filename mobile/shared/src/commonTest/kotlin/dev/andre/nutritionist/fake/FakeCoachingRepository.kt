@@ -2,6 +2,9 @@ package dev.andre.nutritionist.fake
 
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
+import dev.andre.nutritionist.domain.model.ClientTargets
+import dev.andre.nutritionist.domain.model.CoachLinkInitiator
+import dev.andre.nutritionist.domain.model.Entitlement
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
@@ -43,16 +46,58 @@ class FakeCoachingRepository : CoachingRepository {
         return Result.success(link)
     }
 
+    val entitlements = mutableListOf<Entitlement>()
+    val targets = mutableMapOf<UserId, ClientTargets>()
+    var lastRequestingStudentId: UserId = UserId("student-1")
+
+    override suspend fun requestCoach(coachId: UserId, canViewDiary: Boolean): Result<CoachStudentLink> {
+        errorToThrow?.let { return Result.failure(it) }
+        val link = CoachStudentLink(
+            id = CoachLinkId("link-${links.size + 1}"),
+            coachId = coachId,
+            studentId = lastRequestingStudentId,
+            status = CoachLinkStatus.PENDING,
+            canViewDiary = canViewDiary,
+            initiator = CoachLinkInitiator.STUDENT,
+        )
+        links.add(link)
+        return Result.success(link)
+    }
+
     override suspend fun respondCoachInvite(
         linkId: CoachLinkId,
         accept: Boolean,
+        canViewDiary: Boolean?,
+    ): Result<CoachStudentLink> = change(linkId) {
+        it.copy(
+            status = if (accept) CoachLinkStatus.ACTIVE else CoachLinkStatus.REVOKED,
+            canViewDiary = canViewDiary ?: it.canViewDiary,
+        )
+    }
+
+    override suspend fun updateDiaryAccess(linkId: CoachLinkId, canViewDiary: Boolean): Result<CoachStudentLink> =
+        change(linkId) { it.copy(canViewDiary = canViewDiary) }
+
+    override suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink> =
+        change(linkId) { it.copy(status = CoachLinkStatus.REVOKED) }
+
+    override suspend fun getEntitlements(): Result<List<Entitlement>> =
+        errorToThrow?.let { Result.failure(it) } ?: Result.success(entitlements.toList())
+
+    override suspend fun getClientTargets(clientId: UserId): Result<ClientTargets> {
+        errorToThrow?.let { return Result.failure(it) }
+        return targets[clientId]?.let { Result.success(it) }
+            ?: Result.failure(NoSuchElementException("No targets for ${clientId.raw}"))
+    }
+
+    private fun change(
+        linkId: CoachLinkId,
+        update: (CoachStudentLink) -> CoachStudentLink,
     ): Result<CoachStudentLink> {
         errorToThrow?.let { return Result.failure(it) }
         val index = links.indexOfFirst { it.id == linkId }
         if (index < 0) return Result.failure(NoSuchElementException("Link $linkId not found"))
-        val updated = links[index].copy(
-            status = if (accept) CoachLinkStatus.ACTIVE else CoachLinkStatus.REVOKED,
-        )
+        val updated = update(links[index])
         links[index] = updated
         return Result.success(updated)
     }

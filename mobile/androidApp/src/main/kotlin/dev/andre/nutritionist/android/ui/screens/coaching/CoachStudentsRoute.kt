@@ -17,12 +17,11 @@ import org.koin.androidx.compose.koinViewModel
 fun CoachStudentsRoute(
     coachUserId: UserId,
     onBackClick: () -> Unit,
-    onNavigateToStudentMenu: (UserId) -> Unit,
+    onOpenClient: (studentId: UserId, openAssign: Boolean) -> Unit,
     onNavigateToMealPlans: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CoachStudentsViewModel = koinViewModel(),
-    showMealPlansShortcut: Boolean = true,
-    onNotificationsClick: (() -> Unit)? = null,
+    onNotificationsClick: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -34,7 +33,7 @@ fun CoachStudentsRoute(
     LaunchedEffect(viewModel) {
         viewModel.news.collect { news ->
             when (news) {
-                is CoachStudentsNews.NavigateToStudentMenu -> onNavigateToStudentMenu(news.studentId)
+                is CoachStudentsNews.NavigateToStudentMenu -> onOpenClient(news.studentId, news.openAssign)
                 CoachStudentsNews.NavigateToMealPlans -> onNavigateToMealPlans()
                 is CoachStudentsNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
             }
@@ -47,7 +46,6 @@ fun CoachStudentsRoute(
         onBackClick = onBackClick,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
-        showMealPlansShortcut = showMealPlansShortcut,
         onNotificationsClick = onNotificationsClick,
     )
 }

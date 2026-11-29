@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.UserId
 
@@ -92,7 +93,31 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
             }
 
             is CoachStudentsEvent.Ui.AssignMenuClicked -> {
-                news(CoachStudentsNews.NavigateToStudentMenu(event.studentId))
+                news(CoachStudentsNews.NavigateToStudentMenu(event.studentId, openAssign = true))
+            }
+
+            is CoachStudentsEvent.Ui.AnswerRequestClicked ->
+                change(event.linkId, CoachStudentsCommand.RespondRequest(event.linkId, event.accept))
+
+            is CoachStudentsEvent.Ui.EndLinkClicked ->
+                change(event.linkId, CoachStudentsCommand.EndLink(event.linkId))
+
+            is CoachStudentsEvent.Internal.LinkChanged -> {
+                val updated = state.links.map { if (it.id == event.link.id) event.link else it }
+                state {
+                    copy(
+                        busyLinkIds = busyLinkIds - event.link.id,
+                        links = updated,
+                        content = CoachStudentsState.Content.Loaded(updated),
+                    )
+                }
+                // Данные нового клиента (дневник, нормы) появляются только после перезагрузки.
+                commands(CoachStudentsCommand.LoadLinks(state.currentUserId))
+            }
+
+            is CoachStudentsEvent.Internal.LinkFailed -> {
+                state { copy(busyLinkIds = busyLinkIds - event.linkId) }
+                news(CoachStudentsNews.ShowSnackbar("Не удалось изменить связь: проверьте сеть и обновите список"))
             }
 
             CoachStudentsEvent.Ui.OpenMealPlansClicked -> {
@@ -101,7 +126,12 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
 
             is CoachStudentsEvent.Internal.LinksLoaded -> {
                 state {
-                    copy(links = event.links, overview = event.overview, content = CoachStudentsState.Content.Loaded(event.links))
+                    copy(
+                        links = event.links,
+                        overview = event.overview,
+                        today = event.today,
+                        content = CoachStudentsState.Content.Loaded(event.links),
+                    )
                 }
             }
 
@@ -138,5 +168,14 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
                 )
             }
         }
+    }
+
+    private fun NextBuilder<CoachStudentsState, CoachStudentsCommand, CoachStudentsNews>.change(
+        linkId: CoachLinkId,
+        command: CoachStudentsCommand,
+    ) {
+        if (linkId in state.busyLinkIds) return
+        state { copy(busyLinkIds = busyLinkIds + linkId) }
+        commands(command)
     }
 }

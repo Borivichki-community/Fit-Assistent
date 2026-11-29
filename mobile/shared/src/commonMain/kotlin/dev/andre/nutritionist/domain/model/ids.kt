@@ -59,6 +59,9 @@ value class CoachLinkId(val raw: String)
 value class AccessGrantId(val raw: String)
 
 @JvmInline
+value class PlanAssignmentId(val raw: String)
+
+@JvmInline
 value class IdempotencyKey(val raw: String) {
     companion object {
         @OptIn(ExperimentalUuidApi::class)

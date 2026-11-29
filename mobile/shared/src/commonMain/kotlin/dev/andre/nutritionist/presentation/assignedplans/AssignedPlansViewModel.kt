@@ -1,4 +1,4 @@
-package dev.andre.nutritionist.presentation.coaching
+package dev.andre.nutritionist.presentation.assignedplans
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,21 +10,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-class CoachStudentMenuViewModel(
-    update: CoachStudentMenuUpdate,
-    commandsFlowHandler: CoachStudentMenuCommandsFlowHandler,
-    private val uiStateMapper: CoachStudentMenuUiStateMapper,
+class AssignedPlansViewModel(
+    update: AssignedPlansUpdate,
+    commandsFlowHandler: AssignedPlansCommandsFlowHandler,
+    private val uiStateMapper: AssignedPlansUiStateMapper,
 ) : ViewModel() {
 
-    private val store: Store<CoachStudentMenuState, CoachStudentMenuEvent.Ui, CoachStudentMenuNews> =
+    private val store: Store<AssignedPlansState, AssignedPlansEvent.Ui, AssignedPlansNews> =
         KoteaStoreFactory.create(
-            initialState = CoachStudentMenuState(),
+            initialState = AssignedPlansState(),
             update = update,
             commandsFlowHandler = commandsFlowHandler,
             scope = viewModelScope,
         )
 
-    val state: StateFlow<CoachStudentMenuUiState> =
+    val state: StateFlow<AssignedPlansUiState> =
         store.state
             .map(uiStateMapper::map)
             .stateIn(
@@ -33,9 +33,9 @@ class CoachStudentMenuViewModel(
                 initialValue = uiStateMapper.map(store.state.value),
             )
 
-    val news: Flow<CoachStudentMenuNews> = store.news
+    val news: Flow<AssignedPlansNews> = store.news
 
-    fun dispatch(event: CoachStudentMenuEvent.Ui) {
+    fun dispatch(event: AssignedPlansEvent.Ui) {
         store.dispatch(event)
     }
 }

@@ -154,6 +154,7 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
         linkId: CoachLinkId,
         accept: Boolean,
         idempotencyKey: String?,
+        canViewDiary: Boolean?,
     ): Result<CoachStudentLink> =
         Result.failure(UnsupportedOperationException("Not configured"))
 

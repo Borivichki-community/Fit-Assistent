@@ -1,0 +1,126 @@
+package dev.andre.nutritionist.presentation.coaching
+
+import dev.andre.nutritionist.domain.model.IdempotencyKey
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.model.PlanAssignment
+import dev.andre.nutritionist.domain.model.PlanAssignmentId
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.model.UserId
+import kotlinx.datetime.LocalDate
+
+/** Дневник клиента глазами тренера: «план против факта», приёмы пищи и назначение рациона. */
+data class ClientDiaryState(
+    val coachId: UserId = UserId(""),
+    val studentId: UserId = UserId(""),
+    val today: LocalDate = LocalDate(1970, 1, 1),
+    val selectedDate: LocalDate = LocalDate(1970, 1, 1),
+    /** Записи недели, в которую входит выбранная дата. */
+    val week: WeekDiary = WeekDiary.Loading,
+    val client: ClientSummary = ClientSummary(),
+    val assignSheet: AssignSheet? = null,
+    val note: NoteEditor? = null,
+    val isApproving: Boolean = false,
+    val content: Content = Content.Loading,
+) {
+    sealed interface Content {
+        data object Loading : Content
+        data object Loaded : Content
+        data class Error(val message: String) : Content
+    }
+
+    sealed interface WeekDiary {
+        data object Loading : WeekDiary
+        data class Loaded(val meals: List<DatedMeal>) : WeekDiary
+        data class Unavailable(val reason: String) : WeekDiary
+    }
+
+    data class AssignSheet(
+        val selectedPlanId: MealPlanTemplateId? = null,
+        val startDate: LocalDate,
+        val note: String = "",
+        /** null — доступ без срока. */
+        val accessDays: Int? = null,
+        val isSending: Boolean = false,
+    )
+
+    data class NoteEditor(val text: String = "", val isSending: Boolean = false, val key: IdempotencyKey? = null)
+}
+
+/** Сведения о клиенте и связи с ним. */
+data class ClientSummary(
+    val link: dev.andre.nutritionist.domain.model.CoachStudentLink? = null,
+    val overview: CoachClientOverview = CoachClientOverview(),
+    /** Собственные рационы тренера, которые можно назначить. */
+    val plans: List<MealPlanTemplate> = emptyList(),
+)
+
+sealed interface ClientDiaryEvent {
+    sealed interface Ui : ClientDiaryEvent {
+        data class Load(val coachId: UserId, val studentId: UserId, val openAssign: Boolean = false) : Ui
+        data object Retry : Ui
+        data class DateSelected(val dateEpochMs: Long) : Ui
+        data object PreviousWeek : Ui
+        data object NextWeek : Ui
+        data object OpenAssign : Ui
+        data object CloseAssign : Ui
+        data class AssignPlanSelected(val planId: MealPlanTemplateId) : Ui
+
+        /** Полночь выбранной даты по UTC, как отдаёт календарь. */
+        data class AssignStartPicked(val utcDateMillis: Long) : Ui
+        data class AssignNoteChanged(val text: String) : Ui
+        data class AssignAccessSelected(val days: Int?) : Ui
+        data object SendAssignment : Ui
+        data class CancelAssignment(val id: PlanAssignmentId) : Ui
+        data object ApproveDay : Ui
+        data object OpenNote : Ui
+        data class NoteChanged(val text: String) : Ui
+        data object SendNote : Ui
+        data object CloseNote : Ui
+        data class EntryClicked(val id: MealRecordId) : Ui
+        data object OpenPlans : Ui
+    }
+
+    sealed interface Internal : ClientDiaryEvent {
+        data class Loaded(
+            val client: ClientSummary,
+            val week: ClientDiaryState.WeekDiary,
+        ) : Internal
+        data class LoadFailed(val message: String) : Internal
+        data class WeekLoaded(val monday: LocalDate, val week: ClientDiaryState.WeekDiary) : Internal
+        data class Assigned(val assignment: PlanAssignment, val accessTermFailed: Boolean) : Internal
+        data class AssignFailed(val message: String) : Internal
+        data class Cancelled(val assignment: PlanAssignment) : Internal
+        data class FeedbackSent(val text: String, val isApproval: Boolean) : Internal
+        data class FeedbackFailed(val isApproval: Boolean) : Internal
+        data class ActionFailed(val message: String) : Internal
+    }
+}
+
+sealed interface ClientDiaryCommand {
+    data class Load(val coachId: UserId, val studentId: UserId, val date: LocalDate) : ClientDiaryCommand
+    data class LoadWeek(val studentId: UserId, val date: LocalDate) : ClientDiaryCommand
+    data class Assign(
+        val link: dev.andre.nutritionist.domain.model.CoachStudentLink,
+        val planId: MealPlanTemplateId,
+        val note: String,
+        val startDate: LocalDate,
+        val accessDays: Int?,
+    ) : ClientDiaryCommand
+    data class Cancel(val id: PlanAssignmentId) : ClientDiaryCommand
+    data class SendFeedback(
+        val link: dev.andre.nutritionist.domain.model.CoachStudentLink,
+        val text: String,
+        val key: IdempotencyKey,
+        val isApproval: Boolean,
+    ) : ClientDiaryCommand
+}
+
+sealed interface ClientDiaryNews {
+    data class ShowSnackbar(val message: String) : ClientDiaryNews
+    data class OpenRecipe(val id: RecipeId) : ClientDiaryNews
+    data class OpenProduct(val id: ProductId) : ClientDiaryNews
+    data object OpenPlans : ClientDiaryNews
+}

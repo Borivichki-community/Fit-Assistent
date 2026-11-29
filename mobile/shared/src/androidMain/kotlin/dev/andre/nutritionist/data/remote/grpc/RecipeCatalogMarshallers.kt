@@ -421,6 +421,7 @@ internal object RecipeCatalogWireCodec {
         writeTimestamp(cos, 6, value.createdAt)
         writeTimestamp(cos, 7, value.updatedAt)
         if (value.feedback.isNotEmpty()) cos.writeString(8, value.feedback)
+        if (value.initiator != 0) cos.writeInt32(9, value.initiator)
     }
 
     fun coachLinkFromBytes(bytes: ByteArray): CoachStudentLinkDtoProto {
@@ -434,6 +435,7 @@ internal object RecipeCatalogWireCodec {
         var updatedAt: TimestampProto? = null
         // mutable by design: field populated by the protobuf decoder.
         var feedback = ""
+        var initiator = 0
 
         while (true) {
             val tag = cis.readTag()
@@ -447,6 +449,7 @@ internal object RecipeCatalogWireCodec {
                 (6 shl 3) or 2 -> createdAt = readTimestamp(cis.readByteArray())
                 (7 shl 3) or 2 -> updatedAt = readTimestamp(cis.readByteArray())
                 (8 shl 3) or 2 -> feedback = cis.readStringRequireUtf8()
+                (9 shl 3) or 0 -> initiator = cis.readInt32()
                 else -> cis.skipField(tag)
             }
         }
@@ -459,6 +462,7 @@ internal object RecipeCatalogWireCodec {
             createdAt = createdAt,
             updatedAt = updatedAt,
             feedback = feedback,
+            initiator = initiator,
         )
     }
 
@@ -1257,22 +1261,26 @@ internal object RespondCoachInviteRequestMarshaller : MethodDescriptor.Marshalle
     override fun stream(value: RespondCoachInviteRequest): InputStream = RecipeCatalogWireCodec.marshall<RespondCoachInviteRequest> { cos ->
         if (value.linkId.isNotEmpty()) cos.writeString(1, value.linkId)
         if (value.accept) cos.writeBool(2, value.accept)
+        // optional-поле: переданное false тоже должно дойти до сервера.
+        value.canViewDiary?.let { cos.writeBool(3, it) }
     }
 
     override fun parse(stream: InputStream): RespondCoachInviteRequest {
         val cis = CodedInputStream.newInstance(stream)
         var linkId = ""
         var accept = false
+        var canViewDiary: Boolean? = null
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
             when (tag) {
                 (1 shl 3) or 2 -> linkId = cis.readString()
                 (2 shl 3) or 0 -> accept = cis.readBool()
+                (3 shl 3) or 0 -> canViewDiary = cis.readBool()
                 else -> cis.skipField(tag)
             }
         }
-        return RespondCoachInviteRequest(linkId, accept)
+        return RespondCoachInviteRequest(linkId, accept, canViewDiary)
     }
 }
 

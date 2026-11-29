@@ -89,9 +89,27 @@ outbox:
     retry-backoff-ms: ${OUTBOX_CLEANUP_RETRY_BACKOFF_MS:1000}
 
 # ── Resilience4j ──────────────────────────────────────────────────────────────
+profile:
+  clients:
+    recipe:
+      address: ${PROFILE_RECIPE_ADDRESS:localhost:9194}
+      plaintext: ${PROFILE_RECIPE_PLAINTEXT:true}
+      dev-bypass: ${PROFILE_RECIPE_DEV_BYPASS:true}
+      tls-ca-cert-path: ${PROFILE_RECIPE_TLS_CA_CERT_PATH:}
+      tls-client-cert-path: ${PROFILE_RECIPE_TLS_CLIENT_CERT_PATH:}
+      tls-client-key-path: ${PROFILE_RECIPE_TLS_CLIENT_KEY_PATH:}
+      deadline: ${PROFILE_RECIPE_DEADLINE:2s}
+
 resilience4j:
   circuitbreaker:
     instances:
+      profile-recipe-access:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
       redis-idempotency:
         sliding-window-size: 10
         failure-rate-threshold: 50

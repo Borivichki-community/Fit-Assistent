@@ -38,7 +38,7 @@ import dev.andre.nutritionist.android.ui.screens.ProfileRoute
 import dev.andre.nutritionist.android.ui.screens.auth.LoginRoute
 import dev.andre.nutritionist.android.ui.screens.auth.SignUpRoute
 import dev.andre.nutritionist.android.ui.screens.catalog.CatalogRoute
-import dev.andre.nutritionist.android.ui.screens.coaching.CoachStudentMenuRoute
+import dev.andre.nutritionist.android.ui.screens.coaching.ClientDiaryRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachWorkspaceRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.MealPlansAndPublishRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.StudentWorkspaceRoute
@@ -417,11 +417,19 @@ fun AppNavHost(
             val rawStudentId = requireNotNull(entry.arguments?.getString("studentId")) {
                 "studentId argument is required"
             }
-            CoachStudentMenuRoute(
+            val coachId = authRepository.getUserId() ?: return@composable
+            ClientDiaryRoute(
+                coachId = coachId,
                 studentId = UserId(Uri.decode(rawStudentId)),
                 onBackClick = { navController.popBackStack() },
                 onNavigateToMealPlans = {
                     navController.navigate(AppDestination.MealPlans().route)
+                },
+                onOpenRecipe = { recipeId ->
+                    navController.navigate(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
+                },
+                onOpenProduct = { productId ->
+                    navController.navigate(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
             )
         }

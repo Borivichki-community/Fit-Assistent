@@ -7,10 +7,10 @@ import dev.andre.nutritionist.profile.persistence.entity.ProfileAvatarEntity
 import dev.andre.nutritionist.profile.persistence.repository.AuthorFollowJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.ProfileAvatarJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.PublicProfileJpaRepository
-import java.time.Instant
-import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
+import java.util.UUID
 
 class ClosedProfileException : RuntimeException("The author's profile is closed")
 
@@ -80,10 +80,13 @@ class PublicProfileService(
     ): PublicProfile {
         val stored = avatars.findById(userId.raw).orElse(null)
         when {
-            image == null -> stored?.let { avatars.delete(it) }
+            image == null -> {
+                stored?.let { avatars.delete(it) }
+            }
 
-            stored == null ->
+            stored == null -> {
                 avatars.save(ProfileAvatarEntity(userId = userId.raw, imageId = image.id, content = image.content))
+            }
 
             stored.imageId != image.id -> {
                 stored.imageId = image.id

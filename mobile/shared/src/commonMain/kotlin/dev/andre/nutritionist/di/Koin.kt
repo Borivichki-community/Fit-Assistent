@@ -80,10 +80,6 @@ import dev.andre.nutritionist.presentation.catalog.CatalogSearchCommandsFlowHand
 import dev.andre.nutritionist.presentation.catalog.CatalogSearchUiStateMapper
 import dev.andre.nutritionist.presentation.catalog.CatalogSearchUpdate
 import dev.andre.nutritionist.presentation.catalog.CatalogSearchViewModel
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuCommandsFlowHandler
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuUiStateMapper
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuUpdate
-import dev.andre.nutritionist.presentation.coaching.CoachStudentMenuViewModel
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsCommandsFlowHandler
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsUiStateMapper
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsUpdate
@@ -170,6 +166,13 @@ val localDataModule: Module = module {
     single<MealRecordDao> { get<AppDatabase>().mealRecordDao() }
     single<LocalRecipeDao> { get<AppDatabase>().localRecipeDao() }
     single<LocalMealPlanDao> { get<AppDatabase>().localMealPlanDao() }
+    single<dev.andre.nutritionist.data.local.dao.AssignedPlanDao> { get<AppDatabase>().assignedPlanDao() }
+    single<dev.andre.nutritionist.domain.repository.CoachPlanRepository> {
+        dev.andre.nutritionist.data.repository.CoachPlanRepositoryImpl(dao = get(), remote = get(), dispatchers = get())
+    }
+    factory {
+        dev.andre.nutritionist.domain.usecase.ApplyAssignedPlanDayUseCase(applyDay = get(), coachPlans = get())
+    }
     single<FavoriteProductDao> { get<AppDatabase>().favoriteProductDao() }
     single<SavedRecipeDao> { get<AppDatabase>().savedRecipeDao() }
     single<DiaryInitialSeeder> { RoomDiaryInitialSeeder(mealRecordDao = get(), dispatchers = get()) }
@@ -239,6 +242,7 @@ val dataModule: Module = module {
             searchHistoryDao = database.catalogSearchHistoryDao(),
             localRecipeDao = database.localRecipeDao(),
             localMealPlanDao = database.localMealPlanDao(),
+            assignedPlanDao = database.assignedPlanDao(),
             dispatchers = get(),
             platformCache = getOrNull(),
         )
@@ -246,6 +250,7 @@ val dataModule: Module = module {
     single<CoachingRepository> {
         CoachingRepositoryImpl(
             remoteDataSource = get(),
+            coaching = get(),
             dispatchers = get(),
         )
     }
@@ -456,6 +461,7 @@ val presentationModule: Module = module {
             dispatchers = get(),
             diaryRepository = get(),
             socialRepository = get(),
+            coachPlans = get(),
         )
     }
     factory { CoachStudentsUiStateMapper() }
@@ -471,11 +477,28 @@ val presentationModule: Module = module {
     factory {
         StudentCoachingCommandsFlowHandler(
             coachingRepository = get(),
-            mealPlanRepository = get(),
+            socialRepository = get(),
             dispatchers = get(),
         )
     }
     factory { StudentCoachingUiStateMapper() }
+    factory { dev.andre.nutritionist.presentation.assignedplans.AssignedPlansUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.assignedplans.AssignedPlansCommandsFlowHandler(
+            coachPlans = get(),
+            coachingRepository = get(),
+            socialRepository = get(),
+            applyDay = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.assignedplans.AssignedPlansUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.assignedplans.AssignedPlansViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
     factory {
         StudentCoachingViewModel(
             update = get(),
@@ -484,18 +507,20 @@ val presentationModule: Module = module {
         )
     }
 
-    factory { CoachStudentMenuUpdate() }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUpdate() }
     factory {
-        CoachStudentMenuCommandsFlowHandler(
+        dev.andre.nutritionist.presentation.coaching.ClientDiaryCommandsFlowHandler(
             coachingRepository = get(),
+            coachPlans = get(),
             mealPlanRepository = get(),
             diaryRepository = get(),
+            socialRepository = get(),
             dispatchers = get(),
         )
     }
-    factory { CoachStudentMenuUiStateMapper() }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUiStateMapper() }
     factory {
-        CoachStudentMenuViewModel(
+        dev.andre.nutritionist.presentation.coaching.ClientDiaryViewModel(
             update = get(),
             commandsFlowHandler = get(),
             uiStateMapper = get(),

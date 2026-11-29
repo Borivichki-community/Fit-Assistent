@@ -244,10 +244,12 @@ class RecipeGrpcRemoteDataSource(
         linkId: CoachLinkId,
         accept: Boolean,
         idempotencyKey: String?,
+        canViewDiary: Boolean?,
     ): Result<CoachStudentLink> = executeMapped {
         val request = RespondCoachInviteRequest(
             linkId = linkId.raw,
             accept = accept,
+            canViewDiary = canViewDiary,
         )
         client.respondCoachInvite(request, idempotencyKey).link.toDomain()
     }

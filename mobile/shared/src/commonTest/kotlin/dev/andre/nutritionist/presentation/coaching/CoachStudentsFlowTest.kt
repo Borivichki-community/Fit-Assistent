@@ -1,15 +1,21 @@
 package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.domain.model.CoachLinkId
+import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.fake.FakeCoachPlanRepository
 import dev.andre.nutritionist.fake.FakeCoachingRepository
+import dev.andre.nutritionist.fake.FakeDiaryRepository
+import dev.andre.nutritionist.fake.FakeSocialRepository
+import dev.andre.nutritionist.fake.planAssignment
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -18,24 +24,48 @@ import kotlin.test.assertTrue
 class CoachStudentsFlowTest {
 
     @Test
-    fun searchAndAttentionFilterUseClientNamesAndKnownDiaryState() {
-        val first = CoachStudentLink(CoachLinkId("first"), UserId("coach"), UserId("client-1"), CoachLinkStatus.ACTIVE)
-        val second = CoachStudentLink(CoachLinkId("second"), UserId("coach"), UserId("client-2"), CoachLinkStatus.ACTIVE)
+    fun searchAndFiltersSeparateClientsByWhatTheyNeed() {
+        val today = LocalDate(2026, 12, 2)
+        fun link(id: String, status: CoachLinkStatus = CoachLinkStatus.ACTIVE) = CoachStudentLink(
+            id = CoachLinkId(id),
+            coachId = UserId("coach"),
+            studentId = UserId("client-$id"),
+            status = status,
+            canViewDiary = true,
+            initiator = CoachLinkInitiator.STUDENT,
+        )
+        val waiting = link("waiting")
+        val silent = link("silent")
+        val applicant = link("applicant", CoachLinkStatus.PENDING)
+        val menu = listOf(planAssignment(startDate = today))
         val state = CoachStudentsState(
-            content = CoachStudentsState.Content.Loaded(listOf(first, second)),
-            overview = mapOf(
-                first.studentId to CoachClientOverview("Мария Петрова", meals = emptyList()),
-                second.studentId to CoachClientOverview("Марина Соколова"),
+            today = today,
+            content = CoachStudentsState.Content.Loaded(
+                listOf(silent, waiting, applicant, link("gone", CoachLinkStatus.REVOKED)),
             ),
-            searchQuery = "мар",
-            filter = CoachClientFilter.NEEDS_ATTENTION,
+            overview = mapOf(
+                waiting.studentId to CoachClientOverview("Мария Петрова", meals = emptyList(), assignments = emptyList()),
+                silent.studentId to CoachClientOverview("Марина Соколова", meals = emptyList(), assignments = menu),
+                applicant.studentId to CoachClientOverview("Пётр"),
+            ),
         )
 
-        val mapped = CoachStudentsUiStateMapper().map(state)
-        val clients = assertIs<CoachStudentsUiState.Content.Success>(mapped.content).links
-        assertEquals(listOf("Мария Петрова"), clients.map { it.studentLabel })
-        assertEquals(listOf("2", "1", "2"), mapped.filters.map { it.countLabel })
-        assertEquals(false, clients.single().nutrition?.hasEntries)
+        val all = CoachStudentsUiStateMapper().map(state)
+        val clients = assertIs<CoachStudentsUiState.Content.Success>(all.content).links
+        assertEquals(
+            listOf(CoachClientState.REQUEST, CoachClientState.AWAITING_MENU, CoachClientState.OFFLINE),
+            clients.map { it.state },
+        )
+        // Все, требуют внимания, на связи, офлайн.
+        assertEquals(listOf("3", "2", "0", "1"), all.filters.map { it.countLabel })
+
+        val searched = CoachStudentsUiStateMapper().map(
+            state.copy(searchQuery = "мар", filter = CoachClientFilter.NEEDS_ATTENTION),
+        )
+        assertEquals(
+            listOf("Мария Петрова"),
+            assertIs<CoachStudentsUiState.Content.Success>(searched.content).links.map { it.studentLabel },
+        )
     }
 
     @Test
@@ -116,7 +146,13 @@ class CoachStudentsFlowTest {
                 ),
             )
         }
-        val handler = CoachStudentsCommandsFlowHandler(repo, TestCoroutineDispatchers())
+        val handler = CoachStudentsCommandsFlowHandler(
+            coachingRepository = repo,
+            dispatchers = TestCoroutineDispatchers(),
+            diaryRepository = FakeDiaryRepository(),
+            socialRepository = FakeSocialRepository(),
+            coachPlans = FakeCoachPlanRepository(),
+        )
 
         val loadEvents = handler.handle(flowOf(CoachStudentsCommand.LoadLinks(UserId("coach-1")))).toList()
         val loaded = assertIs<CoachStudentsEvent.Internal.LinksLoaded>(loadEvents.single())

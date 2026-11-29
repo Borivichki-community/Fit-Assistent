@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.CircleIconButton
 import dev.andre.nutritionist.android.ui.components.FitIcons
@@ -39,7 +38,6 @@ import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
-import dev.andre.nutritionist.presentation.coaching.CoachStudentsUiState
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsViewModel
 import org.koin.androidx.compose.koinViewModel
 
@@ -63,7 +61,7 @@ internal fun CoachWorkspaceRoute(
 ) {
     var page by rememberSaveable { mutableStateOf(CoachingPage.CLIENTS) }
     var selectedStudent by rememberSaveable { mutableStateOf<String?>(null) }
-    val students by studentsViewModel.state.collectAsStateWithLifecycle()
+    var assignOnOpen by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = page == CoachingPage.CLIENTS && selectedStudent != null) { selectedStudent = null }
     Scaffold(
         bottomBar = {
@@ -78,21 +76,25 @@ internal fun CoachWorkspaceRoute(
                     CoachStudentsRoute(
                         coachUserId = coachUserId,
                         onBackClick = onBackClick,
-                        onNavigateToStudentMenu = { selectedStudent = it.raw },
+                        onOpenClient = { studentId, openAssign ->
+                            assignOnOpen = openAssign
+                            selectedStudent = studentId.raw
+                        },
                         onNavigateToMealPlans = { page = CoachingPage.PLANS },
                         modifier = contentModifier,
-                        showMealPlansShortcut = false,
                         onNotificationsClick = onNotificationsClick,
                         viewModel = studentsViewModel,
                     )
                 } else {
-                    CoachStudentMenuRoute(
+                    ClientDiaryRoute(
+                        coachId = coachUserId,
                         studentId = UserId(student),
                         onBackClick = { selectedStudent = null },
                         onNavigateToMealPlans = { page = CoachingPage.PLANS },
                         modifier = contentModifier,
-                        studentLabel = (students.content as? CoachStudentsUiState.Content.Success)?.links
-                            ?.firstOrNull { it.studentId.raw == student }?.studentLabel,
+                        openAssign = assignOnOpen,
+                        onOpenRecipe = onOpenRecipe,
+                        onOpenProduct = onOpenProduct,
                     )
                 }
             }

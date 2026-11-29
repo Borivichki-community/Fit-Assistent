@@ -2,6 +2,8 @@ package dev.andre.nutritionist.domain.repository
 
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
+import dev.andre.nutritionist.domain.model.ClientTargets
+import dev.andre.nutritionist.domain.model.Entitlement
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
@@ -22,10 +24,30 @@ interface CoachingRepository {
         canViewDiary: Boolean = false,
     ): Result<CoachStudentLink>
 
+    /** Заявка клиента тренеру. */
+    suspend fun requestCoach(
+        coachId: UserId,
+        canViewDiary: Boolean,
+    ): Result<CoachStudentLink>
+
+    /** Ответ на приглашение или заявку. [canViewDiary] учитывается только в ответе клиента. */
     suspend fun respondCoachInvite(
         linkId: CoachLinkId,
         accept: Boolean,
+        canViewDiary: Boolean? = null,
     ): Result<CoachStudentLink>
+
+    suspend fun updateDiaryAccess(
+        linkId: CoachLinkId,
+        canViewDiary: Boolean,
+    ): Result<CoachStudentLink>
+
+    /** Прекращает связь или отзывает заявку. */
+    suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink>
+
+    suspend fun getEntitlements(): Result<List<Entitlement>>
+
+    suspend fun getClientTargets(clientId: UserId): Result<ClientTargets>
 
     suspend fun grantAccess(
         userId: UserId,

@@ -84,6 +84,8 @@ fun MealItemRow(
     onDragCancel: () -> Unit = {},
     canDelete: Boolean = true,
     modifier: Modifier = Modifier,
+    /** Только просмотр: без удаления, перетаскивания, избранного и изменения порций (дневник клиента у тренера). */
+    readOnly: Boolean = false,
 ) {
     val extendedColors = FitThemeTokens.colors
     val shadowElevation = if (extendedColors.isDark) 0.dp else 2.dp
@@ -124,8 +126,8 @@ fun MealItemRow(
         state = dismissState,
         modifier = modifier.clip(shape),
         enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = canDelete,
-        gesturesEnabled = !isDragging,
+        enableDismissFromEndToStart = canDelete && !readOnly,
+        gesturesEnabled = !isDragging && !readOnly,
         backgroundContent = {
             if (hintOffset.value != 0f || dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
                 Box(
@@ -141,7 +143,8 @@ fun MealItemRow(
             modifier = Modifier.graphicsLayer { translationX = hintOffset.value }
                 .fillMaxWidth()
                 .onGloballyPositioned { coords -> boundsInWindow = coords.boundsInWindow() }
-                .pointerInput(entry.id) {
+                .pointerInput(entry.id, readOnly) {
+                    if (readOnly) return@pointerInput
                     detectDragGesturesAfterLongPress(
                         onDragStart = { localOffset ->
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -158,7 +161,7 @@ fun MealItemRow(
                 .alpha(if (isDragging) 0.35f else 1f)
                 .clickable(onClick = onClick)
                 .semantics {
-                    if (canDelete) {
+                    if (canDelete && !readOnly) {
                         customActions = listOf(CustomAccessibilityAction(deleteLabel) { currentDelete(); true })
                     }
                 }
@@ -201,19 +204,21 @@ fun MealItemRow(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
-                            Icon(
-                                imageVector = FitIcons.Heart,
-                                contentDescription = stringResource(R.string.diary_favorite),
-                                tint = if (entry.isFavorite) {
-                                    extendedColors.emeraldAccent
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
-                                },
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable(onClick = onFavoriteClick)
-                                    .testTag("meal_favorite_heart_${entry.id.raw}"),
-                            )
+                            if (!readOnly) {
+                                Icon(
+                                    imageVector = FitIcons.Heart,
+                                    contentDescription = stringResource(R.string.diary_favorite),
+                                    tint = if (entry.isFavorite) {
+                                        extendedColors.emeraldAccent
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                    },
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clickable(onClick = onFavoriteClick)
+                                        .testTag("meal_favorite_heart_${entry.id.raw}"),
+                                )
+                            }
                         }
 
                         Row(
@@ -240,12 +245,15 @@ fun MealItemRow(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
-                            DotSeparator()
-                            Text(
-                                text = entry.durationLabel,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            // Времени готовки в записи дневника нет: тренеру его не показываем.
+                            if (!readOnly) {
+                                DotSeparator()
+                                Text(
+                                    text = entry.durationLabel,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
 
                         Text(
@@ -277,7 +285,7 @@ fun MealItemRow(
                         color = extendedColors.emeraldAccent,
                         style = MaterialTheme.typography.labelSmall,
                     )
-                    if (entry.canScalePortions) {
+                    if (entry.canScalePortions && !readOnly) {
                         TextButton(
                             onClick = { onScalePortion(-0.5) },
                             modifier = Modifier.width(44.dp).testTag("decrease_portions_${entry.id.raw}"),

@@ -11,6 +11,9 @@ import dev.andre.nutritionist.domain.model.findItem
 import dev.andre.nutritionist.domain.model.withItem
 import dev.andre.nutritionist.domain.model.withoutItem
 
+/** Тренерские рационы длятся от 1 до 30 дней: больший срок сервер не примет. */
+private const val MAX_PLAN_DAYS = 30
+
 class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansCommand, MealPlansNews>() {
 
     override fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.update(event: MealPlansEvent) {
@@ -44,7 +47,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
             is MealPlansEvent.Ui.TitleChanged -> state { copy(titleInput = event.value) }
             is MealPlansEvent.Ui.DescriptionChanged -> state { copy(descriptionInput = event.value) }
-            is MealPlansEvent.Ui.DurationDaysSelected -> state { copy(durationDays = event.days.coerceIn(1, 7)) }
+            is MealPlansEvent.Ui.DurationDaysSelected -> state { copy(durationDays = event.days.coerceIn(1, MAX_PLAN_DAYS)) }
             is MealPlansEvent.Ui.AccessModeSelected -> {
                 val allowed = when {
                     state.clientPlansOnly -> AccessMode.COACH_ASSIGNED

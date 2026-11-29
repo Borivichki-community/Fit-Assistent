@@ -86,6 +86,33 @@ service RecipeAiService {
 
   // CheckCoachAccess verifies whether a caller has access to view/edit target user's nutrition data.
   rpc CheckCoachAccess(CheckCoachAccessRequest) returns (CheckCoachAccessResponse);
+
+  // RequestCoach sends an application from a client to a coach.
+  rpc RequestCoach(RequestCoachRequest) returns (RequestCoachResponse);
+
+  // UpdateCoachLink changes the client's permission to read the diary.
+  rpc UpdateCoachLink(UpdateCoachLinkRequest) returns (UpdateCoachLinkResponse);
+
+  // EndCoachLink ends a relationship or withdraws a pending one. Either participant may call it.
+  rpc EndCoachLink(EndCoachLinkRequest) returns (EndCoachLinkResponse);
+
+  // AssignMealPlan proposes a coach's 1-30 day plan to an active client.
+  rpc AssignMealPlan(AssignMealPlanRequest) returns (AssignMealPlanResponse);
+
+  // RespondMealPlanAssignment accepts a proposed plan with a start date, or declines it.
+  rpc RespondMealPlanAssignment(RespondMealPlanAssignmentRequest) returns (RespondMealPlanAssignmentResponse);
+
+  // CancelMealPlanAssignment withdraws a proposal that has not been answered.
+  rpc CancelMealPlanAssignment(CancelMealPlanAssignmentRequest) returns (CancelMealPlanAssignmentResponse);
+
+  // ListMealPlanAssignments lists plans assigned by or to the caller.
+  rpc ListMealPlanAssignments(ListMealPlanAssignmentsRequest) returns (ListMealPlanAssignmentsResponse);
+
+  // ListMyEntitlements lists the caller's personal and paid access with its term.
+  rpc ListMyEntitlements(ListMyEntitlementsRequest) returns (ListMyEntitlementsResponse);
+
+  // ActivatePurchase turns a store receipt into access once a payment gateway verifies it.
+  rpc ActivatePurchase(ActivatePurchaseRequest) returns (ActivatePurchaseResponse);
 }
 
 // TargetPeriod specifies the timeframe or specific meal to plan.
@@ -251,6 +278,29 @@ enum GrantSource {
 }
 
 // CoachLinkStatus specifies current status of coach-student partnership.
+enum CoachLinkInitiator {
+  COACH_LINK_INITIATOR_UNSPECIFIED = 0;
+  COACH_LINK_INITIATOR_COACH = 1;
+  COACH_LINK_INITIATOR_STUDENT = 2;
+}
+
+// PlanAssignmentStatus is the client's answer to a proposed plan.
+enum PlanAssignmentStatus {
+  PLAN_ASSIGNMENT_STATUS_UNSPECIFIED = 0;
+  PLAN_ASSIGNMENT_STATUS_PROPOSED = 1;
+  PLAN_ASSIGNMENT_STATUS_ACCEPTED = 2;
+  PLAN_ASSIGNMENT_STATUS_DECLINED = 3;
+  PLAN_ASSIGNMENT_STATUS_CANCELLED = 4;
+}
+
+// PaymentProvider names the store that issued a receipt.
+enum PaymentProvider {
+  PAYMENT_PROVIDER_UNSPECIFIED = 0;
+  PAYMENT_PROVIDER_RUSTORE = 1;
+  PAYMENT_PROVIDER_GOOGLE_PLAY = 2;
+  PAYMENT_PROVIDER_YOOKASSA = 3;
+}
+
 enum CoachLinkStatus {
   COACH_LINK_STATUS_UNSPECIFIED = 0;
   COACH_LINK_STATUS_PENDING = 1;
@@ -384,6 +434,34 @@ message CoachStudentLinkProto {
   google.protobuf.Timestamp updated_at = 7;
   // Latest feedback for an active relationship.
   string feedback = 8;
+  // Who sent the invitation or application; the other side answers it.
+  CoachLinkInitiator initiator = 9;
+}
+
+// PlanAssignmentProto is a coach's plan proposed to a client.
+message PlanAssignmentProto {
+  string id = 1;
+  string link_id = 2;
+  string coach_id = 3;
+  string student_id = 4;
+  PlanAssignmentStatus status = 5;
+  // ISO date. The coach's suggestion while proposed, the client's choice once accepted.
+  string start_date = 6;
+  string note = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  MealPlanTemplateProto meal_plan = 10;
+  // Whether the client currently has access to the plan's dishes.
+  bool has_access = 11;
+  // Absent when the access has no term.
+  google.protobuf.Timestamp access_expires_at = 12;
+}
+
+// EntitlementProto is a grant together with the title of what it opens.
+message EntitlementProto {
+  AccessGrantProto grant = 1;
+  string title = 2;
+  bool is_active = 3;
 }
 
 // AccessGrantProto represents granted access to a protected recipe or meal plan.
@@ -614,6 +692,8 @@ message InviteStudentResponse {
 message RespondCoachInviteRequest {
   string link_id = 1;
   bool accept = 2;
+  // Used only when the client answers: whether the coach may read the diary.
+  optional bool can_view_diary = 3;
 }
 
 // RespondCoachInviteResponse returns the updated link status.
@@ -676,4 +756,104 @@ message CheckCoachAccessRequest {
 message CheckCoachAccessResponse {
   bool has_access = 1;
   bool can_view_diary = 2;
+}
+
+// RequestCoachRequest sends an application from the caller to a coach.
+message RequestCoachRequest {
+  string coach_id = 1;
+  bool can_view_diary = 2;
+}
+
+// RequestCoachResponse returns the relationship.
+message RequestCoachResponse {
+  CoachStudentLinkProto link = 1;
+}
+
+// UpdateCoachLinkRequest changes the diary permission.
+message UpdateCoachLinkRequest {
+  string link_id = 1;
+  bool can_view_diary = 2;
+}
+
+// UpdateCoachLinkResponse returns the relationship.
+message UpdateCoachLinkResponse {
+  CoachStudentLinkProto link = 1;
+}
+
+// EndCoachLinkRequest ends a relationship.
+message EndCoachLinkRequest {
+  string link_id = 1;
+}
+
+// EndCoachLinkResponse returns the ended relationship.
+message EndCoachLinkResponse {
+  CoachStudentLinkProto link = 1;
+}
+
+// AssignMealPlanRequest proposes a plan to the client of a relationship.
+message AssignMealPlanRequest {
+  string link_id = 1;
+  string plan_id = 2;
+  string note = 3;
+  // Optional ISO date suggested by the coach.
+  string suggested_start_date = 4;
+}
+
+// AssignMealPlanResponse returns the proposal.
+message AssignMealPlanResponse {
+  PlanAssignmentProto assignment = 1;
+}
+
+// RespondMealPlanAssignmentRequest answers a proposal.
+message RespondMealPlanAssignmentRequest {
+  string assignment_id = 1;
+  bool accept = 2;
+  // ISO date, required to accept.
+  string start_date = 3;
+}
+
+// RespondMealPlanAssignmentResponse returns the answered proposal.
+message RespondMealPlanAssignmentResponse {
+  PlanAssignmentProto assignment = 1;
+}
+
+// CancelMealPlanAssignmentRequest withdraws a proposal.
+message CancelMealPlanAssignmentRequest {
+  string assignment_id = 1;
+}
+
+// CancelMealPlanAssignmentResponse returns the withdrawn proposal.
+message CancelMealPlanAssignmentResponse {
+  PlanAssignmentProto assignment = 1;
+}
+
+// ListMealPlanAssignmentsRequest filters the caller's assignments.
+message ListMealPlanAssignmentsRequest {
+  PlanAssignmentStatus status_filter = 1;
+}
+
+// ListMealPlanAssignmentsResponse returns assignments, newest first.
+message ListMealPlanAssignmentsResponse {
+  repeated PlanAssignmentProto assignments = 1;
+}
+
+// ListMyEntitlementsRequest lists the caller's access.
+message ListMyEntitlementsRequest {}
+
+// ListMyEntitlementsResponse returns the caller's access, newest first.
+message ListMyEntitlementsResponse {
+  repeated EntitlementProto entitlements = 1;
+}
+
+// ActivatePurchaseRequest carries a store receipt.
+message ActivatePurchaseRequest {
+  PaymentProvider provider = 1;
+  string receipt = 2;
+  string target_type = 3;
+  string target_id = 4;
+}
+
+// ActivatePurchaseResponse returns the opened access.
+message ActivatePurchaseResponse {
+  AccessGrantProto grant = 1;
 }

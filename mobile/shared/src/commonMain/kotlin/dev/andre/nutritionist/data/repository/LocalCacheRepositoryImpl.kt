@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.data.local.dao.AssignedPlanDao
 import dev.andre.nutritionist.data.local.dao.CatalogSearchHistoryDao
 import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
 import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
@@ -14,6 +15,7 @@ class LocalCacheRepositoryImpl(
     private val searchHistoryDao: CatalogSearchHistoryDao,
     private val localRecipeDao: LocalRecipeDao,
     private val localMealPlanDao: LocalMealPlanDao,
+    private val assignedPlanDao: AssignedPlanDao,
     private val dispatchers: CoroutineDispatchers,
     private val platformCache: PlatformCache? = null,
 ) : LocalCacheRepository {
@@ -23,6 +25,7 @@ class LocalCacheRepositoryImpl(
             searchHistoryDao.clear(userId.raw)
             localRecipeDao.deleteSyncedOfOthers(userId.raw)
             localMealPlanDao.deleteSyncedOfOthers(userId.raw)
+            assignedPlanDao.deleteOfOthers(userId.raw)
             platformCache?.clear()
             Unit
         }.onFailure { if (it is CancellationException) throw it }

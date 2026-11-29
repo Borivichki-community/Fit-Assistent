@@ -2,13 +2,16 @@ package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CoachLinkId
+import dev.andre.nutritionist.domain.model.CoachLinkStatus
+import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.IdempotencyKey
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.repository.CoachPlanRepository
 import dev.andre.nutritionist.domain.repository.CoachingRepository
 import dev.andre.nutritionist.domain.repository.DiaryRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
-import dev.andre.nutritionist.domain.model.CoachLinkStatus
-import dev.andre.nutritionist.domain.model.CoachStudentLink
-import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -19,95 +22,125 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 class CoachStudentsCommandsFlowHandler(
     private val coachingRepository: CoachingRepository,
     private val dispatchers: CoroutineDispatchers,
-    private val diaryRepository: DiaryRepository? = null,
-    private val socialRepository: SocialRepository? = null,
+    private val diaryRepository: DiaryRepository,
+    private val socialRepository: SocialRepository,
+    private val coachPlans: CoachPlanRepository,
+    private val now: () -> Instant = { Clock.System.now() },
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : CommandsFlowHandler<CoachStudentsCommand, CoachStudentsEvent> {
 
     override fun handle(commands: Flow<CoachStudentsCommand>): Flow<CoachStudentsEvent> = flow {
         commands.collect { command ->
-            when (command) {
-                is CoachStudentsCommand.PublishFeedback -> {
-                    val key = command.key ?: IdempotencyKey.generate()
-                    val result = withContext(dispatchers.io) {
-                        coachingRepository.publishFeedback(command.linkId, command.text, key)
-                    }
-                    result.fold(
-                        onSuccess = { emit(CoachStudentsEvent.Internal.FeedbackPublished(command.linkId, it)) },
-                        onFailure = {
-                            if (it is CancellationException) throw it
-                            emit(CoachStudentsEvent.Internal.FeedbackFailed(key))
-                        },
-                    )
-                }
-                is CoachStudentsCommand.LoadLinks -> {
-                    val result = withContext(dispatchers.io) {
-                        coachingRepository.getCoachLinks()
-                    }
-                    result.fold(
-                        onSuccess = { links ->
-                            val coachLinks = links.filter {
-                                command.coachUserId.raw.isBlank() || it.coachId == command.coachUserId
-                            }
-                            val overview = withContext(dispatchers.io) { clientOverview(coachLinks) }
-                            emit(CoachStudentsEvent.Internal.LinksLoaded(coachLinks, overview))
-                        },
-                        onFailure = { error ->
-                            if (error is CancellationException) throw error
-                            emit(CoachStudentsEvent.Internal.LinksFailed(error))
-                        },
-                    )
-                }
-
-                is CoachStudentsCommand.InviteStudent -> {
-                    val result = withContext(dispatchers.io) {
-                        coachingRepository.inviteStudent(
-                            studentId = command.studentId,
-                            canViewDiary = command.canViewDiary,
+            val event = withContext(dispatchers.io) {
+                when (command) {
+                    is CoachStudentsCommand.PublishFeedback -> {
+                        val key = command.key ?: IdempotencyKey.generate()
+                        coachingRepository.publishFeedback(command.linkId, command.text, key).fold(
+                            onSuccess = { CoachStudentsEvent.Internal.FeedbackPublished(command.linkId, it) },
+                            onFailure = {
+                                it.rethrowCancellation()
+                                CoachStudentsEvent.Internal.FeedbackFailed(key)
+                            },
                         )
                     }
-                    result.fold(
-                        onSuccess = { link ->
-                            emit(CoachStudentsEvent.Internal.StudentInvited(link))
-                        },
-                        onFailure = { error ->
-                            if (error is CancellationException) throw error
-                            emit(CoachStudentsEvent.Internal.InviteFailed(error))
-                        },
+
+                    is CoachStudentsCommand.LoadLinks -> load(command.coachUserId)
+
+                    is CoachStudentsCommand.InviteStudent ->
+                        coachingRepository.inviteStudent(command.studentId, command.canViewDiary).fold(
+                            onSuccess = { CoachStudentsEvent.Internal.StudentInvited(it) },
+                            onFailure = { CoachStudentsEvent.Internal.InviteFailed(it.rethrowCancellation()) },
+                        )
+
+                    is CoachStudentsCommand.RespondRequest -> linkResult(
+                        command.linkId,
+                        coachingRepository.respondCoachInvite(command.linkId, command.accept),
                     )
+
+                    is CoachStudentsCommand.EndLink ->
+                        linkResult(command.linkId, coachingRepository.endLink(command.linkId))
                 }
             }
+            emit(event)
         }
     }
 
-    private suspend fun clientOverview(links: List<CoachStudentLink>): Map<UserId, CoachClientOverview> {
+    private suspend fun load(coachId: UserId): CoachStudentsEvent {
+        val links = coachingRepository.getCoachLinks()
+            .getOrElse { return CoachStudentsEvent.Internal.LinksFailed(it.rethrowCancellation()) }
+            .filter { coachId.raw.isBlank() || it.coachId == coachId }
+        val today = now().toLocalDateTime(timeZone()).date
+        return CoachStudentsEvent.Internal.LinksLoaded(links, overview(coachId, links), today)
+    }
+
+    private suspend fun overview(
+        coachId: UserId,
+        links: List<CoachStudentLink>,
+    ): Map<UserId, CoachClientOverview> {
         if (links.isEmpty()) return emptyMap()
-        val names = links.map { it.studentId }.distinct().chunked(50).flatMap { ids ->
-            socialRepository?.getPublicProfiles(ids)?.valueOrNull().orEmpty()
-        }.associate { it.userId to it.displayName.takeIf(String::isNotBlank) }
-        val date = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
-        return links.chunked(4).flatMap { batch ->
+        val profiles = links.map { it.studentId }.distinct().chunked(PROFILE_BATCH)
+            .flatMap { socialRepository.getPublicProfiles(it).valueOrNull().orEmpty() }
+            .associateBy { it.userId }
+        val assignments = coachPlans.refresh(coachId).valueOrNull()?.filter { it.coachId == coachId }
+        val today = now().toLocalDateTime(timeZone()).date
+        val from = DateFormatter.addDays(today, 1 - HISTORY_DAYS)
+        return links.chunked(PARALLEL_CLIENTS).flatMap { batch ->
             coroutineScope {
                 batch.map { link ->
                     async {
-                        val meals = if (link.status == CoachLinkStatus.ACTIVE && link.canViewDiary) {
-                            diaryRepository?.getRange(date, date, link.studentId)?.valueOrNull()
+                        val isReadable = link.status == CoachLinkStatus.ACTIVE && link.canViewDiary
+                        val records = if (isReadable) {
+                            diaryRepository.getRange(
+                                fromIso = from.toString(),
+                                untilIso = today.toString(),
+                                targetUserId = link.studentId,
+                                timeZone = timeZone().id,
+                            ).valueOrNull()
                         } else {
                             null
                         }
-                        link.studentId to CoachClientOverview(names[link.studentId], meals)
+                        val profile = profiles[link.studentId]
+                        link.studentId to CoachClientOverview(
+                            name = profile?.displayName?.takeIf(String::isNotBlank),
+                            avatar = profile?.avatarImageId,
+                            meals = records?.map { DatedMeal(it.recordedAt.toLocalDateTime(timeZone()).date, it) },
+                            targets = if (isReadable) {
+                                coachingRepository.getClientTargets(link.studentId).valueOrNull()
+                            } else {
+                                null
+                            },
+                            assignments = assignments?.filter { it.studentId == link.studentId },
+                        )
                     }
                 }.awaitAll()
             }
         }.toMap()
     }
 
+    private fun linkResult(linkId: CoachLinkId, result: Result<CoachStudentLink>): CoachStudentsEvent =
+        result.fold(
+            onSuccess = { CoachStudentsEvent.Internal.LinkChanged(it) },
+            onFailure = { CoachStudentsEvent.Internal.LinkFailed(linkId, it.rethrowCancellation()) },
+        )
+
+    private fun Throwable.rethrowCancellation(): Throwable {
+        if (this is CancellationException) throw this
+        return this
+    }
+
     private fun <T> Result<T>.valueOrNull(): T? {
-        val failure = exceptionOrNull()
-        if (failure is CancellationException) throw failure
+        exceptionOrNull()?.rethrowCancellation()
         return getOrNull()
+    }
+
+    private companion object {
+        const val HISTORY_DAYS = 7
+        const val PROFILE_BATCH = 50
+        const val PARALLEL_CLIENTS = 4
     }
 }

@@ -1,17 +1,28 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.ClientTargets
 import dev.andre.nutritionist.domain.model.CoachLinkId
-import dev.andre.nutritionist.domain.model.IdempotencyKey
-
 import dev.andre.nutritionist.domain.model.CoachStudentLink
-import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.model.IdempotencyKey
+import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.PlanAssignment
+import dev.andre.nutritionist.domain.model.UserId
+import kotlinx.datetime.LocalDate
 
-enum class CoachClientFilter { ALL, NEEDS_ATTENTION, ACTIVE }
+enum class CoachClientFilter { ALL, NEEDS_ATTENTION, ACTIVE, OFFLINE }
 
+/** Запись дневника вместе с локальной датой, на которую она приходится. */
+data class DatedMeal(val date: LocalDate, val record: MealRecord)
+
+/** Что известно о клиенте. null означает «загрузить не удалось или доступа нет». */
 data class CoachClientOverview(
     val name: String? = null,
-    val meals: List<MealRecord>? = null,
+    val avatar: ImageId? = null,
+    /** Записи за последнюю неделю. */
+    val meals: List<DatedMeal>? = null,
+    val targets: ClientTargets? = null,
+    val assignments: List<PlanAssignment>? = null,
 )
 
 data class CoachStudentsState(
@@ -26,6 +37,8 @@ data class CoachStudentsState(
     val feedback: FeedbackEditor? = null,
     val overview: Map<UserId, CoachClientOverview> = emptyMap(),
     val filter: CoachClientFilter = CoachClientFilter.ALL,
+    val today: LocalDate = LocalDate(1970, 1, 1),
+    val busyLinkIds: Set<CoachLinkId> = emptySet(),
 ) {
     data class FeedbackEditor(val linkId: CoachLinkId, val text: String = "", val status: FeedbackStatus = FeedbackStatus.Draft)
 

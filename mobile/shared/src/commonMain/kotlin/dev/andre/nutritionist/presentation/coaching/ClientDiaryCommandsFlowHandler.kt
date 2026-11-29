@@ -1,0 +1,184 @@
+package dev.andre.nutritionist.presentation.coaching
+
+import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
+import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.CoachLinkStatus
+import dev.andre.nutritionist.domain.model.GrantSource
+import dev.andre.nutritionist.domain.model.GrantTargetType
+import dev.andre.nutritionist.domain.model.MealPlanSearchCriteria
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.repository.CoachPlanRepository
+import dev.andre.nutritionist.domain.repository.CoachingRepository
+import dev.andre.nutritionist.domain.repository.DiaryRepository
+import dev.andre.nutritionist.domain.repository.MealPlanRepository
+import dev.andre.nutritionist.domain.repository.SocialRepository
+import dev.andre.nutritionist.presentation.formatters.DateFormatter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+
+class ClientDiaryCommandsFlowHandler(
+    private val coachingRepository: CoachingRepository,
+    private val coachPlans: CoachPlanRepository,
+    private val mealPlanRepository: MealPlanRepository,
+    private val diaryRepository: DiaryRepository,
+    private val socialRepository: SocialRepository,
+    private val dispatchers: CoroutineDispatchers,
+    private val now: () -> Instant = { Clock.System.now() },
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+) : CommandsFlowHandler<ClientDiaryCommand, ClientDiaryEvent> {
+
+    override fun handle(commands: Flow<ClientDiaryCommand>): Flow<ClientDiaryEvent> = channelFlow {
+        commands.collect { command ->
+            // Команды независимы: медленная неделя не должна задерживать отправку.
+            launch {
+                val event = withContext(dispatchers.io) {
+                    when (command) {
+                        is ClientDiaryCommand.Load -> load(command.coachId, command.studentId, command.date)
+
+                        is ClientDiaryCommand.LoadWeek -> ClientDiaryEvent.Internal.WeekLoaded(
+                            DateFormatter.mondayOf(command.date),
+                            week(command.studentId, command.date),
+                        )
+
+                        is ClientDiaryCommand.Assign -> assign(command)
+
+                        is ClientDiaryCommand.Cancel -> coachPlans.cancel(command.id).fold(
+                            onSuccess = { ClientDiaryEvent.Internal.Cancelled(it) },
+                            onFailure = {
+                                it.rethrowCancellation()
+                                ClientDiaryEvent.Internal.ActionFailed("Не удалось отозвать: клиент мог уже ответить")
+                            },
+                        )
+
+                        is ClientDiaryCommand.SendFeedback ->
+                            coachingRepository.publishFeedback(command.link.id, command.text, command.key).fold(
+                                onSuccess = { ClientDiaryEvent.Internal.FeedbackSent(it, command.isApproval) },
+                                onFailure = {
+                                    it.rethrowCancellation()
+                                    ClientDiaryEvent.Internal.FeedbackFailed(command.isApproval)
+                                },
+                            )
+                    }
+                }
+                send(event)
+            }
+        }
+    }
+
+    private suspend fun load(
+        coachId: UserId,
+        studentId: UserId,
+        date: LocalDate,
+    ): ClientDiaryEvent {
+        val link = coachingRepository.getCoachLinks()
+            .getOrElse {
+                it.rethrowCancellation()
+                return ClientDiaryEvent.Internal.LoadFailed("Не удалось загрузить клиента")
+            }
+            .firstOrNull { it.coachId == coachId && it.studentId == studentId }
+            ?.takeIf { it.status == CoachLinkStatus.ACTIVE }
+            ?: return ClientDiaryEvent.Internal.LoadFailed("Связь с клиентом не активна")
+        val profile = socialRepository.getPublicProfiles(listOf(studentId)).valueOrNull()?.firstOrNull()
+        val assignments = coachPlans.refresh(coachId).valueOrNull()
+            ?.filter { it.coachId == coachId && it.studentId == studentId }
+        val targets = if (link.canViewDiary) coachingRepository.getClientTargets(studentId).valueOrNull() else null
+        val plans = mealPlanRepository.searchMealPlans(MealPlanSearchCriteria(pageSize = PLAN_PAGE)).valueOrNull()
+            ?.items.orEmpty()
+            .filter { it.authorId == coachId && it.durationDays in 1..MAX_PLAN_DAYS }
+        val week = if (link.canViewDiary) {
+            week(studentId, date)
+        } else {
+            ClientDiaryState.WeekDiary.Unavailable("Клиент закрыл доступ к дневнику")
+        }
+        val overview = CoachClientOverview(
+            name = profile?.displayName?.takeIf(String::isNotBlank),
+            avatar = profile?.avatarImageId,
+            targets = targets,
+            assignments = assignments,
+        )
+        return ClientDiaryEvent.Internal.Loaded(ClientSummary(link, overview, plans), week)
+    }
+
+    private suspend fun week(
+        studentId: UserId,
+        date: LocalDate,
+    ): ClientDiaryState.WeekDiary {
+        val monday = DateFormatter.mondayOf(date)
+        val result = diaryRepository.getRange(
+            fromIso = monday.toString(),
+            untilIso = DateFormatter.addDays(monday, LAST_DAY_OFFSET).toString(),
+            targetUserId = studentId,
+            timeZone = timeZone().id,
+        )
+        return result.fold(
+            onSuccess = { records ->
+                ClientDiaryState.WeekDiary.Loaded(
+                    records.map { DatedMeal(it.recordedAt.toLocalDateTime(timeZone()).date, it) },
+                )
+            },
+            onFailure = {
+                it.rethrowCancellation()
+                ClientDiaryState.WeekDiary.Unavailable(
+                    if (it is DomainError.Forbidden) {
+                        "Нет доступа к дневнику клиента"
+                    } else {
+                        "Дневник не загрузился"
+                    },
+                )
+            },
+        )
+    }
+
+    private suspend fun assign(command: ClientDiaryCommand.Assign): ClientDiaryEvent {
+        val assignment = coachPlans.assign(command.link.id, command.planId, command.note, command.startDate)
+            .getOrElse {
+                it.rethrowCancellation()
+                return ClientDiaryEvent.Internal.AssignFailed(
+                    if (it is DomainError.ValidationError) {
+                        "Этот рацион назначить нельзя: в нём должны быть блюда и от 1 до 30 дней"
+                    } else {
+                        "Не удалось назначить рацион"
+                    },
+                )
+            }
+        // Срок — отдельная выдача доступа: назначение уже состоялось, о неудаче сообщаем отдельно.
+        val termFailed = command.accessDays?.let { days ->
+            val granted = coachingRepository.grantAccess(
+                userId = command.link.studentId,
+                targetType = GrantTargetType.MEAL_PLAN,
+                targetId = command.planId.raw,
+                grantSource = GrantSource.COACH_GRANT,
+                expiresAt = now() + days.days,
+            )
+            granted.exceptionOrNull()?.rethrowCancellation()
+            granted.isFailure
+        } ?: false
+        return ClientDiaryEvent.Internal.Assigned(assignment, termFailed)
+    }
+
+    private fun Throwable.rethrowCancellation(): Throwable {
+        if (this is CancellationException) throw this
+        return this
+    }
+
+    private fun <T> Result<T>.valueOrNull(): T? {
+        exceptionOrNull()?.rethrowCancellation()
+        return getOrNull()
+    }
+
+    private companion object {
+        const val PLAN_PAGE = 50
+        const val MAX_PLAN_DAYS = 30
+        const val LAST_DAY_OFFSET = 6
+    }
+}

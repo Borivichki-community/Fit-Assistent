@@ -10,6 +10,7 @@ import dev.andre.nutritionist.android.auth.AuthEvent
 import dev.andre.nutritionist.android.auth.AuthNews
 import dev.andre.nutritionist.android.auth.AuthViewModel
 import org.koin.androidx.compose.koinViewModel
+import kotlinx.coroutines.flow.transformWhile
 
 /**
  * Stateful контейнер экрана авторизации (LoginRoute).
@@ -27,7 +28,12 @@ fun LoginRoute(
     val context = LocalContext.current
 
     LaunchedEffect(viewModel.news) {
-        viewModel.news.collect { news ->
+        // Канал новостей общий для экранов и отдаёт каждую одному подписчику: перейдя дальше, этот экран
+        // перестаёт читать, иначе во время анимации перехода он забрал бы итог проверки профиля.
+        viewModel.news.transformWhile { news ->
+            emit(news)
+            news != AuthNews.NavigateToMain
+        }.collect { news ->
             when (news) {
                 is AuthNews.LaunchAuthTab -> {
                     context.startActivity(news.intent)

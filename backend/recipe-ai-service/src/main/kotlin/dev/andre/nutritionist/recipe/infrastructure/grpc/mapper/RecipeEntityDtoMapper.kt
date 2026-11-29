@@ -3,24 +3,34 @@ package dev.andre.nutritionist.recipe.infrastructure.grpc.mapper
 import com.budgetntr.proto.recipe.v1.AccessGrantProto
 import com.budgetntr.proto.recipe.v1.AccessMode
 import com.budgetntr.proto.recipe.v1.AuthorType
+import com.budgetntr.proto.recipe.v1.CoachLinkInitiator
 import com.budgetntr.proto.recipe.v1.CoachLinkStatus
 import com.budgetntr.proto.recipe.v1.CoachStudentLinkProto
 import com.budgetntr.proto.recipe.v1.ContentVisibility
+import com.budgetntr.proto.recipe.v1.EntitlementProto
 import com.budgetntr.proto.recipe.v1.GrantSource
 import com.budgetntr.proto.recipe.v1.MealPlanItemProto
 import com.budgetntr.proto.recipe.v1.MealPlanTemplateProto
 import com.budgetntr.proto.recipe.v1.MealType
+import com.budgetntr.proto.recipe.v1.PlanAssignmentProto
+import com.budgetntr.proto.recipe.v1.PlanAssignmentStatus
 import com.budgetntr.proto.recipe.v1.PlanItemType
 import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
 import com.budgetntr.proto.recipe.v1.RecipeProto
 import com.google.protobuf.Timestamp
+import dev.andre.nutritionist.recipe.domain.payment.PaymentProvider
+import dev.andre.nutritionist.recipe.domain.service.AssignmentView
+import dev.andre.nutritionist.recipe.domain.service.CoachLinkService
+import dev.andre.nutritionist.recipe.domain.service.Entitlement
 import dev.andre.nutritionist.recipe.persistence.entity.AccessGrantEntity
+import dev.andre.nutritionist.recipe.persistence.entity.AssignmentStatus
 import dev.andre.nutritionist.recipe.persistence.entity.CoachStudentLinkEntity
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanEntity
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanItemEntity
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeEntity
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeIngredientEntity
 import java.time.Instant
+import com.budgetntr.proto.recipe.v1.PaymentProvider as ProtoPaymentProvider
 
 fun Instant.toProtoTimestamp(): Timestamp =
     Timestamp
@@ -142,7 +152,13 @@ fun CoachStudentLinkEntity.toProto(feedback: String = ""): CoachStudentLinkProto
             runCatching { CoachLinkStatus.valueOf("COACH_LINK_STATUS_${status.uppercase()}") }
                 .getOrDefault(CoachLinkStatus.COACH_LINK_STATUS_UNSPECIFIED),
         ).setCanViewDiary(canViewDiary)
-        .setCreatedAt(createdAt.toProtoTimestamp())
+        .setInitiator(
+            if (initiator == CoachLinkService.INITIATOR_STUDENT) {
+                CoachLinkInitiator.COACH_LINK_INITIATOR_STUDENT
+            } else {
+                CoachLinkInitiator.COACH_LINK_INITIATOR_COACH
+            },
+        ).setCreatedAt(createdAt.toProtoTimestamp())
         .setUpdatedAt(updatedAt.toProtoTimestamp())
         .setFeedback(feedback)
         .build()
@@ -165,3 +181,35 @@ fun AccessGrantEntity.toProto(): AccessGrantProto =
             }
         }.setCreatedAt(createdAt.toProtoTimestamp())
         .build()
+
+fun AssignmentView.toProto(): PlanAssignmentProto =
+    PlanAssignmentProto
+        .newBuilder()
+        .setId(assignment.id.toString())
+        .setLinkId(assignment.linkId.toString())
+        .setCoachId(assignment.coachId)
+        .setStudentId(assignment.studentId)
+        .setStatus(PlanAssignmentStatus.valueOf("PLAN_ASSIGNMENT_STATUS_${assignment.status.name}"))
+        .setStartDate(assignment.startDate?.toString().orEmpty())
+        .setNote(assignment.note.orEmpty())
+        .setCreatedAt(assignment.createdAt.toProtoTimestamp())
+        .setUpdatedAt(assignment.updatedAt.toProtoTimestamp())
+        .setMealPlan(plan.toProto(includeItems = showItems))
+        .setHasAccess(hasAccess)
+        .apply { this@toProto.accessExpiresAt?.let { setAccessExpiresAt(it.toProtoTimestamp()) } }
+        .build()
+
+fun Entitlement.toProto(): EntitlementProto =
+    EntitlementProto
+        .newBuilder()
+        .setGrant(grant.toProto())
+        .setTitle(title)
+        .setIsActive(isActive)
+        .build()
+
+/** null означает «без фильтра». */
+fun PlanAssignmentStatus.toDomain(): AssignmentStatus? =
+    AssignmentStatus.entries.firstOrNull { name == "PLAN_ASSIGNMENT_STATUS_${it.name}" }
+
+fun ProtoPaymentProvider.toDomain(): PaymentProvider =
+    requireNotNull(PaymentProvider.entries.firstOrNull { name == "PAYMENT_PROVIDER_${it.name}" }) { "provider is required" }
