@@ -31,7 +31,7 @@ class AiRecipeCommandsFlowHandlerTest {
 
     @Test
     fun cancelsInFlightGeneration() = runTest {
-        val dispatchers = TestCoroutineDispatchers()
+        val dispatchers = TestCoroutineDispatchers(kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
         val recipes = FakeRecipeRepository().apply { generateDelayMs = 10_000 }
         val catalog = FakeCatalogRepository()
         val handler = AiRecipeCommandsFlowHandler(
@@ -43,6 +43,7 @@ class AiRecipeCommandsFlowHandlerTest {
             kotlinx.coroutines.delay(100)
             emit(AiRecipeCommand.Cancel)
         }).toList()
+        assertEquals(1, recipes.generateCallCount)
         assertEquals(1, recipes.generateCancelledCount)
         assertTrue(events.all { it is AiRecipeEvent.Internal.ProgressUpdated })
     }
