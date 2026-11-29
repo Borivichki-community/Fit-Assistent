@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
@@ -20,6 +21,7 @@ sealed interface CatalogNews {
         val dateEpochMs: Long = 0L,
     ) : CatalogNews
 
+    data class NavigateToAuthor(val authorId: UserId) : CatalogNews
     data object NavigateToCreateRecipe : CatalogNews
     data object NavigateToCreateProduct : CatalogNews
     data class IngredientPicked(val product: Product) : CatalogNews

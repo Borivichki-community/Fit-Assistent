@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.CatalogNutritionFilter
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 
@@ -18,6 +19,9 @@ data class CatalogCardUiModel(
     val dailySharePercentLabel: String = dailyShareLabel,
     val tags: List<String> = emptyList(),
     val isFavorite: Boolean,
+    /** Автор чужой позиции; для своих и системных позиций пусто. */
+    val authorId: UserId? = null,
+    val authorLabel: String? = null,
 )
 
 data class CatalogUiState(

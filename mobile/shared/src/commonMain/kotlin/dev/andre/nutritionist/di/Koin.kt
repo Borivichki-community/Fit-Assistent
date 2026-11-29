@@ -1,5 +1,27 @@
 package dev.andre.nutritionist.di
 
+import dev.andre.nutritionist.presentation.settings.SettingsViewModel
+import dev.andre.nutritionist.presentation.settings.SettingsUpdate
+import dev.andre.nutritionist.presentation.settings.SettingsUiStateMapper
+import dev.andre.nutritionist.presentation.settings.SettingsCommandsFlowHandler
+import dev.andre.nutritionist.presentation.publications.MyPublicationsViewModel
+import dev.andre.nutritionist.presentation.publications.MyPublicationsUpdate
+import dev.andre.nutritionist.presentation.publications.MyPublicationsUiStateMapper
+import dev.andre.nutritionist.presentation.publications.MyPublicationsCommandsFlowHandler
+import dev.andre.nutritionist.presentation.publications.AuthorPageViewModel
+import dev.andre.nutritionist.presentation.publications.AuthorPageUpdate
+import dev.andre.nutritionist.presentation.publications.AuthorPageUiStateMapper
+import dev.andre.nutritionist.presentation.publications.AuthorPageCommandsFlowHandler
+import dev.andre.nutritionist.presentation.notifications.NotificationsViewModel
+import dev.andre.nutritionist.presentation.notifications.NotificationsUpdate
+import dev.andre.nutritionist.presentation.notifications.NotificationsUiStateMapper
+import dev.andre.nutritionist.presentation.notifications.NotificationsCommandsFlowHandler
+import dev.andre.nutritionist.domain.usecase.GetPublicationsUseCase
+import dev.andre.nutritionist.domain.usecase.GetNotificationsUseCase
+import dev.andre.nutritionist.domain.usecase.ExportUserDataUseCase
+import dev.andre.nutritionist.domain.usecase.CopyFromAuthorUseCase
+import dev.andre.nutritionist.domain.repository.LocalCacheRepository
+import dev.andre.nutritionist.data.repository.LocalCacheRepositoryImpl
 import dev.andre.nutritionist.data.local.AppDatabase
 import dev.andre.nutritionist.data.local.DatabaseBuilder
 import dev.andre.nutritionist.data.local.DiaryInitialSeeder
@@ -18,6 +40,8 @@ import dev.andre.nutritionist.data.repository.MealPlanRepositoryImpl
 import dev.andre.nutritionist.data.repository.ProfileRepositoryImpl
 import dev.andre.nutritionist.data.repository.RecipeCatalogRepositoryImpl
 import dev.andre.nutritionist.data.repository.RecipeRepositoryImpl
+import dev.andre.nutritionist.data.repository.SocialRepositoryImpl
+import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.coroutines.DefaultCoroutineDispatchers
@@ -75,6 +99,35 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
 val domainModule: Module = module {
+    factory {
+        ExportUserDataUseCase(
+            profileRepository = get(),
+            diaryRepository = get(),
+            recipeCatalogRepository = get(),
+            recipeRepository = get(),
+            catalogRepository = get(),
+            ownedMealPlans = get(),
+            dispatchers = get(),
+        )
+    }
+    factory {
+        GetNotificationsUseCase(
+            coachingRepository = get(),
+            diaryRepository = get(),
+            socialRepository = get(),
+            dispatchers = get(),
+        )
+    }
+    factory { GetPublicationsUseCase(recipeCatalogRepository = get(), catalogRepository = get(), dispatchers = get()) }
+    factory {
+        CopyFromAuthorUseCase(
+            socialRepository = get(),
+            recipeCatalogRepository = get(),
+            recipeRepository = get(),
+            catalogRepository = get(),
+            dispatchers = get(),
+        )
+    }
     factory { LogRecipeToDiaryUseCase(diaryRepository = get(), dispatchers = get()) }
     factory { ApplyMealPlanDayToDiaryUseCase(diaryRepository = get(), dispatchers = get()) }
     factory {
@@ -151,6 +204,17 @@ val dataModule: Module = module {
             dispatchers = get(),
         )
     }
+    single<SocialRepository> { SocialRepositoryImpl(client = get(), dispatchers = get()) }
+    single<LocalCacheRepository> {
+        val database = get<AppDatabase>()
+        LocalCacheRepositoryImpl(
+            searchHistoryDao = database.catalogSearchHistoryDao(),
+            localRecipeDao = database.localRecipeDao(),
+            localMealPlanDao = database.localMealPlanDao(),
+            dispatchers = get(),
+            platformCache = getOrNull(),
+        )
+    }
     single<CoachingRepository> {
         CoachingRepositoryImpl(
             remoteDataSource = get(),
@@ -160,6 +224,57 @@ val dataModule: Module = module {
 }
 
 val presentationModule: Module = module {
+    factory { SettingsUpdate() }
+    factory {
+        SettingsCommandsFlowHandler(
+            settingsRepository = get(),
+            profileRepository = get(),
+            catalogRepository = get(),
+            socialRepository = get(),
+            localCacheRepository = get(),
+            exportUserData = get(),
+        )
+    }
+    factory { SettingsUiStateMapper() }
+    factory { SettingsViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
+    factory { NotificationsUpdate() }
+    factory {
+        NotificationsCommandsFlowHandler(
+            getNotifications = get(),
+            coachingRepository = get(),
+            diaryRepository = get(),
+            settingsRepository = get(),
+            reminderScheduler = get(),
+        )
+    }
+    factory { NotificationsUiStateMapper() }
+    factory { NotificationsViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
+    factory { MyPublicationsUpdate() }
+    factory {
+        MyPublicationsCommandsFlowHandler(
+            getPublications = get(),
+            recipeCatalogRepository = get(),
+            catalogRepository = get(),
+        )
+    }
+    factory { MyPublicationsUiStateMapper() }
+    factory { MyPublicationsViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
+    factory { AuthorPageUpdate() }
+    factory {
+        AuthorPageCommandsFlowHandler(
+            socialRepository = get(),
+            getPublications = get(),
+            copyFromAuthor = get(),
+            profileRepository = get(),
+            userIdProvider = getOrNull() ?: UserIdProvider { null },
+        )
+    }
+    factory { AuthorPageUiStateMapper() }
+    factory { AuthorPageViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
     factory { ProfileUpdate() }
     factory { ProfileCommandsFlowHandler(profileRepository = get(), dispatchers = get()) }
     factory { ProfileUiStateMapper() }
@@ -232,6 +347,7 @@ val presentationModule: Module = module {
             userIdProvider = getOrNull() ?: UserIdProvider { null },
             dispatchers = get(),
             historyRepository = get(),
+            socialRepository = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.catalog.CatalogUiStateMapper() }

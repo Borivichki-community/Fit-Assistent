@@ -260,6 +260,15 @@ class RecipeDetailUpdate :
                 )
             }
 
+            RecipeDetailEvent.Ui.UnpublishClicked -> {
+                val ready = state.content as? RecipeDetailState.Content.Ready ?: return
+                val id = state.recipeId ?: return
+                if (!state.isOwnedByCurrentUser || ready.isPublishing) return
+                if (state.visibility != ContentVisibility.PUBLIC) return
+                state { copy(content = ready.copy(isPublishing = true)) }
+                commands(RecipeDetailCommand.Unpublish(id))
+            }
+
             RecipeDetailEvent.Ui.PublishClicked -> {
                 val ready = state.content as? RecipeDetailState.Content.Ready ?: return
                 if (!state.isEditable || ready.isPublishing) return
@@ -463,6 +472,21 @@ class RecipeDetailUpdate :
                     )
                 }
                 news(RecipeDetailNews.ShowSnackbar("Рецепт опубликован в общий каталог"))
+            }
+
+            is RecipeDetailEvent.Internal.Unpublished -> {
+                state {
+                    copy(
+                        visibility = event.recipe.visibility,
+                        version = event.recipe.version,
+                        originalRecipe = originalRecipe?.copy(
+                            visibility = event.recipe.visibility,
+                            version = event.recipe.version,
+                        ),
+                        content = RecipeDetailState.Content.Ready(),
+                    )
+                }
+                news(RecipeDetailNews.ShowSnackbar("Рецепт снят с публикации"))
             }
 
             is RecipeDetailEvent.Internal.Forked -> {

@@ -33,6 +33,8 @@ sealed interface RecipeDetailCommand {
         val persistDraft: Boolean = true,
     ) : RecipeDetailCommand
 
+    data class Unpublish(val recipeId: RecipeId) : RecipeDetailCommand
+
     data class Publish(
         val isOwnedByUser: Boolean,
         val recipe: Recipe,

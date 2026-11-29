@@ -69,6 +69,8 @@ data class CatalogState(
     val favoriteRecipes: List<Recipe> = emptyList(),
     val favoriteProductIds: Set<ProductId> = emptySet(),
     val favoriteRecipeIds: Set<RecipeId> = emptySet(),
+    /** Имена авторов найденных позиций, чтобы показать их в выдаче. */
+    val authorNames: Map<UserId, String> = emptyMap(),
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {
