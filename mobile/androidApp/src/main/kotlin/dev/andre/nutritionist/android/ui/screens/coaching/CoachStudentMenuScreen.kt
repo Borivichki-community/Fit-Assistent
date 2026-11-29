@@ -21,7 +21,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import dev.andre.nutritionist.android.ui.components.CircleIconButton
 import dev.andre.nutritionist.android.ui.components.FitIcons
@@ -69,7 +72,7 @@ fun CoachStudentMenuScreen(
                 CircleIconButton(FitIcons.ChevronLeft, stringResource(R.string.common_back), onBackClick)
                 Text(
                     stringResource(R.string.coach_diary_title),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
@@ -84,9 +87,18 @@ fun CoachStudentMenuScreen(
                 colors = CardDefaults.cardColors(containerColor = coachCardColor),
                 shape = RoundedCornerShape(22.dp),
             ) {
-                Column(Modifier.fillMaxWidth().padding(Spacing.medium)) {
-                    Text(studentLabel ?: state.studentIdLabel, style = MaterialTheme.typography.titleMedium)
-                    Text(state.dateLabel, color = coachAccent, style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(shape = CircleShape, color = coachAccent.copy(alpha = 0.13f)) {
+                        Icon(FitIcons.Profile, null, Modifier.padding(Spacing.small), tint = coachAccent)
+                    }
+                    Column {
+                        Text(studentLabel ?: state.studentIdLabel, style = MaterialTheme.typography.titleMedium)
+                        Text(state.dateLabel, color = coachAccent, style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
 
@@ -158,37 +170,25 @@ fun CoachStudentMenuScreen(
                                     modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Text(
-                                        text = stringResource(R.string.coach_menu_plan_section),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                    Text(
-                                        text = content.selectedPlanTitle ?: stringResource(R.string.coach_diary_no_plan),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    content.selectedPlanSummary?.takeIf { it.isNotBlank() }?.let { summary ->
-                                        Text(
-                                            text = summary,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Surface(shape = CircleShape, color = coachAccent.copy(alpha = 0.12f)) {
+                                            Text(
+                                                text = content.selectedPlanTitle ?: stringResource(R.string.coach_diary_no_plan),
+                                                color = coachAccent,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                            )
+                                        }
+                                        TextButton(
+                                            onClick = { onEvent(CoachStudentMenuEvent.Ui.OpenMealPlansClicked) },
+                                        ) {
+                                            Text(stringResource(R.string.coach_diary_assign))
+                                        }
                                     }
-                                }
-                            }
-                        }
-
-                        item {
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = coachCardColor,
-                                ),
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
                                     val nutrition = content.nutrition
                                     if (nutrition == null) {
                                         Text(

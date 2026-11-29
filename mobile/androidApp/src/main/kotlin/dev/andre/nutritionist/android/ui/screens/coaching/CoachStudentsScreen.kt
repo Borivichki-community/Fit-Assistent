@@ -204,7 +204,12 @@ fun CoachStudentsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     } else {
-                        CoachClientList(content.links, onEvent, modifier = Modifier.weight(1f))
+                        CoachClientList(
+                            content.links,
+                            onEvent,
+                            modifier = Modifier.weight(1f),
+                            compact = !showMealPlansShortcut,
+                        )
                     }
                 }
             }
@@ -286,6 +291,7 @@ private fun CoachClientList(
     links: List<CoachStudentLinkUiModel>,
     onEvent: (CoachStudentsEvent.Ui) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -328,7 +334,14 @@ private fun CoachClientList(
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (client.canOpenDiary) {
+                        if (compact && client.status == CoachLinkStatus.ACTIVE && client.feedbackEditor == null) {
+                            CircleIconButton(
+                                icon = FitIcons.MoreVertical,
+                                contentDescription = stringResource(R.string.coach_feedback_write),
+                                onClick = { onEvent(CoachStudentsEvent.Ui.OpenFeedback(client.linkId)) },
+                            )
+                        }
+                        if (compact && client.canOpenDiary) {
                             CircleIconButton(
                                 icon = FitIcons.ChevronRight,
                                 contentDescription = stringResource(R.string.coach_students_open_diary),
@@ -338,22 +351,37 @@ private fun CoachClientList(
                     }
                     client.nutrition?.let { CoachClientNutrition(it) }
                     client.feedback?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                        if (client.canOpenDiary) {
-                            OutlinedButton(
-                                onClick = { onEvent(CoachStudentsEvent.Ui.OpenDiaryClicked(client.studentId)) },
+                    if (compact) {
+                        if (!client.canOpenDiary || client.nutrition?.hasEntries == false) {
+                            Button(
+                                onClick = { onEvent(CoachStudentsEvent.Ui.AssignMenuClicked(client.studentId)) },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = coachAccent,
+                                    contentColor = Color(0xFF00391E),
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(stringResource(R.string.coach_students_open_diary))
+                                Text(stringResource(R.string.coach_students_assign_menu))
                             }
                         }
-                        Button(onClick = { onEvent(CoachStudentsEvent.Ui.AssignMenuClicked(client.studentId)) }) {
-                            Text(stringResource(R.string.coach_students_assign_menu))
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                            if (client.canOpenDiary) {
+                                OutlinedButton(
+                                    onClick = { onEvent(CoachStudentsEvent.Ui.OpenDiaryClicked(client.studentId)) },
+                                ) {
+                                    Text(stringResource(R.string.coach_students_open_diary))
+                                }
+                            }
+                            Button(onClick = { onEvent(CoachStudentsEvent.Ui.AssignMenuClicked(client.studentId)) }) {
+                                Text(stringResource(R.string.coach_students_assign_menu))
+                            }
                         }
                     }
                     val editor = client.feedbackEditor
                     if (editor != null) {
                         CoachFeedbackEditor(editor, onEvent)
-                    } else if (client.status == CoachLinkStatus.ACTIVE) {
+                    } else if (!compact && client.status == CoachLinkStatus.ACTIVE) {
                         TextButton(onClick = { onEvent(CoachStudentsEvent.Ui.OpenFeedback(client.linkId)) }) {
                             Text(stringResource(R.string.coach_feedback_write))
                         }
