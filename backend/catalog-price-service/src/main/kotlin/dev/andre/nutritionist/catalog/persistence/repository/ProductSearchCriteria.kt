@@ -23,6 +23,7 @@ data class ProductSearchCriteria(
     val minCarbs: BigDecimal? = null,
     val maxCarbs: BigDecimal? = null,
     val source: CatalogSourceFilter = CatalogSourceFilter.ALL,
+    val authorId: String? = null,
 )
 
 data class KeysetCursor(

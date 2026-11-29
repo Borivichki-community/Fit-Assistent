@@ -75,6 +75,7 @@ class RecipeDetailCommandsFlowHandler(
                         is RecipeDetailCommand.ForkToMine -> executeForkToMine(cmd.originId, cmd.newTitle)
                         is RecipeDetailCommand.Save -> executeSave(cmd)
                         is RecipeDetailCommand.Publish -> executePublish(cmd)
+                        is RecipeDetailCommand.Unpublish -> executeUnpublish(cmd)
                         is RecipeDetailCommand.AddToDiary -> executeAddToDiary(cmd)
                         is RecipeDetailCommand.DeleteFromDiary -> executeDeleteFromDiary(cmd)
                     }
@@ -378,6 +379,15 @@ class RecipeDetailCommandsFlowHandler(
         }
 
         emit(RecipeDetailEvent.Internal.Published(published))
+    }
+
+    private fun executeUnpublish(cmd: RecipeDetailCommand.Unpublish): Flow<RecipeDetailEvent> = flow {
+        recipeCatalogRepository.publishRecipe(cmd.recipeId, ContentVisibility.PRIVATE)
+            .onSuccess { emit(RecipeDetailEvent.Internal.Unpublished(it)) }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(RecipeDetailEvent.Internal.ActionFailed(err))
+            }
     }
 
     private fun executeAddToDiary(cmd: RecipeDetailCommand.AddToDiary): Flow<RecipeDetailEvent> = flow {

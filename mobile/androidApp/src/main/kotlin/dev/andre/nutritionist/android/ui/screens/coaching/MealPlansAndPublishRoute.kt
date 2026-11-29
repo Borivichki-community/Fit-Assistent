@@ -31,16 +31,18 @@ fun MealPlansAndPublishRoute(
     onOpenRecipe: (RecipeId) -> Unit = {},
     onOpenProduct: (ProductId) -> Unit = {},
     viewModel: MealPlansViewModel = koinViewModel(),
+    clientPlansOnly: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(userId, isCoach, initialPlanId) {
+    LaunchedEffect(userId, isCoach, initialPlanId, clientPlansOnly) {
         viewModel.dispatch(
             MealPlansEvent.Ui.Load(
                 userId = userId,
                 isCoach = isCoach,
                 initialPlanId = initialPlanId,
+                clientPlansOnly = clientPlansOnly,
             ),
         )
     }

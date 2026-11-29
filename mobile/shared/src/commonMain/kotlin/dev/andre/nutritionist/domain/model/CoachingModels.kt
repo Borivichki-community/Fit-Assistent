@@ -17,6 +17,7 @@ data class CoachStudentLink(
     val canViewDiary: Boolean = false,
     val createdAt: Instant? = null,
     val updatedAt: Instant? = null,
+    val feedback: String? = null,
 )
 
 enum class GrantSource {

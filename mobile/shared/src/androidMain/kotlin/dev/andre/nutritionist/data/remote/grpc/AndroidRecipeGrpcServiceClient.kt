@@ -25,6 +25,9 @@ import com.budgetntr.proto.recipe.v1.InviteStudentRequest
 import com.budgetntr.proto.recipe.v1.InviteStudentResponse
 import com.budgetntr.proto.recipe.v1.ListCoachLinksRequest
 import com.budgetntr.proto.recipe.v1.ListCoachLinksResponse
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import com.budgetntr.proto.recipe.v1.MealTypeProto
 import com.budgetntr.proto.recipe.v1.MenuIngredientProto
 import com.budgetntr.proto.recipe.v1.MenuMealProto
@@ -112,6 +115,11 @@ class AndroidRecipeGrpcServiceClient(
     override suspend fun listCoachLinks(request: ListCoachLinksRequest): ListCoachLinksResponse =
         channel.unaryCall(listCoachLinksMethod, request)
 
+    override suspend fun publishCoachFeedback(
+        request: PublishCoachFeedbackRequest,
+        key: IdempotencyKey,
+    ): PublishCoachFeedbackResponse = channel.unaryCall(publishCoachFeedbackMethod, request, idempotencyCallOptions(key.raw))
+
     override suspend fun inviteStudent(request: InviteStudentRequest, idempotencyKey: String?): InviteStudentResponse =
         channel.unaryCall(inviteStudentMethod, request, idempotencyCallOptions(idempotencyKey))
 
@@ -189,6 +197,12 @@ class AndroidRecipeGrpcServiceClient(
 
         val listCoachLinksMethod: MethodDescriptor<ListCoachLinksRequest, ListCoachLinksResponse> =
             unaryDescriptor("ListCoachLinks", ListCoachLinksRequestMarshaller, ListCoachLinksResponseMarshaller)
+
+        val publishCoachFeedbackMethod = unaryDescriptor(
+            "PublishCoachFeedback",
+            PublishCoachFeedbackRequestMarshaller,
+            PublishCoachFeedbackResponseMarshaller,
+        )
 
         val inviteStudentMethod: MethodDescriptor<InviteStudentRequest, InviteStudentResponse> =
             unaryDescriptor("InviteStudent", InviteStudentRequestMarshaller, InviteStudentResponseMarshaller)

@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.RecipeAuthorType
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.MealType
@@ -109,6 +111,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             dailySharePercentLabel = shareText,
             tags = recipeTags,
             isFavorite = id in state.favoriteRecipeIds,
+            authorId = foreignAuthor(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
+            authorLabel = authorLabel(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
         )
     }
 
@@ -152,8 +156,16 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             dailySharePercentLabel = shareText,
             tags = productTags,
             isFavorite = id in state.favoriteProductIds,
+            authorId = foreignAuthor(authorId, state),
+            authorLabel = authorLabel(authorId, state),
         )
     }
+
+    private fun foreignAuthor(authorId: UserId?, state: CatalogState): UserId? =
+        authorId?.takeIf { it.raw.isNotBlank() && it != state.currentUserId && it in state.authorNames }
+
+    private fun authorLabel(authorId: UserId?, state: CatalogState): String? =
+        foreignAuthor(authorId, state)?.let { "Автор: ${state.authorNames.getValue(it)}" }
 
     private fun MealType.toRussianTitle(): String = when (this) {
         MealType.BREAKFAST -> "Завтрак"

@@ -69,6 +69,7 @@ class ProductDetailCommandsFlowHandler(
                         is ProductDetailCommand.ToggleFavorite -> executeToggleFavorite(cmd.product)
                         is ProductDetailCommand.Save -> executeSave(cmd)
                         is ProductDetailCommand.Publish -> executePublish(cmd)
+                        is ProductDetailCommand.Unpublish -> executeUnpublish(cmd)
                         is ProductDetailCommand.CloneToMine -> executeCloneToMine(cmd.product)
                         is ProductDetailCommand.AddToDiary -> executeAddToDiary(cmd)
                     }
@@ -279,6 +280,15 @@ class ProductDetailCommandsFlowHandler(
                 }
                 emit(ProductDetailEvent.Internal.Published(published))
             }
+            .onFailure { err ->
+                if (err is CancellationException) throw err
+                emit(ProductDetailEvent.Internal.ActionFailed(err))
+            }
+    }
+
+    private fun executeUnpublish(cmd: ProductDetailCommand.Unpublish): Flow<ProductDetailEvent> = flow {
+        catalogRepository.publishProduct(cmd.productId, ContentVisibility.PRIVATE)
+            .onSuccess { emit(ProductDetailEvent.Internal.Unpublished(it)) }
             .onFailure { err ->
                 if (err is CancellationException) throw err
                 emit(ProductDetailEvent.Internal.ActionFailed(err))

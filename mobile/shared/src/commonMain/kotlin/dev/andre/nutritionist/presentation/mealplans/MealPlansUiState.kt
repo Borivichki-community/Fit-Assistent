@@ -101,7 +101,7 @@ sealed interface PlanSheetUiModel {
         val selectedDay: Int,
         val canEdit: Boolean,
         val isPublic: Boolean,
-        val isActive: Boolean,
+        val canSetActive: Boolean,
         val canApplyDay: Boolean,
     ) : PlanSheetUiModel
 

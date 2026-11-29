@@ -80,7 +80,7 @@ class CoachStudentMenuCommandsFlowHandler(
                     }
                     result.fold(
                         onSuccess = { records ->
-                            emit(CoachStudentMenuEvent.Internal.DiaryLoaded(records = records, error = null))
+                            emit(CoachStudentMenuEvent.Internal.DiaryLoaded(records, null, command.dateEpochMs))
                         },
                         onFailure = { error ->
                             if (error is CancellationException) throw error
@@ -88,6 +88,7 @@ class CoachStudentMenuCommandsFlowHandler(
                                 CoachStudentMenuEvent.Internal.DiaryLoaded(
                                     records = emptyList(),
                                     error = error.message ?: "Не удалось загрузить дневник ученика",
+                                    dateEpochMs = command.dateEpochMs,
                                 ),
                             )
                         },

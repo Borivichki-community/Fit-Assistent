@@ -33,6 +33,8 @@ import com.budgetntr.proto.recipe.v1.MealPlanTemplateDtoProto
 import com.budgetntr.proto.recipe.v1.MealTypeProto
 import com.budgetntr.proto.recipe.v1.PlanItemTypeProto
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.PublishRecipeResponse
 import com.budgetntr.proto.recipe.v1.RecipeCatalogDtoProto
 import com.budgetntr.proto.recipe.v1.RecipeIngredientDtoProto
@@ -410,6 +412,7 @@ internal object RecipeCatalogWireCodec {
         if (value.canViewDiary) cos.writeBool(5, value.canViewDiary)
         writeTimestamp(cos, 6, value.createdAt)
         writeTimestamp(cos, 7, value.updatedAt)
+        if (value.feedback.isNotEmpty()) cos.writeString(8, value.feedback)
     }
 
     fun coachLinkFromBytes(bytes: ByteArray): CoachStudentLinkDtoProto {
@@ -421,6 +424,8 @@ internal object RecipeCatalogWireCodec {
         var canViewDiary = false
         var createdAt: TimestampProto? = null
         var updatedAt: TimestampProto? = null
+        // mutable by design: field populated by the protobuf decoder.
+        var feedback = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -433,6 +438,7 @@ internal object RecipeCatalogWireCodec {
                 (5 shl 3) or 0 -> canViewDiary = cis.readBool()
                 (6 shl 3) or 2 -> createdAt = readTimestamp(cis.readByteArray())
                 (7 shl 3) or 2 -> updatedAt = readTimestamp(cis.readByteArray())
+                (8 shl 3) or 2 -> feedback = cis.readStringRequireUtf8()
                 else -> cis.skipField(tag)
             }
         }
@@ -444,6 +450,7 @@ internal object RecipeCatalogWireCodec {
             canViewDiary = canViewDiary,
             createdAt = createdAt,
             updatedAt = updatedAt,
+            feedback = feedback,
         )
     }
 
@@ -515,6 +522,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
         value.minCarbs?.let { cos.writeDouble(12, it) }
         value.maxCarbs?.let { cos.writeDouble(13, it) }
         if (value.source != 0) cos.writeEnum(14, value.source)
+        if (value.authorId.isNotEmpty()) cos.writeString(15, value.authorId)
     }
 
     override fun parse(stream: InputStream): SearchRecipesRequest {
@@ -533,6 +541,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
         var minCarbs: Double? = null
         var maxCarbs: Double? = null
         var source = 0
+        var authorId = ""
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -551,6 +560,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
                 (12 shl 3) or 1 -> minCarbs = cis.readDouble()
                 (13 shl 3) or 1 -> maxCarbs = cis.readDouble()
                 (14 shl 3) -> source = cis.readEnum()
+                (15 shl 3) or 2 -> authorId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -565,6 +575,7 @@ internal object SearchRecipesRequestMarshaller : MethodDescriptor.Marshaller<Sea
             minCarbs = minCarbs,
             maxCarbs = maxCarbs,
             source = source,
+            authorId = authorId,
         )
     }
 }
@@ -1260,6 +1271,48 @@ internal object RespondCoachInviteResponseMarshaller : MethodDescriptor.Marshall
             }
         }
         return RespondCoachInviteResponse(link)
+    }
+}
+
+internal object PublishCoachFeedbackRequestMarshaller : MethodDescriptor.Marshaller<PublishCoachFeedbackRequest> {
+    override fun stream(value: PublishCoachFeedbackRequest): InputStream =
+        RecipeCatalogWireCodec.marshall<PublishCoachFeedbackRequest> { output ->
+            output.writeString(1, value.linkId)
+            output.writeString(2, value.feedback)
+        }
+
+    override fun parse(stream: InputStream): PublishCoachFeedbackRequest {
+        val input = CodedInputStream.newInstance(stream)
+        // mutable by design: fields populated by the decoder.
+        var linkId = ""
+        // mutable by design: fields populated by the decoder.
+        var feedback = ""
+        while (true) {
+            when (val tag = input.readTag()) {
+                0 -> return PublishCoachFeedbackRequest(linkId, feedback)
+                10 -> linkId = input.readStringRequireUtf8()
+                18 -> feedback = input.readStringRequireUtf8()
+                else -> input.skipField(tag)
+            }
+        }
+    }
+}
+
+internal object PublishCoachFeedbackResponseMarshaller : MethodDescriptor.Marshaller<PublishCoachFeedbackResponse> {
+    override fun stream(value: PublishCoachFeedbackResponse): InputStream =
+        RecipeCatalogWireCodec.marshall<PublishCoachFeedbackResponse> { output -> output.writeString(1, value.feedback) }
+
+    override fun parse(stream: InputStream): PublishCoachFeedbackResponse {
+        val input = CodedInputStream.newInstance(stream)
+        // mutable by design: field populated by the decoder.
+        var feedback = ""
+        while (true) {
+            when (val tag = input.readTag()) {
+                0 -> return PublishCoachFeedbackResponse(feedback)
+                10 -> feedback = input.readStringRequireUtf8()
+                else -> input.skipField(tag)
+            }
+        }
     }
 }
 

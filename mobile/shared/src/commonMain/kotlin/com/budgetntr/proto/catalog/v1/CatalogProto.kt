@@ -55,6 +55,7 @@ data class SearchProductsRequest(
     val minCarbs: Double? = null,
     val maxCarbs: Double? = null,
     val source: Int = 0,
+    val authorId: String? = null,
 )
 
 data class SearchProductsResponse(

@@ -53,6 +53,7 @@ sealed interface ProductDetailEvent {
         data class AddToPlansConfirmed(val placement: MealPlanPlacement) : Ui
         data object SaveClicked : Ui
         data object PublishClicked : Ui
+        data object UnpublishClicked : Ui
         data object Retry : Ui
     }
 
@@ -76,6 +77,7 @@ sealed interface ProductDetailEvent {
         ) : Internal
 
         data class Published(val product: Product) : Internal
+        data class Unpublished(val product: Product) : Internal
         data class Cloned(val product: Product) : Internal
         data class AddedToDiary(val record: MealRecord) : Internal
         data class ActionFailed(val error: Throwable) : Internal

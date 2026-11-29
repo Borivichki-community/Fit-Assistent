@@ -8,6 +8,7 @@ data class RecipeSearchCriteria(
     val pageToken: String? = null,
     val nutrition: CatalogNutritionFilter = CatalogNutritionFilter(),
     val source: CatalogSearchSource = CatalogSearchSource.ALL,
+    val authorId: UserId? = null,
 )
 
 data class MealPlanSearchCriteria(

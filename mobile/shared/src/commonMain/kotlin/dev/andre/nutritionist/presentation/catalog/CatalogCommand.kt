@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.CatalogNutritionFilter
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.Product
@@ -10,6 +11,7 @@ sealed interface CatalogCommand {
     data object ObserveFavorites : CatalogCommand
     data object LoadDailyTarget : CatalogCommand
     data class RecordSearchQuery(val query: String) : CatalogCommand
+    data class ResolveAuthors(val authorIds: Set<UserId>) : CatalogCommand
     data class SearchOnline(
         val query: String,
         val filterType: CatalogFilterType,

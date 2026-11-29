@@ -235,7 +235,7 @@ private fun PlanMenuSheet(sheet: PlanSheetUiModel.Menu, onEvent: (MealPlansEvent
                 onEvent(MealPlansEvent.Ui.ApplyPlanDayClicked(sheet.planId, sheet.selectedDay))
             }
         }
-        if (!sheet.isActive) {
+        if (sheet.canSetActive) {
             SecondaryAction(
                 label = stringResource(R.string.plans_set_active),
                 onClick = { onEvent(MealPlansEvent.Ui.SetActiveClicked(sheet.planId)) },

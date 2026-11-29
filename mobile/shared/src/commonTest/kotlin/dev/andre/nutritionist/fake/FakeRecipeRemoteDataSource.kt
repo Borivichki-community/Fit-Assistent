@@ -7,6 +7,7 @@ import dev.andre.nutritionist.domain.model.AccessGrantId
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlin.time.Instant
 
 class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
+    override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
+        Result.success(feedback)
 
     // mutable by design: test control and call capture
     var shouldFail: Throwable? = null

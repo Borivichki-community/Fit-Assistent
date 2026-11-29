@@ -166,6 +166,19 @@ class DiaryRepositoryImpl(
             dao.getPendingRecords().map { it.toDomain() }
         }
 
+    override suspend fun getFailedRecords(): List<MealRecord> =
+        withContext(dispatchers.io) {
+            dao.getFailedRecords().map { it.toDomain() }
+        }
+
+    override suspend fun retryFailedRecords(): Result<Int> {
+        withContext(dispatchers.io) {
+            dao.requeueFailed()
+            dao.requeueFailedDeletes()
+        }
+        return syncPendingRecords()
+    }
+
     override suspend fun syncPendingRecords(): Result<Int> =
         withContext(dispatchers.io) {
             runCatching {

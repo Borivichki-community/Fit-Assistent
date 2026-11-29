@@ -44,6 +44,17 @@ class RecipeConfiguration {
         return Grpc.newChannelBuilder(settings.catalogTarget, credentials).build()
     }
 
+    @Bean(destroyMethod = "shutdownNow")
+    fun profileChannel(settings: RecipeProperties): ManagedChannel {
+        val credentials =
+            if (settings.profilePlaintext) {
+                InsecureChannelCredentials.create()
+            } else {
+                TlsChannelCredentials.create()
+            }
+        return Grpc.newChannelBuilder(settings.profileTarget, credentials).build()
+    }
+
     @Bean(destroyMethod = "close")
     fun llmHttpClient(): HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build()
 

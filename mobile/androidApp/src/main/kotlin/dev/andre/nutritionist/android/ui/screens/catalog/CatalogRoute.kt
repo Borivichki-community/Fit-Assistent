@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.catalog
 
+import dev.andre.nutritionist.domain.model.UserId
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +32,7 @@ fun CatalogRoute(
     onNavigateToProductDetail: (productId: ProductId?, isEditable: Boolean, mealType: MealType?, dateEpochMs: Long) -> Unit = { _, _, _, _ -> },
     onNavigateToRecipeDetail: (recipeId: RecipeId?, isEditable: Boolean, mealType: MealType?, dateEpochMs: Long) -> Unit = { _, _, _, _ -> },
     onIngredientPicked: (Product) -> Unit = {},
+    onNavigateToAuthor: (UserId) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: CatalogViewModel = koinViewModel(),
 ) {
@@ -56,6 +58,7 @@ fun CatalogRoute(
                 CatalogNews.NavigateToCreateProduct ->
                     onNavigateToProductDetail(null, true, null, 0L)
                 is CatalogNews.IngredientPicked -> onIngredientPicked(news.product)
+                is CatalogNews.NavigateToAuthor -> onNavigateToAuthor(news.authorId)
                 is CatalogNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
             }
         }

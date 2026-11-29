@@ -238,6 +238,9 @@ fun CatalogScreen(
                                         compact = uiState.activeTab == CatalogTab.FAVORITES,
                                         onClick = { onEvent(CatalogEvent.Ui.ItemClicked(item.id, item.kind)) },
                                         onToggleFavorite = { onEvent(CatalogEvent.Ui.ToggleFavorite(item.id, item.kind)) },
+                                        onAuthorClick = {
+                                            item.authorId?.let { onEvent(CatalogEvent.Ui.AuthorClicked(it)) }
+                                        },
                                     )
                                 }
                             }

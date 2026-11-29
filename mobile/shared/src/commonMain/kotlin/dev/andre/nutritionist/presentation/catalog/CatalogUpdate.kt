@@ -328,6 +328,10 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             is CatalogEvent.Internal.OnlineLoaded -> {
+                val unknownAuthors = (event.recipes.mapNotNull { it.authorId } + event.products.mapNotNull { it.authorId })
+                    .filter { it.raw.isNotBlank() && it != state.currentUserId && it !in state.authorNames }
+                    .toSet()
+                if (unknownAuthors.isNotEmpty()) commands(CatalogCommand.ResolveAuthors(unknownAuthors))
                 if (state.activeTab != CatalogTab.ALL_DISHES) {
                     state {
                         copy(
@@ -361,6 +365,10 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     )
                 }
             }
+
+            is CatalogEvent.Ui.AuthorClicked -> news(CatalogNews.NavigateToAuthor(event.authorId))
+
+            is CatalogEvent.Internal.AuthorsResolved -> state { copy(authorNames = authorNames + event.names) }
 
             is CatalogEvent.Internal.OnlineLoadFailed -> {
                 if (state.activeTab != CatalogTab.ALL_DISHES) return

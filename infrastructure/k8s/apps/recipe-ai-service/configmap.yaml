@@ -17,6 +17,8 @@ data:
   RECIPE_MANAGEMENT_PORT: "8084"
   RECIPE_CATALOG_TARGET: "catalog-price-service.budget-nutritionist.svc.cluster.local:9192"
   RECIPE_CATALOG_PLAINTEXT: "true"
+  RECIPE_PROFILE_TARGET: "profile-service.budget-nutritionist.svc.cluster.local:9090"
+  RECIPE_PROFILE_PLAINTEXT: "true"
   RECIPE_DB_URL: "jdbc:postgresql://postgres:5432/recipe_db"
   DB_USERNAME: "postgres"
   DB_PASSWORD: "postgres"

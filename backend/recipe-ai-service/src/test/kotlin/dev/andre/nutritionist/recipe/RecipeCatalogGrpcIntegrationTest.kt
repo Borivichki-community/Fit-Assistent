@@ -10,6 +10,8 @@ import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
 import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
+import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
+import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
 import dev.andre.nutritionist.recipe.infrastructure.grpc.RecipeGrpcService
 import dev.andre.nutritionist.recipe.infrastructure.grpc.RecipeIdentityInterceptor
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.CatalogClient
@@ -44,6 +46,12 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
 
     @Autowired
     private lateinit var recipeRepository: RecipeRepository
+
+    @Autowired
+    private lateinit var recipeMenuService: RecipeMenuService
+
+    @Autowired
+    private lateinit var recipeCatalogService: RecipeCatalogService
 
     private lateinit var server: Server
     private lateinit var channel: ManagedChannel
@@ -163,6 +171,77 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             assertEquals(7.5, created.fatsPer100G, 0.01)
             assertEquals(30.0, created.carbsPer100G, 0.01)
             assertEquals(2, created.ingredientsCount)
+        }
+
+    @Test
+    fun `author filter returns only public recipes and closed author forbids forking`() =
+        runTest {
+            val author = "usr_privacy_author"
+            val authorClient = stubForUser(author)
+
+            fun draft(
+                title: String,
+                visibility: ContentVisibility,
+            ) = CreateRecipeRequest
+                .newBuilder()
+                .setTitle(title)
+                .setVisibility(visibility)
+                .setServingsCount(1)
+                .build()
+            val published = authorClient.createRecipe(draft("Открытый рецепт", ContentVisibility.CONTENT_VISIBILITY_PUBLIC)).recipe
+            authorClient.createRecipe(draft("Черновик автора", ContentVisibility.CONTENT_VISIBILITY_PRIVATE))
+
+            val reader = stubForUser("usr_privacy_reader")
+            val found =
+                reader.searchRecipes(
+                    SearchRecipesRequest
+                        .newBuilder()
+                        .setAuthorId(author)
+                        .setPageSize(20)
+                        .build(),
+                )
+            assertEquals(listOf(published.id), found.recipesList.map { it.id })
+
+            // Сервис с закрытым автором: копирование запрещено, чтение остаётся.
+            val askedFor = mutableListOf<String>()
+            val closed =
+                RecipeGrpcService(
+                    recipe = recipeMenuService,
+                    catalogService = recipeCatalogService,
+                    authorPrivacy = { authorId, _ ->
+                        askedFor.add(authorId)
+                        false
+                    },
+                )
+            val name = InProcessServerBuilder.generateName()
+            val closedServer =
+                InProcessServerBuilder
+                    .forName(name)
+                    .directExecutor()
+                    .addService(ServerInterceptors.intercept(closed, recipeIdentityInterceptor))
+                    .build()
+                    .start()
+            val closedChannel = InProcessChannelBuilder.forName(name).directExecutor().build()
+            try {
+                val headers =
+                    Metadata().apply {
+                        put(CatalogClient.userHeader, "usr_privacy_reader")
+                        put(CatalogClient.devBypassHeader, "true")
+                    }
+                val closedStub =
+                    RecipeAiServiceGrpcKt
+                        .RecipeAiServiceCoroutineStub(closedChannel)
+                        .withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers))
+                val denied =
+                    runCatching {
+                        closedStub.forkRecipe(ForkRecipeRequest.newBuilder().setSourceRecipeId(published.id).build())
+                    }.exceptionOrNull()
+                assertEquals(Status.Code.PERMISSION_DENIED, Status.fromThrowable(requireNotNull(denied)).code)
+                assertEquals(listOf(author), askedFor)
+            } finally {
+                closedChannel.shutdownNow()
+                closedServer.shutdownNow()
+            }
         }
 
     @Test

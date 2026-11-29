@@ -17,6 +17,10 @@ data class AuthConfig(
     val tokenEndpoint: Uri? = Uri.parse(DEFAULT_TOKEN_ENDPOINT),
     val scope: String = DEFAULT_SCOPE,
 ) {
+    /** Страница аккаунта Keycloak того же realm: пароль и активные сеансы. */
+    fun accountConsoleUri(): Uri =
+        Uri.parse(discoveryUri.toString().removeSuffix("/.well-known/openid-configuration") + "/account")
+
     companion object {
         const val DEFAULT_CLIENT_ID: String = "fitassistant-mobile"
         const val DEFAULT_REDIRECT_URI: String = "com.budgetntr.fitassistant://oauth2redirect"

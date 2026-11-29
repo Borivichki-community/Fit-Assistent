@@ -29,6 +29,7 @@ sealed interface CatalogEvent {
         data class SourceSelected(val source: CatalogSearchSource) : Ui
         data class FilterTypeSelected(val filterType: CatalogFilterType) : Ui
         data class MealFilterSelected(val mealFilter: CatalogMealFilter) : Ui
+        data class AuthorClicked(val authorId: UserId) : Ui
         data class ItemClicked(
             val id: String,
             val kind: CatalogItemKind,
@@ -60,6 +61,7 @@ sealed interface CatalogEvent {
             val averagePriceItems: Map<ProductId, Price> = emptyMap(),
         ) : Internal
 
+        data class AuthorsResolved(val names: Map<UserId, String>) : Internal
         data class OnlineLoadFailed(val error: Throwable) : Internal
         data class FavoritesUpdated(
             val products: List<Product>,

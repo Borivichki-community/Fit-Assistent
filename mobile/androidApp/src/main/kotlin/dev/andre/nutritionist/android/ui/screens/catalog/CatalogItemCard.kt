@@ -45,6 +45,7 @@ internal fun CatalogItemCard(
     compact: Boolean = false,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onAuthorClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -244,6 +245,21 @@ internal fun CatalogItemCard(
                         }
                     }
                 }
+            }
+
+            item.authorLabel?.let { author ->
+                Text(
+                    text = author + " ›",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = extendedColors.emeraldAccent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onAuthorClick)
+                        .padding(vertical = 4.dp)
+                        .testTag("catalog_author_${item.id}"),
+                )
             }
         }
     }

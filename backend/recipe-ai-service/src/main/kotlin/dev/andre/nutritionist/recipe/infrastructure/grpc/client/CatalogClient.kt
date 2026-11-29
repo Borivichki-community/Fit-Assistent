@@ -22,12 +22,13 @@ import io.grpc.Status
 import io.grpc.StatusException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Component
 import java.util.concurrent.TimeUnit
 
 @Component
 class CatalogClient(
-    channel: ManagedChannel,
+    @Qualifier("catalogChannel") channel: ManagedChannel,
     private val settings: RecipeProperties,
 ) {
     private val stub = CatalogServiceGrpcKt.CatalogServiceCoroutineStub(channel)

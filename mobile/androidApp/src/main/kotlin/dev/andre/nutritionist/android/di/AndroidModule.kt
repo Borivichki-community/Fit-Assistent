@@ -1,5 +1,10 @@
 package dev.andre.nutritionist.android.di
 
+import dev.andre.nutritionist.domain.repository.PlatformCache
+import dev.andre.nutritionist.domain.notification.ReminderScheduler
+import dev.andre.nutritionist.android.work.WorkManagerReminderScheduler
+import dev.andre.nutritionist.android.settings.AndroidFileCache
+import dev.andre.nutritionist.android.notifications.SystemNotifier
 import dev.andre.nutritionist.android.settings.SharedPreferencesAppSettingsRepository
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.android.auth.AppAuthIntentProvider
@@ -14,6 +19,7 @@ import dev.andre.nutritionist.android.auth.AuthUiStateMapper
 import dev.andre.nutritionist.android.auth.AuthUpdate
 import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.auth.EncryptedPrefsAuthStorage
+import dev.andre.nutritionist.android.auth.PendingAuthorization
 import dev.andre.nutritionist.android.auth.AppAuthConnectionBuilder
 import dev.andre.nutritionist.android.auth.TokenExchanger
 import dev.andre.nutritionist.android.work.WorkManagerSyncScheduler
@@ -38,6 +44,7 @@ val authModule = module {
         AuthorizationService(get(), appAuthConfig)
     }
     single<AuthStorage> { EncryptedPrefsAuthStorage(context = get(), dispatchers = get()) }
+    single { PendingAuthorization(get()) }
     single<TokenExchanger> { AppAuthTokenExchanger(authService = get()) }
     single<AuthIntentProvider> {
         AppAuthIntentProvider(
@@ -45,6 +52,7 @@ val authModule = module {
             authService = get(),
             dispatchers = get(),
             connectionBuilder = AppAuthConnectionBuilder,
+            pendingAuthorization = get(),
         )
     }
     single {
@@ -53,6 +61,7 @@ val authModule = module {
             tokenExchanger = get(),
             dispatchers = get(),
             authConfig = get(),
+            pendingAuthorization = get(),
         )
     } bind AuthRepository::class bind AuthTokenProvider::class
     single<UserIdProvider> { UserIdProvider { get<AuthRepository>().getUserId() } }
@@ -84,6 +93,9 @@ val settingsModule = module {
     single<AppSettingsRepository> {
         SharedPreferencesAppSettingsRepository(context = get(), dispatchers = get())
     }
+    single<PlatformCache> { AndroidFileCache(context = get(), dispatchers = get()) }
+    single<ReminderScheduler> { WorkManagerReminderScheduler(context = get()) }
+    single { SystemNotifier(context = get()) }
 }
 
 val androidAppModule = module {

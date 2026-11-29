@@ -4,20 +4,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.auth.AuthEvent
 import dev.andre.nutritionist.android.auth.AuthNews
 import dev.andre.nutritionist.android.auth.AuthUiState
 import dev.andre.nutritionist.android.auth.AuthViewModel
-import dev.andre.nutritionist.android.ui.components.FullScreenLoading
 import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.UserId
@@ -36,9 +39,9 @@ internal fun PostAuthRoute(
         viewModel.news.collect { news ->
             when (news) {
                 is AuthNews.NavigateAfterProfileCheck -> onDestination(news.destination)
+                AuthNews.NavigateToAuth -> onDestination(AppDestination.Auth)
                 is AuthNews.LaunchAuthTab,
                 AuthNews.NavigateToMain,
-                AuthNews.NavigateToAuth,
                 is AuthNews.ShowSnackbar,
                 -> Unit
             }
@@ -47,22 +50,27 @@ internal fun PostAuthRoute(
     PostAuthScreen(
         failed = state.content is AuthUiState.Content.Error,
         onRetry = { viewModel.dispatch(AuthEvent.Ui.CheckProfile) },
+        onSwitchAccount = { viewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
     )
 }
 
 @Composable
-private fun PostAuthScreen(failed: Boolean, onRetry: () -> Unit) {
-    if (failed) {
+private fun PostAuthScreen(failed: Boolean, onRetry: () -> Unit, onSwitchAccount: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
-            Text(stringResource(R.string.post_auth_profile_error))
-            Button(onClick = onRetry) { Text(stringResource(R.string.post_auth_retry)) }
+            if (failed) {
+                Text(stringResource(R.string.post_auth_profile_error))
+                Button(onClick = onRetry) { Text(stringResource(R.string.post_auth_retry)) }
+                TextButton(onClick = onSwitchAccount) { Text(stringResource(R.string.post_auth_switch_account)) }
+            } else {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.post_auth_loading_profile))
+            }
         }
-    } else {
-        FullScreenLoading()
     }
 }
 

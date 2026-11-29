@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.fake
 
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
@@ -32,6 +33,7 @@ class FakeCatalogRemoteDataSource : CatalogRemoteDataSource {
         minCarbs: Double?,
         maxCarbs: Double?,
         source: CatalogSearchSource,
+        authorId: UserId?,
     ): Result<Pair<List<Product>, String>> {
         shouldFail?.let { return Result.failure(it) }
         val filtered = products.values.filter { product ->

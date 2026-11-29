@@ -24,6 +24,14 @@ sealed class AppDestination(val route: String) {
     data object Recipes : AppDestination("recipes")
     data object Statistics : AppDestination("statistics")
     data object Profile : AppDestination("profile")
+    data object Settings : AppDestination("settings")
+    data object Notifications : AppDestination("notifications")
+    data object MyPublications : AppDestination("my_publications")
+    data class Author(val authorId: UserId) : AppDestination("author/${Uri.encode(authorId.raw)}") {
+        companion object {
+            const val pattern = "author/{authorId}"
+        }
+    }
     data object CoachStudents : AppDestination("coach_students")
     data object StudentCoaching : AppDestination("student_coaching")
 

@@ -1,0 +1,16 @@
+package dev.andre.nutritionist.data.remote.grpc
+
+import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
+import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
+import com.budgetntr.proto.profile.v1.PublicProfileProto
+import com.budgetntr.proto.profile.v1.SetFollowRequest
+import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
+
+/** Социальные методы ProfileService. */
+interface SocialGrpcServiceClient {
+    suspend fun getPublicProfiles(request: GetPublicProfilesRequest): GetPublicProfilesResponse
+
+    suspend fun updatePublicProfile(request: UpdatePublicProfileRequest): PublicProfileProto
+
+    suspend fun setFollow(request: SetFollowRequest): PublicProfileProto
+}

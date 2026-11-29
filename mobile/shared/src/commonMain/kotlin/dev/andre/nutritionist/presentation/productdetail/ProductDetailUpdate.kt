@@ -198,6 +198,15 @@ class ProductDetailUpdate :
                 )
             }
 
+            ProductDetailEvent.Ui.UnpublishClicked -> {
+                val ready = state.content as? ProductDetailState.Content.Ready ?: return
+                val id = state.productId ?: return
+                if (!state.isOwnedByCurrentUser || ready.isPublishing) return
+                if (state.visibility != ContentVisibility.PUBLIC) return
+                state { copy(content = ready.copy(isPublishing = true)) }
+                commands(ProductDetailCommand.Unpublish(id))
+            }
+
             ProductDetailEvent.Ui.Retry -> {
                 state { copy(content = ProductDetailState.Content.Loading) }
                 commands(ProductDetailCommand.Load(productId = state.productId, mealRecordId = state.mealRecordId))
@@ -332,6 +341,17 @@ class ProductDetailUpdate :
                     )
                 }
                 news(ProductDetailNews.ShowSnackbar("Продукт опубликован в общий каталог"))
+            }
+
+            is ProductDetailEvent.Internal.Unpublished -> {
+                state {
+                    copy(
+                        visibility = event.product.visibility,
+                        originalProduct = event.product,
+                        content = ProductDetailState.Content.Ready(),
+                    )
+                }
+                news(ProductDetailNews.ShowSnackbar("Продукт снят с публикации"))
             }
 
             is ProductDetailEvent.Internal.Cloned -> {

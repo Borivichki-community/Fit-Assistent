@@ -68,6 +68,10 @@ service RecipeAiService {
   // ListCoachLinks lists all students of a coach or coaches of a student.
   rpc ListCoachLinks(ListCoachLinksRequest) returns (ListCoachLinksResponse);
 
+  // PublishCoachFeedback adds feedback visible to the client in an active relationship.
+  // Callers must send a unique idempotency-key in request metadata.
+  rpc PublishCoachFeedback(PublishCoachFeedbackRequest) returns (PublishCoachFeedbackResponse);
+
   // GrantAccess grants access to a specific recipe or meal plan to a user.
   rpc GrantAccess(GrantAccessRequest) returns (GrantAccessResponse);
 
@@ -341,6 +345,8 @@ message CoachStudentLinkProto {
   bool can_view_diary = 5;
   google.protobuf.Timestamp created_at = 6;
   google.protobuf.Timestamp updated_at = 7;
+  // Latest feedback for an active relationship.
+  string feedback = 8;
 }
 
 // AccessGrantProto represents granted access to a protected recipe or meal plan.
@@ -375,6 +381,8 @@ message SearchRecipesRequest {
   optional double min_carbs = 12;
   optional double max_carbs = 13;
   RecipeSourceFilter source = 14;
+  // Limits the result to one author; other users only see that author's public recipes.
+  string author_id = 15;
 }
 
 // RecipeSourceFilter selects recipes by author.
@@ -579,6 +587,17 @@ message ListCoachLinksRequest {
 // ListCoachLinksResponse returns all matching coach-student links.
 message ListCoachLinksResponse {
   repeated CoachStudentLinkProto links = 1;
+}
+
+// PublishCoachFeedbackRequest identifies the active relationship and carries the coach's message.
+message PublishCoachFeedbackRequest {
+  string link_id = 1;
+  string feedback = 2;
+}
+
+// PublishCoachFeedbackResponse contains the accepted feedback.
+message PublishCoachFeedbackResponse {
+  string feedback = 1;
 }
 
 // GrantAccessRequest grants access to a recipe or plan to a target user.

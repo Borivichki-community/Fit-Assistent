@@ -28,6 +28,7 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.coroutines.withContext
 
 interface CatalogGrpcServiceClient {
@@ -60,6 +61,7 @@ class CatalogGrpcRemoteDataSource(
         minCarbs: Double?,
         maxCarbs: Double?,
         source: CatalogSearchSource,
+        authorId: UserId?,
     ): Result<Pair<List<Product>, String>> = withContext(dispatchers.io) {
         runCatching {
             val request = SearchProductsRequest(
@@ -77,6 +79,7 @@ class CatalogGrpcRemoteDataSource(
             minCarbs = minCarbs,
             maxCarbs = maxCarbs,
             source = source.wireValue,
+            authorId = authorId?.raw,
             )
             val response = client.searchProducts(request)
             val products = response.products.map { it.toDomain() }

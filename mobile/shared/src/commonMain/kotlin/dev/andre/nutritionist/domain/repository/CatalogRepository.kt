@@ -9,6 +9,7 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.coroutines.flow.Flow
 
 interface CatalogRepository {
@@ -27,6 +28,7 @@ interface CatalogRepository {
         minCarbs: Double? = null,
         maxCarbs: Double? = null,
         source: CatalogSearchSource = CatalogSearchSource.ALL,
+        authorId: UserId? = null,
     ): Result<Pair<List<Product>, String>>
 
     suspend fun getProduct(id: ProductId, regionId: RegionId? = null): Result<Product>

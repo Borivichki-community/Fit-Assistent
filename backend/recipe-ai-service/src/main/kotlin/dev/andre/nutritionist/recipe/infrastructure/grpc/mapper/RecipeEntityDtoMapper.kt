@@ -128,7 +128,7 @@ fun MealPlanEntity.toProto(includeItems: Boolean = true): MealPlanTemplateProto 
     return builder.build()
 }
 
-fun CoachStudentLinkEntity.toProto(): CoachStudentLinkProto =
+fun CoachStudentLinkEntity.toProto(feedback: String = ""): CoachStudentLinkProto =
     CoachStudentLinkProto
         .newBuilder()
         .setId(id.toString())
@@ -140,6 +140,7 @@ fun CoachStudentLinkEntity.toProto(): CoachStudentLinkProto =
         ).setCanViewDiary(canViewDiary)
         .setCreatedAt(createdAt.toProtoTimestamp())
         .setUpdatedAt(updatedAt.toProtoTimestamp())
+        .setFeedback(feedback)
         .build()
 
 fun AccessGrantEntity.toProto(): AccessGrantProto =

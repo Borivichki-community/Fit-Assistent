@@ -1,0 +1,30 @@
+<resources>
+    <string name="coach_workspace_search">Поиск клиентов</string>
+    <string name="coach_workspace_add">Добавить</string>
+    <string name="coach_workspace_no_matches">Клиенты не найдены</string>
+    <string name="coach_feedback_write">Написать замечание</string>
+    <string name="coach_feedback_label">Замечание тренера</string>
+    <string name="coach_feedback_empty">Замечаний пока нет</string>
+    <string name="coach_feedback_retry">Не удалось отправить замечание. Попробуйте ещё раз.</string>
+    <string name="coach_feedback_cancel">Отмена</string>
+    <string name="coach_feedback_send">Отправить</string>
+    <string name="coach_workspace_brand">FITAPP ТРЕНЕР</string>
+    <string name="coaching_workspace_plans_tab">Рационы</string>
+    <string name="student_workspace_profile_title">Профиль клиента</string>
+    <string name="coach_filter_all">Все</string>
+    <string name="coach_filter_attention">Требуют внимания</string>
+    <string name="coach_filter_active">На связи</string>
+    <string name="coach_client_pending">Ждёт подтверждения</string>
+    <string name="coach_client_revoked">Доступ отозван</string>
+    <string name="coach_client_unavailable">Статус недоступен</string>
+    <string name="coach_client_today">ДНЕВНИК ЗА СЕГОДНЯ</string>
+    <string name="coach_client_logged">Дневник заполнен</string>
+    <string name="coach_client_not_logged">Нет записей за сегодня</string>
+    <string name="coach_diary_title">Дневник клиента</string>
+    <string name="coach_diary_meals">Приёмы пищи клиента</string>
+    <string name="coach_diary_no_plan">Рацион не выбран</string>
+    <string name="coach_diary_assign">Выбрать рацион</string>
+    <string name="coach_diary_no_food">Нет записей о приёмах пищи</string>
+    <string name="coach_calendar_previous">Предыдущий день</string>
+    <string name="coach_calendar_next">Следующий день</string>
+</resources>

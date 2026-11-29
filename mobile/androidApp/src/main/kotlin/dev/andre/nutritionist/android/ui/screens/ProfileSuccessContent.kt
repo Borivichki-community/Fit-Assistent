@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.ui.platform.testTag
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,14 +45,11 @@ import dev.andre.nutritionist.android.ui.dialogs.EditActivityDialog
 import dev.andre.nutritionist.android.ui.dialogs.EditBudgetDialog
 import dev.andre.nutritionist.android.ui.dialogs.EditGoalDialog
 import dev.andre.nutritionist.android.ui.dialogs.EditWeightDialog
-import dev.andre.nutritionist.android.ui.dialogs.RegionPickerDialog
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.domain.model.ActivityLevel
-import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.GoalType
 import dev.andre.nutritionist.domain.model.ProfileId
-import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.UserRole
 import dev.andre.nutritionist.presentation.profile.ProfileEditStatus
@@ -67,7 +64,6 @@ enum class ProfileEditField {
     ACTIVITY,
     GOAL,
     BUDGET,
-    REGION,
 }
 
 /**
@@ -77,8 +73,7 @@ enum class ProfileEditField {
 fun ProfileSuccessContent(
     profile: ProfileUiModel,
     modifier: Modifier = Modifier,
-    regions: List<Region> = DefaultRegions.ALL,
-    onEditClick: () -> Unit = {},
+    onSettingsClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {},
     isLoggingOut: Boolean = false,
     onFillSurveyClick: () -> Unit = {},
@@ -88,8 +83,7 @@ fun ProfileSuccessContent(
     onHelpClick: () -> Unit = {},
     onOpenCoachModeClick: () -> Unit = {},
     onOpenStudentModeClick: () -> Unit = {},
-    onOpenMealPlansClick: () -> Unit = {},
-    onToggleDebugRoleClick: () -> Unit = {},
+    onOpenPublicationsClick: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     val extendedColors = FitThemeTokens.colors
@@ -266,38 +260,20 @@ fun ProfileSuccessContent(
                     subtitle = stringResource(R.string.profile_menu_settings_desc),
                     iconTint = extendedColors.infoAccent,
                     iconContainerColor = extendedColors.infoAccent.copy(alpha = 0.14f),
-                    onClick = onEditClick,
+                    onClick = onSettingsClick,
                 )
                 HorizontalDivider(
                     color = extendedColors.glassBorderLevel1,
                     modifier = Modifier.padding(horizontal = Spacing.medium),
                 )
                 SettingsActionRow(
-                    icon = FitIcons.Wallet,
-                    title = stringResource(R.string.profile_label_region),
-                    subtitle = DefaultRegions.resolveName(profile.regionId, regions),
+                    icon = FitIcons.Rocket,
+                    title = stringResource(R.string.publications_title),
+                    subtitle = stringResource(R.string.publications_desc),
                     iconTint = extendedColors.emeraldAccent,
                     iconContainerColor = extendedColors.emeraldAccent.copy(alpha = 0.14f),
-                    trailingBadge = {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = extendedColors.emeraldAccent.copy(alpha = 0.14f),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.detail_edit_short),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = extendedColors.emeraldAccent,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                    },
-                    onClick = {
-                        if (profile.editStatus == ProfileEditStatus.IDLE || profile.editStatus == ProfileEditStatus.RETRY) {
-                            activeDialog = ProfileEditField.REGION
-                        }
-                    },
+                    onClick = onOpenPublicationsClick,
+                    modifier = Modifier.testTag("profile_publications"),
                 )
                 HorizontalDivider(
                     color = extendedColors.glassBorderLevel1,
@@ -323,21 +299,6 @@ fun ProfileSuccessContent(
                     subtitle = stringResource(R.string.profile_menu_notifications_desc),
                     iconTint = extendedColors.budgetAccent,
                     iconContainerColor = extendedColors.budgetAccent.copy(alpha = 0.14f),
-                    trailingBadge = {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = extendedColors.emeraldAccent.copy(alpha = 0.14f),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.profile_notifications_on),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = extendedColors.emeraldAccent,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                    },
                     onClick = onNotificationsClick,
                 )
                 HorizontalDivider(
@@ -355,80 +316,22 @@ fun ProfileSuccessContent(
             }
         }
 
-        // 4.5. Быстрый доступ к разделам «Тренер <-> Клиент» и переключению роли
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(Spacing.innerCardRadius),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-            shadowElevation = cardShadow,
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                val roleLabel = when (profile.userRole) {
-                    UserRole.COACH -> stringResource(R.string.coaching_role_coach)
-                    UserRole.CLIENT, null -> stringResource(R.string.coaching_role_client)
-                }
-                SettingsActionRow(
-                    icon = FitIcons.Coach,
-                    title = stringResource(R.string.coaching_section_title),
-                    subtitle = stringResource(R.string.coaching_role_badge_format, roleLabel),
-                    iconTint = extendedColors.emeraldAccent,
-                    iconContainerColor = extendedColors.emeraldAccent.copy(alpha = 0.14f),
-                    trailingBadge = {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.coaching_switch_role),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                            )
-                        }
-                    },
-                    onClick = onToggleDebugRoleClick,
-                )
-                HorizontalDivider(
-                    color = extendedColors.glassBorderLevel1,
-                    modifier = Modifier.padding(horizontal = Spacing.medium),
-                )
-                SettingsActionRow(
-                    icon = FitIcons.Coach,
-                    title = stringResource(R.string.coaching_mode_coach_title),
-                    subtitle = null,
-                    iconTint = extendedColors.activityAccent,
-                    iconContainerColor = extendedColors.activityAccent.copy(alpha = 0.14f),
-                    onClick = onOpenCoachModeClick,
-                )
-                HorizontalDivider(
-                    color = extendedColors.glassBorderLevel1,
-                    modifier = Modifier.padding(horizontal = Spacing.medium),
-                )
-                SettingsActionRow(
-                    icon = FitIcons.Profile,
-                    title = stringResource(R.string.coaching_mode_student_title),
-                    subtitle = null,
-                    iconTint = extendedColors.budgetAccent,
-                    iconContainerColor = extendedColors.budgetAccent.copy(alpha = 0.14f),
-                    onClick = onOpenStudentModeClick,
-                )
-                HorizontalDivider(
-                    color = extendedColors.glassBorderLevel1,
-                    modifier = Modifier.padding(horizontal = Spacing.medium),
-                )
-                SettingsActionRow(
-                    icon = FitIcons.Meals,
-                    title = stringResource(R.string.coaching_mode_plans_title),
-                    subtitle = null,
-                    iconTint = extendedColors.planAccent,
-                    iconContainerColor = extendedColors.planAccent.copy(alpha = 0.14f),
-                    onClick = onOpenMealPlansClick,
-                )
-            }
-        }
+        SettingsActionRow(
+            icon = FitIcons.Coach,
+            title = stringResource(
+                when (profile.userRole) {
+                    UserRole.COACH -> R.string.coaching_mode_coach_title
+                    UserRole.CLIENT, null -> R.string.coaching_mode_student_title
+                },
+            ),
+            subtitle = null,
+            iconTint = extendedColors.budgetAccent,
+            iconContainerColor = extendedColors.budgetAccent.copy(alpha = 0.14f),
+            onClick = when (profile.userRole) {
+                UserRole.COACH -> onOpenCoachModeClick
+                UserRole.CLIENT, null -> onOpenStudentModeClick
+            },
+        )
 
         // 5. Выделенная кнопка выхода из аккаунта
         Surface(
@@ -513,17 +416,6 @@ fun ProfileSuccessContent(
                     onEvent(ProfileEvent.Ui.ChangeBudget(newBudget))
                     activeDialog = null
                 },
-            )
-        }
-        ProfileEditField.REGION -> {
-            RegionPickerDialog(
-                selectedRegionId = profile.regionId,
-                regions = regions,
-                onRegionSelected = { regionId ->
-                    onEvent(ProfileEvent.Ui.ChangeRegion(regionId))
-                    activeDialog = null
-                },
-                onDismiss = { activeDialog = null },
             )
         }
         null -> Unit

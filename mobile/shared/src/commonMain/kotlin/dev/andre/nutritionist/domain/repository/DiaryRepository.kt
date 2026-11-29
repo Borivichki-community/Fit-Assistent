@@ -20,5 +20,11 @@ interface DiaryRepository {
     ): Result<List<MealRecord>>
     suspend fun getPendingRecords(): List<MealRecord>
     suspend fun syncPendingRecords(): Result<Int>
+
+    /** Записи, которые не удалось отправить за отведённые попытки. */
+    suspend fun getFailedRecords(): List<MealRecord> = emptyList()
+
+    /** Возвращает неотправленные записи в очередь с прежними ключами идемпотентности и синхронизирует. */
+    suspend fun retryFailedRecords(): Result<Int> = syncPendingRecords()
     suspend fun deleteEntry(id: MealRecordId): Result<Unit>
 }

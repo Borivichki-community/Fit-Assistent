@@ -49,6 +49,7 @@ fun StudentCoachingScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    plansOnly: Boolean? = null,
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -79,12 +80,15 @@ fun StudentCoachingScreen(
                         Text(stringResource(R.string.common_back))
                     }
                     Text(
-                        text = stringResource(R.string.student_coaching_title),
+                        text = stringResource(
+                            if (plansOnly == true) R.string.student_coaching_plans_header
+                            else R.string.coaching_mode_student_title,
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
                 }
-                OutlinedButton(onClick = { onEvent(StudentCoachingEvent.Ui.BrowsePlansClicked) }) {
+                if (plansOnly == null) OutlinedButton(onClick = { onEvent(StudentCoachingEvent.Ui.BrowsePlansClicked) }) {
                     Text(
                         text = stringResource(R.string.coaching_mode_plans_title),
                         maxLines = 2,
@@ -92,7 +96,7 @@ fun StudentCoachingScreen(
                 }
             }
 
-            if (state.currentUserId.isNotBlank()) {
+            if (plansOnly != true && state.currentUserId.isNotBlank()) {
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -153,93 +157,162 @@ fun StudentCoachingScreen(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(Spacing.small),
                     ) {
-                        item {
-                            Text(
-                                text = stringResource(R.string.student_coaching_pending_header),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                        if (content.pendingInvites.isEmpty()) {
+                        if (plansOnly != true) {
                             item {
                                 Text(
-                                    text = "—",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = stringResource(R.string.student_coaching_pending_header),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
-                        } else {
-                            items(content.pendingInvites, key = { it.linkId.raw }) { invite ->
-                                Card(
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                    ),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                            if (content.pendingInvites.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = "—",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            } else {
+                                items(content.pendingInvites, key = { it.linkId.raw }) { invite ->
+                                    Card(
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                        ),
                                     ) {
-                                        Text(
-                                            text = invite.coachLabel,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Checkbox(
-                                                checked = invite.canViewDiary,
-                                                onCheckedChange = { checked ->
-                                                    onEvent(
-                                                        StudentCoachingEvent.Ui.DiaryConsentChanged(
-                                                            invite.linkId,
-                                                            checked,
-                                                        ),
-                                                    )
-                                                },
-                                            )
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
                                             Text(
-                                                text = stringResource(R.string.student_coaching_allow_diary_checkbox),
-                                                style = MaterialTheme.typography.bodySmall,
+                                                text = invite.coachLabel,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
                                             )
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Button(
-                                                onClick = {
-                                                    onEvent(StudentCoachingEvent.Ui.AcceptInviteClicked(invite.linkId))
-                                                },
-                                                enabled = !invite.isBusy,
-                                            ) {
-                                                Text(stringResource(R.string.student_coaching_accept))
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Checkbox(
+                                                    checked = invite.canViewDiary,
+                                                    onCheckedChange = { checked ->
+                                                        onEvent(
+                                                            StudentCoachingEvent.Ui.DiaryConsentChanged(
+                                                                invite.linkId,
+                                                                checked,
+                                                            ),
+                                                        )
+                                                    },
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.student_coaching_allow_diary_checkbox),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                )
                                             }
-                                            OutlinedButton(
-                                                onClick = {
-                                                    onEvent(StudentCoachingEvent.Ui.DeclineInviteClicked(invite.linkId))
-                                                },
-                                                enabled = !invite.isBusy,
-                                            ) {
-                                                Text(stringResource(R.string.student_coaching_decline))
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Button(
+                                                    onClick = {
+                                                        onEvent(StudentCoachingEvent.Ui.AcceptInviteClicked(invite.linkId))
+                                                    },
+                                                    enabled = !invite.isBusy,
+                                                ) {
+                                                    Text(stringResource(R.string.student_coaching_accept))
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        onEvent(StudentCoachingEvent.Ui.DeclineInviteClicked(invite.linkId))
+                                                    },
+                                                    enabled = !invite.isBusy,
+                                                ) {
+                                                    Text(stringResource(R.string.student_coaching_decline))
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        item {
-                            Text(
-                                text = stringResource(R.string.student_coaching_active_header),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = Spacing.small),
-                            )
-                        }
-                        if (content.activeCoaches.isEmpty()) {
                             item {
-                                Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    text = stringResource(R.string.student_coaching_active_header),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = Spacing.small),
+                                )
                             }
-                        } else {
-                            items(content.activeCoaches, key = { it.linkId.raw }) { coach ->
+                            if (content.activeCoaches.isEmpty()) {
+                                item {
+                                    Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            } else {
+                                items(content.activeCoaches, key = { it.linkId.raw }) { coach ->
+                                    Card(
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        ),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(coach.coachLabel, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    text = stringResource(R.string.coach_feedback_label),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                                Text(
+                                                    text = coach.feedback ?: stringResource(R.string.coach_feedback_empty),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                )
+                                                Text(
+                                                    coach.diaryAccessLabel,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    onEvent(StudentCoachingEvent.Ui.RevokeCoachClicked(coach.linkId))
+                                                },
+                                                enabled = !coach.isBusy,
+                                            ) {
+                                                Text(stringResource(R.string.student_coaching_revoke))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                        }
+                        if (plansOnly != false) {
+                            item {
+                                Text(
+                                    text = stringResource(R.string.student_coaching_plans_header),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = Spacing.small),
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    OutlinedTextField(
+                                        value = state.planIdInput,
+                                        onValueChange = { onEvent(StudentCoachingEvent.Ui.PlanIdInputChanged(it)) },
+                                        label = { Text(stringResource(R.string.student_coaching_plan_id_placeholder)) },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Button(onClick = { onEvent(StudentCoachingEvent.Ui.OpenEnteredPlanClicked) }) {
+                                        Text(stringResource(R.string.student_coaching_open_menu))
+                                    }
+                                }
+                            }
+
+                            items(content.availablePlans, key = { it.planId.raw }) { plan ->
                                 Card(
                                     colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     ),
                                 ) {
                                     Row(
@@ -248,75 +321,19 @@ fun StudentCoachingScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(coach.coachLabel, fontWeight = FontWeight.SemiBold)
+                                            Text(plan.title, fontWeight = FontWeight.SemiBold)
                                             Text(
-                                                coach.diaryAccessLabel,
+                                                plan.subtitle,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
+                                        Spacer(Modifier.width(8.dp))
                                         OutlinedButton(
-                                            onClick = {
-                                                onEvent(StudentCoachingEvent.Ui.RevokeCoachClicked(coach.linkId))
-                                            },
-                                            enabled = !coach.isBusy,
+                                            onClick = { onEvent(StudentCoachingEvent.Ui.OpenPlanClicked(plan.planId)) },
                                         ) {
-                                            Text(stringResource(R.string.student_coaching_revoke))
+                                            Text(stringResource(R.string.student_coaching_open_menu))
                                         }
-                                    }
-                                }
-                            }
-                        }
-
-                        item {
-                            Text(
-                                text = stringResource(R.string.student_coaching_plans_header),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = Spacing.small),
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                OutlinedTextField(
-                                    value = state.planIdInput,
-                                    onValueChange = { onEvent(StudentCoachingEvent.Ui.PlanIdInputChanged(it)) },
-                                    label = { Text(stringResource(R.string.student_coaching_plan_id_placeholder)) },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Button(onClick = { onEvent(StudentCoachingEvent.Ui.OpenEnteredPlanClicked) }) {
-                                    Text(stringResource(R.string.student_coaching_open_menu))
-                                }
-                            }
-                        }
-
-                        items(content.availablePlans, key = { it.planId.raw }) { plan ->
-                            Card(
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                ),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(plan.title, fontWeight = FontWeight.SemiBold)
-                                        Text(
-                                            plan.subtitle,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    OutlinedButton(
-                                        onClick = { onEvent(StudentCoachingEvent.Ui.OpenPlanClicked(plan.planId)) },
-                                    ) {
-                                        Text(stringResource(R.string.student_coaching_open_menu))
                                     }
                                 }
                             }

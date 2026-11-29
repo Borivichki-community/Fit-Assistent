@@ -69,6 +69,7 @@ object RecipeCatalogDtoMapper {
         minCarbs = nutrition.minCarbs,
         maxCarbs = nutrition.maxCarbs,
         source = source.wireValue,
+        authorId = authorId?.raw.orEmpty(),
     )
 
     fun SearchRecipesResponse.toDomain(): PagedResult<Recipe> = PagedResult(
@@ -263,6 +264,7 @@ object RecipeCatalogDtoMapper {
         canViewDiary = canViewDiary,
         createdAt = createdAt?.toInstantOrNull(),
         updatedAt = updatedAt?.toInstantOrNull(),
+        feedback = feedback.takeIf { it.isNotBlank() },
     )
 
     fun AccessGrantDtoProto.toDomain(): AccessGrant = AccessGrant(

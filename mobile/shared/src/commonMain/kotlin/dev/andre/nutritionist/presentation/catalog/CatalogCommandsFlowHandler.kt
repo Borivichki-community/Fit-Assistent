@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.formatters.AuthorNameFormatter
+import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
@@ -45,6 +48,7 @@ class CatalogCommandsFlowHandler(
     private val dispatchers: CoroutineDispatchers,
     private val debounceMillis: Long = DEFAULT_DEBOUNCE_MILLIS,
     private val historyRepository: CatalogSearchHistoryRepository? = null,
+    private val socialRepository: SocialRepository? = null,
 ) : CommandsFlowHandler<CatalogCommand, CatalogEvent> {
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -63,6 +67,7 @@ class CatalogCommandsFlowHandler(
                     is CatalogCommand.SearchOnline -> searchChannel.send(cmd)
                     is CatalogCommand.RecordSearchQuery -> queryHistoryChannel.send(cmd.query)
                     CatalogCommand.LoadDailyTarget,
+                    is CatalogCommand.ResolveAuthors,
                     is CatalogCommand.ToggleFavoriteProduct,
                     is CatalogCommand.ToggleFavoriteRecipe,
                     -> actionChannel.send(cmd)
@@ -126,6 +131,7 @@ class CatalogCommandsFlowHandler(
                 .flatMapMerge { cmd ->
                     when (cmd) {
                         CatalogCommand.LoadDailyTarget -> executeLoadDailyTarget()
+                        is CatalogCommand.ResolveAuthors -> executeResolveAuthors(cmd.authorIds)
                         is CatalogCommand.ToggleFavoriteProduct -> executeToggleFavoriteProduct(cmd.product)
                         is CatalogCommand.ToggleFavoriteRecipe -> executeToggleFavoriteRecipe(cmd.recipe)
                         CatalogCommand.ObserveConnectivity,
@@ -138,6 +144,16 @@ class CatalogCommandsFlowHandler(
                 .collect { send(it) }
         }
     }.flowOn(dispatchers.io)
+
+    // Имя автора не обязательно для выдачи: при ошибке карточки остаются без подписи.
+    private fun executeResolveAuthors(authorIds: Set<UserId>): Flow<CatalogEvent> = flow {
+        val profiles = socialRepository?.getPublicProfiles(authorIds.toList())?.getOrNull() ?: return@flow
+        emit(
+            CatalogEvent.Internal.AuthorsResolved(
+                profiles.associate { it.userId to AuthorNameFormatter.format(it.userId, it.displayName) },
+            ),
+        )
+    }
 
     private fun executeLoadDailyTarget(): Flow<CatalogEvent> = flow {
         val userId = userIdProvider.getUserId()

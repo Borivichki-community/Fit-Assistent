@@ -29,6 +29,7 @@ data class RecipeSearchCriteria(
     val maxFats: BigDecimal? = null,
     val minCarbs: BigDecimal? = null,
     val maxCarbs: BigDecimal? = null,
+    val authorId: String? = null,
 )
 
 interface RecipeSearchRepository {
@@ -57,10 +58,20 @@ class RecipeSearchRepositoryImpl(
         criteria.visibility?.takeIf { it.isNotBlank() }?.let {
             predicates.add(cb.equal(root.get<String>("visibility"), it))
         }
+        criteria.authorId?.takeIf { it.isNotBlank() }?.let { predicates.add(cb.equal(author, it)) }
         when (criteria.source) {
-            RecipeSourceFilter.ALL -> Unit
-            RecipeSourceFilter.SYSTEM -> predicates.add(system)
-            RecipeSourceFilter.MINE -> predicates.add(criteria.currentUserId?.let { cb.equal(author, it) } ?: cb.disjunction())
+            RecipeSourceFilter.ALL -> {
+                Unit
+            }
+
+            RecipeSourceFilter.SYSTEM -> {
+                predicates.add(system)
+            }
+
+            RecipeSourceFilter.MINE -> {
+                predicates.add(criteria.currentUserId?.let { cb.equal(author, it) } ?: cb.disjunction())
+            }
+
             RecipeSourceFilter.COMMUNITY -> {
                 predicates.add(cb.and(cb.not(system), publicVisibility))
                 criteria.currentUserId?.let { predicates.add(cb.or(cb.isNull(author), cb.notEqual(author, it))) }

@@ -1,7 +1,5 @@
 package dev.andre.nutritionist.recipe.infrastructure.grpc
 
-import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchCriteria
-import dev.andre.nutritionist.recipe.persistence.repository.RecipeSourceFilter
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessResponse
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
@@ -35,6 +33,8 @@ import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeProto
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteResponse
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.RevokeAccessRequest
 import com.budgetntr.proto.recipe.v1.RevokeAccessResponse
 import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
@@ -51,9 +51,11 @@ import dev.andre.nutritionist.recipe.domain.model.ProductId
 import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
+import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
+import dev.andre.nutritionist.recipe.infrastructure.grpc.client.AuthorPrivacy
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.CatalogClient
 import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toDomain
 import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toInstant
@@ -63,6 +65,8 @@ import dev.andre.nutritionist.recipe.infrastructure.llm.QuotaExceeded
 import dev.andre.nutritionist.recipe.infrastructure.redis.RedisMenuStore
 import dev.andre.nutritionist.recipe.infrastructure.security.AuthContext
 import dev.andre.nutritionist.recipe.infrastructure.security.currentAuthContext
+import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchCriteria
+import dev.andre.nutritionist.recipe.persistence.repository.RecipeSourceFilter
 import io.grpc.Context
 import io.grpc.Contexts
 import io.grpc.Grpc
@@ -71,6 +75,7 @@ import io.grpc.ServerCall
 import io.grpc.ServerCallHandler
 import io.grpc.ServerInterceptor
 import io.grpc.Status
+import io.grpc.StatusException
 import io.grpc.kotlin.GrpcContextElement
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -87,6 +92,7 @@ import java.math.BigDecimal
 import java.util.UUID
 import javax.net.ssl.SSLPeerUnverifiedException
 import javax.security.auth.x500.X500Principal
+import com.budgetntr.proto.recipe.v1.RecipeSourceFilter as ProtoRecipeSourceFilter
 
 @GrpcService
 class RecipeGrpcService(
@@ -98,6 +104,8 @@ class RecipeGrpcService(
     private val dispatchers: CoroutineDispatchers =
         dev.andre.nutritionist.recipe.coroutines
             .DefaultCoroutineDispatchers(),
+    private val authorPrivacy: AuthorPrivacy? = null,
+    private val coachFeedback: CoachFeedbackService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -180,24 +188,30 @@ class RecipeGrpcService(
                         pageSize = request.pageSize,
                         pageToken = request.pageToken.takeIf { it.isNotBlank() },
                         authContext = auth,
-                        sourceAndBounds = RecipeSearchCriteria(
-                            source = when (request.source) {
-                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.RECIPE_SOURCE_FILTER_SYSTEM -> RecipeSourceFilter.SYSTEM
-                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.RECIPE_SOURCE_FILTER_MINE -> RecipeSourceFilter.MINE
-                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.RECIPE_SOURCE_FILTER_COMMUNITY -> RecipeSourceFilter.COMMUNITY
-                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.RECIPE_SOURCE_FILTER_UNSPECIFIED,
-                                com.budgetntr.proto.recipe.v1.RecipeSourceFilter.UNRECOGNIZED,
-                                -> RecipeSourceFilter.ALL
-                            },
-                            minCalories = if (request.hasMinCalories()) BigDecimal.valueOf(request.minCalories) else null,
-                            maxCalories = if (request.hasMaxCalories()) BigDecimal.valueOf(request.maxCalories) else null,
-                            minProteins = if (request.hasMinProteins()) BigDecimal.valueOf(request.minProteins) else null,
-                            maxProteins = if (request.hasMaxProteins()) BigDecimal.valueOf(request.maxProteins) else null,
-                            minFats = if (request.hasMinFats()) BigDecimal.valueOf(request.minFats) else null,
-                            maxFats = if (request.hasMaxFats()) BigDecimal.valueOf(request.maxFats) else null,
-                            minCarbs = if (request.hasMinCarbs()) BigDecimal.valueOf(request.minCarbs) else null,
-                            maxCarbs = if (request.hasMaxCarbs()) BigDecimal.valueOf(request.maxCarbs) else null,
-                        ),
+                        sourceAndBounds =
+                            RecipeSearchCriteria(
+                                source =
+                                    when (request.source) {
+                                        ProtoRecipeSourceFilter.RECIPE_SOURCE_FILTER_SYSTEM -> RecipeSourceFilter.SYSTEM
+
+                                        ProtoRecipeSourceFilter.RECIPE_SOURCE_FILTER_MINE -> RecipeSourceFilter.MINE
+
+                                        ProtoRecipeSourceFilter.RECIPE_SOURCE_FILTER_COMMUNITY -> RecipeSourceFilter.COMMUNITY
+
+                                        ProtoRecipeSourceFilter.RECIPE_SOURCE_FILTER_UNSPECIFIED,
+                                        ProtoRecipeSourceFilter.UNRECOGNIZED,
+                                        -> RecipeSourceFilter.ALL
+                                    },
+                                authorId = request.authorId.takeIf { it.isNotBlank() },
+                                minCalories = if (request.hasMinCalories()) BigDecimal.valueOf(request.minCalories) else null,
+                                maxCalories = if (request.hasMaxCalories()) BigDecimal.valueOf(request.maxCalories) else null,
+                                minProteins = if (request.hasMinProteins()) BigDecimal.valueOf(request.minProteins) else null,
+                                maxProteins = if (request.hasMaxProteins()) BigDecimal.valueOf(request.maxProteins) else null,
+                                minFats = if (request.hasMinFats()) BigDecimal.valueOf(request.minFats) else null,
+                                maxFats = if (request.hasMaxFats()) BigDecimal.valueOf(request.maxFats) else null,
+                                minCarbs = if (request.hasMinCarbs()) BigDecimal.valueOf(request.minCarbs) else null,
+                                maxCarbs = if (request.hasMaxCarbs()) BigDecimal.valueOf(request.maxCarbs) else null,
+                            ),
                     )
                 SearchRecipesResponse
                     .newBuilder()
@@ -332,6 +346,8 @@ class RecipeGrpcService(
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
             try {
+                // Сетевая проверка выполняется до транзакции копирования.
+                requireCopyConsent(originId, auth)
                 val forked =
                     requireCatalog().forkRecipe(
                         originRecipeId = originId,
@@ -546,10 +562,27 @@ class RecipeGrpcService(
                         statusFilter = request.statusFilter.name,
                         authContext = auth,
                     )
+                val activeIds = links.filter { it.status == "ACTIVE" }.map { it.id }
+                val feedbackByLink = coachFeedback?.latestByLink(activeIds).orEmpty()
                 ListCoachLinksResponse
                     .newBuilder()
-                    .addAllLinks(links.map { it.toProto() })
+                    .addAllLinks(links.map { it.toProto(feedbackByLink[it.id].orEmpty()) })
                     .build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    override suspend fun publishCoachFeedback(request: PublishCoachFeedbackRequest): PublishCoachFeedbackResponse {
+        val userId = currentAuthContext().userId ?: throw Status.UNAUTHENTICATED.asException()
+        val key = RecipeIdentityInterceptor.feedbackKey.get()
+            ?: throw Status.INVALID_ARGUMENT.withDescription("idempotency-key is required").asException()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            try {
+                val service = checkNotNull(coachFeedback) { "Coach feedback service is not configured" }
+                val feedback = service.publish(UUID.fromString(request.linkId), userId, key, request.feedback)
+                PublishCoachFeedbackResponse.newBuilder().setFeedback(feedback).build()
             } catch (failure: Exception) {
                 throw mapFailure(failure).asException()
             }
@@ -619,6 +652,21 @@ class RecipeGrpcService(
                 throw mapFailure(failure).asException()
             }
         }
+    }
+
+    private suspend fun requireCopyConsent(
+        originId: UUID,
+        auth: AuthContext,
+    ) {
+        val authorId = requireCatalog().authorRequiringCopyConsent(originId, auth) ?: return
+        val privacy = checkNotNull(authorPrivacy) { "AuthorPrivacy is not configured" }
+        val allowed =
+            try {
+                privacy.allowsCopy(authorId, checkNotNull(auth.userId))
+            } catch (failure: StatusException) {
+                throw Status.UNAVAILABLE.withDescription("Author privacy cannot be checked").asException()
+            }
+        if (!allowed) throw SecurityException("The author's profile is closed for copying")
     }
 
     private fun mapFailure(failure: Throwable): Status =
@@ -702,6 +750,7 @@ class RecipeIdentityInterceptor : ServerInterceptor {
                 .current()
                 .withValue(requestContext, RequestContext(UserId(subject), trace))
                 .withValue(AuthContext.AUTH_CONTEXT_KEY, authContext)
+                .withValue(feedbackKey, headers.getAll(idempotencyHeader)?.singleOrNull())
 
         return Contexts.interceptCall(context, call, headers, next)
     }
@@ -719,6 +768,8 @@ class RecipeIdentityInterceptor : ServerInterceptor {
 
     companion object {
         internal val requestContext: Context.Key<RequestContext> = Context.key("recipe-request")
+        internal val feedbackKey: Context.Key<String> = Context.key("recipe-feedback-key")
+        private val idempotencyHeader = Metadata.Key.of("idempotency-key", Metadata.ASCII_STRING_MARSHALLER)
         private val gatewayPrincipal = X500Principal("CN=fitassistant-envoy")
         private val tracePattern = Regex("00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}")
     }

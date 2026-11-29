@@ -9,6 +9,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 class FakeLocalRecipeDao : LocalRecipeDao {
+    val clearedForUsers = mutableListOf<String>()
+
+    override suspend fun deleteSyncedOfOthers(userId: String) {
+        clearedForUsers.add(userId)
+    }
+
 
     // mutable by design: test double in-memory backing store
     val recipes = linkedMapOf<String, LocalRecipeEntity>()

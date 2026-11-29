@@ -225,4 +225,50 @@ object DatabaseMigrations {
             )
         }
     }
+
+    /** Диетические отметки в локальном кэше продуктов и рецептов. */
+    val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+        override fun migrate(connection: SQLiteConnection) {
+            listOf("favorite_products", "local_recipes", "saved_recipes").forEach { table ->
+                connection.execSQL("ALTER TABLE `$table` ADD COLUMN `tags` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+    }
+
+    /** Идентификаторы фото в локальном кэше продуктов и рецептов. */
+    val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+        override fun migrate(connection: SQLiteConnection) {
+            listOf("favorite_products", "local_recipes", "saved_recipes").forEach { table ->
+                connection.execSQL("ALTER TABLE `$table` ADD COLUMN `image_id` TEXT")
+            }
+        }
+    }
+
+    /** Копии рационов, назначенных тренером, для применения без сети. */
+    val MIGRATION_10_11: Migration = object : Migration(10, 11) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "CREATE TABLE IF NOT EXISTS `assigned_plans` (`assignment_id` TEXT NOT NULL, " +
+                    "`student_id` TEXT NOT NULL, `coach_id` TEXT NOT NULL, `link_id` TEXT NOT NULL, " +
+                    "`status` TEXT NOT NULL, `start_date` TEXT, `note` TEXT NOT NULL, `has_access` INTEGER NOT NULL, " +
+                    "`access_expires_at` INTEGER, `created_at` INTEGER NOT NULL, `applied_days` TEXT NOT NULL, " +
+                    "`plan_id` TEXT NOT NULL, `plan_title` TEXT NOT NULL, `plan_description` TEXT, " +
+                    "`plan_duration_days` INTEGER NOT NULL, `plan_avg_calories` REAL NOT NULL, " +
+                    "`plan_avg_proteins` REAL NOT NULL, `plan_avg_fats` REAL NOT NULL, " +
+                    "`plan_avg_carbs` REAL NOT NULL, PRIMARY KEY(`assignment_id`))",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_assigned_plans_student_id` ON `assigned_plans` (`student_id`)",
+            )
+            connection.execSQL(
+                "CREATE TABLE IF NOT EXISTS `assigned_plan_items` (`assignment_id` TEXT NOT NULL, " +
+                    "`id` TEXT NOT NULL, `day_number` INTEGER NOT NULL, `meal_slot` TEXT NOT NULL, " +
+                    "`item_type` TEXT NOT NULL, `item_id` TEXT NOT NULL, `name_snapshot` TEXT NOT NULL, " +
+                    "`weight_grams` REAL NOT NULL, `calories` REAL NOT NULL, `proteins` REAL NOT NULL, " +
+                    "`fats` REAL NOT NULL, `carbs` REAL NOT NULL, `estimated_cost_minor` INTEGER, " +
+                    "PRIMARY KEY(`assignment_id`, `id`), FOREIGN KEY(`assignment_id`) " +
+                    "REFERENCES `assigned_plans`(`assignment_id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+            )
+        }
+    }
 }

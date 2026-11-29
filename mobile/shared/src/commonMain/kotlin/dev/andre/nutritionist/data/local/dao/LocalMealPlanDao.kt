@@ -47,4 +47,7 @@ interface LocalMealPlanDao {
 
     @Query("DELETE FROM local_meal_plans WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    @Query("DELETE FROM local_meal_plans WHERE sync_status = 'SYNCED' AND author_id != :userId")
+    suspend fun deleteSyncedOfOthers(userId: String)
 }

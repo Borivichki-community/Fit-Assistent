@@ -67,6 +67,7 @@ sealed interface RecipeDetailEvent {
         data class AddToPlansConfirmed(val placement: MealPlanPlacement) : Ui
         data object SaveClicked : Ui
         data object PublishClicked : Ui
+        data object UnpublishClicked : Ui
         data object DeleteFromDiaryClicked : Ui
         data object Retry : Ui
     }
@@ -99,6 +100,7 @@ sealed interface RecipeDetailEvent {
         ) : Internal
 
         data class Published(val recipe: Recipe) : Internal
+        data class Unpublished(val recipe: Recipe) : Internal
         data class Forked(val recipe: Recipe) : Internal
         data class AddedToDiary(val record: MealRecord) : Internal
         data object DiaryEntryDeleted : Internal

@@ -15,6 +15,7 @@ sealed interface MealPlansCommand {
         val userId: UserId,
         val query: String,
         val initialPlanId: MealPlanTemplateId?,
+        val clientPlansOnly: Boolean = false,
     ) : MealPlansCommand
 
     data class CreatePlan(

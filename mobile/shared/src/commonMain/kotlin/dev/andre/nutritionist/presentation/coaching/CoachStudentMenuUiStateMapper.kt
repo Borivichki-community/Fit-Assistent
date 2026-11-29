@@ -24,6 +24,16 @@ class CoachStudentMenuUiStateMapper : UiStateMapper<CoachStudentMenuState, Coach
                     "Факт: ${NutritionFormatter.formatCalories(totalFacts.calories)} • " +
                         formatMacrosShort(totalFacts)
                 }
+                val entries = state.diaryRecords.map { record ->
+                    CoachDiaryEntryUiModel(
+                        id = record.id.raw,
+                        mealTypeLabel = mealTypeTitle(record.mealType),
+                        title = record.nameSnapshot,
+                        nutritionLabel = "${NutritionFormatter.formatGram(record.weightGrams)} • " +
+                            "${NutritionFormatter.formatCalories(record.nutrition.calories)} • " +
+                            formatMacrosShort(record.nutrition),
+                    )
+                }
                 CoachStudentMenuUiState.Content.Success(
                     selectedPlanTitle = state.selectedPlan?.title,
                     selectedPlanSummary = state.selectedPlan?.let { plan ->
@@ -39,16 +49,10 @@ class CoachStudentMenuUiStateMapper : UiStateMapper<CoachStudentMenuState, Coach
                     },
                     factSummaryLabel = factSummary,
                     diaryError = state.diaryError,
-                    diaryEntries = state.diaryRecords.map { record ->
-                        CoachDiaryEntryUiModel(
-                            id = record.id.raw,
-                            mealTypeLabel = mealTypeTitle(record.mealType),
-                            title = record.nameSnapshot,
-                            nutritionLabel = "${NutritionFormatter.formatGram(record.weightGrams)} • " +
-                                "${NutritionFormatter.formatCalories(record.nutrition.calories)} • " +
-                                formatMacrosShort(record.nutrition),
-                        )
-                    },
+                    diaryEntries = entries,
+                    sections = entries.groupBy { it.mealTypeLabel }
+                        .map { (label, meals) -> CoachDiarySectionUiModel(label, meals) },
+                    nutrition = if (state.diaryError == null) coachNutrition(state.diaryRecords) else null,
                     issuedGrants = state.issuedGrants.map { grant ->
                         CoachGrantedAccessUiModel(
                             grantId = grant.id,
@@ -62,6 +66,8 @@ class CoachStudentMenuUiStateMapper : UiStateMapper<CoachStudentMenuState, Coach
         return CoachStudentMenuUiState(
             studentIdLabel = state.studentId.raw,
             dateLabel = dateLabel,
+            monthLabel = DateFormatter.formatMonthYear(state.dateEpochMs),
+            weekDays = if (state.dateEpochMs > 0L) DateFormatter.weekDaysForDate(state.dateEpochMs) else emptyList(),
             planIdInput = state.selectedPlanIdInput,
             selectedGrantSource = state.grantSource,
             expiresDaysInput = state.expiresDaysInput,

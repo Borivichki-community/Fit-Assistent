@@ -29,15 +29,15 @@ class CoachStudentMenuUpdate : DslUpdate<CoachStudentMenuState, CoachStudentMenu
             }
 
             CoachStudentMenuEvent.Ui.PreviousDayClicked -> {
-                val prev = DateFormatter.shiftDaysEpochMs(state.dateEpochMs, -1)
-                state { copy(dateEpochMs = prev) }
-                commands(CoachStudentMenuCommand.LoadDiary(state.studentId, prev))
+                selectDate(DateFormatter.shiftDaysEpochMs(state.dateEpochMs, -1))
             }
 
             CoachStudentMenuEvent.Ui.NextDayClicked -> {
-                val next = DateFormatter.shiftDaysEpochMs(state.dateEpochMs, 1)
-                state { copy(dateEpochMs = next) }
-                commands(CoachStudentMenuCommand.LoadDiary(state.studentId, next))
+                selectDate(DateFormatter.shiftDaysEpochMs(state.dateEpochMs, 1))
+            }
+
+            is CoachStudentMenuEvent.Ui.DateSelected -> {
+                selectDate(event.dateEpochMs)
             }
 
             is CoachStudentMenuEvent.Ui.PlanIdChanged -> {
@@ -108,6 +108,7 @@ class CoachStudentMenuUpdate : DslUpdate<CoachStudentMenuState, CoachStudentMenu
             }
 
             is CoachStudentMenuEvent.Internal.DiaryLoaded -> {
+                if (event.dateEpochMs != null && event.dateEpochMs != state.dateEpochMs) return
                 state {
                     copy(
                         diaryRecords = event.records,
@@ -159,5 +160,13 @@ class CoachStudentMenuUpdate : DslUpdate<CoachStudentMenuState, CoachStudentMenu
                 news(CoachStudentMenuNews.ShowSnackbar(event.error.message ?: "Не удалось отозвать доступ"))
             }
         }
+    }
+
+    private fun NextBuilder<CoachStudentMenuState, CoachStudentMenuCommand, CoachStudentMenuNews>.selectDate(
+        dateEpochMs: Long,
+    ) {
+        if (state.content != CoachStudentMenuState.Content.Loaded || state.dateEpochMs == dateEpochMs) return
+        state { copy(dateEpochMs = dateEpochMs, diaryRecords = emptyList(), diaryError = null) }
+        commands(CoachStudentMenuCommand.LoadDiary(state.studentId, dateEpochMs))
     }
 }

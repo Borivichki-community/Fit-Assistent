@@ -1,0 +1,154 @@
+package dev.andre.nutritionist.android.ui.screens.publications
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.ErrorContent
+import dev.andre.nutritionist.android.ui.components.FitScreenHeader
+import dev.andre.nutritionist.android.ui.components.LoadingContent
+import dev.andre.nutritionist.android.ui.components.Spacing
+import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
+import dev.andre.nutritionist.presentation.publications.AuthorPageEvent
+import dev.andre.nutritionist.presentation.publications.AuthorPageUiState
+import dev.andre.nutritionist.presentation.publications.PublicationItemUiModel
+import dev.andre.nutritionist.presentation.publications.PublicationRef
+
+@Composable
+fun AuthorScreen(
+    state: AuthorPageUiState,
+    onEvent: (AuthorPageEvent.Ui) -> Unit,
+    onBackClick: () -> Unit,
+    onOpen: (PublicationRef) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            FitScreenHeader(title = stringResource(R.string.author_title), onBackClick = onBackClick)
+            when (val content = state.content) {
+                AuthorPageUiState.Content.Loading -> LoadingContent(modifier = Modifier.weight(1f))
+                is AuthorPageUiState.Content.Error -> ErrorContent(
+                    message = content.message,
+                    onRetry = { onEvent(AuthorPageEvent.Ui.Retry) },
+                    modifier = Modifier.weight(1f),
+                )
+                is AuthorPageUiState.Content.Success -> {
+                    val copyLabel = stringResource(R.string.plans_fork).takeIf { content.canCopy }
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(Spacing.medium),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                    ) {
+                        item { AuthorCard(content, onEvent) }
+                        publications(
+                            title = R.string.publications_recipes,
+                            items = content.recipes,
+                            copyLabel = copyLabel,
+                            onOpen = onOpen,
+                            onEvent = onEvent,
+                        )
+                        publications(
+                            title = R.string.publications_products,
+                            items = content.products,
+                            copyLabel = copyLabel,
+                            onOpen = onOpen,
+                            onEvent = onEvent,
+                        )
+                        if (content.recipes.isEmpty() && content.products.isEmpty()) {
+                            item {
+                                Text(
+                                    text = stringResource(R.string.author_empty),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.publications(
+    title: Int,
+    items: List<PublicationItemUiModel>,
+    copyLabel: String?,
+    onOpen: (PublicationRef) -> Unit,
+    onEvent: (AuthorPageEvent.Ui) -> Unit,
+) {
+    if (items.isEmpty()) return
+    item { PublicationsTitle(stringResource(title)) }
+    items(items, key = { it.ref.key }) { item ->
+        PublicationCard(
+            item = item,
+            actionLabel = copyLabel,
+            onClick = { onOpen(item.ref) },
+            onActionClick = { onEvent(AuthorPageEvent.Ui.CopyClicked(item.ref)) },
+        )
+    }
+}
+
+@Composable
+private fun AuthorCard(content: AuthorPageUiState.Content.Success, onEvent: (AuthorPageEvent.Ui) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(Spacing.cardRadius),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Text(
+                text = content.name,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = content.followersLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = FitThemeTokens.colors.emeraldAccent,
+            )
+            content.statusLabel?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            content.followLabel?.let { label ->
+                Button(
+                    onClick = { onEvent(AuthorPageEvent.Ui.FollowClicked) },
+                    enabled = content.isFollowEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(label) }
+            }
+        }
+    }
+}

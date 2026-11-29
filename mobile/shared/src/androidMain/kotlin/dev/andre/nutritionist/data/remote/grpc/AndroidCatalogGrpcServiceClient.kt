@@ -140,6 +140,7 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
         value.minCarbs?.let { cos.writeDouble(13, it) }
         value.maxCarbs?.let { cos.writeDouble(14, it) }
         if (value.source != 0) cos.writeEnum(15, value.source)
+        value.authorId?.let { cos.writeString(16, it) }
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -162,6 +163,7 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
         var minCarbs: Double? = null
         var maxCarbs: Double? = null
         var source = 0
+        var authorId: String? = null
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -181,6 +183,7 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
                 (13 shl 3) or 1 -> minCarbs = cis.readDouble()
                 (14 shl 3) or 1 -> maxCarbs = cis.readDouble()
                 (15 shl 3) -> source = cis.readEnum()
+                (16 shl 3) or 2 -> authorId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -200,6 +203,7 @@ internal object SearchProductsRequestMarshaller : MethodDescriptor.Marshaller<Se
             minCarbs = minCarbs,
             maxCarbs = maxCarbs,
             source = source,
+            authorId = authorId,
         )
     }
 }

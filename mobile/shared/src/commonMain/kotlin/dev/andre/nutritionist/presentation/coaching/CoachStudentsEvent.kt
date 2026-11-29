@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.CoachLinkId
+import dev.andre.nutritionist.domain.model.IdempotencyKey
+
 import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.UserId
 
@@ -7,6 +10,13 @@ sealed interface CoachStudentsEvent {
     sealed interface Ui : CoachStudentsEvent {
         data class Load(val coachUserId: UserId) : Ui
         data object Retry : Ui
+        data class SearchChanged(val value: String) : Ui
+        data class FilterSelected(val filter: CoachClientFilter) : Ui
+        data object InviteFormToggled : Ui
+        data class OpenFeedback(val linkId: CoachLinkId) : Ui
+        data class FeedbackChanged(val text: String) : Ui
+        data object SendFeedback : Ui
+        data object CloseFeedback : Ui
         data class StudentIdChanged(val value: String) : Ui
         data class CanViewDiaryChanged(val enabled: Boolean) : Ui
         data object InviteClicked : Ui
@@ -16,9 +26,14 @@ sealed interface CoachStudentsEvent {
     }
 
     sealed interface Internal : CoachStudentsEvent {
-        data class LinksLoaded(val links: List<CoachStudentLink>) : Internal
+        data class LinksLoaded(
+            val links: List<CoachStudentLink>,
+            val overview: Map<UserId, CoachClientOverview> = emptyMap(),
+        ) : Internal
         data class LinksFailed(val error: Throwable) : Internal
         data class StudentInvited(val link: CoachStudentLink) : Internal
         data class InviteFailed(val error: Throwable) : Internal
+        data class FeedbackPublished(val linkId: CoachLinkId, val text: String) : Internal
+        data class FeedbackFailed(val key: IdempotencyKey) : Internal
     }
 }

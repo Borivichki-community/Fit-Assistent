@@ -1,6 +1,11 @@
 package dev.andre.nutritionist.domain.settings
 
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealType
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class AppLanguage { SYSTEM, RUSSIAN, ENGLISH }
 
 /**
  * Локальные настройки приложения на этом устройстве.
@@ -8,4 +13,12 @@ import dev.andre.nutritionist.domain.model.MealPlanTemplateId
  */
 data class AppSettings(
     val activeMealPlanId: MealPlanTemplateId? = null,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    /** Приёмы пищи, о которых нужно напоминать. */
+    val mealReminders: Set<MealType> = emptySet(),
+    /** Присылать ли системные уведомления о приглашениях тренера и ошибках синхронизации. */
+    val systemAlertsEnabled: Boolean = true,
+    /** Ключи уведомлений, о которых система уже сообщала, чтобы не повторяться. */
+    val announcedNotificationKeys: Set<String> = emptySet(),
 )

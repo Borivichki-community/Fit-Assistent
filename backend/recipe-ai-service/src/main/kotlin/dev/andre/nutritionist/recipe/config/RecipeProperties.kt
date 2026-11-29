@@ -11,6 +11,9 @@ class RecipeProperties(
     val catalogPlaintext: Boolean = false,
     val catalogCaFile: Path? = null,
     val catalogDeadline: Duration = Duration.ofSeconds(2),
+    val profileTarget: String = "localhost:9090",
+    val profilePlaintext: Boolean = false,
+    val profileDeadline: Duration = Duration.ofSeconds(2),
     val model: String = "gemini-2.5-flash",
     val llmBaseUrl: String = "https://generativelanguage.googleapis.com",
     val llmApiKey: String = "",
@@ -31,6 +34,7 @@ class RecipeProperties(
 ) {
     init {
         require(catalogDeadline.toMillis() > 0 && llmTimeout.toMillis() > 0 && llmRetryDelay.toMillis() > 0)
+        require(profileDeadline.toMillis() > 0)
         require(llmMaxAttempts in 1..3 && llmMaxOutputTokens in 1024..16_384)
         require(breakerMinCalls in 1..breakerWindow && breakerOpenFor.toMillis() > 0)
         require(calorieTolerance in 0.0..0.2 && dailyAttemptLimit > 0)

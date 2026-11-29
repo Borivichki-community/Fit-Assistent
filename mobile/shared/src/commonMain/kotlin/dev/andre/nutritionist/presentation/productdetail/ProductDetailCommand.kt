@@ -32,6 +32,8 @@ sealed interface ProductDetailCommand {
         val persistDraft: Boolean = true,
     ) : ProductDetailCommand
 
+    data class Unpublish(val productId: ProductId) : ProductDetailCommand
+
     data class Publish(
         val existingProductId: ProductId?,
         val isOwnedByUser: Boolean,

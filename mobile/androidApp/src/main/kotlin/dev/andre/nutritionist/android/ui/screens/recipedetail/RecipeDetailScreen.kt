@@ -217,12 +217,20 @@ fun RecipeDetailScreen(
                             secondaryLeftEnabled = !isBusy,
                             onSecondaryLeftClick = { showAddToDiarySheet = true },
                             secondaryMidLabel = stringResource(
-                                if (uiState.isPublic) R.string.detail_published_badge else R.string.detail_publish,
+                                when {
+                                    !uiState.isPublic -> R.string.detail_publish
+                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    else -> R.string.detail_published_badge
+                                },
                             ),
                             secondaryMidIcon = FitIcons.Rocket,
-                            secondaryMidTag = if (uiState.isPublic) null else "recipe_publish_button",
-                            secondaryMidEnabled = !isBusy && !uiState.isPublic,
-                            onSecondaryMidClick = { onEvent(RecipeDetailEvent.Ui.PublishClicked) },
+                            secondaryMidTag = if (uiState.isPublic) "recipe_unpublish_button" else "recipe_publish_button",
+                            secondaryMidEnabled = !isBusy && (!uiState.isPublic || uiState.isOwnedByCurrentUser),
+                            onSecondaryMidClick = {
+                                onEvent(
+                                    if (uiState.isPublic) RecipeDetailEvent.Ui.UnpublishClicked else RecipeDetailEvent.Ui.PublishClicked,
+                                )
+                            },
                             secondaryRightLabel = stringResource(R.string.detail_share),
                             secondaryRightIcon = FitIcons.Share,
                             onSecondaryRightClick = {
@@ -255,12 +263,16 @@ fun RecipeDetailScreen(
                             secondaryLeftEnabled = !isBusy,
                             onSecondaryLeftClick = { showAddToDiarySheet = true },
                             secondaryMidLabel = stringResource(
-                                if (uiState.isPublic) R.string.detail_published_badge else R.string.detail_publish,
+                                when {
+                                    !uiState.isPublic -> R.string.detail_publish
+                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    else -> R.string.detail_published_badge
+                                },
                             ),
                             secondaryMidIcon = FitIcons.Rocket,
-                            secondaryMidTag = null,
-                            secondaryMidEnabled = false,
-                            onSecondaryMidClick = {},
+                            secondaryMidTag = if (uiState.isPublic) "recipe_unpublish_button" else null,
+                            secondaryMidEnabled = !isBusy && uiState.isPublic && uiState.isOwnedByCurrentUser,
+                            onSecondaryMidClick = { onEvent(RecipeDetailEvent.Ui.UnpublishClicked) },
                             secondaryRightLabel = stringResource(R.string.detail_share),
                             secondaryRightIcon = FitIcons.Share,
                             onSecondaryRightClick = {

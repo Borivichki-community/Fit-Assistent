@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android
 
+import dev.andre.nutritionist.android.work.NotificationsWorker
 import android.app.Application
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.di.androidAppModule
@@ -26,5 +27,7 @@ class NutritionistApp : Application() {
         appScope.launch {
             runCatching { GlobalContext.getOrNull()?.get<AuthRepository>()?.isAuthenticated() }
         }
+        // WorkManager недоступен в части unit-тестов, а запуск приложения от него не зависит.
+        runCatching { NotificationsWorker.schedule(this) }
     }
 }

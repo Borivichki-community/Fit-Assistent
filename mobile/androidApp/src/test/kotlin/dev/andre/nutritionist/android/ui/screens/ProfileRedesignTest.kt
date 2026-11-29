@@ -94,16 +94,25 @@ class ProfileRedesignTest {
 
     @Test
     fun `identity card renders COACH badge when userRole is COACH`() {
+        var workspaceOpened = false
         composeTestRule.setContent {
             FitAssistantTheme(darkTheme = false) {
                 ProfileSuccessContent(
                     profile = sampleProfile(userRole = UserRole.COACH),
+                    onOpenCoachModeClick = { workspaceOpened = true },
                 )
             }
         }
 
         composeTestRule.onNodeWithText(context.getString(R.string.role_badge_coach)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.role_badge_client)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.coaching_mode_student_title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.coaching_mode_plans_title)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.coaching_switch_role)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.coaching_mode_coach_title))
+            .performScrollTo()
+            .performClick()
+        assertTrue(workspaceOpened)
     }
 
     @Test
@@ -160,9 +169,11 @@ class ProfileRedesignTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("Похудение • 2 200 ккал").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.profile_notifications_on))
+        composeTestRule.onNodeWithText(context.getString(R.string.publications_title))
             .performScrollTo()
             .assertIsDisplayed()
+        // Регион цен переехал на экран настроек.
+        composeTestRule.onNodeWithText(context.getString(R.string.profile_label_region)).assertDoesNotExist()
 
         // Запрещённые фейковые заглушки из референса / KAN-75 не должны присутствовать
         listOf(

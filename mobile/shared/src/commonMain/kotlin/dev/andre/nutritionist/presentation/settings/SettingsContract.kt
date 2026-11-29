@@ -1,0 +1,83 @@
+package dev.andre.nutritionist.presentation.settings
+
+import dev.andre.nutritionist.domain.model.Profile
+import dev.andre.nutritionist.domain.model.PublicProfile
+import dev.andre.nutritionist.domain.model.Region
+import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.settings.AppLanguage
+import dev.andre.nutritionist.domain.settings.AppSettings
+import dev.andre.nutritionist.domain.settings.ThemeMode
+
+enum class SettingsDialog { REGION, UNITS, LANGUAGE, THEME, CLEAR_CACHE }
+
+/** Видимость профиля хранится на сервере и может быть временно недоступна. */
+sealed interface VisibilityState {
+    data object Loading : VisibilityState
+    data class Loaded(val profile: PublicProfile) : VisibilityState
+    data object Unavailable : VisibilityState
+}
+
+data class SettingsState(
+    val userId: UserId = UserId(""),
+    val displayName: String? = null,
+    val email: String? = null,
+    val settings: AppSettings = AppSettings(),
+    val profile: Profile? = null,
+    val regions: List<Region> = emptyList(),
+    val visibility: VisibilityState = VisibilityState.Loading,
+    val dialog: SettingsDialog? = null,
+    val isBusy: Boolean = false,
+    val content: Content = Content.Loading,
+) {
+    sealed interface Content {
+        data object Loading : Content
+        data object Ready : Content
+    }
+}
+
+sealed interface SettingsEvent {
+    sealed interface Ui : SettingsEvent {
+        data class Load(val userId: UserId, val displayName: String?, val email: String?) : Ui
+        data class ProfileOpenChanged(val isOpen: Boolean) : Ui
+        data object RetryVisibility : Ui
+        data class DialogRequested(val dialog: SettingsDialog) : Ui
+        data object DialogDismissed : Ui
+        /** null означает среднюю цену по всем регионам. */
+        data class RegionSelected(val regionId: RegionId?) : Ui
+        data class LanguageSelected(val language: AppLanguage) : Ui
+        data class ThemeSelected(val mode: ThemeMode) : Ui
+        data object ExportClicked : Ui
+        data class ExportFinished(val saved: Boolean) : Ui
+        data object ClearCacheConfirmed : Ui
+    }
+
+    sealed interface Internal : SettingsEvent {
+        data class Loaded(val profile: Profile?, val regions: List<Region>, val settings: AppSettings) : Internal
+        data class VisibilityLoaded(val profile: PublicProfile) : Internal
+        data class VisibilityFailed(val wasChange: Boolean) : Internal
+        data class SettingsChanged(val settings: AppSettings) : Internal
+        data class RegionSaved(val profile: Profile) : Internal
+        data object RegionFailed : Internal
+        data class ExportReady(val fileName: String, val content: String, val plansIncluded: Boolean) : Internal
+        data object ExportFailed : Internal
+        data class CacheCleared(val success: Boolean) : Internal
+    }
+}
+
+sealed interface SettingsCommand {
+    data class Load(val userId: UserId) : SettingsCommand
+    data class SyncPublicProfile(val displayName: String?) : SettingsCommand
+    data class SetProfileOpen(val isOpen: Boolean) : SettingsCommand
+    data class SetRegion(val profile: Profile, val regionId: RegionId?) : SettingsCommand
+    data class SetLanguage(val language: AppLanguage) : SettingsCommand
+    data class SetTheme(val mode: ThemeMode) : SettingsCommand
+    data class Export(val userId: UserId) : SettingsCommand
+    data class ClearCache(val userId: UserId) : SettingsCommand
+}
+
+sealed interface SettingsNews {
+    data class ShowMessage(val message: String) : SettingsNews
+    data class SaveExportFile(val fileName: String, val content: String) : SettingsNews
+    data class ApplyLanguage(val language: AppLanguage) : SettingsNews
+}

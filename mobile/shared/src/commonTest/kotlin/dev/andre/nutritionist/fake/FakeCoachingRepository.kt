@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.AccessGrantId
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
 import dev.andre.nutritionist.domain.model.UserId
@@ -12,6 +13,8 @@ import dev.andre.nutritionist.domain.repository.CoachingRepository
 import kotlin.time.Instant
 
 class FakeCoachingRepository : CoachingRepository {
+    override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
+        Result.success(feedback)
     val links = mutableListOf<CoachStudentLink>()
     val grants = mutableListOf<AccessGrant>()
     var errorToThrow: Throwable? = null

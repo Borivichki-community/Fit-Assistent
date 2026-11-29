@@ -47,6 +47,7 @@ class StudentCoachingUiStateMapper : UiStateMapper<StudentCoachingState, Student
             canViewDiary = consent,
             diaryAccessLabel = if (consent) "Доступ к дневнику разрешён" else "Только без дневника",
             isBusy = id in state.busyLinkIds,
+            feedback = feedback.takeIf { status == CoachLinkStatus.ACTIVE },
         )
     }
 }
