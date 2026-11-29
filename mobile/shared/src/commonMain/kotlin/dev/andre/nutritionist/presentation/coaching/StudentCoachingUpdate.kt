@@ -83,7 +83,10 @@ class StudentCoachingUpdate : DslUpdate<StudentCoachingState, StudentCoachingEve
                     copy(
                         busyLinkIds = busyLinkIds - updated.id,
                         diaryConsentOverrides = diaryConsentOverrides - updated.id,
-                        links = links.map { if (it.id == updated.id) updated else it },
+                        // Ответ на изменение связи приходит без замечания тренера: прежнее не теряем.
+                        links = links.map {
+                            if (it.id == updated.id) updated.copy(feedback = updated.feedback ?: it.feedback) else it
+                        },
                     )
                 }
                 news(StudentCoachingNews.ShowSnackbar(describe(updated)))

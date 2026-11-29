@@ -49,6 +49,19 @@ class StudentCoachingFlowTest {
     }
 
     @Test
+    fun `changing the diary access keeps the coach's note on screen`() {
+        val noted = link("active", CoachLinkStatus.ACTIVE, CoachLinkInitiator.COACH).copy(feedback = "Больше белка")
+        val loaded = StudentCoachingState(currentUserId = student, links = listOf(noted))
+
+        val changed = update.update(
+            loaded,
+            StudentCoachingEvent.Internal.LinkChanged(noted.copy(canViewDiary = false, feedback = null)),
+        )
+
+        assertEquals("Больше белка", requireNotNull(changed.state).links.single().feedback)
+    }
+
+    @Test
     fun `a request needs another user's id and is listed apart from invitations`() {
         val empty = StudentCoachingState(currentUserId = student, coachIdInput = " student-1 ")
         assertTrue(update.update(empty, StudentCoachingEvent.Ui.SendRequestClicked).commands.isEmpty())
