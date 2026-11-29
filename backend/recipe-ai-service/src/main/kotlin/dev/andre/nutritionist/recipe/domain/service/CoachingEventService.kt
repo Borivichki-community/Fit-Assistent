@@ -19,7 +19,9 @@ data class CoachingParties(
 
 /** Лента событий тренера и клиента. Событие пишется в той же транзакции, что и само изменение. */
 @Service
-class CoachingEventService(private val events: CoachingEventRepository) {
+class CoachingEventService(
+    private val events: CoachingEventRepository,
+) {
     @Transactional(propagation = Propagation.MANDATORY)
     fun record(
         type: CoachingEventType,

@@ -93,13 +93,24 @@ class CoachingAccessIntegrationTest : AbstractPostgresIntegrationTest() {
             val student = stubForUser("feedback-student", requestKey = "feedback-2")
             val outsider = stubForUser("feedback-outsider", requestKey = "feedback-3")
             val link = coach.inviteStudent(InviteStudentRequest.newBuilder().setStudentId("feedback-student").build()).link
-            val feedback = PublishCoachFeedbackRequest.newBuilder().setLinkId(link.id).setFeedback("Good work").build()
+            val feedback =
+                PublishCoachFeedbackRequest
+                    .newBuilder()
+                    .setLinkId(link.id)
+                    .setFeedback("Good work")
+                    .build()
 
             assertEquals(
                 Status.Code.PERMISSION_DENIED,
                 assertThrows<StatusException> { coach.publishCoachFeedback(feedback) }.status.code,
             )
-            student.respondCoachInvite(RespondCoachInviteRequest.newBuilder().setLinkId(link.id).setAccept(true).build())
+            student.respondCoachInvite(
+                RespondCoachInviteRequest
+                    .newBuilder()
+                    .setLinkId(link.id)
+                    .setAccept(true)
+                    .build(),
+            )
             assertEquals(
                 Status.Code.PERMISSION_DENIED,
                 assertThrows<StatusException> { student.publishCoachFeedback(feedback) }.status.code,
@@ -117,10 +128,30 @@ class CoachingAccessIntegrationTest : AbstractPostgresIntegrationTest() {
                 }.status.code,
             )
             val list = ListCoachLinksRequest.getDefaultInstance()
-            assertEquals("Good work", student.listCoachLinks(list).linksList.single().feedback)
+            assertEquals(
+                "Good work",
+                student
+                    .listCoachLinks(list)
+                    .linksList
+                    .single()
+                    .feedback,
+            )
             assertEquals(0, outsider.listCoachLinks(list).linksCount)
-            student.respondCoachInvite(RespondCoachInviteRequest.newBuilder().setLinkId(link.id).setAccept(false).build())
-            assertTrue(student.listCoachLinks(list).linksList.single().feedback.isEmpty())
+            student.respondCoachInvite(
+                RespondCoachInviteRequest
+                    .newBuilder()
+                    .setLinkId(link.id)
+                    .setAccept(false)
+                    .build(),
+            )
+            assertTrue(
+                student
+                    .listCoachLinks(list)
+                    .linksList
+                    .single()
+                    .feedback
+                    .isEmpty(),
+            )
         }
 
     @Test

@@ -7,8 +7,6 @@ import com.budgetntr.proto.recipe.v1.CoachLinkInitiator
 import com.budgetntr.proto.recipe.v1.CoachLinkStatus
 import com.budgetntr.proto.recipe.v1.CoachStudentLinkProto
 import com.budgetntr.proto.recipe.v1.CoachingEventProto
-import dev.andre.nutritionist.recipe.persistence.entity.CoachingEventEntity
-import com.budgetntr.proto.recipe.v1.CoachingEventType as ProtoCoachingEventType
 import com.budgetntr.proto.recipe.v1.ContentVisibility
 import com.budgetntr.proto.recipe.v1.EntitlementProto
 import com.budgetntr.proto.recipe.v1.GrantSource
@@ -28,11 +26,13 @@ import dev.andre.nutritionist.recipe.domain.service.Entitlement
 import dev.andre.nutritionist.recipe.persistence.entity.AccessGrantEntity
 import dev.andre.nutritionist.recipe.persistence.entity.AssignmentStatus
 import dev.andre.nutritionist.recipe.persistence.entity.CoachStudentLinkEntity
+import dev.andre.nutritionist.recipe.persistence.entity.CoachingEventEntity
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanEntity
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanItemEntity
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeEntity
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeIngredientEntity
 import java.time.Instant
+import com.budgetntr.proto.recipe.v1.CoachingEventType as ProtoCoachingEventType
 import com.budgetntr.proto.recipe.v1.PaymentProvider as ProtoPaymentProvider
 
 fun Instant.toProtoTimestamp(): Timestamp =

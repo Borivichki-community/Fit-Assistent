@@ -1,8 +1,5 @@
 package dev.andre.nutritionist.recipe
 
-import com.budgetntr.proto.recipe.v1.CoachingEventType
-import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
-import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.AccessMode
 import com.budgetntr.proto.recipe.v1.ActivatePurchaseRequest
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
@@ -10,6 +7,7 @@ import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
 import com.budgetntr.proto.recipe.v1.CoachLinkInitiator
 import com.budgetntr.proto.recipe.v1.CoachLinkStatus
+import com.budgetntr.proto.recipe.v1.CoachingEventType
 import com.budgetntr.proto.recipe.v1.ContentVisibility
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.EndCoachLinkRequest
@@ -17,6 +15,7 @@ import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GrantAccessRequest
 import com.budgetntr.proto.recipe.v1.GrantSource
 import com.budgetntr.proto.recipe.v1.InviteStudentRequest
+import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
 import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsRequest
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsRequest
 import com.budgetntr.proto.recipe.v1.MealPlanItemProto
@@ -24,6 +23,7 @@ import com.budgetntr.proto.recipe.v1.MealType
 import com.budgetntr.proto.recipe.v1.PaymentProvider
 import com.budgetntr.proto.recipe.v1.PlanAssignmentStatus
 import com.budgetntr.proto.recipe.v1.PlanItemType
+import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RequestCoachRequest
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
