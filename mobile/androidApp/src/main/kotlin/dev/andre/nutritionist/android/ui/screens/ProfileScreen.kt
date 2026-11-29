@@ -18,8 +18,6 @@ import dev.andre.nutritionist.android.ui.components.ErrorContent
 import dev.andre.nutritionist.android.ui.components.FitBottomNavigationBar
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.components.OfflineBanner
-import dev.andre.nutritionist.domain.model.DefaultRegions
-import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.presentation.profile.ProfileEvent
 import dev.andre.nutritionist.presentation.profile.ProfileUiState
 
@@ -28,7 +26,6 @@ fun ProfileScreen(
     state: ProfileUiState,
     onEvent: (ProfileEvent.Ui) -> Unit,
     modifier: Modifier = Modifier,
-    regions: List<Region> = DefaultRegions.ALL,
     onLogoutClick: () -> Unit = {},
     isLoggingOut: Boolean = false,
     onCreateProfileClick: () -> Unit = {},
@@ -41,6 +38,9 @@ fun ProfileScreen(
     onOpenStudentModeClick: () -> Unit = {},
     onOpenMealPlansClick: () -> Unit = {},
     onToggleDebugRoleClick: () -> Unit = {},
+    onSettingsClick: () -> Unit = {},
+    onOpenPublicationsClick: () -> Unit = {},
+    hasNotifications: Boolean = false,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -60,6 +60,7 @@ fun ProfileScreen(
         ) {
             ProfileHeader(
                 onNotificationsClick = onNotificationsClick,
+                hasNotifications = hasNotifications,
             )
 
             if (isOffline) {
@@ -93,8 +94,8 @@ fun ProfileScreen(
                     is ProfileUiState.Content.Success -> {
                         ProfileSuccessContent(
                             profile = content.profile,
-                            regions = regions,
-                            onEditClick = onCreateProfileClick,
+                            onSettingsClick = onSettingsClick,
+                            onOpenPublicationsClick = onOpenPublicationsClick,
                             onLogoutClick = onLogoutClick,
                             isLoggingOut = isLoggingOut,
                             onFillSurveyClick = onCreateProfileClick,

@@ -65,7 +65,7 @@
     <string name="profile_default_budget">500 ₽</string>
     <string name="profile_menu_settings">Settings</string>
     <string name="profile_menu_notifications">Notifications</string>
-    <string name="profile_menu_help">Help</string>
+    <string name="profile_menu_help">Help and community support</string>
     <string name="profile_logout_button">Log out</string>
 
     <!-- Profile Form & Validation -->
@@ -215,12 +215,11 @@
     <string name="profile_macro_proteins">Protein</string>
     <string name="profile_macro_fats">Fats</string>
     <string name="profile_macro_carbs">Carbs</string>
-    <string name="profile_menu_settings_desc">Account, sync, security</string>
+    <string name="profile_menu_settings_desc">Account, privacy, calculations and data</string>
     <string name="profile_menu_meal_plan">Meal plan &amp; goals</string>
     <string name="profile_fill_survey_desc">Update body parameters &amp; goals</string>
-    <string name="profile_menu_notifications_desc">Meal &amp; hydration reminders</string>
-    <string name="profile_notifications_on">On</string>
-    <string name="profile_menu_help_desc">FAQ &amp; curator support</string>
+    <string name="profile_menu_notifications_desc">Coach invitations, reminders and sync errors</string>
+    <string name="profile_menu_help_desc">Questions and support in our Telegram community</string>
     <string name="profile_unit_kg">kg</string>
     <string name="profile_per_day_unit">₽ / day</string>
 
@@ -467,4 +466,48 @@
     <string name="plans_fork">Copy to mine</string>
     <string name="plans_quick_recipe">Create a quick recipe</string>
     <string name="plans_no_recipes">No recipes found</string>
+    <string name="link_open_failed">No app can open this link</string>
+    <string name="settings_section_account">Account and privacy</string>
+    <string name="settings_section_calculation">Calculation parameters</string>
+    <string name="settings_section_data">Data and application</string>
+    <string name="settings_profile_open">Open profile</string>
+    <string name="settings_profile_open_on">Others may follow you and copy your publications. %1$s</string>
+    <string name="settings_profile_open_off">No new followers, copying is disabled. %1$s</string>
+    <string name="settings_visibility_loading">Checking…</string>
+    <string name="settings_visibility_unavailable">Unavailable. Tap to retry</string>
+    <string name="settings_sessions">Password and sessions</string>
+    <string name="settings_sessions_desc">Open the account page in a browser</string>
+    <string name="settings_units">Units</string>
+    <string name="settings_units_note">Only metric units are supported for now</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_note">Some labels are still shown in Russian</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_export">Export data</string>
+    <string name="settings_export_desc">Profile, diary, recipes, plans and favorites as JSON</string>
+    <string name="settings_clear_cache">Clear local cache</string>
+    <string name="settings_clear_cache_desc">Diary and favorites are kept</string>
+    <string name="settings_clear_cache_confirm">Search history, saved copies of other users’ recipes and plans and temporary files will be removed. Your diary, unsent changes, favorites and profile stay.</string>
+    <string name="settings_clear_action">Clear</string>
+    <string name="settings_close">Close</string>
+    <string name="notifications_section_new">Needs attention</string>
+    <string name="notifications_section_reminders">Meal reminders</string>
+    <string name="notifications_section_delivery">Delivery</string>
+    <string name="notifications_system_alerts">System notifications</string>
+    <string name="notifications_system_alerts_desc">Invitations and sync errors are checked about every 15 minutes</string>
+    <string name="notifications_empty">Nothing new</string>
+    <string name="notifications_retry">Retry</string>
+    <string name="notifications_accept">Accept</string>
+    <string name="notifications_decline">Decline</string>
+    <string name="notifications_sync_now">Sync now</string>
+    <string name="notifications_channel_alerts">Invitations and errors</string>
+    <string name="notifications_channel_reminders">Meal reminders</string>
+    <string name="publications_title">My publications</string>
+    <string name="publications_desc">Published recipes and products</string>
+    <string name="publications_empty">You have not published anything yet</string>
+    <string name="publications_recipes">Recipes</string>
+    <string name="publications_products">Products</string>
+    <string name="publications_confirm_title">Unpublish?</string>
+    <string name="publications_confirm_text">“%1$s” will disappear from search. It stays in your own items.</string>
+    <string name="author_title">Author</string>
+    <string name="author_empty">No publications yet</string>
 </resources>

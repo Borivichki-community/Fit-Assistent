@@ -1,5 +1,10 @@
 package dev.andre.nutritionist.android.navigation
 
+import dev.andre.nutritionist.presentation.publications.PublicationRef
+import dev.andre.nutritionist.android.ui.screens.settings.SettingsRoute
+import dev.andre.nutritionist.android.ui.screens.publications.MyPublicationsRoute
+import dev.andre.nutritionist.android.ui.screens.publications.AuthorRoute
+import dev.andre.nutritionist.android.ui.screens.notifications.NotificationsRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +68,8 @@ fun AppNavHost(
     modifier: Modifier = Modifier,
     authViewModel: AuthViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
+    openNotificationsRequested: Boolean = false,
+    onNotificationsOpened: () -> Unit = {},
 ) {
     val navigateTab: (AppDestination) -> Unit = { destination ->
         navController.navigate(destination.route) {
@@ -73,6 +80,24 @@ fun AppNavHost(
     }
     val currentEntry by navController.currentBackStackEntryAsState()
     val isAiRecipeVisible = currentEntry?.destination?.route == AppDestination.AiRecipe.pattern
+    // Нажатие на системное уведомление ведёт на экран уведомлений уже после входа и загрузки дневника.
+    LaunchedEffect(openNotificationsRequested, currentEntry) {
+        val route = currentEntry?.destination?.route
+        if (openNotificationsRequested && route != null && route != AppDestination.Auth.route &&
+            route != AppDestination.PostAuth.route && authRepository.isAuthenticated()
+        ) {
+            onNotificationsOpened()
+            navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
+        }
+    }
+    val openPublication: (PublicationRef) -> Unit = { ref ->
+        navController.navigate(
+            when (ref) {
+                is PublicationRef.Recipe -> AppDestination.RecipeDetail(recipeId = ref.id.raw).route
+                is PublicationRef.Product -> AppDestination.ProductDetail(productId = ref.id.raw).route
+            },
+        )
+    }
     val authState by authViewModel.state.collectAsStateWithLifecycle()
     val isLoggingOut = authState.content is AuthUiState.Content.Loading
     var pendingPickedIngredient by remember { mutableStateOf<Product?>(null) }
@@ -303,6 +328,39 @@ fun AppNavHost(
                         launchSingleTop = true
                     }
                 },
+                onSettingsClick = {
+                    navController.navigate(AppDestination.Settings.route) { launchSingleTop = true }
+                },
+                onNotificationsClick = {
+                    navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
+                },
+                onOpenPublicationsClick = {
+                    navController.navigate(AppDestination.MyPublications.route) { launchSingleTop = true }
+                },
+            )
+        }
+        composable(AppDestination.Settings.route) {
+            // Выход идёт тем же путём, что и из профиля: после него сработает переход на экран входа.
+            SettingsRoute(
+                onBackClick = { navController.popBackStack() },
+                onLogoutClick = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
+            )
+        }
+        composable(AppDestination.Notifications.route) {
+            NotificationsRoute(onBackClick = { navController.popBackStack() })
+        }
+        composable(AppDestination.MyPublications.route) {
+            MyPublicationsRoute(onBackClick = { navController.popBackStack() }, onOpen = openPublication)
+        }
+        composable(
+            route = AppDestination.Author.pattern,
+            arguments = listOf(navArgument("authorId") { type = NavType.StringType }),
+        ) { entry ->
+            val authorId = requireNotNull(entry.arguments?.getString("authorId")) { "authorId argument is required" }
+            AuthorRoute(
+                authorId = UserId(Uri.decode(authorId)),
+                onBackClick = { navController.popBackStack() },
+                onOpen = openPublication,
             )
         }
         composable(AppDestination.CoachStudents.route) {
@@ -380,6 +438,7 @@ fun AppNavHost(
                 mode = CatalogLaunchMode.Browse,
                 initialTab = CatalogTab.ALL_DISHES,
                 onDestinationSelected = navigateTab,
+                onNavigateToAuthor = { navController.navigate(AppDestination.Author(it).route) },
                 onNavigateToProductDetail = { productId, isEditable, mealType, dateEpochMs ->
                     navController.navigate(
                         AppDestination.ProductDetail(
@@ -456,6 +515,7 @@ fun AppNavHost(
                     pendingPickedIngredient = product
                     navController.popBackStack()
                 },
+                onNavigateToAuthor = { navController.navigate(AppDestination.Author(it).route) },
             )
         }
 

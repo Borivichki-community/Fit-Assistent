@@ -160,9 +160,11 @@ class ProfileRedesignTest {
             .performScrollTo()
             .assertIsDisplayed()
         composeTestRule.onNodeWithText("Похудение • 2 200 ккал").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.profile_notifications_on))
+        composeTestRule.onNodeWithText(context.getString(R.string.publications_title))
             .performScrollTo()
             .assertIsDisplayed()
+        // Регион цен переехал на экран настроек.
+        composeTestRule.onNodeWithText(context.getString(R.string.profile_label_region)).assertDoesNotExist()
 
         // Запрещённые фейковые заглушки из референса / KAN-75 не должны присутствовать
         listOf(

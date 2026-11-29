@@ -1,5 +1,18 @@
 package dev.andre.nutritionist.android
 
+import org.koin.core.context.GlobalContext
+import dev.andre.nutritionist.domain.settings.ThemeMode
+import dev.andre.nutritionist.domain.settings.AppSettingsRepository
+import dev.andre.nutritionist.domain.settings.AppLanguage
+import dev.andre.nutritionist.android.settings.AppLocale
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.activity.SystemBarStyle
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -19,14 +32,37 @@ class MainActivity : ComponentActivity() {
 
     private val authViewModel: AuthViewModel by viewModel()
     private val authRepository: AuthRepository by inject()
+    private val settingsRepository: AppSettingsRepository by inject()
+    private var openNotificationsRequested by mutableStateOf(false)
+
+    override fun attachBaseContext(newBase: Context) {
+        val language = GlobalContext.getOrNull()?.get<AppSettingsRepository>()?.settings?.value?.language
+            ?: AppLanguage.SYSTEM
+        super.attachBaseContext(AppLocale.wrap(newBase, language))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         handleAuthRedirect(intent)
+        if (savedInstanceState == null) handleNotificationRequest(intent)
 
         setContent {
-            FitAssistantTheme {
+            val settings by settingsRepository.settings.collectAsState()
+            val darkTheme = when (settings.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            // Значки системных панелей должны читаться и при теме, отличной от системной.
+            LaunchedEffect(darkTheme) {
+                val style = SystemBarStyle.auto(
+                    android.graphics.Color.TRANSPARENT,
+                    android.graphics.Color.TRANSPARENT,
+                ) { darkTheme }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            FitAssistantTheme(darkTheme = darkTheme) {
                 val navController = rememberNavController()
                 val targetDestination = intent.getStringExtra(EXTRA_START_DESTINATION)
                 val startDestination = targetDestination ?: if (authRepository.isAuthenticated()) {
@@ -40,6 +76,8 @@ class MainActivity : ComponentActivity() {
                     startDestination = startDestination,
                     authViewModel = authViewModel,
                     authRepository = authRepository,
+                    openNotificationsRequested = openNotificationsRequested,
+                    onNotificationsOpened = { openNotificationsRequested = false },
                 )
             }
         }
@@ -49,6 +87,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleAuthRedirect(intent)
+        handleNotificationRequest(intent)
+    }
+
+    private fun handleNotificationRequest(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_NOTIFICATIONS, false) == true) openNotificationsRequested = true
     }
 
     private fun handleAuthRedirect(intent: Intent?) {
@@ -60,5 +103,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_START_DESTINATION = "extra_start_destination"
+        const val EXTRA_OPEN_NOTIFICATIONS = "extra_open_notifications"
     }
 }

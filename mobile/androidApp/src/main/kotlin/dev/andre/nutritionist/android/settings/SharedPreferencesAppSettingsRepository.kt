@@ -4,8 +4,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.settings.AppLanguage
 import dev.andre.nutritionist.domain.settings.AppSettings
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
+import dev.andre.nutritionist.domain.settings.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,18 +37,40 @@ class SharedPreferencesAppSettingsRepository(
         }
     }
 
-    private fun read(): AppSettings = AppSettings(
-        activeMealPlanId = preferences.getString(KEY_ACTIVE_PLAN, null)?.let(::MealPlanTemplateId),
-    )
+    private fun read(): AppSettings {
+        val defaults = AppSettings()
+        return AppSettings(
+            activeMealPlanId = preferences.getString(KEY_ACTIVE_PLAN, null)?.let(::MealPlanTemplateId),
+            themeMode = ThemeMode.entries.firstOrNull { it.name == preferences.getString(KEY_THEME, null) }
+                ?: defaults.themeMode,
+            language = AppLanguage.entries.firstOrNull { it.name == preferences.getString(KEY_LANGUAGE, null) }
+                ?: defaults.language,
+            mealReminders = preferences.getStringSet(KEY_REMINDERS, null).orEmpty()
+                .mapNotNull { name -> MealType.entries.firstOrNull { it.name == name } }
+                .toSet(),
+            systemAlertsEnabled = preferences.getBoolean(KEY_ALERTS, defaults.systemAlertsEnabled),
+            announcedNotificationKeys = preferences.getStringSet(KEY_ANNOUNCED, null).orEmpty().toSet(),
+        )
+    }
 
     private fun write(settings: AppSettings) {
         preferences.edit()
             .putString(KEY_ACTIVE_PLAN, settings.activeMealPlanId?.raw)
+            .putString(KEY_THEME, settings.themeMode.name)
+            .putString(KEY_LANGUAGE, settings.language.name)
+            .putStringSet(KEY_REMINDERS, settings.mealReminders.map { it.name }.toSet())
+            .putBoolean(KEY_ALERTS, settings.systemAlertsEnabled)
+            .putStringSet(KEY_ANNOUNCED, settings.announcedNotificationKeys)
             .commit()
     }
 
     private companion object {
         const val FILE_NAME = "app_settings"
         const val KEY_ACTIVE_PLAN = "active_meal_plan_id"
+        const val KEY_THEME = "theme_mode"
+        const val KEY_LANGUAGE = "language"
+        const val KEY_REMINDERS = "meal_reminders"
+        const val KEY_ALERTS = "system_alerts"
+        const val KEY_ANNOUNCED = "announced_notifications"
     }
 }

@@ -202,12 +202,20 @@ fun ProductDetailScreen(
                             secondaryLeftEnabled = !isBusy,
                             onSecondaryLeftClick = { showAddToDiarySheet = true },
                             secondaryMidLabel = stringResource(
-                                if (uiState.isPublic) R.string.detail_published_badge else R.string.detail_publish,
+                                when {
+                                    !uiState.isPublic -> R.string.detail_publish
+                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    else -> R.string.detail_published_badge
+                                },
                             ),
                             secondaryMidIcon = FitIcons.Rocket,
-                            secondaryMidTag = if (uiState.isPublic) null else "product_publish_button",
-                            secondaryMidEnabled = !isBusy && !uiState.isPublic,
-                            onSecondaryMidClick = { onEvent(ProductDetailEvent.Ui.PublishClicked) },
+                            secondaryMidTag = if (uiState.isPublic) "product_unpublish_button" else "product_publish_button",
+                            secondaryMidEnabled = !isBusy && (!uiState.isPublic || uiState.isOwnedByCurrentUser),
+                            onSecondaryMidClick = {
+                                onEvent(
+                                    if (uiState.isPublic) ProductDetailEvent.Ui.UnpublishClicked else ProductDetailEvent.Ui.PublishClicked,
+                                )
+                            },
                             secondaryRightLabel = stringResource(R.string.detail_share),
                             secondaryRightIcon = FitIcons.Share,
                             onSecondaryRightClick = {
@@ -231,11 +239,17 @@ fun ProductDetailScreen(
                             secondaryLeftTag = "product_add_to_diary_button",
                             secondaryLeftEnabled = !isBusy,
                             onSecondaryLeftClick = { showAddToDiarySheet = true },
-                            secondaryMidLabel = stringResource(R.string.detail_publish),
+                            secondaryMidLabel = stringResource(
+                                when {
+                                    !uiState.isPublic -> R.string.detail_publish
+                                    uiState.isOwnedByCurrentUser -> R.string.plans_unpublish
+                                    else -> R.string.detail_published_badge
+                                },
+                            ),
                             secondaryMidIcon = FitIcons.Rocket,
-                            secondaryMidTag = null,
-                            secondaryMidEnabled = false,
-                            onSecondaryMidClick = {},
+                            secondaryMidTag = if (uiState.isPublic) "product_unpublish_button" else null,
+                            secondaryMidEnabled = !isBusy && uiState.isPublic && uiState.isOwnedByCurrentUser,
+                            onSecondaryMidClick = { onEvent(ProductDetailEvent.Ui.UnpublishClicked) },
                             secondaryRightLabel = stringResource(R.string.detail_share),
                             secondaryRightIcon = FitIcons.Share,
                             onSecondaryRightClick = {

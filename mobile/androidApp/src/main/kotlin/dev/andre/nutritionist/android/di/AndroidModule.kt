@@ -1,5 +1,10 @@
 package dev.andre.nutritionist.android.di
 
+import dev.andre.nutritionist.domain.repository.PlatformCache
+import dev.andre.nutritionist.domain.notification.ReminderScheduler
+import dev.andre.nutritionist.android.work.WorkManagerReminderScheduler
+import dev.andre.nutritionist.android.settings.AndroidFileCache
+import dev.andre.nutritionist.android.notifications.SystemNotifier
 import dev.andre.nutritionist.android.settings.SharedPreferencesAppSettingsRepository
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.android.auth.AppAuthIntentProvider
@@ -84,6 +89,9 @@ val settingsModule = module {
     single<AppSettingsRepository> {
         SharedPreferencesAppSettingsRepository(context = get(), dispatchers = get())
     }
+    single<PlatformCache> { AndroidFileCache(context = get(), dispatchers = get()) }
+    single<ReminderScheduler> { WorkManagerReminderScheduler(context = get()) }
+    single { SystemNotifier(context = get()) }
 }
 
 val androidAppModule = module {

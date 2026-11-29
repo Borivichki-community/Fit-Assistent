@@ -230,7 +230,6 @@ class ProfileScreenUnitTest {
         composeTestRule.setContent {
             ProfileSuccessContent(
                 profile = profile,
-                onEditClick = {},
                 onLogoutClick = { logoutClicked = true },
             )
         }
@@ -250,7 +249,6 @@ class ProfileScreenUnitTest {
         composeTestRule.setContent {
             ProfileSuccessContent(
                 profile = profile,
-                onEditClick = {},
                 isLoggingOut = true,
                 onLogoutClick = { logoutClicked = true },
             )
@@ -293,7 +291,6 @@ class ProfileScreenUnitTest {
         composeTestRule.setContent {
             ProfileSuccessContent(
                 profile = profile,
-                onEditClick = {},
                 onLogoutClick = {},
             )
         }
@@ -320,7 +317,6 @@ class ProfileScreenUnitTest {
         composeTestRule.setContent {
             ProfileSuccessContent(
                 profile = profile,
-                onEditClick = {},
                 onLogoutClick = {},
             )
         }

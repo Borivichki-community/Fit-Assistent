@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 fun ProfileHeader(
     onNotificationsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    hasNotifications: Boolean = false,
 ) {
     val extendedColors = FitThemeTokens.colors
     val shadowElevation = if (extendedColors.isDark) 0.dp else 2.dp
@@ -88,14 +90,17 @@ fun ProfileHeader(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 9.dp, end = 9.dp)
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(extendedColors.emeraldAccent),
-                )
+                if (hasNotifications) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 9.dp, end = 9.dp)
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(extendedColors.emeraldAccent)
+                            .testTag("notifications_badge"),
+                    )
+                }
             }
         }
     }
