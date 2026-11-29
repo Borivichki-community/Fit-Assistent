@@ -187,6 +187,30 @@ class RecipeCatalogService(
         return true
     }
 
+    /**
+     * Автор, чьё согласие нужно на копирование. Для своих и системных рецептов, а также при выданном
+     * доступе (например, тренером) согласие не требуется.
+     */
+    @Transactional(readOnly = true)
+    fun authorRequiringCopyConsent(
+        recipeId: UUID,
+        authContext: AuthContext,
+    ): String? {
+        val currentUserId = checkNotNull(authContext.userId) { "Authentication required to fork recipe" }
+        val recipe =
+            recipeRepository.findById(recipeId).orElseThrow {
+                NoSuchElementException("Origin recipe with id $recipeId not found")
+            }
+        checkReadAccess(recipe, authContext)
+        val authorId = recipe.authorId?.takeIf { it.isNotBlank() }
+        return when {
+            authorId == null || authorId == currentUserId || authContext.isAdmin -> null
+            recipe.authorType.equals("SYSTEM", ignoreCase = true) -> null
+            coachingAccessService.hasActiveAccessGrant(currentUserId, "RECIPE", recipe.id) -> null
+            else -> authorId
+        }
+    }
+
     @Transactional
     fun forkRecipe(
         originRecipeId: UUID,

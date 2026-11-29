@@ -70,6 +70,8 @@ logging:
 recipe:
   catalog-target: ${RECIPE_CATALOG_TARGET:localhost:9192}
   catalog-plaintext: ${RECIPE_CATALOG_PLAINTEXT:false}
+  profile-target: ${RECIPE_PROFILE_TARGET:localhost:9090}
+  profile-plaintext: ${RECIPE_PROFILE_PLAINTEXT:false}
   model: ${RECIPE_LLM_MODEL:gemini-2.5-flash}
   llm-api-key: ${RECIPE_LLM_API_KEY:}
   warmup-targets: ${RECIPE_WARMUP_TARGETS:}
