@@ -90,8 +90,8 @@ fun DashboardNutritionKpiBar(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = FitIcons.Plus,
-                            contentDescription = stringResource(R.string.action_add_plan),
+                            imageVector = FitIcons.Sparkle,
+                            contentDescription = stringResource(R.string.diary_btn_ai_generate),
                             tint = extendedColors.emeraldAccent,
                             modifier = Modifier.size(15.dp),
                         )

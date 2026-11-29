@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.airecipe
 
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
+import dev.andre.nutritionist.domain.model.MealPlan
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.RegionId
@@ -15,9 +16,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import dev.andre.nutritionist.domain.repository.CatalogRepository
@@ -46,8 +45,9 @@ class AiRecipeCommandsFlowHandler(
                     val regionId: RegionId? = userIdProvider?.getUserId()
                         ?.let { profileRepository?.observeProfile(it)?.firstOrNull() }
                         ?.regionId
+                    val period = prompt.planPeriod
                     val params = GenerateBudgetMenuParams(
-                        period = when (prompt.mealType) {
+                        period = if (period != null) TargetPeriod.DAY else when (prompt.mealType) {
                             MealType.BREAKFAST -> TargetPeriod.BREAKFAST
                             MealType.LUNCH -> TargetPeriod.LUNCH
                             MealType.DINNER -> TargetPeriod.DINNER
@@ -59,21 +59,41 @@ class AiRecipeCommandsFlowHandler(
                         targetCarbsGrams = nutrition.carbs,
                         maxBudget = Money.fromRubles(budget.toDouble()),
                         regionId = regionId,
-                        userNote = listOf(prompt.query, prompt.dietaryPreference).filter(String::isNotBlank).joinToString(" "),
                     )
-                    flow {
-                        emitAll(generate(params).getOrThrow())
-                    }.map { progress ->
-                        when (progress) {
-                            MenuGenerationProgress.Initializing -> AiRecipeEvent.Internal.ProgressUpdated("Анализируем предпочтения и норму КБЖУ…", 0.25f)
-                            is MenuGenerationProgress.StreamingDay -> AiRecipeEvent.Internal.ProgressUpdated("Подбираем ингредиенты по каталогу цен…", 0.65f)
-                            is MenuGenerationProgress.Completed -> AiRecipeEvent.Internal.RecipeGenerated(
-                                withIngredientPrices(
-                                    checkNotNull(progress.plan.meals.firstOrNull()) { "Сервис вернул пустой план питания" },
-                                    regionId = regionId,
-                                ).let { it.copy(instructions = it.instructions ?: progress.plan.cookingInstructions) },
-                            )
+                    flow<AiRecipeEvent> {
+                        val days = period?.days ?: 1
+                        val generated = (1..days).map { day ->
+                            emit(AiRecipeEvent.Internal.ProgressUpdated(
+                                if (period == null) "Подбираем ингредиенты…" else "Генерируем день $day из $days…",
+                                (day - 1f) / days,
+                            ))
+                            val excluded = command.excludedTitles.map { it.trim().lowercase() }.toSet()
+                            val diversity = command.excludedTitles.distinct().takeLast(15)
+                                .takeIf { it.isNotEmpty() }
+                                ?.joinToString(prefix = "Предложи другие блюда. Исключи: ").orEmpty()
+                            val baseNote = listOf(prompt.query, prompt.dietaryPreference, diversity,
+                                if (days > 1) "Меню на день $day из $days. Сделай его разнообразным." else "",
+                            ).filter(String::isNotBlank).joinToString(" ")
+                            val plan = (1..3).firstNotNullOfOrNull { attempt ->
+                                val note = if (attempt == 1) baseNote else "$baseNote Вариант $attempt. Подбери другой состав."
+                                var result: MealPlan? = null // mutable by design: collect the final streamed plan
+                                generate(params.copy(userNote = note)).getOrThrow().collect { progress ->
+                                    if (progress is MenuGenerationProgress.Completed) result = progress.plan
+                                }
+                                result?.takeIf { candidate ->
+                                    candidate.meals.isNotEmpty() && candidate.meals.none { it.title.trim().lowercase() in excluded }
+                                }
+                            } ?: error("Не удалось подобрать другой вариант")
+                            if (period == null) {
+                                listOf(withIngredientPrices(plan.meals.first(), regionId).let {
+                                    it.copy(instructions = it.instructions ?: plan.cookingInstructions)
+                                })
+                            } else {
+                                plan.meals
+                            }
                         }
+                        if (period == null) emit(AiRecipeEvent.Internal.RecipeGenerated(generated.single().single()))
+                        else emit(AiRecipeEvent.Internal.PlanGenerated(generated))
                     }.catch { emit(AiRecipeEvent.Internal.GenerationFailed(it)) }.collect { emit(it) }
                 }
                 is AiRecipeCommand.AddRecipeToDiary -> {

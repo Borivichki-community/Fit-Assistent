@@ -161,6 +161,7 @@ fun AppNavHost(
                 pendingDeletedRecord = pendingDeletedMealRecord,
                 onPendingDeletedRecordConsumed = { pendingDeletedMealRecord = null },
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
+                onNavigateToAiPlan = { date, calories -> navController.navigate(AppDestination.AiRecipe(MealType.LUNCH, date, calories, isPlan = true).route) },
                 onNavigateToCatalog = { tab, mealType, dateEpochMs ->
                     navController.navigate(
                         AppDestination.Catalog(
@@ -209,13 +210,16 @@ fun AppNavHost(
             val diaryEntry = remember(entry) { requireNotNull(navController.previousBackStackEntry) }
             val diary: DiaryViewModel = koinViewModel(viewModelStoreOwner = diaryEntry)
             val diaryState by diary.state.collectAsStateWithLifecycle()
+            val slot = requireNotNull(args.getString("slot"))
+            val isPlan = slot == AppDestination.AiRecipe.PLAN_SLOT
             AiRecipeRoute(
-                MealType.valueOf(requireNotNull(args.getString("slot"))),
+                if (isPlan) MealType.LUNCH else MealType.valueOf(slot),
                 requireNotNull(args.getString("date")).toLong(),
                 requireNotNull(args.getString("calories")).toInt(),
                 onBackClick = { navController.popBackStack() },
                 onRecipeAdded = { navController.popBackStack() },
                 remainingNutrition = diaryState.dailySummary.remainingNutrition,
+                isPlan = isPlan,
             )
         }
         composable(AppDestination.Registration.route) {
@@ -534,6 +538,7 @@ fun AppNavHost(
                 currentDestination = AppDestination.Statistics,
                 isAiRecipeVisible = isAiRecipeVisible,
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
+                onNavigateToAiPlan = { date, calories -> navController.navigate(AppDestination.AiRecipe(MealType.LUNCH, date, calories, isPlan = true).route) },
                 onNavigateToRegistration = {
                     navController.navigate(AppDestination.Registration.route)
                 },

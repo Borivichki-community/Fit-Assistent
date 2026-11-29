@@ -6,6 +6,8 @@ import dev.andre.nutritionist.domain.model.Recipe
 
 sealed interface AiRecipeEvent {
     sealed interface Ui : AiRecipeEvent {
+        data class NutritionChanged(val field: AiNutritionField, val value: String) : Ui
+        data class PlanPeriodChanged(val period: AiPlanPeriod) : Ui
         data class QueryChanged(val query: String) : Ui
         data class CaloriesChanged(val calories: Int) : Ui {
             companion object {
@@ -25,6 +27,7 @@ sealed interface AiRecipeEvent {
 
     sealed interface Internal : AiRecipeEvent {
         data class ProgressUpdated(val phaseText: String, val progress: Float) : Internal
+        data class PlanGenerated(val days: List<List<Recipe>>) : Internal
         data class RecipeGenerated(val recipe: Recipe) : Internal
         data class RecipeAddedToDiary(val record: MealRecord) : Internal
         data class GenerationFailed(val error: Throwable) : Internal

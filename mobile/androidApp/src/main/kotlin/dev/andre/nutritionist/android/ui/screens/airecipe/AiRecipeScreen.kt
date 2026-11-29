@@ -27,7 +27,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +55,7 @@ private val ResultOutline = Color(0x14FFFFFF)
 fun AiRecipeScreen(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
     val scrim = when (state.content) {
         is Content.Configuring -> Color(0xBF000000)
-        is Content.Generating, is Content.Success, is Content.Error -> ResultBackdrop
+        is Content.Generating, is Content.Success, is Content.PlanSuccess, is Content.Error -> ResultBackdrop
     }
     Box(Modifier.fillMaxSize().background(scrim)) {
         when (val content = state.content) {
@@ -69,7 +68,7 @@ fun AiRecipeScreen(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                 state = content,
                 onCancel = { onEvent(Ui.CancelClicked) },
             )
-            is Content.Success, is Content.Error -> AiRecipeResult(state, onEvent)
+            is Content.Success, is Content.PlanSuccess, is Content.Error -> AiRecipeResult(state, onEvent)
         }
     }
 }
@@ -124,15 +123,6 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                Text(
-                    text = "Назад",
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button) { onEvent(Ui.BackClicked) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    color = Color(0xFF94A3B8),
-                    fontSize = 12.sp,
-                )
             }
 
             when (val c = state.content) {
@@ -242,12 +232,19 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                     ) {
                         Text("Перегенерировать", color = Color(0xFFE2E8F0))
                     }
-                    TextButton(
-                        onClick = { onEvent(Ui.CancelClicked) },
-                        enabled = c.enabled,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                }
+                is Content.PlanSuccess -> {
+                    Column(
+                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("Отмена", color = Color(0xFF94A3B8))
+                        c.days.forEach { (day, meals) ->
+                            Text(day, color = ResultMint, fontWeight = FontWeight.Bold)
+                            meals.forEach { meal -> Text(meal, color = Color.White) }
+                        }
+                    }
+                    OutlinedButton(onClick = { onEvent(Ui.RegenerateClicked) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Перегенерировать")
                     }
                 }
                 is Content.Error -> {

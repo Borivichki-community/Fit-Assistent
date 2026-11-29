@@ -14,6 +14,7 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
         ) : Content
         data class Generating(val phase: String, val progress: Float, val percent: String) : Content
         data class Success(val title: String, val description: String, val badges: String, val macros: List<Pair<String,Float>>, val ingredients: List<String>, val instructions: String, val addLabel: String, val enabled: Boolean) : Content
+        data class PlanSuccess(val days: List<Pair<String, List<String>>>) : Content
         data class Error(val message: String) : Content
     }
 }
@@ -21,7 +22,11 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
 class AiRecipeUiStateMapper {
     private val slots = mapOf(MealType.BREAKFAST to "Завтрак", MealType.LUNCH to "Обед", MealType.DINNER to "Ужин", MealType.SNACK to "Перекус")
     fun map(state: AiRecipeState): AiRecipeUiState {
-        val slot = slots.getValue(state.prompt.mealType)
+        val slot = when (state.prompt.planPeriod) {
+            AiPlanPeriod.DAY -> "На день"
+            AiPlanPeriod.WEEK -> "На неделю"
+            null -> slots.getValue(state.prompt.mealType)
+        }
         val content = when (val current = state.content) {
             AiRecipeState.Content.Configuring -> {
                 val prompt = state.prompt
@@ -50,6 +55,9 @@ class AiRecipeUiStateMapper {
                 )
             }
             is AiRecipeState.Content.Generating -> AiRecipeUiState.Content.Generating(current.phaseText,current.progress,N.formatPercentage(current.progress.toDouble()))
+            is AiRecipeState.Content.PlanSuccess -> AiRecipeUiState.Content.PlanSuccess(
+                current.days.mapIndexed { index, meals -> "День ${index + 1}" to meals.map { it.title } },
+            )
             is AiRecipeState.Content.Error -> AiRecipeUiState.Content.Error(current.message)
             is AiRecipeState.Content.Success -> {
                 val recipe = current.recipe

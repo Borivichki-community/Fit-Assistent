@@ -10,6 +10,44 @@ import kotlinx.coroutines.test.runTest
 
 class AiRecipeCommandsFlowHandlerTest {
     @Test
+    fun weeklyPlanGeneratesSevenDays() = runTest {
+        val dispatchers = TestCoroutineDispatchers()
+        val dish = Recipe(RecipeId("dish"), "Овощи", nutrition = NutritionFacts.ZERO)
+        val recipes = FakeRecipeRepository().apply {
+            planToReturn = MealPlan("plan", TargetPeriod.DAY, listOf(dish), NutritionFacts.ZERO, Money.ZERO)
+        }
+        val catalog = FakeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(recipes, catalog, dispatchers),
+            catalog, LogRecipeToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+        )
+        val prompt = AiRecipePrompt(MealType.LUNCH, 2_000, query = "Без лактозы", planPeriod = AiPlanPeriod.WEEK)
+
+        val events = handler.handle(flowOf(AiRecipeCommand.Generate(prompt))).toList()
+        val plan = assertIs<AiRecipeEvent.Internal.PlanGenerated>(events.last())
+        assertEquals(7, plan.days.size)
+        assertEquals(7, recipes.generateCallCount)
+    }
+
+    @Test
+    fun cancelsInFlightGeneration() = runTest {
+        val dispatchers = TestCoroutineDispatchers()
+        val recipes = FakeRecipeRepository().apply { generateDelayMs = 10_000 }
+        val catalog = FakeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(recipes, catalog, dispatchers),
+            catalog, LogRecipeToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+        )
+        val events = handler.handle(kotlinx.coroutines.flow.flow {
+            emit(AiRecipeCommand.Generate(AiRecipePrompt(MealType.DINNER, 400)))
+            kotlinx.coroutines.delay(100)
+            emit(AiRecipeCommand.Cancel)
+        }).toList()
+        assertEquals(1, recipes.generateCancelledCount)
+        assertTrue(events.all { it is AiRecipeEvent.Internal.ProgressUpdated })
+    }
+
+    @Test
     fun generatesAndSavesSelectedPortion() = runTest {
         val dispatchers = TestCoroutineDispatchers()
         val recipe = Recipe(RecipeId("recipe"), "Каша", totalWeightGrams = 200.0, nutrition = NutritionFacts(200.0, 10.0, 4.0, 31.0), estimatedCost = Money.fromMinor(15000))
@@ -22,6 +60,12 @@ class AiRecipeCommandsFlowHandlerTest {
         val events = handler.handle(flowOf(AiRecipeCommand.Generate(AiRecipePrompt(MealType.DINNER,400)))).toList()
         assertIs<AiRecipeEvent.Internal.ProgressUpdated>(events.first())
         assertEquals(recipe,assertIs<AiRecipeEvent.Internal.RecipeGenerated>(events.last()).recipe)
+        val repeated = handler.handle(flowOf(
+            AiRecipeCommand.Generate(AiRecipePrompt(MealType.DINNER, 400), listOf(recipe.title)),
+        )).toList()
+        assertIs<AiRecipeEvent.Internal.GenerationFailed>(repeated.last())
+        assertEquals(4, recipes.generateCallCount)
+
         val saved = handler.handle(flowOf(AiRecipeCommand.AddRecipeToDiary(recipe,MealType.DINNER,1000L))).toList().single()
         val record = assertIs<AiRecipeEvent.Internal.RecipeAddedToDiary>(saved).record
         assertEquals(1000L,record.recordedAt.toEpochMilliseconds())

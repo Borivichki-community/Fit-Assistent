@@ -7,13 +7,22 @@ class AiRecipeUpdateTest {
     private val update = AiRecipeUpdate()
     private val initial = AiRecipeState(AiRecipePrompt(MealType.DINNER, 400), 1000L)
     @Test
+    fun manualNutritionOverridesOnlyEnteredTargets() {
+        val input = AiRecipeEvent.Ui.NutritionChanged(AiNutritionField.PROTEINS, "32,5")
+        val edited = requireNotNull(update.update(initial, input).state)
+        val command = assertIs<AiRecipeCommand.Generate>(update.update(edited, AiRecipeEvent.Ui.GenerateClicked).commands.single())
+        assertEquals(400.0, command.prompt.nutritionTarget.calories)
+        assertEquals(32.5, command.prompt.nutritionTarget.proteins)
+    }
+
+    @Test
     fun generationSaveAndRetry() {
         val generating = requireNotNull(update.update(initial, AiRecipeEvent.Ui.GenerateClicked).state)
         assertIs<AiRecipeState.Content.Generating>(generating.content)
         val recipe = Recipe(RecipeId("recipe"), "Каша", totalWeightGrams = 200.0, nutrition = NutritionFacts(200.0, 10.0, 4.0, 31.0), estimatedCost = Money.fromMinor(15000))
         val success = requireNotNull(update.update(generating, AiRecipeEvent.Internal.RecipeGenerated(recipe)).state)
         val retry = update.update(success, AiRecipeEvent.Ui.RegenerateClicked)
-        assertEquals(listOf(AiRecipeCommand.Generate(initial.prompt)),retry.commands)
+        assertEquals(listOf(AiRecipeCommand.Generate(initial.prompt, listOf(recipe.title))),retry.commands)
         val save = update.update(success,AiRecipeEvent.Ui.AddRecipeToDiaryClicked)
         assertEquals(listOf(AiRecipeCommand.AddRecipeToDiary(recipe,MealType.DINNER,1000L)),save.commands)
         assertTrue(update.update(requireNotNull(save.state),AiRecipeEvent.Ui.AddRecipeToDiaryClicked).commands.isEmpty())

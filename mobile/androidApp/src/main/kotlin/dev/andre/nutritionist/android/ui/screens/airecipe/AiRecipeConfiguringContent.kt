@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,6 +56,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.presentation.airecipe.AiNutritionField
+import dev.andre.nutritionist.presentation.airecipe.AiPlanPeriod
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeEvent.Ui
 import dev.andre.nutritionist.presentation.airecipe.AiRecipePrompt
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeUiState.Content
@@ -184,7 +188,7 @@ private fun RecipeSettingsPanel(
                     )
                 }
                 Text(
-                    text = "Настройте параметры идеального приёма пищи",
+                    text = if (state.prompt.planPeriod == null) "Настройте параметры приёма пищи" else "Укажите пожелания к меню на день или неделю",
                     color = MutedText,
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
@@ -348,6 +352,35 @@ private fun RecipeSettingsPanel(
                         lineHeight = 13.sp,
                     )
                 }
+                if (state.prompt.planPeriod != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AiPlanPeriod.entries.forEach { period ->
+                            FilterChip(
+                                selected = state.prompt.planPeriod == period,
+                                onClick = { onEvent(Ui.PlanPeriodChanged(period)) },
+                                label = { Text(when (period) {
+                                    AiPlanPeriod.DAY -> "На день"
+                                    AiPlanPeriod.WEEK -> "На неделю"
+                                }) },
+                            )
+                        }
+                    }
+                    Text("Бюджет и КБЖУ на один день", color = MutedText)
+                }
+                AiNutritionField.entries.chunked(2).forEach { fields ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        fields.forEach { field ->
+                            OutlinedTextField(
+                                value = state.prompt.manualNutrition[field].orEmpty(),
+                                onValueChange = { onEvent(Ui.NutritionChanged(field, it)) },
+                                modifier = Modifier.weight(1f),
+                                label = { Text(field.label) },
+                                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                                singleLine = true,
+                            )
+                        }
+                    }
+                }
                 BasicTextField(
                     value = state.prompt.query,
                     onValueChange = { onEvent(Ui.QueryChanged(it)) },
@@ -372,7 +405,7 @@ private fun RecipeSettingsPanel(
                         ) {
                             if (state.prompt.query.isEmpty()) {
                                 Text(
-                                    text = "Сытный утренний приём без лактозы, яйца, тост или авокадо...",
+                                    text = "Например, без лактозы, больше овощей и простые блюда",
                                     color = MutedDimText,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp,
@@ -433,27 +466,13 @@ private fun RecipeSettingsPanel(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Сгенерировать приём пищи ✨",
+                    text = if (state.prompt.planPeriod == null) "Сгенерировать приём пищи" else "Сгенерировать меню",
                     color = Color(0xFF020617),
                     fontSize = 14.sp,
                     lineHeight = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
             }
-            Text(
-                text = "Отмена",
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button) {
-                        focusManager.clearFocus(force = true)
-                        onEvent(Ui.CancelClicked)
-                    }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                color = MutedText,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.Medium,
-            )
         }
     }
 }

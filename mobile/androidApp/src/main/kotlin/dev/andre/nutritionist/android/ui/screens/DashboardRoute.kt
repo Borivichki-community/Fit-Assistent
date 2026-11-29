@@ -42,6 +42,7 @@ import org.koin.compose.koinInject
 fun DashboardRoute(
     onNavigateToRegistration: () -> Unit = {},
     onDestinationSelected: (AppDestination) -> Unit = {},
+    onNavigateToAiPlan: (Long, Int) -> Unit = { _, _ -> },
     onNavigateToAiGenerator: (MealType, Long, Int) -> Unit = { _, _, _ -> },
     onNavigateToCatalog: (CatalogTab, MealType, Long) -> Unit = { _, _, _ -> },
     onEditMealRecord: (MealRecordUiModel, Long) -> Unit = { _, _ -> },
@@ -153,6 +154,7 @@ fun DashboardRoute(
             )
         },
         onScaleMeal = { id, delta -> diaryViewModel.dispatch(DiaryEvent.Ui.ScaleRecord(id, delta)) },
+        onAddNutritionClick = { onNavigateToAiPlan(uiState.selectedDateEpochMs, uiState.dailySummary.dailyTargetCalories) },
         onGenerateBreakfast = {
             addMealViewModel.dispatch(
                 AddMealEvent.Ui.Open(MealType.BREAKFAST, uiState.selectedDateEpochMs, uiState.dailySummary.dailyTargetCalories),
