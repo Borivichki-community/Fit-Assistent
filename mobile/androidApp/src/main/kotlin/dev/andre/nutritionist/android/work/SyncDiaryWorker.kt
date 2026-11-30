@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit
 import dev.andre.nutritionist.domain.repository.MealPlanRepository
 import dev.andre.nutritionist.domain.repository.PhotoRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
+import dev.andre.nutritionist.domain.repository.ErrorReportRepository
 
 /**
  * Воркер фоновой синхронизации записей дневника (PENDING -> SYNCED / FAILED).
@@ -44,6 +45,7 @@ class SyncDiaryWorker(
     private val mealPlanRepository: MealPlanRepository by inject()
     private val photoRepository: PhotoRepository by inject()
     private val socialRepository: SocialRepository by inject()
+    private val errorReports: ErrorReportRepository by inject()
 
     override suspend fun doWork(): Result {
         val diary = syncPendingEntries(
@@ -59,7 +61,8 @@ class SyncDiaryWorker(
         val plansSent = mealPlanRepository.syncPendingMealPlans(userId).isSuccess
         val avatarSent = photoRepository.syncPendingAvatar(userId).isSuccess
         val visibilitySent = socialRepository.syncPendingVisibility().isSuccess
-        val isEverythingSent = profileSent && plansSent && avatarSent && visibilitySent
+        val reportsSent = errorReports.sendPending().isSuccess
+        val isEverythingSent = profileSent && plansSent && avatarSent && visibilitySent && reportsSent
         return if (!isEverythingSent && diary == Result.success() && runAttemptCount < MAX_RETRIES) {
             Result.retry()
         } else {

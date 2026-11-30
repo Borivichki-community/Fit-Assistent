@@ -61,6 +61,7 @@ fun RecipeDetailScreen(
     onRemovePhoto: () -> Unit = {},
     author: AuthorBadgeUiState.Badge? = null,
     onAuthorClick: () -> Unit = {},
+    onReportClick: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
@@ -70,7 +71,6 @@ fun RecipeDetailScreen(
     var showAddToDiarySheet by remember { mutableStateOf(false) }
 
     var showShare by remember { mutableStateOf(false) }
-    val reportPlaceholderMsg = stringResource(R.string.detail_report_issue_unavailable)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -286,7 +286,7 @@ fun RecipeDetailScreen(
                                 if (uiState.isDiaryEditMode) {
                                     onEvent(RecipeDetailEvent.Ui.DeleteFromDiaryClicked)
                                 } else {
-                                    coroutineScope.launch { snackbarHostState.showSnackbar(reportPlaceholderMsg) }
+                                    onReportClick()
                                 }
                             },
                         )
@@ -321,7 +321,7 @@ fun RecipeDetailScreen(
                             footerIsDanger = false,
                             footerIcon = FitIcons.Flag,
                             onFooterClick = {
-                                coroutineScope.launch { snackbarHostState.showSnackbar(reportPlaceholderMsg) }
+                                onReportClick()
                             },
                         )
                     }

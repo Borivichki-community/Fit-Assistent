@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.profile.grpc
 
+import com.budgetntr.proto.profile.v1.ClientErrorReportRequest
+import com.budgetntr.proto.profile.v1.ClientErrorReportResponse
 import com.budgetntr.proto.profile.v1.GetAvatarRequest
 import com.budgetntr.proto.profile.v1.GetAvatarResponse
 import com.budgetntr.proto.profile.v1.GetClientTargetsRequest
@@ -25,6 +27,8 @@ import dev.andre.nutritionist.profile.domain.model.PublicProfile
 import dev.andre.nutritionist.profile.domain.model.UserId
 import dev.andre.nutritionist.profile.grpc.security.currentAuthContext
 import dev.andre.nutritionist.profile.grpc.validation.ProfileRequestValidator
+import dev.andre.nutritionist.profile.service.ClientError
+import dev.andre.nutritionist.profile.service.ClientErrorService
 import dev.andre.nutritionist.profile.service.ClosedProfileException
 import dev.andre.nutritionist.profile.service.ProfileService
 import dev.andre.nutritionist.profile.service.PublicProfileService
@@ -34,6 +38,7 @@ import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import org.springframework.grpc.server.service.GrpcService
+import java.time.Instant
 import java.util.UUID
 
 @GrpcService
@@ -42,6 +47,7 @@ class ProfileGrpcService(
     private val validator: ProfileRequestValidator,
     private val publicProfileService: PublicProfileService,
     private val coachAccess: CoachAccessChecker,
+    private val clientErrors: ClientErrorService,
     private val dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
 ) : ProfileServiceGrpcKt.ProfileServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(ProfileGrpcService::class.java)
@@ -141,6 +147,29 @@ class ProfileGrpcService(
                     }
                 }
             publicProfileService.setAvatar(caller, image).toProto()
+        }
+    }
+
+    override suspend fun reportClientError(request: ClientErrorReportRequest): ClientErrorReportResponse {
+        val caller = requireCaller()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            val accepted =
+                clientErrors.accept(
+                    ClientError(
+                        reportId = request.reportId,
+                        kind = request.kind,
+                        message = request.message,
+                        stackTrace = request.stackTrace,
+                        comment = request.comment,
+                        subject = request.subject,
+                        appVersion = request.appVersion,
+                        androidVersion = request.androidVersion,
+                        deviceModel = request.deviceModel,
+                        occurredAt = Instant.ofEpochMilli(request.occurredAtEpochMs),
+                    ),
+                    caller.raw,
+                )
+            ClientErrorReportResponse.newBuilder().setAccepted(accepted).build()
         }
     }
 

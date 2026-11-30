@@ -11,5 +11,6 @@
     <include file="v1/004-add-region-id.xml" relativeToChangelogFile="true"/>
     <include file="v1/005-public-profiles-and-follows.xml" relativeToChangelogFile="true"/>
     <include file="v1/006-profile-avatars.xml" relativeToChangelogFile="true"/>
+    <include file="v1/007-client-error-reports.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

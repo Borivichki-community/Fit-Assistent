@@ -43,6 +43,12 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 import dev.andre.nutritionist.android.media.AndroidAvatarStore
 import dev.andre.nutritionist.domain.repository.AvatarStore
+import android.content.Context
+import android.os.Build
+import java.io.File
+import dev.andre.nutritionist.data.local.ErrorReportOutbox
+import dev.andre.nutritionist.data.local.FileErrorReportOutbox
+import dev.andre.nutritionist.domain.repository.DeviceInfo
 
 val authModule = module {
     single { AuthConfig.forHost(BuildConfig.DEV_BACKEND_HOST) }
@@ -111,6 +117,17 @@ val settingsModule = module {
     single<PlatformCache> { AndroidFileCache(context = get(), dispatchers = get()) }
     single<PhotoCache> { AndroidPhotoCache(context = get(), dispatchers = get()) }
     single<AvatarStore> { AndroidAvatarStore(context = get(), dispatchers = get()) }
+    single<ErrorReportOutbox> {
+        FileErrorReportOutbox(File(get<Context>().filesDir, "error_reports"))
+    }
+    single {
+        val context = get<Context>()
+        DeviceInfo(
+            appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
+            androidVersion = Build.VERSION.RELEASE.orEmpty(),
+            deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
+        )
+    }
     single<PhotoProcessor> { AndroidPhotoProcessor(context = get(), dispatchers = get()) }
     single<PhotoLoader> { RepositoryPhotoLoader(repository = get(), dispatchers = get()) }
     single<ReminderScheduler> { WorkManagerReminderScheduler(context = get()) }
