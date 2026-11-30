@@ -30,6 +30,9 @@ spec:
           # Адрес нужен профилю для поиска человека по почте
           - claim: email
             header: x-user-email
+          # Имя учётной записи Keycloak: по нему ищут людей
+          - claim: preferred_username
+            header: x-user-name
       - name: keycloak-emulator
         issuer: "http://10.0.2.2:8080/realms/FitAssistant"
         remoteJWKS:
@@ -42,3 +45,6 @@ spec:
           # Адрес нужен профилю для поиска человека по почте
           - claim: email
             header: x-user-email
+          # Имя учётной записи Keycloak: по нему ищут людей
+          - claim: preferred_username
+            header: x-user-name

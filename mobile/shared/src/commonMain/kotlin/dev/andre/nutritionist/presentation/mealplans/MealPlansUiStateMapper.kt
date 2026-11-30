@@ -185,7 +185,6 @@ class MealPlansUiStateMapper(
                 },
             ),
             countLabel = items.size.takeIf { it > 0 }?.let(::dishCountLabel),
-            addLabel = addLabel(slot),
         )
     }
 
@@ -372,13 +371,6 @@ class MealPlansUiStateMapper(
         MealType.LUNCH -> "Дневной приём"
         MealType.DINNER -> "Вечерний приём"
         MealType.SNACK -> "Перекус & Другое"
-    }
-
-    private fun addLabel(slot: MealType): String = when (slot) {
-        MealType.BREAKFAST -> "Добавить блюдо утром"
-        MealType.LUNCH -> "Добавить блюдо днём"
-        MealType.DINNER -> "Добавить блюдо вечером"
-        MealType.SNACK -> "Добавить перекус"
     }
 
     private companion object {

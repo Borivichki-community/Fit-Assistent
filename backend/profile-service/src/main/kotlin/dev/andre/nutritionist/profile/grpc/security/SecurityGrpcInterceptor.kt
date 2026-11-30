@@ -83,7 +83,10 @@ class SecurityGrpcInterceptor(
                 userId = gatewayUserId,
                 roles = parseRolesFromHeader(headers.get(X_USER_ROLES_HEADER)),
                 isAuthenticated = true,
-                // Токен другого пользователя адреса не даёт.
+                // Токен другого пользователя ни адреса, ни имени не даёт.
+                username =
+                    headers.get(X_USER_NAME_HEADER)?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: token?.takeIf { it.userId == gatewayUserId }?.username,
                 email =
                     headers.get(X_USER_EMAIL_HEADER)?.trim()?.takeIf { it.isNotEmpty() }
                         ?: token?.takeIf { it.userId == gatewayUserId }?.email,
@@ -173,7 +176,14 @@ class SecurityGrpcInterceptor(
                         roles.add(AuthContext.ROLE_USER)
                     }
                     val email = rootNode.get("email")?.asText()?.takeIf { it.isNotBlank() }
-                    AuthContext(userId = userId, roles = roles, isAuthenticated = true, email = email)
+                    val username = rootNode.get("preferred_username")?.asText()?.takeIf { it.isNotBlank() }
+                    AuthContext(
+                        userId = userId,
+                        roles = roles,
+                        isAuthenticated = true,
+                        email = email,
+                        username = username,
+                    )
                 }
             }
         }.onFailure { ex ->
@@ -191,6 +201,9 @@ class SecurityGrpcInterceptor(
 
         val X_USER_ROLES_HEADER: Metadata.Key<String> =
             Metadata.Key.of("x-user-roles", Metadata.ASCII_STRING_MARSHALLER)
+
+        val X_USER_NAME_HEADER: Metadata.Key<String> =
+            Metadata.Key.of("x-user-name", Metadata.ASCII_STRING_MARSHALLER)
 
         val X_USER_EMAIL_HEADER: Metadata.Key<String> =
             Metadata.Key.of("x-user-email", Metadata.ASCII_STRING_MARSHALLER)

@@ -128,21 +128,18 @@ class AndroidSocialGrpcServiceClient(
                 write = { value ->
                     value.displayName?.let { writeString(1, it) }
                     value.isOpen?.let { writeBool(2, it) }
-                    value.username?.let { writeString(3, it) }
                 },
                 read = { input ->
                     var name: String? = null
                     var open: Boolean? = null
-                    var username: String? = null
                     input.forEachField { tag ->
                         when (tag) {
                             (1 shl 3 or 2) -> name = input.readString()
                             (2 shl 3 or 0) -> open = input.readBool()
-                            (3 shl 3 or 2) -> username = input.readString()
                             else -> input.skipField(tag)
                         }
                     }
-                    UpdatePublicProfileRequest(name, open, username)
+                    UpdatePublicProfileRequest(name, open)
                 },
             ),
             ProfileMarshaller,

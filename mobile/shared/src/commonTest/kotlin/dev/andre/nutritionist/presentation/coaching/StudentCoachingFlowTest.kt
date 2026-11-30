@@ -66,9 +66,9 @@ class StudentCoachingFlowTest {
         val empty = StudentCoachingState(currentUserId = student, coachIdInput = " student-1 ")
         assertTrue(update.update(empty, StudentCoachingEvent.Ui.SendRequestClicked).commands.isEmpty())
 
-        val ready = empty.copy(coachIdInput = " coach-9 ", requestCanViewDiary = false)
+        val ready = empty.copy(coachIdInput = " 2f1b7c9a-1111-2222-3333-444455556666 ", requestCanViewDiary = false)
         assertEquals(
-            listOf(StudentCoachingCommand.RequestCoach(UserId("coach-9"), false)),
+            listOf(StudentCoachingCommand.RequestCoach(UserId("2f1b7c9a-1111-2222-3333-444455556666"), false)),
             update.update(ready, StudentCoachingEvent.Ui.SendRequestClicked).commands,
         )
 

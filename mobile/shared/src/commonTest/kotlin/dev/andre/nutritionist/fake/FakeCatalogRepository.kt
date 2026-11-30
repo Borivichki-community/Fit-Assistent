@@ -57,7 +57,11 @@ class FakeCatalogRepository : CatalogRepository {
         return Result.success(Pair(filtered, ""))
     }
 
+    /** Молчащий сервер: карточка не приходит указанное время. */
+    var getProductDelayMs = 0L
+
     override suspend fun getProduct(id: ProductId, regionId: RegionId?): Result<Product> {
+        if (getProductDelayMs > 0) kotlinx.coroutines.delay(getProductDelayMs)
         val error = shouldThrow
         if (error != null) return Result.failure(error)
 

@@ -3,16 +3,9 @@ package dev.andre.nutritionist.presentation.coaching
 import dev.andre.nutritionist.domain.model.PeopleQuery
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
-import dev.andre.nutritionist.presentation.settings.SettingsCommand
-import dev.andre.nutritionist.presentation.settings.SettingsDialog
-import dev.andre.nutritionist.presentation.settings.SettingsEvent
-import dev.andre.nutritionist.presentation.settings.SettingsNews
-import dev.andre.nutritionist.presentation.settings.SettingsState
-import dev.andre.nutritionist.presentation.settings.SettingsUpdate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PeopleSearchTest {
@@ -20,11 +13,9 @@ class PeopleSearchTest {
     private val me = UserId("me")
 
     @Test
-    fun `names and addresses are searched while identifiers are used at once`() {
-        listOf("anna", "@anna.fit", "anna@example.ru").forEach { assertTrue(PeopleQuery.isSearch(it), it) }
-        listOf("2f1b7c9a-1111-2222-3333-444455556666", "coach-9", "a1").forEach { assertFalse(PeopleQuery.isSearch(it), it) }
-        assertEquals("anna_fit", PeopleQuery.username(" @Anna_Fit "))
-        assertNull(PeopleQuery.username("анна"))
+    fun `names and addresses are searched while account identifiers are used at once`() {
+        listOf("anna", "anna-fit", "анна", "anna@example.ru").forEach { assertTrue(PeopleQuery.isSearch(it), it) }
+        assertFalse(PeopleQuery.isSearch("2f1b7c9a-1111-2222-3333-444455556666"))
     }
 
     @Test
@@ -59,15 +50,5 @@ class PeopleSearchTest {
         val empty = update.update(requireNotNull(searching.state), StudentCoachingEvent.Internal.PeopleFound(emptyList()))
         assertTrue(empty.news.single() is StudentCoachingNews.ShowSnackbar)
         assertEquals(false, empty.state?.isRequesting)
-    }
-
-    @Test
-    fun `username is checked before it is sent`() {
-        val update = SettingsUpdate()
-        val editing = SettingsState(userId = me, dialog = SettingsDialog.USERNAME, usernameInput = "я")
-
-        assertTrue(update.update(editing, SettingsEvent.Ui.UsernameSaveClicked).news.single() is SettingsNews.ShowMessage)
-        val saved = update.update(editing.copy(usernameInput = "@Anna"), SettingsEvent.Ui.UsernameSaveClicked)
-        assertEquals(listOf<SettingsCommand>(SettingsCommand.SetUsername("anna")), saved.commands)
     }
 }

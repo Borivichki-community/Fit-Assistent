@@ -28,6 +28,16 @@ interface PublicProfileJpaRepository : JpaRepository<PublicProfileEntity, String
         @Param("isOpen") isOpen: Boolean?,
     )
 
+    @Modifying(clearAutomatically = true)
+    @Query(
+        value = "UPDATE public_profiles SET username = NULL WHERE username = :username AND user_id <> :userId",
+        nativeQuery = true,
+    )
+    fun releaseUsername(
+        @Param("username") username: String,
+        @Param("userId") userId: String,
+    )
+
     /** Контакты для поиска; отсутствующее значение остаётся прежним. */
     @Modifying(clearAutomatically = true)
     @Query(

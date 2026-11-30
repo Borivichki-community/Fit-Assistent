@@ -34,7 +34,6 @@ import dev.andre.nutritionist.profile.service.ClientErrorService
 import dev.andre.nutritionist.profile.service.ClosedProfileException
 import dev.andre.nutritionist.profile.service.ProfileService
 import dev.andre.nutritionist.profile.service.PublicProfileService
-import dev.andre.nutritionist.profile.service.UsernameTakenException
 import io.grpc.Status
 import io.grpc.kotlin.GrpcContextElement
 import kotlinx.coroutines.slf4j.MDCContext
@@ -113,18 +112,12 @@ class ProfileGrpcService(
         val caller = requireCaller()
         val displayName = if (request.hasDisplayName()) request.displayName else null
         val isOpen = if (request.hasIsOpen()) request.isOpen else null
-        val username = if (request.hasUsername()) request.username else null
-        // Адрес берётся только из проверенного токена, а не из запроса.
+        // Имя и адрес берутся только из проверенного токена: их выдаёт Keycloak.
+        val username = currentAuthContext().username
         val email = currentAuthContext().email
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
             logger.info("updatePublicProfile called: visibilityChange={}", isOpen)
-            try {
-                publicProfileService.update(caller, displayName, isOpen, username, email).toProto()
-            } catch (taken: UsernameTakenException) {
-                throw Status.ALREADY_EXISTS.withDescription(taken.message).asException()
-            } catch (invalid: IllegalArgumentException) {
-                throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
-            }
+            publicProfileService.update(caller, displayName, isOpen, username, email).toProto()
         }
     }
 

@@ -246,7 +246,6 @@ class CoachingScreensTest {
                         PlanSectionUiModel(
                             section = DiaryMealSectionUiModel(MealType.BREAKFAST, "Утренний слот"),
                             countLabel = null,
-                            addLabel = "Добавить блюдо утром",
                         ),
                     ),
                     selectedDay = 1,
@@ -269,7 +268,7 @@ class CoachingScreensTest {
         composeRule.onNodeWithContentDescription("Изменить план").performClick()
         composeRule.onNodeWithContentDescription("Удалить план СУШКА 2400").performClick()
         composeRule.onNodeWithTag("new_plan_tab").performClick()
-        composeRule.onNodeWithTag("plan_add_BREAKFAST").performClick()
+        composeRule.onNodeWithTag("add_meal_BREAKFAST").performClick()
         assertEquals(
             listOf(
                 MealPlansEvent.Ui.AddDishClicked(MealType.BREAKFAST),

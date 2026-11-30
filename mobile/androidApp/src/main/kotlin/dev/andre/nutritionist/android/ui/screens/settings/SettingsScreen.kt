@@ -94,8 +94,9 @@ private fun SettingsSections(
                 icon = FitIcons.Search,
                 title = stringResource(R.string.settings_username),
                 subtitle = content.username.ifEmpty { stringResource(R.string.settings_username_hint) },
-                onClick = { onEvent(SettingsEvent.Ui.DialogRequested(SettingsDialog.USERNAME)) },
-                enabled = !isBusy,
+                onClick = {},
+                enabled = false,
+                showChevron = false,
             )
             when (val visibility = content.visibility) {
                 VisibilityUiModel.Loading -> SettingsActionRow(
