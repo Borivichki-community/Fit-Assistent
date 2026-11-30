@@ -19,6 +19,36 @@ metadata:
   name: custom-proxy-config
   namespace: envoy-gateway-system
 spec:
+  # Формат по умолчанию без grpc-status: отказ любого gRPC-вызова выглядит в нём как 200.
+  telemetry:
+    accessLog:
+      settings:
+        - format:
+            type: JSON
+            json:
+              start_time: "%START_TIME%"
+              method: "%REQ(:METHOD)%"
+              path: "%REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+              response_code: "%RESPONSE_CODE%"
+              grpc_status: "%GRPC_STATUS%"
+              grpc_message: "%RESP(GRPC-MESSAGE)%"
+              grpc_message_trailer: "%TRAILER(GRPC-MESSAGE)%"
+              response_flags: "%RESPONSE_FLAGS%"
+              response_code_details: "%RESPONSE_CODE_DETAILS%"
+              duration: "%DURATION%"
+              bytes_received: "%BYTES_RECEIVED%"
+              bytes_sent: "%BYTES_SENT%"
+              x_request_id: "%REQ(X-REQUEST-ID)%"
+              user_agent: "%REQ(USER-AGENT)%"
+              downstream_remote_address: "%DOWNSTREAM_REMOTE_ADDRESS%"
+              upstream_host: "%UPSTREAM_HOST%"
+              upstream_cluster: "%UPSTREAM_CLUSTER%"
+              upstream_transport_failure_reason: "%UPSTREAM_TRANSPORT_FAILURE_REASON%"
+              route_name: "%ROUTE_NAME%"
+          sinks:
+            - type: File
+              file:
+                path: /dev/stdout
   provider:
     type: Kubernetes
     kubernetes:

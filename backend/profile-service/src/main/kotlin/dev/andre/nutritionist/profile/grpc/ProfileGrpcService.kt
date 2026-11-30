@@ -55,7 +55,9 @@ class ProfileGrpcService(
 
             val profile =
                 profileService.getProfileByUserId(UserId(request.userId))
-                    ?: throw NoSuchElementException("Profile not found")
+                    // Отсутствие профиля у нового пользователя — обычный ответ, а не сбой: статус задаётся явно,
+                    // иначе обработчик по умолчанию пишет в лог ERROR со стеком.
+                    ?: throw Status.NOT_FOUND.withDescription("Profile not found").asException()
 
             logger.info("getProfile returning profile: id={}, userId={}", profile.id, profile.userId)
             profile.toProto()
@@ -67,13 +69,8 @@ class ProfileGrpcService(
         checkAccess(request.userId)
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to request.userId))) {
-            logger.info(
-                "updateProfile called: userId={}, heightCm={}, weightKg={}, weeklyBudget={}",
-                request.userId,
-                request.heightCm,
-                request.weightKg,
-                request.weeklyBudget,
-            )
+            // Рост, вес и бюджет — личные данные, в лог они не пишутся.
+            logger.info("updateProfile called: userId={}", request.userId)
 
             val command = request.toCommand()
             val profile = profileService.upsertProfile(command)

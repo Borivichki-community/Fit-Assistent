@@ -10,6 +10,13 @@ metadata:
     app.kubernetes.io/part-of: fitassistant
 data:
   SPRING_PROFILES_ACTIVE: "dev"
+  # Профиль dev пишет SQL вместе со значениями параметров (персональные данные), на стенде это отключено.
+  SPRING_APPLICATION_JSON: >-
+    {"spring.jpa.show-sql": false,
+    "logging.level.org.hibernate.SQL": "INFO",
+    "logging.level.org.hibernate.orm.jdbc.bind": "INFO",
+    "logging.level.org.springframework.grpc": "INFO",
+    "logging.level.dev.andre.nutritionist": "INFO"}
   SPRING_GRPC_SERVER_ADDRESS: "0.0.0.0"
   PROFILE_GRPC_PORT: "9090"
   SERVER_PORT: "8080"
