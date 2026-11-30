@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealPlanItemId
@@ -14,6 +15,7 @@ import dev.andre.nutritionist.domain.model.withoutItem
 /** Тренерские рационы длятся от 1 до 30 дней: больший срок сервер не примет. */
 private const val MAX_PLAN_DAYS = 30
 private const val OFFLINE_MESSAGE = "Нет сети: показаны сохранённые планы"
+private const val NOT_SAVED_OFFLINE_MESSAGE = "Нет сети: изменение не сохранено"
 
 class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansCommand, MealPlansNews>() {
 
@@ -176,7 +178,14 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 val item = plan.findItem(event.itemId) ?: return
                 if (state.isSubmitting) return
                 val updated = plan.withoutItem(item.id)
-                state { copy(isSubmitting = true, removedItem = item, plans = plans.replace(updated)) }
+                state {
+                    copy(
+                        isSubmitting = true,
+                        removedItem = item,
+                        plans = plans.replace(updated),
+                        unsavedEdit = PlanEditBackup(plan, itemExtras),
+                    )
+                }
                 commands(MealPlansCommand.UpdatePlan(updated, message = null))
                 news(MealPlansNews.ShowUndoRemove("«${item.nameSnapshot}» удалено из плана", "Вернуть"))
             }
@@ -185,7 +194,14 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 val plan = ownSelectedPlan() ?: return
                 val item = state.removedItem?.takeIf { it.planId == plan.id } ?: return
                 val updated = plan.withItem(item)
-                state { copy(isSubmitting = true, removedItem = null, plans = plans.replace(updated)) }
+                state {
+                    copy(
+                        isSubmitting = true,
+                        removedItem = null,
+                        plans = plans.replace(updated),
+                        unsavedEdit = PlanEditBackup(plan, itemExtras),
+                    )
+                }
                 commands(MealPlansCommand.UpdatePlan(updated, "Блюдо возвращено"))
             }
 
@@ -309,6 +325,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 state {
                     copy(
                         plans = if (isNew) listOf(event.plan) + plans else plans.replace(event.plan),
+                        unsavedEdit = null,
                         selectedPlanId = if (isNew) event.plan.id else selectedPlanId,
                         selectedDay = if (isNew) 1 else selectedDay,
                         itemExtras = itemExtras + event.extras,
@@ -374,8 +391,26 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
             }
 
             is MealPlansEvent.Internal.ActionFailed -> {
-                state { copy(isSubmitting = false) }
-                news(MealPlansNews.ShowSnackbar(event.error.message ?: "Операция завершилась с ошибкой"))
+                val backup = state.unsavedEdit
+                state {
+                    if (backup == null) {
+                        copy(isSubmitting = false)
+                    } else {
+                        copy(
+                            isSubmitting = false,
+                            plans = plans.replace(backup.plan),
+                            itemExtras = backup.itemExtras,
+                            removedItem = null,
+                            unsavedEdit = null,
+                        )
+                    }
+                }
+                val message = if (event.error is DomainError.NetworkUnavailable) {
+                    NOT_SAVED_OFFLINE_MESSAGE
+                } else {
+                    event.error.message ?: "Операция завершилась с ошибкой"
+                }
+                news(MealPlansNews.ShowSnackbar(message))
             }
         }
     }
@@ -434,7 +469,12 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
         val scaledExtras = extras.copy(cost = extras.cost?.let { it * factor })
         val updated = plan.withItem(scaled)
         state {
-            copy(isSubmitting = true, plans = plans.replace(updated), itemExtras = itemExtras + (itemId to scaledExtras))
+            copy(
+                isSubmitting = true,
+                plans = plans.replace(updated),
+                itemExtras = itemExtras + (itemId to scaledExtras),
+                unsavedEdit = PlanEditBackup(plan, itemExtras),
+            )
         }
         commands(MealPlansCommand.UpdatePlan(updated, message = null))
     }
