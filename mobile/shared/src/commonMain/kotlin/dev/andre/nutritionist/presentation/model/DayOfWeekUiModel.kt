@@ -39,6 +39,8 @@ data class DiaryMealSectionUiModel(
     val caloriesLabel: String = "0 ккал",
     val entries: List<MealRecordUiModel> = emptyList(),
     val isExpanded: Boolean = true,
+    /** Не null только у раскрытого слота, в котором есть блюда. */
+    val summaryLabel: String? = null,
 )
 
 /**

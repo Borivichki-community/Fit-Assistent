@@ -157,20 +157,16 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
                 caloriesLabel = NutritionFormatter.formatCalories(calories),
                 entries = items.map { record(state, it, canEdit) },
                 isExpanded = isExpanded,
+                summaryLabel = if (isExpanded && items.isNotEmpty()) {
+                    NutritionFormatter.formatSlotSummary(total, costLabel(state, items))
+                } else {
+                    null
+                },
             ),
             countLabel = items.size.takeIf { it > 0 }?.let(::dishCountLabel),
             addLabel = addLabel(slot),
-            summaryLabel = if (isExpanded && items.isNotEmpty()) slotSummary(total, costLabel(state, items)) else null,
         )
     }
-
-    private fun slotSummary(total: NutritionFacts, cost: String?): String = listOfNotNull(
-        NutritionFormatter.formatCalories(total.calories),
-        "Б ${NutritionFormatter.formatGram(total.proteins)}",
-        "Ж ${NutritionFormatter.formatGram(total.fats)}",
-        "У ${NutritionFormatter.formatGram(total.carbs)}",
-        cost,
-    ).joinToString(" · ")
 
     /** Карточка блюда плана рисуется той же моделью, что и запись дневника. */
     private fun record(state: MealPlansState, item: MealPlanItem, canEdit: Boolean) = run {

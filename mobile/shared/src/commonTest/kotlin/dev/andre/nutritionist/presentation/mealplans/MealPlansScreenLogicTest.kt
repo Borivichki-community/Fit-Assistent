@@ -92,11 +92,11 @@ class MealPlansScreenLogicTest {
             listOf("Утренний слот", "Дневной приём", "Вечерний приём", "Перекус & Другое"),
             expanded.sections.map { it.section.title },
         )
-        val summary = requireNotNull(expanded.sections.first().summaryLabel)
+        val summary = requireNotNull(expanded.sections.first().section.summaryLabel)
         assertTrue("320" in summary && "Б " in summary && "180 ₽" in summary, summary)
         // У пустого и у свёрнутого слота суммы не видно.
-        assertNull(expanded.sections.last().summaryLabel)
-        assertNull(collapsed.sections.first().summaryLabel)
+        assertNull(expanded.sections.last().section.summaryLabel)
+        assertNull(collapsed.sections.first().section.summaryLabel)
         assertEquals("Утренний слот", collapsed.sections.first().section.title)
     }
 

@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.formatters
 
+import dev.andre.nutritionist.domain.model.NutritionFacts
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -8,6 +9,15 @@ import kotlin.math.roundToLong
  * Чистый KMP-форматтер калорий, макронутриентов и прогресса.
  */
 object NutritionFormatter {
+
+    /** Итог слота дневника или плана: калории, Б/Ж/У и цена, если она известна. */
+    fun formatSlotSummary(total: NutritionFacts, costLabel: String?): String = listOfNotNull(
+        formatCalories(total.calories),
+        "Б ${formatGram(total.proteins)}",
+        "Ж ${formatGram(total.fats)}",
+        "У ${formatGram(total.carbs)}",
+        costLabel,
+    ).joinToString(" · ")
 
     fun formatCalories(calories: Double): String = "${formatCaloriesNumber(calories)} ккал"
 
