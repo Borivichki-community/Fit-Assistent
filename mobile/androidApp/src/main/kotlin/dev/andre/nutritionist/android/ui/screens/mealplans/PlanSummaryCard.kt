@@ -46,7 +46,7 @@ import dev.andre.nutritionist.presentation.mealplans.PlanSummaryUiModel
 fun PlanSummaryCard(
     summary: PlanSummaryUiModel,
     onAddDishClick: () -> Unit,
-    onApplyDayClick: () -> Unit,
+    onActivateClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -101,12 +101,14 @@ fun PlanSummaryCard(
                         }
                     }
                 }
-                if (summary.canApplyDay) {
+                if (summary.canActivate) {
                     SquareAction(
                         icon = FitIcons.Lightning,
-                        contentDescription = stringResource(R.string.plans_apply_day),
-                        highlighted = true,
-                        onClick = onApplyDayClick,
+                        contentDescription = stringResource(
+                            if (summary.isActive) R.string.plans_hide_from_diary else R.string.plans_show_in_diary,
+                        ),
+                        highlighted = summary.isActive,
+                        onClick = onActivateClick,
                     )
                 }
                 if (summary.canAddDish) {

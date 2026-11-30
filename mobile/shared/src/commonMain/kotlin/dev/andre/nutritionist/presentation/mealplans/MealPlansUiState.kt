@@ -32,7 +32,8 @@ data class PlanSummaryUiModel(
     val totalCostLabel: String,
     val budgetLabel: String? = null,
     val canAddDish: Boolean = false,
-    val canApplyDay: Boolean = false,
+    val canActivate: Boolean = false,
+    val isActive: Boolean = false,
 )
 
 data class PlanDayUiModel(

@@ -326,14 +326,6 @@ private fun ActivePlansSection(
                 ),
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Text(
-                text = stringResource(R.string.diary_active_plans_count),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
         Row(

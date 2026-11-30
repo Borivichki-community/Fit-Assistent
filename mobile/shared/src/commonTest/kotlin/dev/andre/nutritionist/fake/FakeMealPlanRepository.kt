@@ -5,6 +5,8 @@ import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.PagedResult
 import dev.andre.nutritionist.domain.repository.MealPlanRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeMealPlanRepository : MealPlanRepository {
     val plans = mutableListOf<MealPlanTemplate>()
@@ -21,6 +23,10 @@ class FakeMealPlanRepository : MealPlanRepository {
         }
         return Result.success(PagedResult(items = filtered, totalCount = filtered.size.toLong()))
     }
+
+    val cachedFlow = MutableStateFlow<List<MealPlanTemplate>>(emptyList())
+
+    override fun observeCachedMealPlans(): Flow<List<MealPlanTemplate>> = cachedFlow
 
     override suspend fun getCachedMealPlans(query: String): Result<List<MealPlanTemplate>> =
         Result.success(cachedPlans.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) })

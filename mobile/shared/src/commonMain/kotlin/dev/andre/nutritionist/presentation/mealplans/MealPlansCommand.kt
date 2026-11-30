@@ -40,7 +40,8 @@ sealed interface MealPlansCommand {
     ) : MealPlansCommand
 
     data class DeletePlan(val planId: MealPlanTemplateId) : MealPlansCommand
-    data class SetActivePlan(val planId: MealPlanTemplateId) : MealPlansCommand
+    /** null убирает активный план из дневника. */
+    data class SetActivePlan(val planId: MealPlanTemplateId?) : MealPlansCommand
     data class ToggleFavorite(val item: MealPlanItem) : MealPlansCommand
     data class SubscribeToPlan(val userId: UserId, val planId: MealPlanTemplateId) : MealPlansCommand
     data class ApplyPlanDay(val plan: MealPlanTemplate, val dayNumber: Int) : MealPlansCommand

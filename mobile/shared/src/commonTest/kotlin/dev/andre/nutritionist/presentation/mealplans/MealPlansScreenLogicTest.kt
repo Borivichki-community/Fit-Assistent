@@ -101,6 +101,18 @@ class MealPlansScreenLogicTest {
     }
 
     @Test
+    fun lightningShowsPlanInDiaryAndSecondPressRemovesIt() {
+        val inactive = state.copy(activePlanId = null)
+        val activate = update.update(inactive, MealPlansEvent.Ui.SetActiveClicked(planId))
+        val deactivate = update.update(state, MealPlansEvent.Ui.SetActiveClicked(planId))
+
+        assertEquals(MealPlansCommand.SetActivePlan(planId), activate.commands.single())
+        assertEquals(MealPlansCommand.SetActivePlan(null), deactivate.commands.single())
+        val summary = requireNotNull(assertIs<MealPlansUiState.Content.Success>(mapper.map(state).content).plan).summary
+        assertTrue(summary.canActivate && summary.isActive)
+    }
+
+    @Test
     fun coachWorkspaceKeepsOnlyOwnClientPlansAndCreatesAssignedPlans() {
         val assigned = plan.copy(id = MealPlanTemplateId("assigned"), accessMode = AccessMode.COACH_ASSIGNED)
         val foreign = assigned.copy(id = MealPlanTemplateId("foreign"), authorId = UserId("another-coach"))

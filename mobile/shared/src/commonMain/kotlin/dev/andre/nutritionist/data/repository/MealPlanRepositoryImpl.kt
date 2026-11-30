@@ -14,7 +14,9 @@ import dev.andre.nutritionist.domain.model.PagedResult
 import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.repository.MealPlanRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class MealPlanRepositoryImpl(
@@ -38,11 +40,13 @@ class MealPlanRepositoryImpl(
                 }
         }
 
+    override fun observeCachedMealPlans(): Flow<List<MealPlanTemplate>> =
+        localMealPlanDao.observeAllPlans().map { plans -> plans.map { it.toDomain() } }
+
     override suspend fun getCachedMealPlans(query: String): Result<List<MealPlanTemplate>> =
         withContext(dispatchers.io) {
             runCatching {
-                localMealPlanDao.observeAllPlans().first()
-                    .map { it.toDomain() }
+                observeCachedMealPlans().first()
                     .filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }
             }.onFailure { if (it is CancellationException) throw it }
         }

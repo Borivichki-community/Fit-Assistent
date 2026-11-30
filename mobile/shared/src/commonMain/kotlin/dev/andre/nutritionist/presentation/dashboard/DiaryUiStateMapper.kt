@@ -64,7 +64,11 @@ class DiaryUiStateMapper(
             weekNumberLabel = weekNumberLabel,
             weekDays = weekDays,
             loggedDates = state.loggedDatesInWeek,
-            activePlans = DEFAULT_PLAN_CHIPS,
+            activePlans = listOfNotNull(
+                state.activePlan?.let {
+                    ActivePlanChipUiModel(id = it.id.raw, title = it.title.uppercase(), isPrimaryAccent = true)
+                },
+            ),
             items = state.items,
             mealSections = mealSections,
             dailySummary = state.dailySummary,
@@ -78,20 +82,5 @@ class DiaryUiStateMapper(
         MealType.LUNCH -> "Дневной приём"
         MealType.DINNER -> "Вечерний приём"
         MealType.SNACK -> "Перекус & Другое"
-    }
-
-    private companion object {
-        val DEFAULT_PLAN_CHIPS = listOf(
-            ActivePlanChipUiModel(
-                id = "plan-dry-2400",
-                title = "СУШКА 2400 ККАЛ",
-                isPrimaryAccent = true,
-            ),
-            ActivePlanChipUiModel(
-                id = "plan-keto",
-                title = "КЕТО БАЛАНС",
-                isPrimaryAccent = false,
-            ),
-        )
     }
 }

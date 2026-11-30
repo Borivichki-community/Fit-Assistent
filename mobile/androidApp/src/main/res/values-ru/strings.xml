@@ -224,7 +224,6 @@
     <string name="profile_per_day_unit">₽ / день</string>
 
     <!-- Редизайн Дневника питания (fitapp_1) -->
-    <string name="diary_active_plans_count">2 активных</string>
     <string name="diary_daily_norm_title">СУТОЧНАЯ НОРМА</string>
     <string name="diary_day_label">день</string>
     <string name="diary_total_cost_label">Общая стоимость блюд:</string>
@@ -429,6 +428,8 @@
     <string name="catalog_filter_apply">Применить</string>
     <string name="catalog_filter_clear">Сбросить диапазоны</string>
     <string name="plans_active">Активен</string>
+    <string name="plans_show_in_diary">Показать план в дневнике</string>
+    <string name="plans_hide_from_diary">Убрать план из дневника</string>
     <string name="plans_new">Новый</string>
     <string name="plans_summary_title">СВОДКА РАЦИОНА НА ДЕНЬ</string>
     <string name="plans_calories">Калории</string>

@@ -29,6 +29,7 @@ class DiaryUpdate(
                 commands(
                     DiaryCommand.ObserveDate(dateEpochMs = event.dateEpochMs, userId = effectiveUserId),
                     DiaryCommand.ObserveFavorites,
+                    DiaryCommand.ObserveActivePlan(effectiveUserId),
                 )
             }
 
@@ -70,6 +71,10 @@ class DiaryUpdate(
                     commands(DiaryCommand.ObserveDate(dateEpochMs = currentEpochMs, userId = userId))
                 }
             }
+
+            DiaryEvent.Ui.DismissActivePlan -> commands(DiaryCommand.DismissActivePlan)
+
+            is DiaryEvent.Internal.ActivePlanLoaded -> state { copy(activePlan = event.plan) }
 
             is DiaryEvent.Ui.ToggleMealSection -> {
                 val currentExpanded = state.expandedMeals

@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.dashboard
 
 import dev.andre.nutritionist.domain.model.DailyNutritionBalance
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
@@ -23,6 +24,7 @@ sealed interface DiaryEvent {
         data class ToggleMealSection(val mealType: MealType) : Ui
         data class DeleteRecord(val id: MealRecordId) : Ui
         data object UndoDeleteRecord : Ui
+        data object DismissActivePlan : Ui
         data class ShowExternalDeletedRecord(val record: MealRecord) : Ui
         data class ToggleFavorite(val id: MealRecordId) : Ui
         data class ScaleRecord(val recordId: MealRecordId, val delta: Double) : Ui
@@ -31,6 +33,8 @@ sealed interface DiaryEvent {
     }
 
     sealed interface Internal : DiaryEvent {
+        data class ActivePlanLoaded(val plan: MealPlanTemplate?) : Internal
+
         data class RecordsLoaded(
             val records: List<MealRecord>,
             val balance: DailyNutritionBalance,

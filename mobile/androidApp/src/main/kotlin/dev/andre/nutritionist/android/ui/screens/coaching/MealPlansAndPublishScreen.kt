@@ -130,9 +130,7 @@ private fun MealPlanContent(
                     onAddDishClick = {
                         plan.sections.firstOrNull()?.let { onEvent(MealPlansEvent.Ui.AddDishClicked(it.section.type)) }
                     },
-                    onApplyDayClick = {
-                        onEvent(MealPlansEvent.Ui.ApplyPlanDayClicked(plan.id, plan.selectedDay))
-                    },
+                    onActivateClick = { onEvent(MealPlansEvent.Ui.SetActiveClicked(plan.id)) },
                     onSettingsClick = { onEvent(MealPlansEvent.Ui.SettingsClicked) },
                 )
             }

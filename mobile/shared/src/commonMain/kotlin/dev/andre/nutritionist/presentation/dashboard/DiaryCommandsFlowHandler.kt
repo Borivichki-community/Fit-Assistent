@@ -5,10 +5,12 @@ import dev.andre.nutritionist.data.local.DiaryInitialSeeder
 import dev.andre.nutritionist.domain.calculator.DailyNutritionBalanceCalculator
 import dev.andre.nutritionist.domain.calculator.NutritionCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.ConsumedNutrition
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.Money
@@ -21,16 +23,22 @@ import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.domain.model.RecipeId
-import dev.andre.nutritionist.domain.model.RegionalPrice
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.RegionalPrice
 import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.DiaryRepository
+import dev.andre.nutritionist.domain.repository.MealPlanRepository
 import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.repository.RecipeRepository
+import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.presentation.formatters.DateFormatter
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -39,8 +47,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -50,10 +60,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 class DiaryCommandsFlowHandler(
     private val diaryRepository: DiaryRepository,
@@ -65,12 +71,15 @@ class DiaryCommandsFlowHandler(
     private val recipeRepository: RecipeRepository? = null,
     private val recipeCatalogRepository: RecipeCatalogRepository? = null,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val mealPlanRepository: MealPlanRepository? = null,
+    private val settingsRepository: AppSettingsRepository? = null,
 ) : CommandsFlowHandler<DiaryCommand, DiaryEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     override fun handle(commands: Flow<DiaryCommand>): Flow<DiaryEvent> = channelFlow {
         val observeChannel = Channel<DiaryCommand.ObserveDate>(Channel.UNLIMITED)
         val favoritesChannel = Channel<Unit>(Channel.CONFLATED)
+        val activePlanChannel = Channel<DiaryCommand.ObserveActivePlan>(Channel.CONFLATED)
         val actionChannel = Channel<DiaryCommand>(Channel.UNLIMITED)
         // Удаления идут своей очередью: иначе они ждут, пока соседнее действие дождётся ответа сервера.
         val deleteChannel = Channel<DiaryCommand.DeleteRecord>(Channel.UNLIMITED)
@@ -80,16 +89,19 @@ class DiaryCommandsFlowHandler(
                 when (command) {
                     is DiaryCommand.ObserveDate -> observeChannel.send(command)
                     DiaryCommand.ObserveFavorites -> favoritesChannel.trySend(Unit)
+                    is DiaryCommand.ObserveActivePlan -> activePlanChannel.trySend(command)
                     is DiaryCommand.DeleteRecord -> deleteChannel.send(command)
                     is DiaryCommand.RestoreRecord,
                     is DiaryCommand.ToggleFavorite,
                     is DiaryCommand.ScaleRecord,
                     is DiaryCommand.MoveRecordToMeal,
+                    DiaryCommand.DismissActivePlan,
                     DiaryCommand.SyncPending -> actionChannel.send(command)
                 }
             }
             observeChannel.close()
             favoritesChannel.close()
+            activePlanChannel.close()
             actionChannel.close()
             deleteChannel.close()
         }
@@ -119,6 +131,12 @@ class DiaryCommandsFlowHandler(
         }
 
         launch {
+            activePlanChannel.receiveAsFlow()
+                .flatMapLatest { observeActivePlan(it.userId) }
+                .collect { send(it) }
+        }
+
+        launch {
             actionChannel.receiveAsFlow()
                 .flatMapConcat { command ->
                     when (command) {
@@ -127,13 +145,42 @@ class DiaryCommandsFlowHandler(
                         is DiaryCommand.ScaleRecord -> executeScaleRecord(command)
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
+                        DiaryCommand.DismissActivePlan -> dismissActivePlan()
                         is DiaryCommand.DeleteRecord,
                         is DiaryCommand.ObserveDate,
+                        is DiaryCommand.ObserveActivePlan,
                         DiaryCommand.ObserveFavorites -> flow { }
                     }
                 }
                 .collect { send(it) }
         }
+    }
+
+    /** Чужой личный план, оставшийся от другой учётной записи, в дневник не попадает. */
+    private fun observeActivePlan(commandUserId: UserId?): Flow<DiaryEvent> {
+        val settings = settingsRepository ?: return emptyFlow()
+        val plans = mealPlanRepository ?: return emptyFlow()
+        val userId = commandUserId ?: userIdProvider()
+        return combine(
+            settings.settings.map { it.activeMealPlanId }.distinctUntilChanged(),
+            plans.observeCachedMealPlans(),
+        ) { activeId, cached ->
+            cached.firstOrNull { plan ->
+                plan.id == activeId && (
+                    plan.authorId == userId ||
+                        plan.visibility == ContentVisibility.PUBLIC ||
+                        plan.accessMode == AccessMode.COACH_ASSIGNED
+                    )
+            }
+        }
+            .distinctUntilChanged()
+            .map<MealPlanTemplate?, DiaryEvent> { DiaryEvent.Internal.ActivePlanLoaded(it) }
+            .catch { emit(DiaryEvent.Internal.ActivePlanLoaded(null)) }
+            .flowOn(dispatchers.io)
+    }
+
+    private fun dismissActivePlan(): Flow<DiaryEvent> = flow {
+        settingsRepository?.update { it.copy(activeMealPlanId = null) }
     }
 
     private fun observeDate(

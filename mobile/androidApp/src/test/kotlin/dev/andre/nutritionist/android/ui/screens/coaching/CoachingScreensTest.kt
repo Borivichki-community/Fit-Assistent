@@ -207,7 +207,7 @@ class CoachingScreensTest {
                         totalCostLabel = "1 575 ₽",
                         budgetLabel = "Бюджет: ~1 800 ₽",
                         canAddDish = true,
-                        canApplyDay = true,
+                        canActivate = true,
                     ),
                     days = emptyList(),
                     sections = listOf(
@@ -232,7 +232,7 @@ class CoachingScreensTest {
         composeRule.onNodeWithText("Активен").assertIsDisplayed()
         composeRule.onNodeWithText("Общая стоимость блюд: 1 575 ₽").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Добавить блюдо").performClick()
-        composeRule.onNodeWithContentDescription("Добавить день в дневник").performClick()
+        composeRule.onNodeWithContentDescription("Показать план в дневнике").performClick()
         composeRule.onNodeWithContentDescription("Настройки плана").performClick()
         composeRule.onNodeWithContentDescription("Изменить план").performClick()
         composeRule.onNodeWithContentDescription("Действия с планом").performClick()
@@ -242,7 +242,7 @@ class CoachingScreensTest {
         assertEquals(
             listOf(
                 MealPlansEvent.Ui.AddDishClicked(MealType.BREAKFAST),
-                MealPlansEvent.Ui.ApplyPlanDayClicked(planId, 1),
+                MealPlansEvent.Ui.SetActiveClicked(planId),
                 MealPlansEvent.Ui.SettingsClicked,
                 MealPlansEvent.Ui.EditClicked,
                 MealPlansEvent.Ui.MenuClicked,

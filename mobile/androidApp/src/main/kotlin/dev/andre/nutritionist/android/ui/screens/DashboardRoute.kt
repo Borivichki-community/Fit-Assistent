@@ -146,6 +146,7 @@ fun DashboardRoute(
         onToggleMealSection = { mealType ->
             diaryViewModel.dispatch(DiaryEvent.Ui.ToggleMealSection(mealType))
         },
+        onPlanDismissClick = { diaryViewModel.dispatch(DiaryEvent.Ui.DismissActivePlan) },
         onDeleteRecordClick = { recordId ->
             diaryViewModel.dispatch(DiaryEvent.Ui.DeleteRecord(recordId))
         },

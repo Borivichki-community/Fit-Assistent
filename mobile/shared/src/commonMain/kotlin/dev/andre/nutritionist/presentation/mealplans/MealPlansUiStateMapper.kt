@@ -135,7 +135,8 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
             budgetLabel = state.targets.dailyBudget?.takeUnless { state.clientPlansOnly }
                 ?.let { "Бюджет: ~${MoneyFormatter.format(it)}" },
             canAddDish = canEdit,
-            canApplyDay = !state.clientPlansOnly && items.isNotEmpty(),
+            canActivate = !state.clientPlansOnly,
+            isActive = state.activePlanId != null && state.selectedPlan?.id == state.activePlanId,
         )
     }
 
