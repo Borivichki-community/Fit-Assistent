@@ -4,6 +4,7 @@ import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeState.Content
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeEvent.Ui
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeEvent.Internal
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, AiRecipeNews>() {
     override fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.update(event: AiRecipeEvent) {
@@ -97,11 +98,7 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
             Internal.RecipeAddedToPlan -> news(AiRecipeNews.RecipeAddedSuccess)
             is Internal.SaveFailed -> if (current is Content.Success) {
                 state { copy(content = current.copy(isSaving = false)) }
-                val message = if (event.error is dev.andre.nutritionist.domain.error.DomainError.NetworkUnavailable) {
-                    "Нет связи с сервером. Повторите, когда появится сеть"
-                } else {
-                    event.error.message ?: "Не удалось сохранить блюдо"
-                }
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось сохранить блюдо")
                 news(AiRecipeNews.ShowSnackbar(message))
             }
         }

@@ -7,6 +7,7 @@ import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class StudentCoachingUpdate : DslUpdate<StudentCoachingState, StudentCoachingEvent, StudentCoachingCommand, StudentCoachingNews>() {
 
@@ -72,7 +73,7 @@ class StudentCoachingUpdate : DslUpdate<StudentCoachingState, StudentCoachingEve
             is StudentCoachingEvent.Internal.LoadFailed -> state {
                 copy(
                     content = StudentCoachingState.Content.Error(
-                        event.error.message ?: "Не удалось загрузить тренеров",
+                        ErrorMessageFormatter.format(event.error, "Не удалось загрузить тренеров"),
                     ),
                 )
             }

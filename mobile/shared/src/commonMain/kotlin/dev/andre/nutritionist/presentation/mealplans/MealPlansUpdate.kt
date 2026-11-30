@@ -18,6 +18,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 import dev.andre.nutritionist.domain.model.isFreeToCopy
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 /** Тренерские рационы длятся от 1 до 30 дней: больший срок сервер не примет. */
 private const val MAX_PLAN_DAYS = 30
@@ -391,7 +392,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                     copy(
                         isSubmitting = false,
                         content = MealPlansState.Content.Error(
-                            event.error.message ?: "Не удалось загрузить планы и рецепты",
+                            ErrorMessageFormatter.format(event.error, "Не удалось загрузить планы и рецепты"),
                         ),
                     )
                 }
@@ -489,7 +490,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 val message = if (event.error is DomainError.NetworkUnavailable) {
                     NOT_SAVED_OFFLINE_MESSAGE
                 } else {
-                    event.error.message ?: "Операция завершилась с ошибкой"
+                    ErrorMessageFormatter.format(event.error, "Операция завершилась с ошибкой")
                 }
                 news(MealPlansNews.ShowSnackbar(message))
             }

@@ -10,6 +10,7 @@ import dev.andre.nutritionist.presentation.mappers.DailyNutritionUiMapper.toUiMo
 import dev.andre.nutritionist.presentation.mappers.MealRecordUiMapper.toUiModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlinx.datetime.TimeZone
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class DiaryUpdate(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
@@ -225,8 +226,7 @@ class DiaryUpdate(
             }
 
             is DiaryEvent.Internal.Failed -> {
-                val message = event.error.message?.takeIf { it.isNotBlank() }
-                    ?: "Ошибка при работе с дневником"
+                val message = ErrorMessageFormatter.format(event.error, "Ошибка при работе с дневником")
                 if (state.items.isEmpty()) {
                     state { copy(content = DiaryState.Content.Error(message)) }
                 }

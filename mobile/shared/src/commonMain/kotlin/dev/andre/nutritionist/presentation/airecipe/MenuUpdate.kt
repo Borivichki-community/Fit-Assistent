@@ -6,6 +6,7 @@ import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.usecase.GenerateBudgetMenuParams
 import dev.andre.nutritionist.domain.usecase.MenuGenerationProgress
 import dev.andre.nutritionist.presentation.mappers.MealPlanUiMapper.toUiModel
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class MenuUpdate : DslUpdate<MenuState, MenuEvent, MenuCommand, MenuNews>() {
 
@@ -108,8 +109,7 @@ class MenuUpdate : DslUpdate<MenuState, MenuEvent, MenuCommand, MenuNews>() {
             }
 
             is MenuEvent.Internal.GenerationFailed -> {
-                val message = event.error.message?.takeIf { it.isNotBlank() }
-                    ?: "Не удалось сгенерировать меню"
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось сгенерировать меню")
                 state { copy(content = MenuState.Content.Error(message)) }
                 news(MenuNews.ShowSnackbar(message))
             }

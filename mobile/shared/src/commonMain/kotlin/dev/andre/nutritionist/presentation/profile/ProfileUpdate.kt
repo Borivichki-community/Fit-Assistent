@@ -4,6 +4,7 @@ import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.mapper.toProfile
 import dev.andre.nutritionist.domain.model.NutritionGoal
 import dev.andre.nutritionist.domain.model.Profile
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class ProfileUpdate : DslUpdate<ProfileState, ProfileEvent, ProfileCommand, ProfileNews>() {
 
@@ -199,7 +200,7 @@ class ProfileUpdate : DslUpdate<ProfileState, ProfileEvent, ProfileCommand, Prof
                     news(ProfileNews.ShowSnackbar("Не удалось сохранить профиль. Проверьте подключение и повторите попытку."))
                     return@update
                 }
-                val errorMessage = event.error.message?.takeIf { it.isNotBlank() } ?: "Не удалось загрузить профиль"
+                val errorMessage = ErrorMessageFormatter.format(event.error, "Не удалось загрузить профиль")
                 state { copy(content = ProfileState.Content.Error(errorMessage), isSaving = false) }
                 news(ProfileNews.ShowSnackbar(errorMessage))
             }

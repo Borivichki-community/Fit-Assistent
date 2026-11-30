@@ -96,7 +96,7 @@ class ProfileViewModelTest {
 
     @Test
     fun `LoadProfile event failure updates state to Error and emits news`() = runTest(testDispatcher) {
-        fakeRepository.errorToThrow = RuntimeException("Test Error Message")
+        fakeRepository.errorToThrow = RuntimeException("Профиль временно недоступен")
 
         viewModel.state.test {
             // Initial state
@@ -109,7 +109,7 @@ class ProfileViewModelTest {
                 // Verify news emitted
                 val newsItem = awaitItem()
                 assertIs<ProfileNews.ShowSnackbar>(newsItem)
-                assertEquals("Test Error Message", newsItem.message)
+                assertEquals("Профиль временно недоступен", newsItem.message)
 
                 cancelAndIgnoreRemainingEvents()
             }
@@ -117,7 +117,7 @@ class ProfileViewModelTest {
             // Verify state transition to error
             val errorState = awaitItem()
             assertIs<ProfileUiState.Content.Error>(errorState.content)
-            assertEquals("Test Error Message", (errorState.content as ProfileUiState.Content.Error).message)
+            assertEquals("Профиль временно недоступен", (errorState.content as ProfileUiState.Content.Error).message)
 
             cancelAndIgnoreRemainingEvents()
         }

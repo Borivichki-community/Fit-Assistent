@@ -13,7 +13,7 @@ import dev.andre.nutritionist.domain.model.RegionalPrice
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
-import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class ProductDetailUpdate :
     DslUpdate<ProductDetailState, ProductDetailEvent, ProductDetailCommand, ProductDetailNews>() {
@@ -305,8 +305,7 @@ class ProductDetailUpdate :
             }
 
             is ProductDetailEvent.Internal.LoadFailed -> {
-                val message = event.error.message?.takeIf { it.isNotBlank() }
-                    ?: "Не удалось загрузить продукт"
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось загрузить продукт")
                 state { copy(content = ProductDetailState.Content.Error(message)) }
             }
 
@@ -397,12 +396,7 @@ class ProductDetailUpdate :
             }
 
             is ProductDetailEvent.Internal.ActionFailed -> {
-                val message = if (event.error is DomainError.NetworkUnavailable) {
-                    "Нет связи с сервером. Повторите, когда появится сеть"
-                } else {
-                    event.error.message?.takeIf { it.isNotBlank() }
-                        ?: "Не удалось выполнить операцию"
-                }
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось выполнить операцию")
                 state {
                     copy(
                         content = if (content is ProductDetailState.Content.Ready) {

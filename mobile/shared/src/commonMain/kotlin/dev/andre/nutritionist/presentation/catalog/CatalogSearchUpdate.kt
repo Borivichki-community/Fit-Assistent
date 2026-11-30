@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.catalog
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.presentation.mappers.ProductUiMapper.toUiModel
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class CatalogSearchUpdate :
     DslUpdate<CatalogSearchState, CatalogSearchEvent, CatalogSearchCommand, CatalogSearchNews>() {
@@ -158,8 +159,7 @@ class CatalogSearchUpdate :
             }
 
             is CatalogSearchEvent.Internal.Failed -> {
-                val message = event.error.message?.takeIf { it.isNotBlank() }
-                    ?: "Не удалось загрузить продукты"
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось загрузить продукты")
                 if (state.items.isEmpty()) {
                     state { copy(content = CatalogSearchState.Content.Error(message)) }
                 }
