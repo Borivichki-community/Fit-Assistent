@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
                             cardLink = cardLink,
                             onCardLinkOpened = pendingCardLinks::consume,
                         )
-                        if (settings.showsFestiveDecor()) SnowfallOverlay(storms = festive.snowStorms)
+                        if (settings.showsFestiveDecor()) SnowfallOverlay(festive)
                     }
                 }
             }

@@ -1,8 +1,6 @@
 package dev.andre.nutritionist.android.ui.festive
 
 import android.animation.ValueAnimator
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -37,7 +34,10 @@ private const val ARMS = 6
 private const val SEED = 2027
 private const val STORM_COUNT = 110
 private const val STORM_SPEED = 3f
-private const val STORM_HOLD_MILLIS = 2_200L
+private const val STORM_SECONDS = 2.7f
+private const val STORM_RISE_SECONDS = 0.5f
+private const val STORM_FALL_SECONDS = 1.2f
+private const val LONGEST_FRAME_SECONDS = 0.05f
 
 /** Снежинка: положение в долях экрана, скорость в долях высоты за секунду. */
 private class Snowflake(
@@ -70,29 +70,40 @@ private fun snowflakes(random: Random, count: Int, speed: Float = 1f): List<Snow
 }
 
 /**
- * Падающий снег поверх приложения: только рисуется и не перехватывает нажатия. При выключенных
- * в системе анимациях не показывается.
+ * Падающий снег поверх приложения: только рисуется и не перехватывает нажатия. Просьбы о снегопаде
+ * читаются из [effects] в цикле кадров, поэтому нажатие на сюрприз не пересобирает экраны.
+ * При выключенных в системе анимациях снег не показывается.
  */
 @Composable
-fun SnowfallOverlay(modifier: Modifier = Modifier, storms: Int = 0) {
+fun SnowfallOverlay(effects: FestiveEffects, modifier: Modifier = Modifier) {
     if (!remember { ValueAnimator.areAnimatorsEnabled() }) return
     // На светлом фоне белый снег не виден, поэтому он голубоватый.
     val color = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color(0xFF7FB2E5) else Color.White
     val flakes = remember { snowflakes(Random(SEED), FLAKE_COUNT) }
     val storm = remember { snowflakes(Random(SEED + 1), STORM_COUNT, STORM_SPEED) }
-    val strength = remember { Animatable(0f) }
-    // Каждая новая просьба усиливает снег на пару секунд и плавно возвращает обычный.
-    LaunchedEffect(storms) {
-        if (storms == 0) return@LaunchedEffect
-        strength.animateTo(1f, tween(durationMillis = 500))
-        delay(STORM_HOLD_MILLIS)
-        strength.animateTo(0f, tween(durationMillis = 1_200))
-    }
     var seconds by remember { mutableFloatStateOf(0f) } // mutable by design: часы анимации
-    LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
+    var strength by remember { mutableFloatStateOf(0f) } // mutable by design: сила снегопада
+    LaunchedEffect(effects) {
+        var previous = withFrameNanos { it } // mutable by design: время прошлого кадра
+        var seen = effects.snowStorms // mutable by design: уже показанные просьбы
+        var left = 0f // mutable by design: сколько ещё идёт снегопад
         while (true) {
-            withFrameNanos { seconds = (it - start) / NANOS_PER_SECOND }
+            withFrameNanos { now ->
+                // Долгая пауза (приложение было свёрнуто) не заставляет снег прыгать.
+                val passed = ((now - previous) / NANOS_PER_SECOND).coerceIn(0f, LONGEST_FRAME_SECONDS)
+                previous = now
+                if (effects.snowStorms != seen) {
+                    seen = effects.snowStorms
+                    left = STORM_SECONDS
+                }
+                left = (left - passed).coerceAtLeast(0f)
+                strength = if (left > 0f) {
+                    (strength + passed / STORM_RISE_SECONDS).coerceAtMost(1f)
+                } else {
+                    (strength - passed / STORM_FALL_SECONDS).coerceAtLeast(0f)
+                }
+                seconds += passed
+            }
         }
     }
     // Время читается только при рисовании: кадры не пересобирают экран.
@@ -100,7 +111,7 @@ fun SnowfallOverlay(modifier: Modifier = Modifier, storms: Int = 0) {
         val time = seconds
         val appeared = (time / FADE_IN_SECONDS).coerceAtMost(1f)
         flakes.forEach { flake -> draw(flake, time, color.copy(alpha = flake.alpha * appeared)) }
-        val boost = strength.value
+        val boost = strength
         if (boost > 0f) storm.forEach { flake -> draw(flake, time, color.copy(alpha = flake.alpha * boost)) }
     }
 }
@@ -124,11 +135,13 @@ private fun DrawScope.draw(flake: Snowflake, time: Float, color: Color) {
             val direction = Offset(cos(angle), sin(angle))
             drawLine(color, center, center + direction * radius, strokeWidth = width, cap = StrokeCap.Round)
             val joint = center + direction * (radius * 0.55f)
-            for (side in listOf(-1f, 1f)) {
-                val branch = angle + side * TURN / ARMS
-                val end = joint + Offset(cos(branch), sin(branch)) * (radius * 0.35f)
-                drawLine(color, joint, end, strokeWidth = width * 0.8f, cap = StrokeCap.Round)
-            }
+            drawBranch(color, joint, angle - TURN / ARMS, radius, width)
+            drawBranch(color, joint, angle + TURN / ARMS, radius, width)
         }
     }
+}
+
+private fun DrawScope.drawBranch(color: Color, joint: Offset, angle: Float, radius: Float, width: Float) {
+    val end = joint + Offset(cos(angle), sin(angle)) * (radius * 0.35f)
+    drawLine(color, joint, end, strokeWidth = width * 0.8f, cap = StrokeCap.Round)
 }
