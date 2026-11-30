@@ -15,5 +15,6 @@
     <include file="008-recipe-published-at.xml" relativeToChangelogFile="true"/>
     <include file="009-trusted-authors.xml" relativeToChangelogFile="true"/>
     <include file="010-card-marks.xml" relativeToChangelogFile="true"/>
+    <include file="011-coach-day-notes.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

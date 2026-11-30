@@ -84,6 +84,9 @@ service RecipeAiService {
   // Callers must send a unique idempotency-key in request metadata.
   rpc PublishCoachFeedback(PublishCoachFeedbackRequest) returns (PublishCoachFeedbackResponse);
 
+  // ListCoachDayNotes returns day notes to the coach and the client of an active relationship.
+  rpc ListCoachDayNotes(ListCoachDayNotesRequest) returns (ListCoachDayNotesResponse);
+
   // GrantAccess grants access to a specific recipe or meal plan to a user.
   rpc GrantAccess(GrantAccessRequest) returns (GrantAccessResponse);
 
@@ -770,6 +773,28 @@ message ListCoachLinksResponse {
 message PublishCoachFeedbackRequest {
   string link_id = 1;
   string feedback = 2;
+  // ISO date of the client's day the feedback is about; empty for feedback about the whole work.
+  string day = 3;
+  // Marks the day as approved by the coach.
+  bool approved = 4;
+}
+
+// ListCoachDayNotesRequest asks for day notes of one relationship, both ends inclusive, at most 62 days.
+message ListCoachDayNotesRequest {
+  string link_id = 1;
+  string from = 2;
+  string to = 3;
+}
+
+// CoachDayNote is the latest comment of a day and whether the day was approved.
+message CoachDayNote {
+  string day = 1;
+  string comment = 2;
+  bool approved = 3;
+}
+
+message ListCoachDayNotesResponse {
+  repeated CoachDayNote notes = 1;
 }
 
 // PublishCoachFeedbackResponse contains the accepted feedback.

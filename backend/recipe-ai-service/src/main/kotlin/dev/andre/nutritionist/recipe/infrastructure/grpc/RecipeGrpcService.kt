@@ -10,6 +10,7 @@ import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.CardMarkKind
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessResponse
+import com.budgetntr.proto.recipe.v1.CoachDayNote
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.CreateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.CreateRecipeRequest
@@ -37,6 +38,8 @@ import com.budgetntr.proto.recipe.v1.GrantAccessRequest
 import com.budgetntr.proto.recipe.v1.GrantAccessResponse
 import com.budgetntr.proto.recipe.v1.InviteStudentRequest
 import com.budgetntr.proto.recipe.v1.InviteStudentResponse
+import com.budgetntr.proto.recipe.v1.ListCoachDayNotesRequest
+import com.budgetntr.proto.recipe.v1.ListCoachDayNotesResponse
 import com.budgetntr.proto.recipe.v1.ListCoachLinksRequest
 import com.budgetntr.proto.recipe.v1.ListCoachLinksResponse
 import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
@@ -138,6 +141,7 @@ import org.springframework.grpc.server.service.GrpcService
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
 import java.security.Principal
+import java.time.LocalDate
 import java.util.Base64
 import java.util.UUID
 import javax.net.ssl.SSLPeerUnverifiedException
@@ -746,13 +750,55 @@ class RecipeGrpcService(
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
             try {
                 val service = checkNotNull(coachFeedback) { "Coach feedback service is not configured" }
-                val feedback = service.publish(UUID.fromString(request.linkId), userId, key, request.feedback)
+                val feedback =
+                    service.publish(
+                        UUID.fromString(request.linkId),
+                        userId,
+                        key,
+                        request.feedback,
+                        day = request.day.takeIf { it.isNotBlank() }?.let(::parseDay),
+                        approved = request.approved,
+                    )
                 PublishCoachFeedbackResponse.newBuilder().setFeedback(feedback).build()
             } catch (failure: Exception) {
                 throw mapFailure(failure).asException()
             }
         }
     }
+
+    override suspend fun listCoachDayNotes(request: ListCoachDayNotesRequest): ListCoachDayNotesResponse {
+        val userId = currentAuthContext().userId ?: throw Status.UNAUTHENTICATED.asException()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            try {
+                val service = checkNotNull(coachFeedback) { "Coach feedback service is not configured" }
+                val notes =
+                    service.dayNotes(
+                        UUID.fromString(request.linkId),
+                        userId,
+                        parseDay(request.from),
+                        parseDay(request.to),
+                    )
+                ListCoachDayNotesResponse
+                    .newBuilder()
+                    .addAllNotes(
+                        notes.map {
+                            CoachDayNote
+                                .newBuilder()
+                                .setDay(it.day.toString())
+                                .setComment(it.comment)
+                                .setApproved(it.approved)
+                                .build()
+                        },
+                    ).build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    private fun parseDay(raw: String): LocalDate =
+        runCatching { LocalDate.parse(raw) }
+            .getOrElse { throw IllegalArgumentException("Invalid date: $raw") }
 
     override suspend fun grantAccess(request: GrantAccessRequest): GrantAccessResponse {
         val auth = currentAuthContext()

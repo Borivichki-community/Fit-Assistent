@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="011-coach-day-notes" author="recipe">
+        <addColumn tableName="coach_feedback">
+            <column name="day" type="DATE">
+                <constraints nullable="true"/>
+            </column>
+            <column name="approved" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <createIndex tableName="coach_feedback" indexName="idx_coach_feedback_day">
+            <column name="link_id"/>
+            <column name="day"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

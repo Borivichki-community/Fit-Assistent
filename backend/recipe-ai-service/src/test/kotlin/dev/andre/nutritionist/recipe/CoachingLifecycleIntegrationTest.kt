@@ -15,6 +15,7 @@ import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GrantAccessRequest
 import com.budgetntr.proto.recipe.v1.GrantSource
 import com.budgetntr.proto.recipe.v1.InviteStudentRequest
+import com.budgetntr.proto.recipe.v1.ListCoachDayNotesRequest
 import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
 import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsRequest
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsRequest
@@ -254,6 +255,57 @@ class CoachingLifecycleIntegrationTest : AbstractPostgresIntegrationTest() {
             assertEquals("План $run", seen[3].planTitle)
             assertEquals(seen.map { it.id }, feed(coach).map { it.id })
             assertTrue(feed(stranger).isEmpty())
+        }
+
+    @Test
+    fun `comments and approval stay with their day and are seen only by the two`() =
+        runTest {
+            val link = coach.inviteStudent(InviteStudentRequest.newBuilder().setStudentId(clientId).build()).link
+            client.respondCoachInvite(respond(link.id, accept = true).build())
+
+            suspend fun publish(
+                key: String,
+                text: String,
+                day: String,
+                approved: Boolean = false,
+            ) {
+                val header =
+                    Metadata().apply { put(Metadata.Key.of("idempotency-key", Metadata.ASCII_STRING_MARSHALLER), key) }
+                val request =
+                    PublishCoachFeedbackRequest
+                        .newBuilder()
+                        .setLinkId(link.id)
+                        .setFeedback(text)
+                        .setDay(day)
+                        .setApproved(approved)
+                        .build()
+                coach.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(header)).publishCoachFeedback(request)
+            }
+            publish("a-$run", "Мало белка", "2026-12-01")
+            publish("b-$run", "Уже лучше", "2026-12-01")
+            publish("c-$run", "План за 1 декабря одобрен", "2026-12-01", approved = true)
+            publish("d-$run", "План за 2 декабря одобрен", "2026-12-02", approved = true)
+
+            val request =
+                ListCoachDayNotesRequest
+                    .newBuilder()
+                    .setLinkId(link.id)
+                    .setFrom("2026-11-30")
+                    .setTo("2026-12-06")
+                    .build()
+            val notes = client.listCoachDayNotes(request).notesList
+
+            assertEquals(listOf("2026-12-01", "2026-12-02"), notes.map { it.day })
+            assertEquals(listOf("Уже лучше", ""), notes.map { it.comment })
+            assertTrue(notes.all { it.approved })
+            assertEquals(notes, coach.listCoachDayNotes(request).notesList)
+            val denied = assertThrows<StatusException> { stranger.listCoachDayNotes(request) }
+            assertEquals(Status.Code.PERMISSION_DENIED, denied.status.code)
+            val tooLong = request.toBuilder().setTo("2027-06-01").build()
+            assertEquals(
+                Status.Code.INVALID_ARGUMENT,
+                assertThrows<StatusException> { coach.listCoachDayNotes(tooLong) }.status.code,
+            )
         }
 
     @Test
