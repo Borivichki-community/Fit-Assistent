@@ -10,7 +10,7 @@ import dev.andre.nutritionist.domain.model.PlanAssignment
 import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.datetime.LocalDate
 
-enum class CoachClientFilter { ALL, NEEDS_ATTENTION, ACTIVE, OFFLINE }
+enum class CoachClientFilter { ALL, NEEDS_ATTENTION }
 
 /** Запись дневника вместе с локальной датой, на которую она приходится. */
 data class DatedMeal(val date: LocalDate, val record: MealRecord)

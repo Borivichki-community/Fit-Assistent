@@ -119,8 +119,6 @@ class CoachStudentsUiStateMapper : UiStateMapper<CoachStudentsState, CoachStuden
         CoachClientFilter.ALL -> true
         CoachClientFilter.NEEDS_ATTENTION -> state == CoachClientState.REQUEST ||
             state == CoachClientState.AWAITING_MENU || day?.isWarning == true
-        CoachClientFilter.ACTIVE -> state == CoachClientState.ONLINE
-        CoachClientFilter.OFFLINE -> state == CoachClientState.OFFLINE
     }
 
     private companion object {

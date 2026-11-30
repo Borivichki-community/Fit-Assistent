@@ -13,6 +13,5 @@
     <string name="student_workspace_profile_title">Профиль клиента</string>
     <string name="coach_filter_all">Все</string>
     <string name="coach_filter_attention">Требуют внимания</string>
-    <string name="coach_filter_active">На связи</string>
     <string name="coach_client_today">ФАКТ / ПЛАН ЗА СЕГОДНЯ</string>
 </resources>
