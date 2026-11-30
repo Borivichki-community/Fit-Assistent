@@ -55,6 +55,7 @@ class RecipeDetailUpdate :
                             isEditable = event.isEditable,
                             mealRecordId = event.mealRecordId,
                             targetMealType = event.mealType ?: MealType.LUNCH,
+                            isMealTypeChosen = event.mealType != null,
                             dateEpochMs = event.dateEpochMs,
                             portionGrams = initialPortion,
                             content = RecipeDetailState.Content.Loading,
@@ -67,7 +68,7 @@ class RecipeDetailUpdate :
             is RecipeDetailEvent.Ui.TitleChanged -> ifEditable { copy(title = event.value) }
             is RecipeDetailEvent.Ui.DescriptionChanged -> ifEditable { copy(description = event.value) }
             is RecipeDetailEvent.Ui.InstructionsChanged -> ifEditable { copy(instructions = event.value) }
-            is RecipeDetailEvent.Ui.MealTypeSelected -> state { copy(targetMealType = event.mealType) }
+            is RecipeDetailEvent.Ui.MealTypeSelected -> state { copy(targetMealType = event.mealType, isMealTypeChosen = true) }
             is RecipeDetailEvent.Ui.CookingTimeChanged -> ifEditable { copy(cookingTimeMinutes = event.minutes.coerceAtLeast(0)) }
 
             is RecipeDetailEvent.Ui.ServingsDelta -> ifEditable {
@@ -361,7 +362,8 @@ class RecipeDetailUpdate :
                             ingredientUnitPrices = event.ingredientUnitPrices,
                             ingredientPrices = effectivePrices,
                             portionGrams = initialPortion,
-                            targetMealType = rec?.mealType ?: r.mealType,
+                            // Слот, выбранный в дневнике или на экране, важнее категории самого блюда.
+                            targetMealType = rec?.mealType ?: if (isMealTypeChosen) targetMealType else r.mealType,
                             manualNutritionOverride = false,
                             caloriesPer100gInput = NutritionFormatter.formatMacroValue(computedPer100g.calories),
                             proteinsPer100gInput = NutritionFormatter.formatMacroValue(computedPer100g.proteins),

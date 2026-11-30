@@ -5,16 +5,12 @@ import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
-import dev.andre.nutritionist.domain.model.MealPlanDay
-import dev.andre.nutritionist.domain.model.MealPlanItem
-import dev.andre.nutritionist.domain.model.MealPlanItemId
 import dev.andre.nutritionist.domain.model.MealPlanSearchCriteria
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
-import dev.andre.nutritionist.domain.model.PlanItemType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.domain.model.RecipeId
@@ -140,7 +136,7 @@ class MealPlansCommandsFlowHandler(
 
                 is MealPlansCommand.CreatePlan -> {
                     val planId = MealPlanTemplateId(Uuid.random().toString())
-                    val dayItems = buildStarterDays(planId, command.durationDays, command.starterRecipe)
+                    // Новый план пустой: блюда пользователь добавляет сам.
                     val plan = MealPlanTemplate(
                         id = planId,
                         authorId = command.authorId,
@@ -151,7 +147,7 @@ class MealPlansCommandsFlowHandler(
                         visibility = command.visibility,
                         accessMode = command.accessMode,
                         price = Money.fromMinor(command.priceMinor),
-                        days = dayItems,
+                        days = emptyList(),
                     )
                     val result = withContext(dispatchers.io) {
                         mealPlanRepository.saveMealPlan(plan)
@@ -419,37 +415,6 @@ class MealPlansCommandsFlowHandler(
             ?: ingredients.sumOf { it.weightGrams }.takeIf { it > 0.0 }
             ?: DEFAULT_RECIPE_WEIGHT_GRAMS
         return weight / servingsCount.coerceAtLeast(1)
-    }
-
-    private fun buildStarterDays(
-        planId: MealPlanTemplateId,
-        durationDays: Int,
-        starterRecipe: Recipe?,
-    ): List<MealPlanDay> {
-        val recipe = starterRecipe ?: return emptyList()
-        val weight = recipe.totalWeightGrams.takeIf { it > 0.0 } ?: 250.0
-        val portionNutrition = recipe.nutrition * (weight / 100.0)
-        return (1..durationDays).map { day ->
-            MealPlanDay(
-                dayNumber = day,
-                items = listOf(
-                    MealPlanItem(
-                        id = MealPlanItemId(Uuid.random().toString()),
-                        planId = planId,
-                        dayNumber = day,
-                        mealSlot = recipe.mealType,
-                        itemType = PlanItemType.RECIPE,
-                        itemId = recipe.id.raw,
-                        nameSnapshot = recipe.title,
-                        weightGrams = weight,
-                        nutrition = portionNutrition,
-                        estimatedCost = recipe.estimatedCost,
-                    ),
-                ),
-                totalNutrition = portionNutrition,
-                estimatedCost = recipe.estimatedCost,
-            )
-        }
     }
 
     private companion object {
