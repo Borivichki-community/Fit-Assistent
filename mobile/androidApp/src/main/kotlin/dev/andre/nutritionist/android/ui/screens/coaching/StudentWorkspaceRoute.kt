@@ -10,14 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dev.andre.nutritionist.android.ui.screens.progress.ProgressRoute
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.UserId
 
 @Composable
 internal fun StudentWorkspaceRoute(
     studentUserId: UserId,
-    displayName: String?,
-    email: String?,
     onBackClick: () -> Unit,
     onSwitchRole: () -> Unit,
     onNavigateToMealPlan: (MealPlanTemplateId?) -> Unit,
@@ -42,10 +41,9 @@ internal fun StudentWorkspaceRoute(
                 onBrowseMenus = { onNavigateToMealPlan(null) },
                 modifier = contentModifier,
             )
-            CoachingPage.PROFILE -> CoachingAccountScreen(
-                displayName = displayName,
-                email = email,
-                isCoach = false,
+            // У клиента вместо профиля тренерского кабинета — его замеры.
+            CoachingPage.PROFILE -> ProgressRoute(
+                userId = studentUserId,
                 onBackClick = onBackClick,
                 onSwitchRole = onSwitchRole,
                 modifier = contentModifier,

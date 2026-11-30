@@ -13,6 +13,7 @@ import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
 import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
 import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.dao.ProfileDao
+import dev.andre.nutritionist.data.local.dao.ProgressDao
 import dev.andre.nutritionist.data.local.dao.SavedRecipeDao
 import dev.andre.nutritionist.data.local.entity.AssignedPlanEntity
 import dev.andre.nutritionist.data.local.entity.AssignedPlanItemEntity
@@ -26,6 +27,7 @@ import dev.andre.nutritionist.data.local.entity.LocalRecipeEntity
 import dev.andre.nutritionist.data.local.entity.LocalRecipeIngredientEntity
 import dev.andre.nutritionist.data.local.entity.MealRecordEntity
 import dev.andre.nutritionist.data.local.entity.ProfileEntity
+import dev.andre.nutritionist.data.local.entity.ProgressEntryEntity
 import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
 
 @Database(
@@ -43,10 +45,11 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         AssignedPlanItemEntity::class,
         InboxEventEntity::class,
         DeviceProductEntity::class,
+        ProgressEntryEntity::class,
     ],
     // Приложение в стадии MVP: переходов между версиями нет. При любом изменении таблиц
     // увеличить номер, и база на устройстве создастся заново.
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -61,6 +64,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun assignedPlanDao(): AssignedPlanDao
     abstract fun inboxEventDao(): InboxEventDao
     abstract fun deviceProductDao(): DeviceProductDao
+    abstract fun progressDao(): ProgressDao
 }
 
 @Suppress("KotlinNoActualForExpect")

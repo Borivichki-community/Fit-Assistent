@@ -558,3 +558,20 @@ data class AuthorStatusResponse(
     val publishedLimit: Int = 0,
     val requestState: String = "",
 )
+
+/** Числа без значения не измеряли. */
+data class ProgressEntryProto(
+    val day: String = "",
+    val weightKg: Double? = null,
+    val waistCm: Double? = null,
+    val hipsCm: Double? = null,
+    val chestCm: Double? = null,
+    val comment: String = "",
+)
+
+data class SaveProgressEntryRequest(val entry: ProgressEntryProto = ProgressEntryProto())
+
+/** Пустой [userId] — замеры вызывающего. */
+data class ListProgressRequest(val userId: String = "", val from: String = "", val to: String = "")
+
+data class ListProgressResponse(val entries: List<ProgressEntryProto> = emptyList())

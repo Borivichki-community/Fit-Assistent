@@ -18,6 +18,7 @@ import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.repository.ProfileRepository
+import dev.andre.nutritionist.domain.repository.ProgressRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
@@ -53,6 +54,7 @@ class SyncDiaryWorker(
     private val errorReports: ErrorReportRepository by inject()
     private val cardMarks: CardMarkRepository by inject()
     private val catalog: CatalogRepository by inject()
+    private val progress: ProgressRepository by inject()
 
     override suspend fun doWork(): Result {
         val diary = syncPendingEntries(
@@ -71,6 +73,7 @@ class SyncDiaryWorker(
         val avatarSent = photoRepository.syncPendingAvatar(userId).isSuccess
         val visibilitySent = socialRepository.syncPendingVisibility().isSuccess
         val reportsSent = errorReports.sendPending().isSuccess
+        val progressSent = progress.syncPending(userId).isSuccess
         // Отметки не заставляют повторять запуск: без них ничего не теряется до следующей синхронизации.
         cardMarks.syncPending()
         // Сначала рецепты: фото несохранённого на сервере рецепта отправлять некуда.
@@ -79,7 +82,8 @@ class SyncDiaryWorker(
             photoRepository.movePendingCardPhoto(PhotoTarget.OfRecipe(from), PhotoTarget.OfRecipe(to))
         }
         val cardPhotosSent = photoRepository.syncPendingCardPhotos().isSuccess && recipes.isSuccess
-        val isEverythingSent = profileSent && productsSent && plansSent && avatarSent && visibilitySent && reportsSent && cardPhotosSent
+        val isEverythingSent = profileSent && productsSent && plansSent && avatarSent && visibilitySent &&
+            reportsSent && cardPhotosSent && progressSent
         return if (!isEverythingSent && diary == Result.success() && runAttemptCount < MAX_RETRIES) {
             Result.retry()
         } else {

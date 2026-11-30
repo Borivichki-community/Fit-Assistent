@@ -13,7 +13,6 @@
     <string name="coach_feedback_send">Send</string>
     <string name="coach_workspace_brand">FITAPP COACH</string>
     <string name="coaching_workspace_plans_tab">Meal plans</string>
-    <string name="student_workspace_profile_title">Client profile</string>
     <string name="coach_filter_all">All</string>
     <string name="coach_filter_attention">Needs attention</string>
     <string name="coach_client_today">ACTUAL / PLAN TODAY</string>

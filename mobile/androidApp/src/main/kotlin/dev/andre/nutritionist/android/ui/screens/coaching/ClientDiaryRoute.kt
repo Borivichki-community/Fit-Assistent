@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andre.nutritionist.android.ui.screens.progress.ClientProgressRoute
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
@@ -51,5 +52,6 @@ fun ClientDiaryRoute(
         onBackClick = onBackClick,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
+        progress = { ClientProgressRoute(studentId) },
     )
 }

@@ -58,6 +58,8 @@ fun ClientDiaryScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** Замеры клиента под приёмами пищи; у них своё состояние. */
+    progress: @Composable () -> Unit = {},
 ) {
     val success = state.content as? ClientDiaryUiState.Content.Success
     Scaffold(
@@ -77,7 +79,7 @@ fun ClientDiaryScreen(
                     modifier = Modifier.weight(1f),
                 )
 
-                is ClientDiaryUiState.Content.Success -> DiaryList(content, onEvent, Modifier.weight(1f))
+                is ClientDiaryUiState.Content.Success -> DiaryList(content, onEvent, progress, Modifier.weight(1f))
             }
         }
     }
@@ -152,6 +154,7 @@ private fun ClientHeader(
 private fun DiaryList(
     content: ClientDiaryUiState.Content.Success,
     onEvent: (ClientDiaryEvent.Ui) -> Unit,
+    progress: @Composable () -> Unit,
     modifier: Modifier,
 ) {
     LazyColumn(
@@ -195,6 +198,7 @@ private fun DiaryList(
             }
             items(content.slots, key = { it.type.name }) { MealSlot(it, onEvent) }
         }
+        item { progress() }
         if (content.assignments.isNotEmpty()) {
             item { Assignments(content.assignments, onEvent) }
         }

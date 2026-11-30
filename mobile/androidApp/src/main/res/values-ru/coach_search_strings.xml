@@ -13,7 +13,6 @@
     <string name="coach_feedback_send">Отправить</string>
     <string name="coach_workspace_brand">FITAPP ТРЕНЕР</string>
     <string name="coaching_workspace_plans_tab">Планы</string>
-    <string name="student_workspace_profile_title">Профиль клиента</string>
     <string name="coach_filter_all">Все</string>
     <string name="coach_filter_attention">Требуют внимания</string>
     <string name="coach_client_today">ФАКТ / ПЛАН ЗА СЕГОДНЯ</string>

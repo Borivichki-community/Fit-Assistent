@@ -113,7 +113,6 @@ internal fun CoachWorkspaceRoute(
             CoachingPage.PROFILE -> CoachingAccountScreen(
                 displayName = displayName,
                 email = email,
-                isCoach = true,
                 onBackClick = onBackClick,
                 onSwitchRole = onSwitchRole,
                 modifier = contentModifier,
@@ -145,7 +144,11 @@ internal fun CoachingWorkspaceNavigation(
                     CoachingPage.CLIENTS -> FitIcons.Coach to if (isCoach) R.string.coaching_mode_coach_title
                     else R.string.coaching_mode_student_title
                     CoachingPage.PLANS -> FitIcons.Meals to R.string.coaching_workspace_plans_tab
-                    CoachingPage.PROFILE -> FitIcons.Profile to R.string.coach_workspace_profile_tab
+                    CoachingPage.PROFILE -> if (isCoach) {
+                        FitIcons.Profile to R.string.coach_workspace_profile_tab
+                    } else {
+                        FitIcons.Statistics to R.string.progress_tab
+                    }
                 }
                 NavigationBarItem(
                     selected = page == destination,
@@ -167,7 +170,6 @@ internal fun CoachingWorkspaceNavigation(
 internal fun CoachingAccountScreen(
     displayName: String?,
     email: String?,
-    isCoach: Boolean,
     onBackClick: () -> Unit,
     onSwitchRole: () -> Unit,
     modifier: Modifier = Modifier,
@@ -186,7 +188,7 @@ internal fun CoachingAccountScreen(
                 onClick = onBackClick,
             )
             Text(
-                stringResource(if (isCoach) R.string.coach_workspace_profile_title else R.string.student_workspace_profile_title),
+                stringResource(R.string.coach_workspace_profile_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
         }
@@ -204,14 +206,14 @@ internal fun CoachingAccountScreen(
                     )
                 }
                 Column {
-                    val role = stringResource(if (isCoach) R.string.coaching_role_coach else R.string.coaching_role_client)
+                    val role = stringResource(R.string.coaching_role_coach)
                     Text(displayName ?: email ?: role, style = MaterialTheme.typography.titleLarge)
                     if (email != null && displayName != null) Text(email, style = MaterialTheme.typography.bodyMedium)
                     Text(role, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
-        if (isCoach) Card(modifier = Modifier.fillMaxWidth()) {
+        Card(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small),
