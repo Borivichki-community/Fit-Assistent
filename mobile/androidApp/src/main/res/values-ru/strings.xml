@@ -510,8 +510,7 @@
     <string name="settings_language_note">Часть подписей пока только на русском</string>
     <string name="settings_theme">Тема оформления</string>
     <string name="settings_username">Имя пользователя</string>
-    <string name="settings_username_hint">Нужно, чтобы вас находили тренеры и клиенты</string>
-    <string name="settings_username_rule">3–30 латинских букв, цифр, _ и .; первой — буква</string>
+    <string name="settings_username_hint">Задаётся при регистрации; без него вас находят по почте</string>
     <string name="settings_export">Экспорт данных</string>
     <string name="settings_export_desc">Дневник, КБЖУ, расходы и статистика в PDF</string>
     <string name="settings_export_note">Отчёт в PDF: что и когда вы ели, КБЖУ, цены и статистика.</string>

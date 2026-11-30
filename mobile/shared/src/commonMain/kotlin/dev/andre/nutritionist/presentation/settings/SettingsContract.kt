@@ -11,7 +11,7 @@ import dev.andre.nutritionist.domain.settings.AppLanguage
 import dev.andre.nutritionist.domain.settings.AppSettings
 import dev.andre.nutritionist.domain.settings.ThemeMode
 
-enum class SettingsDialog { USERNAME, REGION, UNITS, LANGUAGE, THEME, EXPORT, CLEAR_CACHE }
+enum class SettingsDialog { REGION, UNITS, LANGUAGE, THEME, EXPORT, CLEAR_CACHE }
 
 /** Видимость профиля хранится на сервере и может быть временно недоступна. */
 sealed interface VisibilityState {
@@ -29,7 +29,6 @@ data class SettingsState(
     val regions: List<Region> = emptyList(),
     val visibility: VisibilityState = VisibilityState.Loading,
     val dialog: SettingsDialog? = null,
-    val usernameInput: String = "",
     val isBusy: Boolean = false,
     val content: Content = Content.Loading,
 ) {
@@ -53,8 +52,6 @@ sealed interface SettingsEvent {
         data class ExportPeriodSelected(val period: ReportPeriod) : Ui
         data class ExportFinished(val saved: Boolean) : Ui
         data object ClearCacheConfirmed : Ui
-        data class UsernameInputChanged(val value: String) : Ui
-        data object UsernameSaveClicked : Ui
     }
 
     sealed interface Internal : SettingsEvent {
@@ -66,8 +63,6 @@ sealed interface SettingsEvent {
         data object RegionFailed : Internal
         data class ExportReady(val document: DiaryReportDocument) : Internal
         data object ExportEmpty : Internal
-        data class UsernameSaved(val profile: PublicProfile) : Internal
-        data class UsernameFailed(val message: String) : Internal
         data object ExportFailed : Internal
         data class CacheCleared(val success: Boolean) : Internal
     }
@@ -82,7 +77,6 @@ sealed interface SettingsCommand {
     data class SetTheme(val mode: ThemeMode) : SettingsCommand
     data class Export(val userId: UserId, val period: ReportPeriod, val userName: String?) : SettingsCommand
     data class ClearCache(val userId: UserId) : SettingsCommand
-    data class SetUsername(val username: String) : SettingsCommand
 }
 
 sealed interface SettingsNews {

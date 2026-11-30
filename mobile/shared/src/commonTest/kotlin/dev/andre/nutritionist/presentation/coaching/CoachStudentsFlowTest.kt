@@ -109,13 +109,13 @@ class CoachStudentsFlowTest {
         assertTrue(blankResult.commands.isEmpty())
         assertTrue(blankResult.news.firstOrNull() is CoachStudentsNews.ShowSnackbar)
 
-        val typed = requireNotNull(update.update(initial, CoachStudentsEvent.Ui.StudentIdChanged("student-7")).state)
+        val typed = requireNotNull(update.update(initial, CoachStudentsEvent.Ui.StudentIdChanged("2f1b7c9a-1111-2222-3333-444455556666")).state)
         val validResult = update.update(typed, CoachStudentsEvent.Ui.InviteClicked)
         assertEquals(
             listOf(
                 CoachStudentsCommand.InviteStudent(
                     coachUserId = UserId("coach-1"),
-                    studentId = UserId("student-7"),
+                    studentId = UserId("2f1b7c9a-1111-2222-3333-444455556666"),
                     canViewDiary = true,
                 ),
             ),

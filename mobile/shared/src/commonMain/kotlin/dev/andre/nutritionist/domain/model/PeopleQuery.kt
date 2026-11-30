@@ -1,13 +1,9 @@
 package dev.andre.nutritionist.domain.model
 
-/** Что пользователь ввёл, приглашая человека: почту, имя пользователя или готовый идентификатор. */
+/** Что пользователь ввёл, приглашая человека: имя пользователя, почту или готовый идентификатор. */
 object PeopleQuery {
-    private val USERNAME = Regex("[A-Za-z][A-Za-z0-9_.]{2,29}")
+    private val ACCOUNT_ID = Regex("[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 
-    /** true — человека нужно сначала найти. Идентификаторы содержат «-», которого в имени не бывает. */
-    fun isSearch(input: String): Boolean = '@' in input || USERNAME.matches(input)
-
-    /** Приводит ввод к имени пользователя; null — такое имя сервер не примет. */
-    fun username(input: String): String? =
-        input.trim().removePrefix("@").lowercase().takeIf(USERNAME::matches)
+    /** true — человека нужно сначала найти: всё, кроме идентификатора учётной записи. */
+    fun isSearch(input: String): Boolean = !ACCOUNT_ID.matches(input)
 }

@@ -107,7 +107,7 @@ message PublicProfileProto {
   bool followed_by_caller = 5;
   // Photo identifier, empty without a photo.
   string avatar_image_id = 6;
-  // Unique name chosen by the user, empty until chosen. E-mail addresses are never returned.
+  // Login name of the account, empty when it is unknown or is an address. E-mail addresses are never returned.
   string username = 7;
 }
 
@@ -147,7 +147,7 @@ message GetPublicProfilesResponse {
 message UpdatePublicProfileRequest {
   optional string display_name = 1;
   optional bool is_open = 2;
-  // Absent keeps the current name. Latin letters, digits, "_" and ".", 3 to 30 characters.
+  // Ignored: the username is the login name taken from the access token.
   optional string username = 3;
 }
 

@@ -7,15 +7,12 @@ import dev.andre.nutritionist.profile.persistence.entity.ProfileAvatarEntity
 import dev.andre.nutritionist.profile.persistence.repository.AuthorFollowJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.ProfileAvatarJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.PublicProfileJpaRepository
-import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
 class ClosedProfileException : RuntimeException("The author's profile is closed")
-
-class UsernameTakenException : RuntimeException("Это имя пользователя уже занято")
 
 @Service
 class PublicProfileService(
@@ -58,15 +55,13 @@ class PublicProfileService(
         email: String? = null,
     ): PublicProfile {
         val cleanName = displayName?.trim()?.take(MAX_NAME_LENGTH)?.takeIf { it.isNotEmpty() }
-        val chosen = username?.let(::cleanUsername)
+        val login = username?.let(::loginName)
         profiles.upsert(userId.raw, cleanName, isOpen)
         val address = email?.trim()?.lowercase()?.takeIf { it.length in 3..MAX_EMAIL_LENGTH && '@' in it }
-        if (chosen != null || address != null) {
-            try {
-                profiles.updateContacts(userId.raw, chosen, address)
-            } catch (_: DataIntegrityViolationException) {
-                throw UsernameTakenException()
-            }
+        if (login != null || address != null) {
+            // Keycloak держит имена уникальными: прежний обладатель этого имени его уже сменил или удалён.
+            if (login != null) profiles.releaseUsername(login, userId.raw)
+            profiles.updateContacts(userId.raw, login, address)
         }
         return find(listOf(userId), userId).single()
     }
@@ -94,13 +89,8 @@ class PublicProfileService(
         return find(found.map { UserId(it.userId) }, caller)
     }
 
-    private fun cleanUsername(raw: String): String {
-        val name = raw.trim().removePrefix("@").lowercase()
-        require(USERNAME.matches(name)) {
-            "Имя пользователя: от 3 до 30 латинских букв, цифр, «_» и «.», первой должна быть буква"
-        }
-        return name
-    }
+    /** Имя, равное адресу (вход через Google), не хранится: профиль виден другим людям. */
+    private fun loginName(raw: String): String? = raw.trim().lowercase().takeIf(USERNAME::matches)
 
     /** Отписаться можно всегда, подписаться — только на открытый профиль. */
     @Transactional
@@ -154,6 +144,6 @@ class PublicProfileService(
         const val MAX_NAME_LENGTH = 120
         const val MAX_EMAIL_LENGTH = 255
         const val MIN_USERNAME_LENGTH = 3
-        private val USERNAME = Regex("[a-z][a-z0-9_.]{2,29}")
+        private val USERNAME = Regex("[\\p{L}\\p{N}_.-]{3,30}")
     }
 }

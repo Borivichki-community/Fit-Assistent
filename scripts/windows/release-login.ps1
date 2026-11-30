@@ -103,8 +103,12 @@ switch ($choice) {
             (Set-Setting 'config.clientId' $clientId)
             (Set-Setting 'config.clientSecret' $secret)
         ) -join ' '
+        # On the first Google login Keycloak shows the profile page, where the person chooses a username.
+        $review = "k get 'authentication/flows/first%20broker%20login/executions' -r $Realm --fields providerId,authenticationConfig --format csv --noquotes"
         Invoke-Kcadm @(
             "if k get identity-provider/instances/google -r $Realm >/dev/null 2>&1; then k update identity-provider/instances/google -r $Realm $settings; else k create identity-provider/instances -r $Realm $settings; fi"
+            "id=`$($review | grep '^idp-review-profile,' | cut -d, -f2)"
+            "if [ -n `"`$id`" ]; then k update `"authentication/config/`$id`" -r $Realm -s 'config.`"update.profile.on.first.login`"=on'; else echo 'Review profile step was not found'; fi"
         )
         Write-Host 'Google login is saved. In Google Cloud Console add this redirect address to the same client:'
         Write-Host "  https://<your keycloak address>/realms/$Realm/broker/google/endpoint"

@@ -52,7 +52,6 @@ class SettingsUiStateMapper : UiStateMapper<SettingsState, SettingsUiState> {
         SettingsDialog.EXPORT -> SettingsDialogUiModel.Export(
             ReportPeriod.entries.map { SettingsOptionUiModel(it, periodLabel(it), isSelected = false) },
         )
-        SettingsDialog.USERNAME -> SettingsDialogUiModel.Username(state.usernameInput)
         SettingsDialog.CLEAR_CACHE -> SettingsDialogUiModel.ClearCache
     }
 

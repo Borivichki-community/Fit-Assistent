@@ -98,7 +98,6 @@ data class GetPublicProfilesResponse(val profiles: List<PublicProfileProto> = em
 data class UpdatePublicProfileRequest(
     val displayName: String? = null,
     val isOpen: Boolean? = null,
-    val username: String? = null,
 )
 
 data class SetFollowRequest(

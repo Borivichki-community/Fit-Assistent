@@ -1,10 +1,6 @@
 package dev.andre.nutritionist.presentation.settings
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
-import dev.andre.nutritionist.domain.model.PeopleQuery
-
-private const val USERNAME_RULE =
-    "Имя пользователя: от 3 до 30 латинских букв, цифр, «_» и «.», первой должна быть буква"
 
 class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, SettingsNews>() {
 
@@ -38,10 +34,6 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
             }
 
             is SettingsEvent.Ui.DialogRequested -> {
-                if (event.dialog == SettingsDialog.USERNAME) {
-                    val loaded = state.visibility as? VisibilityState.Loaded
-                    state { copy(usernameInput = loaded?.profile?.username.orEmpty()) }
-                }
                 // Регион хранится в профиле, без анкеты менять нечего.
                 if (event.dialog == SettingsDialog.REGION && state.profile == null) {
                     news(SettingsNews.ShowMessage("Сначала заполните анкету профиля"))
@@ -82,19 +74,6 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
             is SettingsEvent.Ui.ExportFinished -> news(
                 SettingsNews.ShowMessage(if (event.saved) "Файл сохранён" else "Файл не сохранён"),
             )
-
-            is SettingsEvent.Ui.UsernameInputChanged -> state { copy(usernameInput = event.value) }
-
-            SettingsEvent.Ui.UsernameSaveClicked -> {
-                if (state.isBusy) return
-                val username = PeopleQuery.username(state.usernameInput)
-                if (username == null) {
-                    news(SettingsNews.ShowMessage(USERNAME_RULE))
-                    return
-                }
-                state { copy(dialog = null, isBusy = true) }
-                commands(SettingsCommand.SetUsername(username))
-            }
 
             SettingsEvent.Ui.ClearCacheConfirmed -> {
                 if (state.isBusy) return
@@ -161,16 +140,6 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
             is SettingsEvent.Internal.ExportReady -> {
                 state { copy(isBusy = false) }
                 news(SettingsNews.SaveExportFile(event.document))
-            }
-
-            is SettingsEvent.Internal.UsernameSaved -> {
-                state { copy(isBusy = false, visibility = VisibilityState.Loaded(event.profile)) }
-                news(SettingsNews.ShowMessage("Имя пользователя сохранено"))
-            }
-
-            is SettingsEvent.Internal.UsernameFailed -> {
-                state { copy(isBusy = false) }
-                news(SettingsNews.ShowMessage(event.message))
             }
 
             SettingsEvent.Internal.ExportEmpty -> {

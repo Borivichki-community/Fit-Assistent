@@ -25,7 +25,7 @@ class PeopleSearchIntegrationTest : AbstractPostgresIntegrationTest() {
                     .take(8)
         val anna = person()
         val boris = person()
-        profiles.update(anna, "Анна", null, username = "@${marker.uppercase()}.anna", email = "$marker@Example.ru")
+        profiles.update(anna, "Анна", null, username = "${marker.uppercase()}.anna", email = "$marker@Example.ru")
         profiles.update(boris, "Борис", false, username = "${marker}_boris", email = null)
 
         val byName = profiles.search("@$marker", boris)
@@ -41,26 +41,23 @@ class PeopleSearchIntegrationTest : AbstractPostgresIntegrationTest() {
     }
 
     @Test
-    fun `a taken or malformed username is refused and later updates keep contacts`() {
-        val name =
-            "n" +
-                UUID
-                    .randomUUID()
-                    .toString()
-                    .filter { it.isLetterOrDigit() }
-                    .take(10)
+    fun `the login name follows its owner and an address is never stored as a name`() {
+        val name = "n-" + UUID.randomUUID().toString().take(10)
         val first = person()
+        val second = person()
         profiles.update(first, "Первый", null, username = name, email = "$name@example.ru")
 
-        assertThrows(UsernameTakenException::class.java) {
-            profiles.update(person(), "Второй", null, username = name.uppercase())
-        }
-        listOf("ab", "1name", "with space", "x".repeat(31)).forEach { wrong ->
-            assertThrows(IllegalArgumentException::class.java) { profiles.update(first, null, null, username = wrong) }
+        // Keycloak отдал имя другой учётной записи.
+        val moved = profiles.update(second, "Второй", null, username = name.uppercase())
+
+        assertEquals(name, moved.username)
+        assertEquals(null, profiles.find(listOf(first), second).single().username)
+        val google = profiles.update(first, null, null, username = "$name@gmail.com", email = "$name@gmail.com")
+        assertEquals(null, google.username)
+        listOf("ab", "with space", "x".repeat(31)).forEach { wrong ->
+            assertEquals(null, profiles.update(first, null, null, username = wrong).username)
         }
         assertThrows(IllegalArgumentException::class.java) { profiles.search("ab", first) }
-        val kept = profiles.update(first, "Новое имя", true)
-        assertEquals(name, kept.username)
-        assertEquals(listOf(first), profiles.search("$name@example.ru", person()).map { it.userId })
+        assertEquals(listOf(first), profiles.search("$name@gmail.com", second).map { it.userId })
     }
 }

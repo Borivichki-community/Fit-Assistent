@@ -38,10 +38,6 @@ class SocialRepositoryImpl(
         client.searchPeople(SearchPeopleRequest(query.trim())).profiles.map { it.toDomain() }
     }
 
-    override suspend fun setUsername(username: String): Result<PublicProfile> = call {
-        client.updatePublicProfile(UpdatePublicProfileRequest(username = username)).toDomain()
-    }.onSuccess { remember(it) }
-
     /** Без связи отдаёт запомненную видимость, а её изменение ставит в очередь. */
     override suspend fun updateMyPublicProfile(displayName: String?, isOpen: Boolean?): Result<PublicProfile> {
         val saved = savedVisibility()
