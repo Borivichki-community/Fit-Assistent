@@ -87,6 +87,12 @@ service RecipeAiService {
   // ListCoachDayNotes returns day notes to the coach and the client of an active relationship.
   rpc ListCoachDayNotes(ListCoachDayNotesRequest) returns (ListCoachDayNotesResponse);
 
+  // Saves the caller's measurements of one day; a request without any value removes the day.
+  rpc SaveProgressEntry(SaveProgressEntryRequest) returns (SaveProgressEntryResponse);
+
+  // Measurements of the caller, or of a client who is linked to the caller and has opened the diary.
+  rpc ListProgress(ListProgressRequest) returns (ListProgressResponse);
+
   // GrantAccess grants access to a specific recipe or meal plan to a user.
   rpc GrantAccess(GrantAccessRequest) returns (GrantAccessResponse);
 
@@ -1001,4 +1007,34 @@ message AuthorStatusResponse {
   int32 published_limit = 2;
   // request_state is NONE, PENDING, APPROVED or REJECTED.
   string request_state = 3;
+}
+
+// Measurements of one day. Absent numbers were not measured.
+message ProgressEntry {
+  // ISO date, for example 2026-11-30.
+  string day = 1;
+  optional double weight_kg = 2;
+  optional double waist_cm = 3;
+  optional double hips_cm = 4;
+  optional double chest_cm = 5;
+  string comment = 6;
+}
+
+message SaveProgressEntryRequest {
+  ProgressEntry entry = 1;
+}
+
+message SaveProgressEntryResponse {
+  ProgressEntry entry = 1;
+}
+
+message ListProgressRequest {
+  // Empty: the caller.
+  string user_id = 1;
+  string from = 2;
+  string to = 3;
+}
+
+message ListProgressResponse {
+  repeated ProgressEntry entries = 1;
 }

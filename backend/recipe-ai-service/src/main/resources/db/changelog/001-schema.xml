@@ -557,4 +557,22 @@
                        constraintName="pk_meal_plan_marks"/>
     </changeSet>
 
+    <changeSet id="baseline-progress-entries" author="recipe">
+        <createTable tableName="progress_entries">
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints primaryKey="true" primaryKeyName="pk_progress_entries" nullable="false"/>
+            </column>
+            <column name="day" type="DATE">
+                <constraints primaryKey="true" primaryKeyName="pk_progress_entries" nullable="false"/>
+            </column>
+            <column name="weight_kg" type="NUMERIC(5,2)"/>
+            <column name="waist_cm" type="NUMERIC(5,1)"/>
+            <column name="hips_cm" type="NUMERIC(5,1)"/>
+            <column name="chest_cm" type="NUMERIC(5,1)"/>
+            <column name="comment" type="VARCHAR(500)" defaultValue="">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
 </databaseChangeLog>
