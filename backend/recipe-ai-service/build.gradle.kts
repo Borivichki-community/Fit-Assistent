@@ -122,7 +122,10 @@ ktlint {
 }
 
 tasks.withType<Test>().configureEach {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // Запросы к настоящей модели платные и требуют ключ: только по явной просьбе, `-PaiEval`.
+        if (!project.hasProperty("aiEval")) excludeTags("live-ai")
+    }
 }
 
 tasks.named("check") {
