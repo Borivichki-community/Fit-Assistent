@@ -32,6 +32,7 @@ class RecipePublicationRulesTest {
         assertDoesNotThrow { RecipePublicationRules.requirePublishable(recipe()) }
         assertEquals("Каша с ягодами", RecipePublicationRules.cleanTitle(" Каша\n с​ ягодами "))
         assertTrue(refusal(recipe(title = "Смотри http://spam")).contains("ссылки"))
+        assertTrue(refusal(recipe(calories = 0, carbs = 0)).contains("ингредиенты"))
         assertTrue(refusal(recipe(calories = 950)).contains("КБЖУ"))
         assertTrue(refusal(recipe(carbs = 130)).contains("КБЖУ"))
     }

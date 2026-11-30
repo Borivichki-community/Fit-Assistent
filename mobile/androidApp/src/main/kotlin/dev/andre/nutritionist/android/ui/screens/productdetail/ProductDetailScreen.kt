@@ -138,7 +138,7 @@ fun ProductDetailScreen(
                         primaryBadgeHighlight = uiState.pricePer100gLabel != null,
                         secondaryBadgeText = uiState.priceBasisLabel,
                         statusBadgeText = when {
-                            uiState.isVerified -> stringResource(R.string.detail_verified_badge)
+                            uiState.isVerified -> stringResource(R.string.detail_system_badge)
                             uiState.isPublic -> stringResource(R.string.detail_published_badge).uppercase()
                             else -> stringResource(R.string.detail_private_badge)
                         },

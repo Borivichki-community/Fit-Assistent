@@ -4,11 +4,13 @@ import com.budgetntr.proto.recipe.v1.AuthorType
 import com.budgetntr.proto.recipe.v1.ContentVisibility
 import com.budgetntr.proto.recipe.v1.CreateRecipeRequest
 import com.budgetntr.proto.recipe.v1.ForkRecipeRequest
+import com.budgetntr.proto.recipe.v1.GetAuthorStatusRequest
 import com.budgetntr.proto.recipe.v1.GetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.GetRecipeRequest
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
+import com.budgetntr.proto.recipe.v1.RequestTrustedAuthorRequest
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
 import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.TagSelection
@@ -59,6 +61,9 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
     @Autowired
     private lateinit var recipeCatalogService: RecipeCatalogService
 
+    @Autowired
+    private lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
+
     private lateinit var server: Server
     private lateinit var channel: ManagedChannel
     private lateinit var stub: RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineStub
@@ -96,6 +101,15 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             }
         return stub.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers))
     }
+
+    private fun oats() =
+        RecipeIngredientProto
+            .newBuilder()
+            .setProductNameSnapshot("Овсянка")
+            .setWeightGrams(100.0)
+            .setCaloriesPer100G(360.0)
+            .setCarbsPer100G(60.0)
+            .build()
 
     @Test
     fun `search system recipes returns seeded recipes with pagination`() =
@@ -212,6 +226,7 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
                 .setTitle(title)
                 .setVisibility(visibility)
                 .setServingsCount(1)
+                .addIngredients(oats())
                 .build()
             val published = authorClient.createRecipe(draft("Открытый рецепт", ContentVisibility.CONTENT_VISIBILITY_PUBLIC)).recipe
             authorClient.createRecipe(draft("Черновик автора", ContentVisibility.CONTENT_VISIBILITY_PRIVATE))
@@ -333,6 +348,7 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
                 CreateRecipeRequest
                     .newBuilder()
                     .setTitle("Секретный десерт")
+                    .addIngredients(oats())
                     .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PRIVATE)
                     .setServingsCount(1)
                     .build()
@@ -372,6 +388,7 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
                     .setTitle(title)
                     .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PUBLIC)
                     .setServingsCount(1)
+                    .addIngredients(oats())
                     .build()
 
             val refused = assertThrows<StatusException> { client.createRecipe(draft("Читай www.spam.example")) }
@@ -380,6 +397,41 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             repeat(RecipePublicationRules.DAILY_LIMIT) { client.createRecipe(draft("Каша $it")) }
             val limited = assertThrows<StatusException> { client.createRecipe(draft("Лишняя каша")) }
             assertEquals(Status.Code.RESOURCE_EXHAUSTED, limited.status.code)
+        }
+
+    @Test
+    fun `ordinary profile stops at the published limit until it is trusted`() =
+        runTest {
+            val user = "usr_trusted_candidate"
+            val client = stubForUser(user)
+
+            fun draft(title: String) =
+                CreateRecipeRequest
+                    .newBuilder()
+                    .setTitle(title)
+                    .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PUBLIC)
+                    .setServingsCount(1)
+                    .addIngredients(oats())
+                    .build()
+
+            repeat(RecipePublicationRules.UNTRUSTED_LIMIT) { client.createRecipe(draft("Блюдо $it")) }
+            // Вчерашние публикации не мешают проверить общий предел отдельно от суточного.
+            jdbc.update("update recipes set published_at = now() - interval '2 days' where author_id = ?", user)
+
+            val limited = assertThrows<StatusException> { client.createRecipe(draft("Ещё блюдо")) }
+            assertTrue(requireNotNull(limited.status.description).contains("доверенный профиль"))
+
+            val asked =
+                client.requestTrustedAuthor(RequestTrustedAuthorRequest.newBuilder().setMessage("Я повар").build())
+            assertEquals("PENDING", asked.requestState)
+            assertEquals(RecipePublicationRules.UNTRUSTED_LIMIT, asked.publishedRecipes)
+            assertEquals(RecipePublicationRules.UNTRUSTED_LIMIT, asked.publishedLimit)
+
+            jdbc.update("update trusted_authors set state = 'APPROVED' where user_id = ?", user)
+
+            client.createRecipe(draft("Ещё блюдо"))
+            val trusted = client.getAuthorStatus(GetAuthorStatusRequest.getDefaultInstance())
+            assertEquals(0, trusted.publishedLimit)
         }
 
     @Test

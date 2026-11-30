@@ -28,6 +28,11 @@ import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.presentation.publications.MyPublicationsEvent
 import dev.andre.nutritionist.presentation.publications.MyPublicationsUiState
 import dev.andre.nutritionist.presentation.publications.PublicationRef
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun MyPublicationsScreen(
@@ -57,6 +62,14 @@ fun MyPublicationsScreen(
                     contentPadding = PaddingValues(Spacing.medium),
                     verticalArrangement = Arrangement.spacedBy(Spacing.small),
                 ) {
+                    state.allowance?.let { allowance ->
+                        item {
+                            AllowanceCard(
+                                allowance = allowance,
+                                onRequest = { onEvent(MyPublicationsEvent.Ui.TrustRequestClicked) },
+                            )
+                        }
+                    }
                     if (content.recipes.isEmpty() && content.products.isEmpty()) {
                         item {
                             Text(
@@ -91,6 +104,33 @@ fun MyPublicationsScreen(
             }
         }
     }
+    state.trustMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { onEvent(MyPublicationsEvent.Ui.TrustRequestDismissed) },
+            title = { Text(stringResource(R.string.publications_trust_title)) },
+            text = {
+                OutlinedTextField(
+                    value = message,
+                    onValueChange = { onEvent(MyPublicationsEvent.Ui.TrustMessageChanged(it)) },
+                    label = { Text(stringResource(R.string.publications_trust_message)) },
+                    modifier = Modifier.fillMaxWidth().testTag("trust_message"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onEvent(MyPublicationsEvent.Ui.TrustRequestConfirmed) },
+                    modifier = Modifier.testTag("trust_send"),
+                ) {
+                    Text(stringResource(R.string.publications_trust_send))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(MyPublicationsEvent.Ui.TrustRequestDismissed) }) {
+                    Text(stringResource(R.string.plans_cancel))
+                }
+            },
+        )
+    }
     state.confirmTitle?.let { title ->
         AlertDialog(
             onDismissRequest = { onEvent(MyPublicationsEvent.Ui.ConfirmDismissed) },
@@ -107,6 +147,32 @@ fun MyPublicationsScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun AllowanceCard(
+    allowance: MyPublicationsUiState.Allowance,
+    onRequest: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().testTag("publications_allowance"),
+    ) {
+        Column(modifier = Modifier.padding(Spacing.medium)) {
+            Text(allowance.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            Text(
+                text = allowance.note,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (allowance.canRequest) {
+                TextButton(onClick = onRequest, modifier = Modifier.testTag("trust_request")) {
+                    Text(stringResource(R.string.publications_trust_title))
+                }
+            }
+        }
     }
 }
 

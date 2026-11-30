@@ -12,6 +12,7 @@ import dev.andre.nutritionist.recipe.persistence.repository.RecipeImageRepositor
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeRepository
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchCriteria
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchRepository
+import dev.andre.nutritionist.recipe.persistence.repository.TrustedAuthorRepository
 import org.hibernate.Hibernate
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -31,6 +32,7 @@ class RecipeCatalogService(
     private val coachingAccessService: CoachingAccessService,
     private val redisStore: RedisMenuStore,
     private val recipeImages: RecipeImageRepository,
+    private val trustedAuthors: TrustedAuthorRepository,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -329,6 +331,15 @@ class RecipeCatalogService(
         RecipePublicationRules.requirePublishable(recipe)
         if (wasPublic) return
         val author = recipe.authorId ?: return
+        if (!trustedAuthors.existsByUserIdAndState(author, TrustedState.APPROVED.name) &&
+            recipeRepository.countByAuthorIdAndVisibilityAndIdNot(author, PUBLIC, recipe.id) >=
+            RecipePublicationRules.UNTRUSTED_LIMIT
+        ) {
+            throw PublicationLimitException(
+                "Опубликовано ${RecipePublicationRules.UNTRUSTED_LIMIT} рецептов — это предел обычного профиля. " +
+                    "Отправьте заявку на доверенный профиль в разделе «Мои публикации»",
+            )
+        }
         val now = Instant.now()
         val recent = recipeRepository.countByAuthorIdAndPublishedAtAfter(author, now.minus(1, ChronoUnit.DAYS))
         if (recent >= RecipePublicationRules.DAILY_LIMIT) {

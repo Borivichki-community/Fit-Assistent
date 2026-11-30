@@ -41,6 +41,23 @@ class PublicationRulesTest {
     }
 
     @Test
+    fun `alcohol may hold energy beyond macronutrients only in its category`() {
+        fun vodka(category: String) =
+            PublicationRules.requirePublishable(
+                "Водка",
+                BigDecimal(231),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                category,
+            )
+
+        assertTrue(refusal { vodka("OTHER") }.contains("Алкоголь"))
+        assertDoesNotThrow { vodka("Алкоголь") }
+        assertDoesNotThrow { vodka("ALCOHOL") }
+    }
+
+    @Test
     fun `name is one clean line without links or markup`() {
         assertEquals("Сыр твёрдый", PublicationRules.cleanName("  Сыр\n\u200Bтвёрдый\t "))
         assertTrue(refusal { check(name = "Лучшее на www.example.com") }.contains("ссылки"))

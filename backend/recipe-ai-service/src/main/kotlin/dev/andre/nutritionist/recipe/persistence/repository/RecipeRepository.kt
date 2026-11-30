@@ -20,6 +20,17 @@ interface RecipeRepository : JpaRepository<RecipeEntity, UUID> {
 
     fun findByAuthorType(authorType: String): List<RecipeEntity>
 
+    fun countByAuthorIdAndVisibility(
+        authorId: String,
+        visibility: String,
+    ): Long
+
+    fun countByAuthorIdAndVisibilityAndIdNot(
+        authorId: String,
+        visibility: String,
+        id: UUID,
+    ): Long
+
     fun countByAuthorIdAndPublishedAtAfter(
         authorId: String,
         after: Instant,

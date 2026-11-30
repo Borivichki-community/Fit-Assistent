@@ -4,6 +4,7 @@ import com.budgetntr.proto.recipe.v1.ActivatePurchaseRequest
 import com.budgetntr.proto.recipe.v1.ActivatePurchaseResponse
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
 import com.budgetntr.proto.recipe.v1.AssignMealPlanResponse
+import com.budgetntr.proto.recipe.v1.AuthorStatusResponse
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
@@ -24,6 +25,7 @@ import com.budgetntr.proto.recipe.v1.GenerateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.GenerateWeekMenuRequest
 import com.budgetntr.proto.recipe.v1.GenerateWeekMenuResponse
+import com.budgetntr.proto.recipe.v1.GetAuthorStatusRequest
 import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GetMealPlanResponse
 import com.budgetntr.proto.recipe.v1.GetRecipeImageRequest
@@ -51,6 +53,7 @@ import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RecipeProto
 import com.budgetntr.proto.recipe.v1.RequestCoachRequest
 import com.budgetntr.proto.recipe.v1.RequestCoachResponse
+import com.budgetntr.proto.recipe.v1.RequestTrustedAuthorRequest
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteResponse
 import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentRequest
@@ -76,6 +79,8 @@ import dev.andre.nutritionist.recipe.domain.model.MenuRequest
 import dev.andre.nutritionist.recipe.domain.model.ProductId
 import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
+import dev.andre.nutritionist.recipe.domain.service.AuthorStatus
+import dev.andre.nutritionist.recipe.domain.service.AuthorStatusService
 import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
 import dev.andre.nutritionist.recipe.domain.service.CoachLinkService
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
@@ -146,6 +151,7 @@ class RecipeGrpcService(
     private val authorPrivacy: AuthorPrivacy? = null,
     private val coachFeedback: CoachFeedbackService? = null,
     private val coachingEvents: CoachingEventService? = null,
+    private val authorStatus: AuthorStatusService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -832,6 +838,22 @@ class RecipeGrpcService(
             val events = service.listMine(request.limit, auth)
             ListCoachingEventsResponse.newBuilder().addAllEvents(events.map { it.toProto() }).build()
         }
+
+    override suspend fun getAuthorStatus(request: GetAuthorStatusRequest): AuthorStatusResponse =
+        coachingCall { auth -> requireAuthorStatus().status(auth).toProto() }
+
+    override suspend fun requestTrustedAuthor(request: RequestTrustedAuthorRequest): AuthorStatusResponse =
+        coachingCall { auth -> requireAuthorStatus().requestTrusted(request.message, auth).toProto() }
+
+    private fun requireAuthorStatus(): AuthorStatusService = checkNotNull(authorStatus) { "AuthorStatusService is not configured" }
+
+    private fun AuthorStatus.toProto(): AuthorStatusResponse =
+        AuthorStatusResponse
+            .newBuilder()
+            .setPublishedRecipes(publishedRecipes.toInt())
+            .setPublishedLimit(publishedLimit)
+            .setRequestState(state.name)
+            .build()
 
     /** Общая обвязка тренерских вызовов: пользователь, диспетчер, лог-контекст и перевод ошибок в статусы. */
     private suspend fun <T> coachingCall(block: (AuthContext) -> T): T {

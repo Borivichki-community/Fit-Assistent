@@ -138,7 +138,8 @@ fun RecipeDetailScreen(
                         primaryBadgeHighlight = false,
                         secondaryBadgeText = uiState.portionCostLabel,
                         statusBadgeText = when {
-                            uiState.isPublic -> stringResource(R.string.detail_verified_badge)
+                            uiState.isSystem -> stringResource(R.string.detail_system_badge)
+                            uiState.isPublic -> stringResource(R.string.detail_published_badge)
                             else -> stringResource(R.string.detail_private_badge)
                         },
                         isRecipe = true,
