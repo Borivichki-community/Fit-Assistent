@@ -39,6 +39,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
+import dev.andre.nutritionist.domain.model.scheduleFrom
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 
 @OptIn(ExperimentalUuidApi::class)
 class MealPlansCommandsFlowHandler(
@@ -52,6 +57,7 @@ class MealPlansCommandsFlowHandler(
     private val catalogRepository: CatalogRepository? = null,
     private val recipeRepository: RecipeRepository? = null,
     private val settingsRepository: AppSettingsRepository? = null,
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : CommandsFlowHandler<MealPlansCommand, MealPlansEvent> {
 
     private val extrasLoader = MealPlanItemExtrasLoader(recipeCatalogRepository, catalogRepository)
@@ -75,6 +81,24 @@ class MealPlansCommandsFlowHandler(
                 !command.clientPlansOnly && it.visibility == ContentVisibility.PUBLIC
         }
         return if (cached.isEmpty()) LoadedPlans(remote) else LoadedPlans(Result.success(cached), isFromCache = true)
+    }
+
+    private suspend fun applyToDates(command: MealPlansCommand.ApplyPlanToDates): MealPlansEvent {
+        val schedule = command.plan.scheduleFrom(command.dates)
+        if (schedule.isEmpty()) return MealPlansEvent.Internal.ActionFailed(IllegalStateException("В плане нет блюд"))
+        // mutable by design: running total of the records added to the diary.
+        var added = 0
+        for ((date, day) in schedule) {
+            // Полдень выбранной даты: запись не уедет в соседний день при смене часового пояса.
+            val noon = date.atTime(LocalTime(hour = 12, minute = 0)).toInstant(timeZone())
+            val records = applyMealPlanDayToDiaryUseCase(day = day, recordedAt = noon).getOrElse { error ->
+                if (error is CancellationException) throw error
+                return MealPlansEvent.Internal.ActionFailed(error)
+            }
+            added += records.size
+        }
+        val days = schedule.map { it.first }.distinct().size
+        return MealPlansEvent.Internal.ActionSucceeded("В дневник добавлено блюд: $added, дней: $days")
     }
 
     override fun handle(commands: Flow<MealPlansCommand>): Flow<MealPlansEvent> = flow {
@@ -311,25 +335,7 @@ class MealPlansCommandsFlowHandler(
                     )
                 }
 
-                is MealPlansCommand.ApplyPlanDay -> {
-                    val result = applyMealPlanDayToDiaryUseCase(
-                        plan = command.plan,
-                        dayNumber = command.dayNumber,
-                    )
-                    result.fold(
-                        onSuccess = { records ->
-                            emit(
-                                MealPlansEvent.Internal.ActionSucceeded(
-                                    "В дневник добавлено блюд: ${records.size}",
-                                ),
-                            )
-                        },
-                        onFailure = { error ->
-                            if (error is CancellationException) throw error
-                            emit(MealPlansEvent.Internal.ActionFailed(error))
-                        },
-                    )
-                }
+                is MealPlansCommand.ApplyPlanToDates -> emit(applyToDates(command))
 
                 is MealPlansCommand.PublishRecipe -> {
                     val result = withContext(dispatchers.io) {

@@ -13,6 +13,10 @@ import dev.andre.nutritionist.domain.model.withItem
 import dev.andre.nutritionist.domain.model.withoutItem
 import dev.andre.nutritionist.domain.model.calorieTarget
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /** Тренерские рационы длятся от 1 до 30 дней: больший срок сервер не примет. */
 private const val MAX_PLAN_DAYS = 30
@@ -277,11 +281,26 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 commands(MealPlansCommand.SubscribeToPlan(state.currentUserId, event.planId))
             }
 
-            is MealPlansEvent.Ui.ApplyPlanDayClicked -> {
+            is MealPlansEvent.Ui.ApplyToDatesClicked -> {
                 if (state.clientPlansOnly) return
                 val plan = state.plans.firstOrNull { it.id == event.planId } ?: return
-                state { copy(sheet = null) }
-                commands(MealPlansCommand.ApplyPlanDay(plan, event.dayNumber))
+                if (plan.days.all { it.items.isEmpty() }) return
+                state { copy(sheet = MealPlansSheet.ApplyDates(plan.id)) }
+            }
+
+            is MealPlansEvent.Ui.ApplyDateToggled -> chooseApplyDate(event.date, canRemove = true)
+
+            is MealPlansEvent.Ui.ApplyDatePicked -> chooseApplyDate(
+                date = Instant.fromEpochMilliseconds(event.utcEpochMs).toLocalDateTime(TimeZone.UTC).date,
+                canRemove = false,
+            )
+
+            MealPlansEvent.Ui.ApplyDatesConfirmed -> {
+                val sheet = state.sheet as? MealPlansSheet.ApplyDates ?: return
+                val plan = state.plans.firstOrNull { it.id == sheet.planId } ?: return
+                if (sheet.dates.isEmpty() || state.isSubmitting) return
+                state { copy(isSubmitting = true, sheet = null) }
+                commands(MealPlansCommand.ApplyPlanToDates(plan, sheet.dates.sorted()))
             }
 
             is MealPlansEvent.Ui.PublishRecipeClicked -> commands(MealPlansCommand.PublishRecipe(event.recipeId))
@@ -448,6 +467,22 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
     private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.ownSelectedPlan(): MealPlanTemplate? =
         state.selectedPlan?.takeIf { state.isOwn(it) }
+
+    /** У многодневного плана дата одна — первый день, у однодневного можно отметить несколько. */
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.chooseApplyDate(
+        date: LocalDate,
+        canRemove: Boolean,
+    ) {
+        val sheet = state.sheet as? MealPlansSheet.ApplyDates ?: return
+        val plan = state.plans.firstOrNull { it.id == sheet.planId } ?: return
+        val isSingleStart = plan.durationDays > 1
+        val dates = when {
+            date in sheet.dates && canRemove -> sheet.dates - date
+            isSingleStart -> setOf(date)
+            else -> sheet.dates + date
+        }
+        state { copy(sheet = sheet.copy(dates = dates)) }
+    }
 
     private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.pendingPlacement(): MealPlanPlacement? {
         val slot = (state.sheet as? MealPlansSheet.AddOptions)?.slot ?: return null

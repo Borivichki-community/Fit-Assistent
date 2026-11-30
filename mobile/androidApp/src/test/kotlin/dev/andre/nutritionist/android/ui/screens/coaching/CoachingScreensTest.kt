@@ -40,6 +40,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import dev.andre.nutritionist.android.ui.screens.mealplans.PlanSheets
+import dev.andre.nutritionist.presentation.mealplans.ApplyDateUiModel
+import dev.andre.nutritionist.presentation.mealplans.PlanSheetUiModel
+import kotlinx.datetime.LocalDate
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "ru-rRU-w411dp-h915dp")
@@ -179,6 +185,32 @@ class CoachingScreensTest {
         composeRule.onNodeWithText("Назначить план").performClick()
         composeRule.onNodeWithText("Одобрить план за день").performClick()
         assertEquals(listOf(ClientDiaryEvent.Ui.OpenAssign, ClientDiaryEvent.Ui.ApproveDay), events)
+    }
+
+    @Test
+    fun applyDatesSheetTogglesDayAndConfirms() {
+        val sheetEvents = mutableListOf<MealPlansEvent.Ui>()
+        val date = LocalDate(2026, 12, 7)
+        composeRule.setContent {
+            PlanSheets(
+                sheet = PlanSheetUiModel.ApplyDates(
+                    title = "Сушка",
+                    hint = "Можно отметить несколько дней",
+                    days = listOf(ApplyDateUiModel(date, "Пн, 7 декабря", isSelected = true)),
+                    canConfirm = true,
+                ),
+                isSubmitting = false,
+                onEvent = { sheetEvents.add(it) },
+            )
+        }
+        // Нажатие через семантику: в тестовом окне шторка ещё не на экране, и касание не доходит.
+        composeRule.onNodeWithText("Пн, 7 декабря").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText("Добавить в дневник").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+        assertEquals(
+            listOf(MealPlansEvent.Ui.ApplyDateToggled(date), MealPlansEvent.Ui.ApplyDatesConfirmed),
+            sheetEvents,
+        )
     }
 
     @Test

@@ -29,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
 
 class MealPlansFlowTest {
 
@@ -175,9 +176,11 @@ class MealPlansFlowTest {
         assertEquals("Подписка на меню оформлена", subscribed.message)
 
         val applied = assertIs<MealPlansEvent.Internal.ActionSucceeded>(
-            handler.handle(flowOf(MealPlansCommand.ApplyPlanDay(published, 1))).toList().single(),
+            handler.handle(
+                flowOf(MealPlansCommand.ApplyPlanToDates(published, listOf(LocalDate(2026, 12, 1)))),
+            ).toList().single(),
         )
-        assertEquals("В дневник добавлено блюд: 1", applied.message)
+        assertEquals("В дневник добавлено блюд: 1, дней: 1", applied.message)
         assertEquals(1, diaryRepo.addedRecords.size)
     }
 }

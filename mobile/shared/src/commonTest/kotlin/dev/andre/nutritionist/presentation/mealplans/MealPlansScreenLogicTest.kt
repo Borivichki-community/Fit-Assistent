@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
+import dev.andre.nutritionist.domain.model.scheduleFrom
+import kotlinx.datetime.LocalDate
 
 class MealPlansScreenLogicTest {
 
@@ -157,6 +159,39 @@ class MealPlansScreenLogicTest {
         assertIs<MealPlansCommand.LoadAll>(update.update(state, MealPlansEvent.Ui.Refresh).commands.single())
         val loading = state.copy(content = MealPlansState.Content.Loading)
         assertTrue(update.update(loading, MealPlansEvent.Ui.Refresh).commands.isEmpty())
+    }
+
+    @Test
+    fun multiDayPlanTakesOneStartDateAndRunsConsecutiveDays() {
+        val opened = requireNotNull(update.update(state, MealPlansEvent.Ui.ApplyToDatesClicked(planId)).state)
+        val monday = LocalDate(2026, 12, 7)
+        val friday = LocalDate(2026, 12, 11)
+        val first = requireNotNull(update.update(opened, MealPlansEvent.Ui.ApplyDateToggled(monday)).state)
+        val moved = requireNotNull(update.update(first, MealPlansEvent.Ui.ApplyDateToggled(friday)).state)
+
+        val sheet = assertIs<PlanSheetUiModel.ApplyDates>(MealPlansUiStateMapper { monday }.map(moved).sheet)
+        assertEquals(listOf(friday), sheet.days.filter { it.isSelected }.map { it.date })
+        assertTrue("по 12 декабря" in sheet.hint, sheet.hint)
+        val confirmed = update.update(moved, MealPlansEvent.Ui.ApplyDatesConfirmed)
+        assertEquals(MealPlansCommand.ApplyPlanToDates(plan, listOf(friday)), confirmed.commands.single())
+
+        val secondDay = MealPlanDay(2, listOf(porridge.copy(dayNumber = 2)))
+        val schedule = plan.copy(days = plan.days + secondDay).scheduleFrom(listOf(monday))
+        assertEquals(listOf(monday, LocalDate(2026, 12, 8)), schedule.map { it.first })
+    }
+
+    @Test
+    fun singleDayPlanCanBeAppliedToSeveralDates() {
+        val single = state.copy(plans = listOf(plan.copy(durationDays = 1)))
+        val dates = listOf(LocalDate(2026, 12, 7), LocalDate(2026, 12, 9))
+        val chosen = dates.fold(
+            requireNotNull(update.update(single, MealPlansEvent.Ui.ApplyToDatesClicked(planId)).state),
+        ) { current, date ->
+            requireNotNull(update.update(current, MealPlansEvent.Ui.ApplyDateToggled(date)).state)
+        }
+
+        val command = update.update(chosen, MealPlansEvent.Ui.ApplyDatesConfirmed).commands.single()
+        assertEquals(dates, assertIs<MealPlansCommand.ApplyPlanToDates>(command).dates)
     }
 
     @Test

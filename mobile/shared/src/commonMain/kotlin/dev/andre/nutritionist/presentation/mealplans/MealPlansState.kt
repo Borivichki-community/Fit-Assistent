@@ -10,6 +10,7 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.UserId
+import kotlinx.datetime.LocalDate
 
 /** Расчётные данные блюда плана, которых нет в самом шаблоне. */
 data class PlanItemExtras(
@@ -34,6 +35,8 @@ sealed interface MealPlansSheet {
     data class AddDish(val slot: MealType) : MealPlansSheet
     /** Выбор способа добавления — то же окно, что в дневнике. */
     data class AddOptions(val slot: MealType) : MealPlansSheet
+    /** Выбор дат, на которые план переносится в дневник. */
+    data class ApplyDates(val planId: MealPlanTemplateId, val dates: Set<LocalDate> = emptySet()) : MealPlansSheet
     data class ConfirmDelete(val planId: MealPlanTemplateId) : MealPlansSheet
 }
 

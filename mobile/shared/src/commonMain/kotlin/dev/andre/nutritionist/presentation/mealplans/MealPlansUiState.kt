@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
+import kotlinx.datetime.LocalDate
 
 data class PlanHeaderUiModel(
     val title: String,
@@ -42,6 +43,8 @@ data class PlanDayUiModel(
     val isSelected: Boolean,
     val hasItems: Boolean,
 )
+
+data class ApplyDateUiModel(val date: LocalDate, val label: String, val isSelected: Boolean)
 
 data class PlanSectionUiModel(
     val section: DiaryMealSectionUiModel,
@@ -103,7 +106,7 @@ sealed interface PlanSheetUiModel {
         val canEdit: Boolean,
         val isPublic: Boolean,
         val canSetActive: Boolean,
-        val canApplyDay: Boolean,
+        val canApply: Boolean,
     ) : PlanSheetUiModel
 
     data class Settings(
@@ -122,6 +125,13 @@ sealed interface PlanSheetUiModel {
     ) : PlanSheetUiModel
 
     data class AddOptions(val slot: MealType, val title: String) : PlanSheetUiModel
+
+    data class ApplyDates(
+        val title: String,
+        val hint: String,
+        val days: List<ApplyDateUiModel>,
+        val canConfirm: Boolean,
+    ) : PlanSheetUiModel
 
     data class ConfirmDelete(val title: String) : PlanSheetUiModel
 }
