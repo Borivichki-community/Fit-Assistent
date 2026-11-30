@@ -254,6 +254,7 @@ val dataModule: Module = module {
             localRecipeDao = get(),
             remoteDataSource = get(),
             dispatchers = get(),
+            syncScheduler = getOrNull(),
         )
     }
     // Появляется там, где платформа даёт очередь и клиента отметок.

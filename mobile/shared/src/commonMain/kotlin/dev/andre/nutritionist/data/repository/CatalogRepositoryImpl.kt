@@ -160,7 +160,7 @@ class CatalogRepositoryImpl(
         deviceProductDao.upsert(local.onDevice(regionId?.raw, SyncStatus.PENDING, isOnServer))
         if (favorite != null) favoriteProductDao.upsert(local.toFavoriteEntity())
 
-        val sent = send(local, priceRubles, unit, regionId, isOnServer)
+        val sent = sendWithoutWaiting { send(local, priceRubles, unit, regionId, isOnServer) }
         val error = sent.exceptionOrNull() ?: return sent.onSuccess { remember(it, regionId?.raw) }
         if (error is CancellationException) throw error
         if (error is DomainError.NetworkUnavailable) {

@@ -30,6 +30,11 @@ interface PhotoRepository {
     /** Отправляет фото карточек, выбранные без связи. */
     suspend fun syncPendingCardPhotos(): Result<Unit> = Result.success(Unit)
 
+    /** То же сразу после сохранения карточки: долгая отправка не задерживает подтверждение. */
+    suspend fun sendNewCardPhotos() {
+        syncPendingCardPhotos()
+    }
+
     /** Переносит ждущее фото на новый номер карточки; false, когда переносить нечего. */
     suspend fun movePendingCardPhoto(from: PhotoTarget, to: PhotoTarget): Boolean = false
 

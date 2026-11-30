@@ -15,6 +15,7 @@ import dev.andre.nutritionist.domain.model.RecipeSearchCriteria
 import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.model.hasSameContentAs
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
+import dev.andre.nutritionist.domain.sync.SyncScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,6 +29,7 @@ class RecipeCatalogRepositoryImpl(
     private val localRecipeDao: LocalRecipeDao,
     private val remoteDataSource: RecipeRemoteDataSource,
     private val dispatchers: CoroutineDispatchers,
+    private val syncScheduler: SyncScheduler? = null,
 ) : RecipeCatalogRepository {
 
     override fun observeMyRecipes(): Flow<List<Recipe>> =
@@ -107,10 +109,12 @@ class RecipeCatalogRepositoryImpl(
                 ingredients = pendingRecipe.ingredients.map { it.toEntity(pendingRecipe.id.raw) },
             )
 
-            val remoteResult = if (create) {
-                remoteDataSource.createRecipe(pendingRecipe, idempotencyKey = idempotencyKey)
-            } else {
-                remoteDataSource.updateRecipe(pendingRecipe, idempotencyKey = idempotencyKey)
+            val remoteResult = sendWithoutWaiting {
+                if (create) {
+                    remoteDataSource.createRecipe(pendingRecipe, idempotencyKey = idempotencyKey)
+                } else {
+                    remoteDataSource.updateRecipe(pendingRecipe, idempotencyKey = idempotencyKey)
+                }
             }
 
             remoteResult.fold(
@@ -131,6 +135,7 @@ class RecipeCatalogRepositoryImpl(
                 },
                 onFailure = { error ->
                     if (error is CancellationException) throw error
+                    syncScheduler?.scheduleDiarySync()
                     Result.success(pendingRecipe)
                 },
             )
@@ -194,7 +199,7 @@ class RecipeCatalogRepositoryImpl(
                 updatedAt = nowMs,
             )
 
-            remoteDataSource.deleteRecipe(id, idempotencyKey = idempotencyKey)
+            sendWithoutWaiting { remoteDataSource.deleteRecipe(id, idempotencyKey = idempotencyKey) }
                 .fold(
                     onSuccess = {
                         localRecipeDao.hardDeleteById(id.raw)
@@ -203,6 +208,7 @@ class RecipeCatalogRepositoryImpl(
                     onFailure = { error ->
                         if (error is CancellationException) throw error
                         if (error is DomainError.NetworkUnavailable) {
+                            syncScheduler?.scheduleDiarySync()
                             Result.success(Unit)
                         } else {
                             Result.failure(error)

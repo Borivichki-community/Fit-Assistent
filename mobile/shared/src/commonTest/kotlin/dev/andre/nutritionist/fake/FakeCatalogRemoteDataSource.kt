@@ -11,6 +11,7 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.RegionalPrice
+import kotlinx.coroutines.delay
 
 class FakeCatalogRemoteDataSource : CatalogRemoteDataSource {
 
@@ -18,6 +19,7 @@ class FakeCatalogRemoteDataSource : CatalogRemoteDataSource {
     val products = mutableMapOf<ProductId, Product>()
     val averagePrices = mutableMapOf<ProductId, Money>()
     var shouldFail: Throwable? = null
+    var answerDelayMillis = 0L
 
     override suspend fun searchProducts(
         query: String,
@@ -68,6 +70,7 @@ class FakeCatalogRemoteDataSource : CatalogRemoteDataSource {
         unit: String,
         regionId: RegionId?,
     ): Result<Product> {
+        delay(answerDelayMillis)
         shouldFail?.let { return Result.failure(it) }
         val assignedId = if (product.id.raw.isBlank()) ProductId("created-${products.size + 1}") else product.id
         val prices = priceRubles?.let {

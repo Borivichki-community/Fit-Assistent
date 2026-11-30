@@ -18,6 +18,8 @@ import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.fake.FakeLocalRecipeDao
 import dev.andre.nutritionist.fake.FakeRecipeRemoteDataSource
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.time.Instant
 import kotlin.test.BeforeTest
@@ -29,6 +31,8 @@ import kotlin.test.assertTrue
 
 class RecipeCatalogRepositoryImplTest {
 
+    // Репозиторий ждёт сервер по часам своего диспетчера, поэтому они общие с runTest.
+    private val scheduler = TestCoroutineScheduler()
     private lateinit var localDao: FakeLocalRecipeDao
     private lateinit var remoteDataSource: FakeRecipeRemoteDataSource
     private lateinit var dispatchers: TestCoroutineDispatchers
@@ -38,7 +42,7 @@ class RecipeCatalogRepositoryImplTest {
     fun setUp() {
         localDao = FakeLocalRecipeDao()
         remoteDataSource = FakeRecipeRemoteDataSource()
-        dispatchers = TestCoroutineDispatchers()
+        dispatchers = TestCoroutineDispatchers(UnconfinedTestDispatcher(scheduler))
         repository = RecipeCatalogRepositoryImpl(
             localRecipeDao = localDao,
             remoteDataSource = remoteDataSource,
@@ -47,7 +51,7 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
-    fun `observeMyRecipes emits Room updates reactively and filters out SYSTEM recipes`() = runTest {
+    fun `observeMyRecipes emits Room updates reactively and filters out SYSTEM recipes`() = runTest(scheduler) {
         repository.observeMyRecipes().test {
             assertTrue(awaitItem().isEmpty())
 
@@ -74,7 +78,7 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
-    fun `saveRecipe online inserts PENDING then updates Room to SYNCED and replaces temp id`() = runTest {
+    fun `saveRecipe online inserts PENDING then updates Room to SYNCED and replaces temp id`() = runTest(scheduler) {
         val localRecipe = createRecipe(id = "local-temp-1", title = "Паста карбонара", version = 0L)
         val serverRecipe = localRecipe.copy(
             id = RecipeId("server-uuid-1"),
@@ -96,7 +100,7 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
-    fun `editing a saved recipe uses a new mutation key`() = runTest {
+    fun `editing a saved recipe uses a new mutation key`() = runTest(scheduler) {
         val original = createRecipe(id = "edit-key", title = "Первый вариант", version = 0L)
         val saved = repository.saveRecipe(original, create = false).getOrThrow()
         val edited = repository.saveRecipe(saved.copy(title = "Новый вариант"), create = false).getOrThrow()
@@ -107,7 +111,7 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
-    fun `saveRecipe offline preserves PENDING status and reuses idempotencyKey on subsequent sync`() = runTest {
+    fun `saveRecipe offline preserves PENDING status and reuses idempotencyKey on subsequent sync`() = runTest(scheduler) {
         remoteDataSource.shouldFail = DomainError.NetworkUnavailable("No connection")
         val recipe = createRecipe(id = "offline-rec-1", title = "Омлет с сыром", version = 0L)
 
@@ -136,7 +140,7 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
-    fun `saveRecipe with positive version calls updateRecipe instead of createRecipe`() = runTest {
+    fun `saveRecipe with positive version calls updateRecipe instead of createRecipe`() = runTest(scheduler) {
         val existing = createRecipe(id = "srv-rec-2", title = "Курица терияки", version = 3L)
         remoteDataSource.updateRecipeHandler = { r, _ -> r.copy(version = 4L) }
 
@@ -150,7 +154,7 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
-    fun `searchPublicRecipes caches public items without overwriting PENDING local edits`() = runTest {
+    fun `searchPublicRecipes caches public items without overwriting PENDING local edits`() = runTest(scheduler) {
         val pendingLocal = createRecipe(
             id = "rec-shared",
             title = "Локальная правка",
@@ -193,7 +197,7 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
-    fun `forkRecipe persists forked recipe in Room as SYNCED`() = runTest {
+    fun `forkRecipe persists forked recipe in Room as SYNCED`() = runTest(scheduler) {
         val forked = createRecipe(
             id = "fork-100",
             title = "Мой борщ",
@@ -215,7 +219,7 @@ class RecipeCatalogRepositoryImplTest {
     }
 
     @Test
-    fun `deleteRecipe removes recipe from observeMyRecipes and deletes remotely`() = runTest {
+    fun `deleteRecipe removes recipe from observeMyRecipes and deletes remotely`() = runTest(scheduler) {
         val recipe = createRecipe(id = "del-1", title = "Котлеты")
         localDao.upsertRecipeWithIngredients(
             recipe.toEntity(syncStatus = SyncStatus.SYNCED),
