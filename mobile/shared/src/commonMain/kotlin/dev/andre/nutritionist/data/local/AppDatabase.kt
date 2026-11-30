@@ -49,7 +49,7 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
     ],
     // Приложение в стадии MVP: переходов между версиями нет. При любом изменении таблиц
     // увеличить номер, и база на устройстве создастся заново.
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

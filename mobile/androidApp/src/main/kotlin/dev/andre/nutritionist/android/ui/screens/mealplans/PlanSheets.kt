@@ -95,9 +95,29 @@ fun PlanSheets(
             is PlanSheetUiModel.Settings -> PlanSettingsSheet(sheet, isSubmitting, onEvent)
             is PlanSheetUiModel.AddDish -> PlanAddDishSheet(sheet, isSubmitting, onEvent)
             is PlanSheetUiModel.ApplyDates -> ApplyDatesSheet(sheet, isSubmitting, onEvent)
+            is PlanSheetUiModel.SharedPlans -> SharedPlansSheet(sheet, isSubmitting, onEvent)
             is PlanSheetUiModel.AddOptions,
             is PlanSheetUiModel.ConfirmDelete,
             -> Unit
+        }
+    }
+}
+
+@Composable
+private fun SharedPlansSheet(
+    sheet: PlanSheetUiModel.SharedPlans,
+    isSubmitting: Boolean,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    SheetColumn(stringResource(R.string.plans_add_shared)) {
+        sheet.plans.forEach { plan ->
+            TextButton(
+                onClick = { onEvent(MealPlansEvent.Ui.SharedPlanPicked(plan.id)) },
+                enabled = !isSubmitting,
+                modifier = Modifier.fillMaxWidth().testTag("shared_plan_${plan.id.raw}"),
+            ) {
+                Text("${plan.title} · ${plan.metaLabel}")
+            }
         }
     }
 }

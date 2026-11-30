@@ -626,4 +626,7 @@
     <string name="coach_card_title">Coach card</string>
     <string name="coach_card_listed">Show me in the list of coaches</string>
     <string name="coach_card_save">Save the card</string>
+    <string name="plans_add_shared">Add from shared plans</string>
+    <string name="coach_shared_plans_tab">Shared plans</string>
+    <string name="coach_client_plans">Client plans</string>
 </resources>

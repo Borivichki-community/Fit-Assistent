@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,6 +94,14 @@ fun MealPlansAndPublishScreen(
                             onDelete = { onEvent(MealPlansEvent.Ui.DeleteClicked(it)) },
                             onNewClick = { onEvent(MealPlansEvent.Ui.NewPlanClicked) },
                         )
+                        if (content.canAddShared) {
+                            TextButton(
+                                onClick = { onEvent(MealPlansEvent.Ui.AddSharedClicked) },
+                                modifier = Modifier.padding(horizontal = Spacing.medium).testTag("add_shared_plan"),
+                            ) {
+                                Text(stringResource(R.string.plans_add_shared))
+                            }
+                        }
                         if (state.isSubmitting) {
                             LinearProgressIndicator(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium),

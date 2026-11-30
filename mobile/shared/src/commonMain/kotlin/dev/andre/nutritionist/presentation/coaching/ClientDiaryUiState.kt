@@ -208,12 +208,14 @@ class ClientDiaryUiStateMapper(
     }
 
     private fun sheet(state: ClientDiaryState, sheet: ClientDiaryState.AssignSheet) = AssignSheetUi(
-        plans = state.client.plans.map { plan ->
+        // Сначала планы самого клиента, потом общие.
+        plans = state.client.plans.sortedBy { it.clientId == null }.map { plan ->
             val daily = plan.avgDailyNutrition.calories
             AssignPlanOptionUi(
                 id = plan.id,
                 title = plan.title,
-                subtitle = "Дней: ${plan.durationDays}" +
+                subtitle = (if (plan.clientId == null) "Общий, клиенту достанется копия · " else "План клиента · ") +
+                    "Дней: ${plan.durationDays}" +
                     if (daily > 0.0) " · ≈ ${NutritionFormatter.formatCaloriesNumber(daily)} ккал в день" else "",
                 isSelected = plan.id == sheet.selectedPlanId,
             )

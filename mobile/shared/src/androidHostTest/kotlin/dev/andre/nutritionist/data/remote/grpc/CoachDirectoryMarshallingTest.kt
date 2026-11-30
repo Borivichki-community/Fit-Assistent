@@ -4,6 +4,8 @@ import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesResponse
 import com.budgetntr.proto.profile.v1.PublicProfileProto
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
+import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
+import com.budgetntr.proto.recipe.v1.MealPlanTemplateDtoProto
 import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,6 +32,20 @@ class CoachDirectoryMarshallingTest {
         val request = UpdatePublicProfileRequest(offersCoaching = false, coachingAbout = "")
 
         assertEquals(request, method.parseRequest(method.streamRequest(request)))
+    }
+
+    @Test
+    fun clientOfAPlanTravelsBothWays() {
+        val request = CreateMealPlanRequest(title = "План", durationDays = 1, currency = "RUB", clientId = "anna")
+        val plan = MealPlanTemplateDtoProto(id = "plan", authorId = "coach", clientId = "anna")
+
+        val sent = CreateMealPlanRequestMarshaller.parse(CreateMealPlanRequestMarshaller.stream(request))
+        val received = RecipeCatalogWireCodec.mealPlanTemplateFromBytes(
+            RecipeCatalogWireCodec.mealPlanTemplateToBytes(plan),
+        )
+
+        assertEquals("anna", sent.clientId)
+        assertEquals("anna", received.clientId)
     }
 
     @Test

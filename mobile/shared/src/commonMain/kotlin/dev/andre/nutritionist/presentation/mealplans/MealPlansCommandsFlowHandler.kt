@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.mealplans
 
+import dev.andre.nutritionist.domain.model.copyForClient
+import dev.andre.nutritionist.domain.model.isCoachingPlanOf
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ContentVisibility
@@ -90,9 +92,12 @@ class MealPlansCommandsFlowHandler(
         emit(MealPlansEvent.Internal.LoadFailed(error))
     }
 
-    /** Свои планы, а вне кабинета тренера — ещё и общедоступные. */
-    private fun MealPlanTemplate.isListed(command: MealPlansCommand.LoadAll) =
-        authorId == command.userId || !command.clientPlansOnly && visibility == ContentVisibility.PUBLIC
+    /** В разделе «Клиенты» — планы для клиентов, иначе свои личные и общедоступные. */
+    private fun MealPlanTemplate.isListed(command: MealPlansCommand.LoadAll) = when {
+        command.clientPlansOnly -> isCoachingPlanOf(command.userId)
+        authorId == command.userId -> !isCoachingPlanOf(command.userId)
+        else -> visibility == ContentVisibility.PUBLIC
+    }
 
     private suspend fun readSaved(command: MealPlansCommand.LoadAll): MealPlansSnapshot {
         val cached = mealPlanRepository.getCachedMealPlans().getOrThrow()
@@ -167,6 +172,19 @@ class MealPlansCommandsFlowHandler(
         return MealPlansEvent.Internal.PlanSaved(plan = saved, message = "Добавлено в мои планы")
     }
 
+    private suspend fun copyToClient(command: MealPlansCommand.CopyToClient): MealPlansEvent {
+        // Общий план читается целиком: в списке он может быть без блюд.
+        val source = mealPlanRepository.getMealPlanById(command.planId).getOrElse { error ->
+            if (error is CancellationException) throw error
+            return MealPlansEvent.Internal.ActionFailed(error)
+        }
+        val saved = mealPlanRepository.saveMealPlan(source.copyForClient(command.clientId)).getOrElse { error ->
+            if (error is CancellationException) throw error
+            return MealPlansEvent.Internal.ActionFailed(error)
+        }
+        return MealPlansEvent.Internal.PlanSaved(plan = saved, message = "План добавлен клиенту")
+    }
+
     private suspend fun applyToDates(command: MealPlansCommand.ApplyPlanToDates): MealPlansEvent {
         val schedule = command.plan.scheduleFrom(command.dates)
         if (schedule.isEmpty()) return MealPlansEvent.Internal.ActionFailed(IllegalStateException("В плане нет блюд"))
@@ -212,6 +230,7 @@ class MealPlansCommandsFlowHandler(
                         accessMode = command.accessMode,
                         price = Money.fromMinor(command.priceMinor),
                         days = emptyList(),
+                        clientId = command.clientId,
                     )
                     val result = withContext(dispatchers.io) {
                         mealPlanRepository.saveMealPlan(plan)
@@ -367,6 +386,8 @@ class MealPlansCommandsFlowHandler(
                 is MealPlansCommand.ApplyPlanToDates -> emit(applyToDates(command))
 
                 is MealPlansCommand.CopyPlan -> emit(withContext(dispatchers.io) { copyPlan(command) })
+
+                is MealPlansCommand.CopyToClient -> emit(withContext(dispatchers.io) { copyToClient(command) })
 
                 is MealPlansCommand.PublishRecipe -> {
                     val result = withContext(dispatchers.io) {

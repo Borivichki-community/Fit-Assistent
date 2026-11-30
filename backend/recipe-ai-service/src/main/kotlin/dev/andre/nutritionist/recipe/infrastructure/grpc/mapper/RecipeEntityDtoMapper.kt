@@ -142,6 +142,7 @@ fun MealPlanEntity.toProto(includeItems: Boolean = true): MealPlanTemplateProto 
             .setUpdatedAt(updatedAt.toProtoTimestamp())
             .setLikesCount(likesCount)
             .setCopiesCount(copiesCount)
+            .setClientId(clientId.orEmpty())
 
     if (includeItems) {
         builder.addAllItems(items.map { it.toProto() })

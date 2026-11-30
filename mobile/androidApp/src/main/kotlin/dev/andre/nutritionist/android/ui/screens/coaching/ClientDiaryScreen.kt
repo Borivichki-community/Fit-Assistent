@@ -222,6 +222,12 @@ private fun PlanCard(
                     color = coachAccent,
                     modifier = Modifier.weight(1f),
                 )
+                TextButton(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.OpenPlans) },
+                    modifier = Modifier.testTag("client_plans"),
+                ) {
+                    Text(stringResource(R.string.coach_client_plans))
+                }
                 TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.OpenAssign) }) {
                     Text(stringResource(R.string.coach_students_assign_menu))
                 }

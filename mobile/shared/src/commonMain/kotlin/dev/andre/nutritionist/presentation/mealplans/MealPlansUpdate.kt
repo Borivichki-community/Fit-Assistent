@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.mealplans
 
+import dev.andre.nutritionist.domain.model.isCoachingPlanOf
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.MealType
@@ -46,6 +47,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                         currentUserId = event.userId,
                         isCoach = event.isCoach,
                         clientPlansOnly = event.clientPlansOnly,
+                        clientId = event.clientId,
                         initialPlanId = event.initialPlanId,
                         content = if (content == MealPlansState.Content.Loaded) content else MealPlansState.Content.Loading,
                     )
@@ -67,6 +69,8 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 val allowed = when {
                     state.clientPlansOnly -> AccessMode.COACH_ASSIGNED
                     !state.isCoach -> AccessMode.FREE
+                    // Планы для клиентов создаются в разделе «Клиенты».
+                    event.mode == AccessMode.COACH_ASSIGNED -> return
                     else -> event.mode
                 }
                 state { copy(accessMode = allowed) }
@@ -195,6 +199,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                         accessMode = state.accessMode,
                         priceMinor = priceMinor,
                         visibility = state.visibility,
+                        clientId = state.clientId,
                     ),
                 )
             }
@@ -363,6 +368,17 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 submit(MealPlansCommand.LogRecipeToDiary(recipe))
             }
 
+            MealPlansEvent.Ui.AddSharedClicked -> if (state.clientId != null) {
+                state { copy(sheet = MealPlansSheet.SharedPlans) }
+            }
+
+            is MealPlansEvent.Ui.SharedPlanPicked -> {
+                val client = state.clientId ?: return
+                if (state.isSubmitting || state.sharedPlans.none { it.id == event.planId }) return
+                state { copy(isSubmitting = true, sheet = null) }
+                commands(MealPlansCommand.CopyToClient(event.planId, client))
+            }
+
             MealPlansEvent.Ui.CreateQuickRecipeClicked -> {
                 if (state.isSubmitting) return
                 state { copy(isSubmitting = true) }
@@ -385,13 +401,13 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 }
                 val initial = snapshot.initialPlan
                 val loadedPlans = if (initial == null) snapshot.plans else snapshot.plans.replaceOrAppend(initial)
+                val coaching = loadedPlans.filter { it.isCoachingPlanOf(state.currentUserId) }
                 val plans = if (state.clientPlansOnly) {
-                    loadedPlans.filter {
-                        it.authorId == state.currentUserId && it.accessMode == AccessMode.COACH_ASSIGNED
-                    }
+                    coaching.filter { it.clientId == state.clientId }
                 } else {
-                    loadedPlans
+                    loadedPlans - coaching.toSet()
                 }
+                val shared = if (state.clientId == null) emptyList() else coaching.filter { it.clientId == null }
                 val ids = plans.map { it.id }.toSet()
                 val selected = state.selectedPlanId?.takeIf { it in ids }
                     ?: state.initialPlanId?.takeIf { it in ids }
@@ -400,6 +416,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 state {
                     copy(
                         plans = plans,
+                        sharedPlans = shared,
                         selectedPlanId = selected,
                         activePlanIds = snapshot.activePlanIds,
                         recipes = snapshot.recipes,

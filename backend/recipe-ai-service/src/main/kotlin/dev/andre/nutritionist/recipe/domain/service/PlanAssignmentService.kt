@@ -50,6 +50,7 @@ class PlanAssignmentService(
         if (link.status != CoachLinkService.ACTIVE) throw CoachingStateException("The relationship is not active")
         val plan = planWithItems(planId)
         if (plan.authorId != coachId) throw SecurityException("Only your own plan can be assigned")
+        require(plan.clientId == null || plan.clientId == link.studentId) { "The plan was made for another client" }
         require(plan.durationDays in MealPlanService.DURATION_DAYS) { "An assigned plan lasts 1 to 30 days" }
         require(plan.items.isNotEmpty()) { "An empty plan cannot be assigned" }
         require(note.length <= MAX_NOTE_LENGTH) { "note is longer than $MAX_NOTE_LENGTH characters" }

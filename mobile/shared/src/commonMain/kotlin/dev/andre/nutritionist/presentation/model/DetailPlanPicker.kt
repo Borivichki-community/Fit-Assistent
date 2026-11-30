@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.model
 
+import dev.andre.nutritionist.domain.model.isCoachingPlanOf
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 
 import dev.andre.nutritionist.domain.model.UserId
@@ -15,7 +16,9 @@ suspend fun loadDetailPlanPicker(
         if (error !is DomainError.NetworkUnavailable) return DetailPlanPicker.Error
         placement.savedOwnPlans(userId).ifEmpty { return DetailPlanPicker.Error }
     }
-    return DetailPlanPicker.Ready(plans.map { DetailPlanPicker.Option(it.id, it.title) })
+    // Планы клиентов меняются в разделе «Клиенты», а не из каталога.
+    val own = plans.filterNot { it.isCoachingPlanOf(userId) }
+    return DetailPlanPicker.Ready(own.map { DetailPlanPicker.Option(it.id, it.title) })
 }
 
 sealed interface DetailPlanPicker {

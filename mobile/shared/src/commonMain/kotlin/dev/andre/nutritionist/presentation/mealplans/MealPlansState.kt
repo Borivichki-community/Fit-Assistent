@@ -38,6 +38,8 @@ sealed interface MealPlansSheet {
     /** Выбор дат, на которые план переносится в дневник. */
     data class ApplyDates(val planId: MealPlanTemplateId, val dates: Set<LocalDate> = emptySet()) : MealPlansSheet
     data class ConfirmDelete(val planId: MealPlanTemplateId) : MealPlansSheet
+    /** Общие планы, из которых клиенту делается копия. */
+    data object SharedPlans : MealPlansSheet
 }
 
 data class PlanEditBackup(
@@ -49,6 +51,10 @@ data class MealPlansState(
     val currentUserId: UserId = UserId(""),
     val isCoach: Boolean = false,
     val clientPlansOnly: Boolean = false,
+    /** В разделе «Клиенты»: чьи планы показаны; null — общие. */
+    val clientId: UserId? = null,
+    /** Общие планы тренера, пока показаны планы клиента. */
+    val sharedPlans: List<MealPlanTemplate> = emptyList(),
     val initialPlanId: MealPlanTemplateId? = null,
     val titleInput: String = "",
     val descriptionInput: String = "",

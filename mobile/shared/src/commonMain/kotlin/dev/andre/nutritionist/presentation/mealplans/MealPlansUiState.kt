@@ -91,7 +91,11 @@ data class SlotOptionUiModel(
     val isSelected: Boolean,
 )
 
+data class SharedPlanOptionUiModel(val id: MealPlanTemplateId, val title: String, val metaLabel: String)
+
 sealed interface PlanSheetUiModel {
+    data class SharedPlans(val plans: List<SharedPlanOptionUiModel>) : PlanSheetUiModel
+
     data class Create(
         val titleInput: String,
         val descriptionInput: String,
@@ -156,6 +160,8 @@ data class MealPlansUiState(
             /** Результаты поиска планов. */
             val community: List<MealPlanCardUiModel> = emptyList(),
             val isSearchOpen: Boolean = false,
+            /** У клиента можно добавить план из общих. */
+            val canAddShared: Boolean = false,
         ) : Content
 
         data class Error(val message: String) : Content

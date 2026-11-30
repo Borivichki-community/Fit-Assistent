@@ -69,6 +69,7 @@ class MealPlansUiStateMapper(
             },
             plan = selected?.let { selectedPlan(state, it) },
             isSearchOpen = state.isSearchOpen,
+            canAddShared = state.clientId != null && state.sharedPlans.isNotEmpty(),
             community = state.plans
                 .filter { it.title.contains(state.searchQuery.trim(), ignoreCase = true) }
                 .map { plan ->
@@ -91,7 +92,11 @@ class MealPlansUiStateMapper(
 
     private fun header(state: MealPlansState, plan: MealPlanTemplate?): PlanHeaderUiModel {
         if (plan == null) {
-            val title = if (state.clientPlansOnly) "Планы клиентов" else "Мои планы"
+            val title = when {
+                !state.clientPlansOnly -> "Мои планы"
+                state.clientId == null -> "Общие планы"
+                else -> "Планы клиента"
+            }
             return PlanHeaderUiModel(title = title, subtitle = "Создайте первый план")
         }
         val description = plan.description?.takeIf { it.isNotBlank() }
@@ -242,6 +247,11 @@ class MealPlansUiStateMapper(
                 showPrice = state.accessMode == AccessMode.PAID,
             )
             MealPlansSheet.Edit -> PlanSheetUiModel.Edit(state.titleInput, state.descriptionInput)
+            MealPlansSheet.SharedPlans -> PlanSheetUiModel.SharedPlans(
+                state.sharedPlans.map {
+                    SharedPlanOptionUiModel(it.id, it.title, durationLabel(it.durationDays))
+                },
+            )
             MealPlansSheet.Menu -> plan?.let {
                 PlanSheetUiModel.Menu(
                     planId = it.id,
@@ -330,7 +340,7 @@ class MealPlansUiStateMapper(
     private fun accessOptions(state: MealPlansState): List<AccessOptionUiModel> {
         val modes = when {
             state.clientPlansOnly -> listOf(AccessMode.COACH_ASSIGNED)
-            state.isCoach -> listOf(AccessMode.FREE, AccessMode.COACH_ASSIGNED, AccessMode.PAID)
+            state.isCoach -> listOf(AccessMode.FREE, AccessMode.PAID)
             else -> listOf(AccessMode.FREE)
         }
         return modes.map { AccessOptionUiModel(it, accessName(it), it == state.accessMode) }

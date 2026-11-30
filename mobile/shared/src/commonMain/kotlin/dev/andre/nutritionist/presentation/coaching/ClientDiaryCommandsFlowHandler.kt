@@ -1,5 +1,9 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
+import dev.andre.nutritionist.domain.model.copyForClient
+import dev.andre.nutritionist.domain.model.isCoachingPlanOf
 import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
@@ -99,7 +103,8 @@ class ClientDiaryCommandsFlowHandler(
         val targets = if (link.canViewDiary) coachingRepository.getClientTargets(studentId).valueOrNull() else null
         val plans = mealPlanRepository.searchMealPlans(MealPlanSearchCriteria(pageSize = PLAN_PAGE)).valueOrNull()
             ?.items.orEmpty()
-            .filter { it.authorId == coachId && it.durationDays in 1..MAX_PLAN_DAYS }
+            .filter { it.isCoachingPlanOf(coachId) && (it.clientId == null || it.clientId == studentId) }
+            .filter { it.durationDays in 1..MAX_PLAN_DAYS }
         val week = if (link.canViewDiary) {
             week(studentId, date)
         } else {
@@ -164,7 +169,20 @@ class ClientDiaryCommandsFlowHandler(
     }
 
     private suspend fun assign(command: ClientDiaryCommand.Assign): ClientDiaryEvent {
-        val assignment = coachPlans.assign(command.link.id, command.planId, command.note, command.startDate)
+        val copy = if (command.isShared) {
+            copyForClient(command.planId, command.link.studentId)
+                ?: return ClientDiaryEvent.Internal.AssignFailed("Не удалось сделать копию плана для клиента")
+        } else {
+            null
+        }
+        if (copy != null && copy.isPendingSync) {
+            return ClientDiaryEvent.Internal.AssignFailed(
+                "Копия сохранена на устройстве: назначить её можно, когда она уйдёт на сервер",
+                copy,
+            )
+        }
+        val planId = copy?.id ?: command.planId
+        val assignment = coachPlans.assign(command.link.id, planId, command.note, command.startDate)
             .getOrElse {
                 it.rethrowCancellation()
                 return ClientDiaryEvent.Internal.AssignFailed(
@@ -173,6 +191,7 @@ class ClientDiaryCommandsFlowHandler(
                     } else {
                         "Не удалось назначить план"
                     },
+                    copy,
                 )
             }
         // Срок — отдельная выдача доступа: назначение уже состоялось, о неудаче сообщаем отдельно.
@@ -180,7 +199,7 @@ class ClientDiaryCommandsFlowHandler(
             val granted = coachingRepository.grantAccess(
                 userId = command.link.studentId,
                 targetType = GrantTargetType.MEAL_PLAN,
-                targetId = command.planId.raw,
+                targetId = planId.raw,
                 grantSource = GrantSource.COACH_GRANT,
                 expiresAt = now() + days.days,
             )
@@ -188,6 +207,13 @@ class ClientDiaryCommandsFlowHandler(
             granted.isFailure
         } ?: false
         return ClientDiaryEvent.Internal.Assigned(assignment, termFailed)
+    }
+
+    /** Общий план читается целиком, потому что в списке он может быть без блюд. */
+    private suspend fun copyForClient(planId: MealPlanTemplateId, client: UserId): MealPlanTemplate? {
+        val source = mealPlanRepository.getMealPlanById(planId).valueOrNull()
+        if (source == null || source.days.all { it.items.isEmpty() }) return null
+        return mealPlanRepository.saveMealPlan(source.copyForClient(client)).valueOrNull()
     }
 
     private fun Throwable.rethrowCancellation(): Throwable {

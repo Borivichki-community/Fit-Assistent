@@ -57,7 +57,7 @@ data class ClientDiaryState(
 data class ClientSummary(
     val link: dev.andre.nutritionist.domain.model.CoachStudentLink? = null,
     val overview: CoachClientOverview = CoachClientOverview(),
-    /** Собственные рационы тренера, которые можно назначить. */
+    /** Планы этого клиента и общие планы тренера: их можно назначить. */
     val plans: List<MealPlanTemplate> = emptyList(),
 )
 
@@ -100,7 +100,8 @@ sealed interface ClientDiaryEvent {
             val dayNotes: List<CoachDayNote> = emptyList(),
         ) : Internal
         data class Assigned(val assignment: PlanAssignment, val accessTermFailed: Boolean) : Internal
-        data class AssignFailed(val message: String) : Internal
+        /** @param copy копия общего плана, оставшаяся у клиента: повтор назначает уже её. */
+        data class AssignFailed(val message: String, val copy: MealPlanTemplate? = null) : Internal
         data class Cancelled(val assignment: PlanAssignment) : Internal
         data class FeedbackSent(val text: String, val isApproval: Boolean, val day: LocalDate? = null) : Internal
         data class FeedbackFailed(val isApproval: Boolean) : Internal
@@ -118,6 +119,8 @@ sealed interface ClientDiaryCommand {
         val note: String,
         val startDate: LocalDate,
         val accessDays: Int?,
+        /** Выбран общий план: клиенту сначала делается его копия. */
+        val isShared: Boolean = false,
     ) : ClientDiaryCommand
     data class Cancel(val id: PlanAssignmentId) : ClientDiaryCommand
     data class SendFeedback(

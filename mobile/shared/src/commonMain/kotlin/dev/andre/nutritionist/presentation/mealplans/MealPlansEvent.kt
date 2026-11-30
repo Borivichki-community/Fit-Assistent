@@ -32,7 +32,11 @@ sealed interface MealPlansEvent {
             val isCoach: Boolean,
             val initialPlanId: MealPlanTemplateId? = null,
             val clientPlansOnly: Boolean = false,
+            val clientId: UserId? = null,
         ) : Ui
+
+        data object AddSharedClicked : Ui
+        data class SharedPlanPicked(val planId: MealPlanTemplateId) : Ui
 
         data object Retry : Ui
         data class TitleChanged(val value: String) : Ui
