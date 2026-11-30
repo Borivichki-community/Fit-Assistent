@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.data.remote.grpc
 
+import com.budgetntr.proto.recipe.v1.ListCoachDayNotesRequest
+import com.budgetntr.proto.recipe.v1.ListCoachDayNotesResponse
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.CreateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.CreateRecipeRequest
@@ -120,6 +122,9 @@ class AndroidRecipeGrpcServiceClient(
         key: IdempotencyKey,
     ): PublishCoachFeedbackResponse = channel.unaryCall(publishCoachFeedbackMethod, request, idempotencyCallOptions(key.raw))
 
+    override suspend fun listCoachDayNotes(request: ListCoachDayNotesRequest): ListCoachDayNotesResponse =
+        channel.unaryCall(listCoachDayNotesMethod, request)
+
     override suspend fun inviteStudent(request: InviteStudentRequest, idempotencyKey: String?): InviteStudentResponse =
         channel.unaryCall(inviteStudentMethod, request, idempotencyCallOptions(idempotencyKey))
 
@@ -202,6 +207,12 @@ class AndroidRecipeGrpcServiceClient(
             "PublishCoachFeedback",
             PublishCoachFeedbackRequestMarshaller,
             PublishCoachFeedbackResponseMarshaller,
+        )
+
+        val listCoachDayNotesMethod = unaryDescriptor(
+            "ListCoachDayNotes",
+            ListCoachDayNotesRequestMarshaller,
+            ListCoachDayNotesResponseMarshaller,
         )
 
         val inviteStudentMethod: MethodDescriptor<InviteStudentRequest, InviteStudentResponse> =

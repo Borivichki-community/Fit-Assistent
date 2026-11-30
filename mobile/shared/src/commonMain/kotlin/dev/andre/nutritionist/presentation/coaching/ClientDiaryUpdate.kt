@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.EntrySourceType
@@ -109,6 +110,7 @@ class ClientDiaryUpdate(
                         // Один ключ на день: повторное нажатие не создаёт второй отзыв.
                         key = IdempotencyKey("approve-${link.id.raw}-$date"),
                         isApproval = true,
+                        day = date,
                     ),
                 )
             }
@@ -131,7 +133,15 @@ class ClientDiaryUpdate(
                 if (editor.isSending || editor.text.isBlank()) return
                 val key = editor.key ?: IdempotencyKey.generate()
                 state { copy(note = editor.copy(isSending = true, key = key)) }
-                commands(ClientDiaryCommand.SendFeedback(link, editor.text.trim(), key, isApproval = false))
+                commands(
+                    ClientDiaryCommand.SendFeedback(
+                        link,
+                        editor.text.trim(),
+                        key,
+                        isApproval = false,
+                        day = state.selectedDate,
+                    ),
+                )
             }
 
             ClientDiaryEvent.Ui.CloseNote -> {
@@ -151,7 +161,12 @@ class ClientDiaryUpdate(
             ClientDiaryEvent.Ui.OpenPlans -> news(ClientDiaryNews.OpenPlans)
 
             is ClientDiaryEvent.Internal.Loaded -> state {
-                copy(client = event.client, week = event.week, content = ClientDiaryState.Content.Loaded)
+                copy(
+                    client = event.client,
+                    week = event.week,
+                    dayNotes = event.dayNotes.associateBy { it.date },
+                    content = ClientDiaryState.Content.Loaded,
+                )
             }
 
             is ClientDiaryEvent.Internal.LoadFailed -> state {
@@ -160,7 +175,9 @@ class ClientDiaryUpdate(
 
             is ClientDiaryEvent.Internal.WeekLoaded -> {
                 // Ответ по уже покинутой неделе не должен подменять выбранную.
-                if (DateFormatter.mondayOf(state.selectedDate) == event.monday) state { copy(week = event.week) }
+                if (DateFormatter.mondayOf(state.selectedDate) == event.monday) {
+                    state { copy(week = event.week, dayNotes = event.dayNotes.associateBy { it.date }) }
+                }
             }
 
             is ClientDiaryEvent.Internal.Assigned -> {
@@ -192,6 +209,15 @@ class ClientDiaryUpdate(
                         isApproving = false,
                         note = if (event.isApproval) note else null,
                         client = client.copy(link = client.link?.copy(feedback = event.text)),
+                        dayNotes = event.day?.let { day ->
+                            val before = dayNotes[day] ?: CoachDayNote(day)
+                            val after = if (event.isApproval) {
+                                before.copy(approved = true)
+                            } else {
+                                before.copy(comment = event.text)
+                            }
+                            dayNotes + (day to after)
+                        } ?: dayNotes,
                     )
                 }
                 news(
@@ -215,7 +241,7 @@ class ClientDiaryUpdate(
     private fun NextBuilder<ClientDiaryState, ClientDiaryCommand, ClientDiaryNews>.select(date: LocalDate) {
         val sameWeek = DateFormatter.mondayOf(date) == DateFormatter.mondayOf(state.selectedDate)
         state { copy(selectedDate = date, week = if (sameWeek) week else ClientDiaryState.WeekDiary.Loading) }
-        if (!sameWeek) commands(ClientDiaryCommand.LoadWeek(state.studentId, date))
+        if (!sameWeek) commands(ClientDiaryCommand.LoadWeek(state.studentId, date, state.client.link?.id))
     }
 
     private fun NextBuilder<ClientDiaryState, ClientDiaryCommand, ClientDiaryNews>.editSheet(

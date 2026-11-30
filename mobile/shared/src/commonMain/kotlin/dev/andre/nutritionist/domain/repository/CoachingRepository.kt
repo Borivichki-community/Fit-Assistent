@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.domain.repository
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
+import kotlinx.datetime.LocalDate
 import dev.andre.nutritionist.domain.model.CoachingEvent
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
@@ -16,6 +18,18 @@ import kotlin.time.Instant
 
 interface CoachingRepository {
     suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String>
+
+    /** Замечание или одобрение, относящееся к дню клиента. */
+    suspend fun publishDayNote(
+        linkId: CoachLinkId,
+        day: LocalDate,
+        text: String,
+        approved: Boolean,
+        key: IdempotencyKey,
+    ): Result<String> = publishFeedback(linkId, text, key)
+
+    suspend fun getDayNotes(linkId: CoachLinkId, from: LocalDate, to: LocalDate): Result<List<CoachDayNote>> =
+        Result.success(emptyList())
     suspend fun getCoachLinks(
         statusFilter: CoachLinkStatus? = null,
     ): Result<List<CoachStudentLink>>

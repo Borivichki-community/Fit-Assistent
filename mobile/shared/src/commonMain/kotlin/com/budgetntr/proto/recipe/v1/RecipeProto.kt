@@ -294,7 +294,19 @@ data class CoachStudentLinkDtoProto(
     val initiator: Int = 0,
 )
 
-data class PublishCoachFeedbackRequest(val linkId: String, val feedback: String)
+data class PublishCoachFeedbackRequest(
+    val linkId: String,
+    val feedback: String,
+    /** ISO-дата дня клиента; пусто — отзыв обо всей работе. */
+    val day: String = "",
+    val approved: Boolean = false,
+)
+
+data class ListCoachDayNotesRequest(val linkId: String = "", val from: String = "", val to: String = "")
+
+data class CoachDayNoteProto(val day: String = "", val comment: String = "", val approved: Boolean = false)
+
+data class ListCoachDayNotesResponse(val notes: List<CoachDayNoteProto> = emptyList())
 
 data class PublishCoachFeedbackResponse(val feedback: String)
 

@@ -1,5 +1,12 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
+import dev.andre.nutritionist.domain.model.CoachLinkStatus
+import dev.andre.nutritionist.presentation.formatters.DateFormatter
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.CoachLinkId
@@ -16,6 +23,9 @@ class StudentCoachingCommandsFlowHandler(
     private val coachingRepository: CoachingRepository,
     private val socialRepository: SocialRepository,
     private val dispatchers: CoroutineDispatchers,
+    private val today: () -> LocalDate = {
+        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    },
 ) : CommandsFlowHandler<StudentCoachingCommand, StudentCoachingEvent> {
 
     override fun handle(commands: Flow<StudentCoachingCommand>): Flow<StudentCoachingEvent> = flow {
@@ -72,7 +82,18 @@ class StudentCoachingCommandsFlowHandler(
                 .filter { it.displayName.isNotBlank() }
                 .associate { it.userId to it.displayName }
         }
-        return StudentCoachingEvent.Internal.DataLoaded(links, names)
+        return StudentCoachingEvent.Internal.DataLoaded(links, names, dayNotes(links))
+    }
+
+    /** Замечания за последние две недели по действующим связям; без них экран всё равно открывается. */
+    private suspend fun dayNotes(links: List<CoachStudentLink>): Map<CoachLinkId, List<CoachDayNote>> {
+        val last = today()
+        val first = DateFormatter.addDays(last, -(NOTE_DAYS - 1))
+        return links.filter { it.status == CoachLinkStatus.ACTIVE }.associate { link ->
+            val notes = coachingRepository.getDayNotes(link.id, first, last)
+            notes.exceptionOrNull()?.rethrowCancellation()
+            link.id to notes.getOrNull().orEmpty()
+        }
     }
 
     private fun linkResult(linkId: CoachLinkId, result: Result<CoachStudentLink>): StudentCoachingEvent =
@@ -88,5 +109,6 @@ class StudentCoachingCommandsFlowHandler(
 
     private companion object {
         const val MAX_PROFILES = 50
+        const val NOTE_DAYS = 14
     }
 }

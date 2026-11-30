@@ -12,6 +12,8 @@ data class StudentCoachInviteUiModel(
     val diaryAccessLabel: String,
     val isBusy: Boolean,
     val feedback: String? = null,
+    /** Замечания по дням, новые сверху. */
+    val dayNotes: List<String> = emptyList(),
 )
 
 data class StudentCoachingUiState(

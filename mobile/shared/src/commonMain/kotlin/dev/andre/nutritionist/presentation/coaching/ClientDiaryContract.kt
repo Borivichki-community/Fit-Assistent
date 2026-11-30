@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
+import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
@@ -23,6 +25,8 @@ data class ClientDiaryState(
     val assignSheet: AssignSheet? = null,
     val note: NoteEditor? = null,
     val isApproving: Boolean = false,
+    /** Замечания показанной недели. */
+    val dayNotes: Map<LocalDate, CoachDayNote> = emptyMap(),
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {
@@ -87,13 +91,18 @@ sealed interface ClientDiaryEvent {
         data class Loaded(
             val client: ClientSummary,
             val week: ClientDiaryState.WeekDiary,
+            val dayNotes: List<CoachDayNote> = emptyList(),
         ) : Internal
         data class LoadFailed(val message: String) : Internal
-        data class WeekLoaded(val monday: LocalDate, val week: ClientDiaryState.WeekDiary) : Internal
+        data class WeekLoaded(
+            val monday: LocalDate,
+            val week: ClientDiaryState.WeekDiary,
+            val dayNotes: List<CoachDayNote> = emptyList(),
+        ) : Internal
         data class Assigned(val assignment: PlanAssignment, val accessTermFailed: Boolean) : Internal
         data class AssignFailed(val message: String) : Internal
         data class Cancelled(val assignment: PlanAssignment) : Internal
-        data class FeedbackSent(val text: String, val isApproval: Boolean) : Internal
+        data class FeedbackSent(val text: String, val isApproval: Boolean, val day: LocalDate? = null) : Internal
         data class FeedbackFailed(val isApproval: Boolean) : Internal
         data class ActionFailed(val message: String) : Internal
     }
@@ -101,7 +110,8 @@ sealed interface ClientDiaryEvent {
 
 sealed interface ClientDiaryCommand {
     data class Load(val coachId: UserId, val studentId: UserId, val date: LocalDate) : ClientDiaryCommand
-    data class LoadWeek(val studentId: UserId, val date: LocalDate) : ClientDiaryCommand
+    data class LoadWeek(val studentId: UserId, val date: LocalDate, val linkId: CoachLinkId? = null) :
+        ClientDiaryCommand
     data class Assign(
         val link: dev.andre.nutritionist.domain.model.CoachStudentLink,
         val planId: MealPlanTemplateId,
@@ -115,6 +125,7 @@ sealed interface ClientDiaryCommand {
         val text: String,
         val key: IdempotencyKey,
         val isApproval: Boolean,
+        val day: LocalDate? = null,
     ) : ClientDiaryCommand
 }
 

@@ -97,7 +97,12 @@ class StudentCoachingUpdate : DslUpdate<StudentCoachingState, StudentCoachingEve
                 change(event.linkId, StudentCoachingCommand.EndLink(event.linkId))
 
             is StudentCoachingEvent.Internal.DataLoaded -> state {
-                copy(links = event.links, coachNames = event.coachNames, content = StudentCoachingState.Content.Loaded)
+                copy(
+                    links = event.links,
+                    coachNames = event.coachNames,
+                    dayNotes = event.dayNotes,
+                    content = StudentCoachingState.Content.Loaded,
+                )
             }
 
             is StudentCoachingEvent.Internal.LoadFailed -> state {

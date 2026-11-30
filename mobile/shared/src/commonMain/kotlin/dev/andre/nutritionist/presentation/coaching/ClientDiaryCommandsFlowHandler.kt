@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
+import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.error.DomainError
@@ -48,6 +50,7 @@ class ClientDiaryCommandsFlowHandler(
                         is ClientDiaryCommand.LoadWeek -> ClientDiaryEvent.Internal.WeekLoaded(
                             DateFormatter.mondayOf(command.date),
                             week(command.studentId, command.date),
+                            command.linkId?.let { dayNotes(it, command.date) }.orEmpty(),
                         )
 
                         is ClientDiaryCommand.Assign -> assign(command)
@@ -61,8 +64,10 @@ class ClientDiaryCommandsFlowHandler(
                         )
 
                         is ClientDiaryCommand.SendFeedback ->
-                            coachingRepository.publishFeedback(command.link.id, command.text, command.key).fold(
-                                onSuccess = { ClientDiaryEvent.Internal.FeedbackSent(it, command.isApproval) },
+                            publish(command).fold(
+                                onSuccess = {
+                                    ClientDiaryEvent.Internal.FeedbackSent(it, command.isApproval, command.day)
+                                },
                                 onFailure = {
                                     it.rethrowCancellation()
                                     ClientDiaryEvent.Internal.FeedbackFailed(command.isApproval)
@@ -106,7 +111,26 @@ class ClientDiaryCommandsFlowHandler(
             targets = targets,
             assignments = assignments,
         )
-        return ClientDiaryEvent.Internal.Loaded(ClientSummary(link, overview, plans), week)
+        return ClientDiaryEvent.Internal.Loaded(ClientSummary(link, overview, plans), week, dayNotes(link.id, date))
+    }
+
+    private suspend fun publish(command: ClientDiaryCommand.SendFeedback): Result<String> {
+        val day = command.day
+            ?: return coachingRepository.publishFeedback(command.link.id, command.text, command.key)
+        return coachingRepository.publishDayNote(
+            command.link.id,
+            day,
+            command.text,
+            command.isApproval,
+            command.key,
+        )
+    }
+
+    /** Без замечаний дневник всё равно показывается. */
+    private suspend fun dayNotes(linkId: CoachLinkId, date: LocalDate): List<CoachDayNote> {
+        val monday = DateFormatter.mondayOf(date)
+        return coachingRepository.getDayNotes(linkId, monday, DateFormatter.addDays(monday, LAST_DAY_OFFSET))
+            .valueOrNull().orEmpty()
     }
 
     private suspend fun week(
