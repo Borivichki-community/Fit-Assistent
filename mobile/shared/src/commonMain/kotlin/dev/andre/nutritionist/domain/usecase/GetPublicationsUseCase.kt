@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 
 /** Открытые для всех материалы одного автора. */
 data class Publications(
@@ -33,6 +34,14 @@ class GetPublicationsUseCase(
             }
         }.onFailure { if (it is CancellationException) throw it }
     }
+
+    /** Публикации, копии которых есть на устройстве: свои рецепты и сохранённые продукты. */
+    suspend fun saved(authorId: UserId): Publications = Publications(
+        recipes = recipeCatalogRepository.observeMyRecipes().first()
+            .filter { it.authorId == authorId && it.visibility == ContentVisibility.PUBLIC },
+        products = catalogRepository.observeFavoriteProducts().first()
+            .filter { it.authorId == authorId && it.visibility == ContentVisibility.PUBLIC },
+    )
 
     private suspend fun recipes(authorId: UserId): List<Recipe> = pages { token ->
         val page = recipeCatalogRepository.searchPublicRecipes(

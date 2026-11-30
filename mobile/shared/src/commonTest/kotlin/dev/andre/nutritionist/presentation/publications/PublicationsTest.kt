@@ -15,6 +15,8 @@ import dev.andre.nutritionist.fake.FakeRecipeCatalogRepository
 import dev.andre.nutritionist.fake.FakeRecipeRepository
 import dev.andre.nutritionist.fake.FakeSocialRepository
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +41,27 @@ class PublicationsTest {
         val result = GetPublicationsUseCase(recipes, FakeCatalogRepository(), dispatchers)(author).getOrThrow()
 
         assertTrue(result.recipes.all { it.visibility == ContentVisibility.PUBLIC && it.authorId == author })
+    }
+
+    @Test
+    fun withoutNetworkPublicationsComeFromTheDevice() = runTest {
+        val recipes = FakeRecipeCatalogRepository()
+        recipes.saveRecipe(published)
+        recipes.saveRecipe(recipe("draft", ContentVisibility.PRIVATE))
+        recipes.shouldThrow = DomainError.NetworkUnavailable("offline")
+        val catalog = FakeCatalogRepository()
+        val handler = MyPublicationsCommandsFlowHandler(
+            GetPublicationsUseCase(recipes, catalog, dispatchers), recipes, catalog,
+        )
+
+        val event = handler.handle(flowOf(MyPublicationsCommand.Load(author))).toList().single()
+
+        val loaded = assertIs<MyPublicationsEvent.Internal.Loaded>(event)
+        assertTrue(loaded.isFromDevice)
+        assertEquals(listOf(published.id), loaded.publications.recipes.map { it.id })
+        // Чужому пользователю показать нечего: остаётся обычная ошибка.
+        val other = handler.handle(flowOf(MyPublicationsCommand.Load(UserId("other")))).toList().single()
+        assertEquals(MyPublicationsEvent.Internal.LoadFailed, other)
     }
 
     @Test

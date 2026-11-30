@@ -12,6 +12,9 @@ import dev.andre.nutritionist.domain.usecase.Publications
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import dev.andre.nutritionist.domain.error.DomainError
+
+private const val OFFLINE_MESSAGE = "Нет сети: показаны публикации, сохранённые на устройстве"
 
 data class MyPublicationsState(
     val userId: UserId = UserId(""),
@@ -36,7 +39,7 @@ sealed interface MyPublicationsEvent {
     }
 
     sealed interface Internal : MyPublicationsEvent {
-        data class Loaded(val publications: Publications) : Internal
+        data class Loaded(val publications: Publications, val isFromDevice: Boolean = false) : Internal
         data object LoadFailed : Internal
         data class Unpublished(val ref: PublicationRef) : Internal
         data object UnpublishFailed : Internal
@@ -90,8 +93,9 @@ class MyPublicationsUpdate :
                 commands(MyPublicationsCommand.Unpublish(ref))
             }
 
-            is MyPublicationsEvent.Internal.Loaded -> state {
-                copy(content = MyPublicationsState.Content.Success(event.publications))
+            is MyPublicationsEvent.Internal.Loaded -> {
+                state { copy(content = MyPublicationsState.Content.Success(event.publications)) }
+                if (event.isFromDevice) news(MyPublicationsNews.ShowMessage(OFFLINE_MESSAGE))
             }
 
             MyPublicationsEvent.Internal.LoadFailed -> state { copy(content = MyPublicationsState.Content.Error) }
@@ -130,15 +134,22 @@ class MyPublicationsCommandsFlowHandler(
     private val catalogRepository: CatalogRepository,
 ) : CommandsFlowHandler<MyPublicationsCommand, MyPublicationsEvent> {
 
+    private suspend fun load(userId: UserId): MyPublicationsEvent {
+        val remote = getPublications(userId)
+        remote.getOrNull()?.let { return MyPublicationsEvent.Internal.Loaded(it) }
+        if (remote.exceptionOrNull() !is DomainError.NetworkUnavailable) return MyPublicationsEvent.Internal.LoadFailed
+        val saved = getPublications.saved(userId)
+        return if (saved.recipes.isEmpty() && saved.products.isEmpty()) {
+            MyPublicationsEvent.Internal.LoadFailed
+        } else {
+            MyPublicationsEvent.Internal.Loaded(saved, isFromDevice = true)
+        }
+    }
+
     override fun handle(commands: Flow<MyPublicationsCommand>): Flow<MyPublicationsEvent> = flow {
         commands.collect { command ->
             when (command) {
-                is MyPublicationsCommand.Load -> emit(
-                    getPublications(command.userId).fold(
-                        onSuccess = { MyPublicationsEvent.Internal.Loaded(it) },
-                        onFailure = { MyPublicationsEvent.Internal.LoadFailed },
-                    ),
-                )
+                is MyPublicationsCommand.Load -> emit(load(command.userId))
 
                 is MyPublicationsCommand.Unpublish -> {
                     val result: Result<Any> = when (val ref = command.ref) {
