@@ -8,6 +8,7 @@ import dev.andre.nutritionist.presentation.formatters.DietTagOption
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+import dev.andre.nutritionist.domain.model.UserId
 
 data class ProductDetailUiState(
     val planPicker: DetailPlanPicker = DetailPlanPicker.Closed,
@@ -59,6 +60,8 @@ data class ProductDetailUiState(
     val isDiaryEditMode: Boolean = false,
     /** Запись дневника ссылается на карточку, которую можно положить в план. */
     val canPlanDiaryEntry: Boolean = false,
+    /** Чужой автор карточки: по нему показывается аватар с переходом в профиль. */
+    val foreignAuthorId: UserId? = null,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {

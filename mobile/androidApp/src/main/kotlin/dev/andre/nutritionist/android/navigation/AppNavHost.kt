@@ -126,6 +126,9 @@ fun AppNavHost(
             navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
         }
     }
+    val openAuthor: (UserId) -> Unit = { authorId ->
+        navController.navigate(AppDestination.Author(authorId).route) { launchSingleTop = true }
+    }
     val openPublication: (PublicationRef) -> Unit = { ref ->
         navController.navigate(
             when (ref) {
@@ -668,6 +671,7 @@ fun AppNavHost(
                 isDiaryPreview = diaryPreview,
                 planTarget = planPlacement(args, mealType),
                 onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
+                onNavigateToAuthor = openAuthor,
                 onBackClick = { navController.popBackStack() },
                 onCompletedAndReturn = {
                     if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
@@ -726,6 +730,7 @@ fun AppNavHost(
                     else navController.popBackStack()
                 },
                 onDiaryRecordDeleted = { deletedRecord -> pendingDeletedMealRecord = deletedRecord },
+                onNavigateToAuthor = openAuthor,
             )
         }
         composable(AppDestination.Statistics.route) {

@@ -13,6 +13,7 @@ import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import kotlin.math.roundToInt
+import dev.andre.nutritionist.domain.model.RecipeAuthorType
 
 class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailUiState> {
 
@@ -106,6 +107,9 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             cookingSteps = steps,
             tags = tags,
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
+            foreignAuthorId = state.authorId?.takeIf {
+                state.authorType != RecipeAuthorType.SYSTEM && it.raw.isNotBlank() && it != state.currentUserId
+            },
             photo = state.imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
             photoTarget = state.recipeId
                 ?.takeIf { state.isEditable && state.isOwnedByCurrentUser }

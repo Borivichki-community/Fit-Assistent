@@ -45,6 +45,7 @@ import dev.andre.nutritionist.presentation.productdetail.ProductDetailEvent
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiState
 import kotlinx.coroutines.launch
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.presentation.publications.AuthorBadgeUiState
 
 @Composable
 fun ProductDetailScreen(
@@ -57,6 +58,8 @@ fun ProductDetailScreen(
     isPhotoBusy: Boolean = false,
     onPickPhoto: () -> Unit = {},
     onRemovePhoto: () -> Unit = {},
+    author: AuthorBadgeUiState.Badge? = null,
+    onAuthorClick: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
@@ -74,7 +77,8 @@ fun ProductDetailScreen(
         topBar = {
             DetailTopBar(
                 title = stringResource(R.string.product_detail_screen_title),
-                showMiniAvatarBadge = false,
+                author = author,
+                onAuthorClick = onAuthorClick,
                 onBackClick = onBackClick,
                 onQuickAddClick = if (isDiaryPreview) {
                     { onEvent(previewAddEvent(planTarget)) }

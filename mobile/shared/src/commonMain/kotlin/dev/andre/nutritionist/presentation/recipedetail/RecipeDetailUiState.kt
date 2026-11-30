@@ -7,6 +7,7 @@ import dev.andre.nutritionist.domain.model.RecipeIngredientId
 import dev.andre.nutritionist.presentation.formatters.DietTagOption
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+import dev.andre.nutritionist.domain.model.UserId
 
 data class RecipeIngredientUiModel(
     val id: RecipeIngredientId,
@@ -31,6 +32,8 @@ data class RecipeDetailUiState(
     val isDiaryEditMode: Boolean = false,
     /** Запись дневника ссылается на карточку, которую можно положить в план. */
     val canPlanDiaryEntry: Boolean = false,
+    /** Чужой автор карточки: по нему показывается аватар с переходом в профиль. */
+    val foreignAuthorId: UserId? = null,
     val description: String = "",
     val instructions: String = "",
     val cookingSteps: List<String> = emptyList(),
