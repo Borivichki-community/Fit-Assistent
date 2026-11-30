@@ -38,6 +38,8 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -88,6 +90,8 @@ class DiaryCommandsFlowHandler(
         val actionChannel = Channel<DiaryCommand>(Channel.UNLIMITED)
         // Удаления идут своей очередью: иначе они ждут, пока соседнее действие дождётся ответа сервера.
         val deleteChannel = Channel<DiaryCommand.DeleteRecord>(Channel.UNLIMITED)
+        // Избранное хранится на устройстве, поэтому его тоже не задерживают действия, ждущие сервер.
+        val likeChannel = Channel<DiaryCommand.ToggleFavorite>(Channel.UNLIMITED)
 
         launch {
             commands.collect { command ->
@@ -96,8 +100,8 @@ class DiaryCommandsFlowHandler(
                     DiaryCommand.ObserveFavorites -> favoritesChannel.trySend(Unit)
                     is DiaryCommand.ObservePlans -> plansChannel.trySend(command)
                     is DiaryCommand.DeleteRecord -> deleteChannel.send(command)
+                    is DiaryCommand.ToggleFavorite -> likeChannel.send(command)
                     is DiaryCommand.RestoreRecord,
-                    is DiaryCommand.ToggleFavorite,
                     is DiaryCommand.ScaleRecord,
                     is DiaryCommand.MoveRecordToMeal,
                     is DiaryCommand.SetPlanShown,
@@ -111,6 +115,13 @@ class DiaryCommandsFlowHandler(
             plansChannel.close()
             actionChannel.close()
             deleteChannel.close()
+            likeChannel.close()
+        }
+
+        launch {
+            likeChannel.receiveAsFlow()
+                .flatMapConcat { executeToggleFavorite(it) }
+                .collect { send(it) }
         }
 
         launch {
@@ -148,13 +159,13 @@ class DiaryCommandsFlowHandler(
                 .flatMapConcat { command ->
                     when (command) {
                         is DiaryCommand.RestoreRecord -> executeRestore(command)
-                        is DiaryCommand.ToggleFavorite -> executeToggleFavorite(command)
                         is DiaryCommand.ScaleRecord -> executeScaleRecord(command)
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
                         is DiaryCommand.SetPlanShown -> setPlanShown(command)
                         is DiaryCommand.ApplyPlan -> flow { emit(applyPlan(command)) }
                         is DiaryCommand.RemoveApplied -> removeApplied(command)
+                        is DiaryCommand.ToggleFavorite,
                         is DiaryCommand.DeleteRecord,
                         is DiaryCommand.ObserveDate,
                         is DiaryCommand.ObservePlans,
@@ -349,6 +360,9 @@ class DiaryCommandsFlowHandler(
             }
     }.flowOn(dispatchers.io)
 
+    /** Полная карточка желательна, но ждать ради неё молчащий сервер нельзя. */
+    private suspend fun <T> quickLookup(block: suspend () -> T?): T? = withTimeoutOrNull(CARD_LOOKUP_MS) { block() }
+
     private fun executeToggleFavorite(command: DiaryCommand.ToggleFavorite): Flow<DiaryEvent> = flow {
         val record = diaryRepository.getEntryById(command.id) ?: return@flow
         val effectiveId = record.sourceId?.takeIf { it.isNotBlank() } ?: "diary_${record.id.raw}"
@@ -367,7 +381,7 @@ class DiaryCommandsFlowHandler(
                 val existing = repo.getFavoriteProductById(prodId)
                 val target = existing ?: run {
                     val remote = record.sourceId?.takeIf { it.isNotBlank() }
-                        ?.let { repo.getProduct(ProductId(it)).getOrNull() }
+                        ?.let { id -> quickLookup { repo.getProduct(ProductId(id)).getOrNull() } }
                     remote ?: run {
                         val pricePer100gMinor = record.cost?.amountMinor?.let { (it * factor).roundToLong() }
                         val prices = pricePer100gMinor?.let { minor ->
@@ -410,8 +424,10 @@ class DiaryCommandsFlowHandler(
                 val existing = repo.getSavedRecipeById(recId)
                 val target = existing ?: run {
                     val remote = record.sourceId?.takeIf { it.isNotBlank() }
-                        ?.let { recipeCatalogRepository?.getRecipeById(RecipeId(it))?.getOrNull() }
-                    remote ?: Recipe(
+                        ?.let { id -> quickLookup { recipeCatalogRepository?.getRecipeById(RecipeId(id))?.getOrNull() } }
+                    // Без связи полная карточка может уже лежать среди своих рецептов на устройстве.
+                    remote ?: recipeCatalogRepository?.observeMyRecipes()?.firstOrNull()?.firstOrNull { it.id == recId }
+                    ?: Recipe(
                         id = recId,
                         title = record.nameSnapshot,
                         authorType = RecipeAuthorType.USER,
@@ -516,6 +532,8 @@ class DiaryCommandsFlowHandler(
     }
 
     companion object {
+        private const val CARD_LOOKUP_MS = 1_500L
+
         val DEFAULT_GOAL = NutritionGoal(
             targetCalories = 2000,
             targetProteinsGrams = 120.0,
