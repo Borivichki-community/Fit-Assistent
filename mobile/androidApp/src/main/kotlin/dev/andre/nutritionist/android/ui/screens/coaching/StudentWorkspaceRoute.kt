@@ -21,6 +21,7 @@ internal fun StudentWorkspaceRoute(
     onSwitchRole: () -> Unit,
     onNavigateToMealPlan: (MealPlanTemplateId?) -> Unit,
     startWithPlans: Boolean = false,
+    onOpenCoachDirectory: () -> Unit = {},
 ) {
     var page by rememberSaveable {
         mutableStateOf(if (startWithPlans) CoachingPage.PLANS else CoachingPage.CLIENTS)
@@ -34,6 +35,7 @@ internal fun StudentWorkspaceRoute(
                 studentUserId = studentUserId,
                 onBackClick = onBackClick,
                 modifier = contentModifier,
+                onOpenDirectory = onOpenCoachDirectory,
             )
             CoachingPage.PLANS -> AssignedPlansRoute(
                 userId = studentUserId,

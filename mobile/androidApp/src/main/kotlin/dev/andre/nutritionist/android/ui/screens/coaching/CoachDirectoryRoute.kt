@@ -1,0 +1,147 @@
+package dev.andre.nutritionist.android.ui.screens.coaching
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.FitScreenHeader
+import dev.andre.nutritionist.android.ui.components.LoadingContent
+import dev.andre.nutritionist.android.ui.components.RemotePhoto
+import dev.andre.nutritionist.android.ui.components.Spacing
+import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryEvent
+import dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryUiState
+import dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryViewModel
+import dev.andre.nutritionist.presentation.coachdirectory.CoachListItemUi
+import org.koin.androidx.compose.koinViewModel
+
+@Composable
+fun CoachDirectoryRoute(
+    onBackClick: () -> Unit,
+    onOpenCoach: (UserId) -> Unit,
+    viewModel: CoachDirectoryViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        // Возврат из профиля тренера не перечитывает уже пролистанный список.
+        if (viewModel.state.value.coaches.isEmpty()) viewModel.dispatch(CoachDirectoryEvent.Ui.Load)
+    }
+    CoachDirectoryScreen(state, viewModel::dispatch, onBackClick, onOpenCoach)
+}
+
+/** Все тренеры по имени; нажатие открывает профиль. */
+@Composable
+fun CoachDirectoryScreen(
+    state: CoachDirectoryUiState,
+    onEvent: (CoachDirectoryEvent.Ui) -> Unit,
+    onBackClick: () -> Unit,
+    onOpenCoach: (UserId) -> Unit,
+) {
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            FitScreenHeader(title = stringResource(R.string.coach_directory_title), onBackClick = onBackClick)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().testTag("coach_directory"),
+                contentPadding = PaddingValues(Spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small),
+            ) {
+                items(state.coaches, key = { it.id.raw }) { coach -> CoachItem(coach) { onOpenCoach(coach.id) } }
+                state.message?.let { message ->
+                    item { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                if (state.canRetry || state.canLoadMore) {
+                    item {
+                        OutlinedButton(
+                            onClick = { onEvent(CoachDirectoryEvent.Ui.LoadMore) },
+                            modifier = Modifier.fillMaxWidth().testTag("coach_directory_more"),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (state.canRetry) R.string.coach_directory_retry else R.string.coach_directory_more,
+                                ),
+                            )
+                        }
+                    }
+                }
+                if (state.isLoading) {
+                    item { LoadingContent(Modifier.fillMaxWidth().height(96.dp)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoachItem(coach: CoachListItemUi, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(Spacing.cardRadius),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
+            RemotePhoto(
+                ref = coach.avatar,
+                contentDescription = stringResource(R.string.content_avatar),
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
+                Icon(FitIcons.Profile, contentDescription = null, modifier = Modifier.size(28.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(coach.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                Text(
+                    coach.followersLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = FitThemeTokens.colors.emeraldAccent,
+                )
+                coach.about?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}

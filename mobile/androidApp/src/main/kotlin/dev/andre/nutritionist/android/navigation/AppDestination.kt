@@ -47,6 +47,9 @@ sealed class AppDestination(val route: String) {
     data object CoachStudents : AppDestination("coach_students")
     data object StudentCoaching : AppDestination("student_coaching")
 
+    /** Список всех тренеров. */
+    data object CoachDirectory : AppDestination("coach_directory")
+
     /** Пространство клиента сразу на вкладке рационов тренера. */
     data object StudentPlans : AppDestination("student_coaching/plans")
 

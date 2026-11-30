@@ -12,4 +12,7 @@ data class PublicProfile(
     val isPending: Boolean = false,
     /** Уникальное имя для поиска; null — не выбрано или неизвестно без связи. */
     val username: String? = null,
+    /** Человек сам внёс себя в список тренеров. */
+    val offersCoaching: Boolean = false,
+    val coachingAbout: String = "",
 )

@@ -17,6 +17,8 @@ data class MealPlanSearchCriteria(
     val visibility: ContentVisibility? = null,
     val pageSize: Int = 20,
     val pageToken: String? = null,
+    /** Только планы этого автора. */
+    val authorId: UserId? = null,
 )
 
 data class PagedResult<T>(

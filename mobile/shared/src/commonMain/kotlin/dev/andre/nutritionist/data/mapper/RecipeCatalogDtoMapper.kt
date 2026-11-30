@@ -170,6 +170,7 @@ object RecipeCatalogDtoMapper {
         visibility = visibility?.toProto() ?: ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED,
         pageSize = pageSize,
         pageToken = pageToken.orEmpty(),
+        authorId = authorId?.raw.orEmpty(),
     )
 
     fun SearchMealPlansResponse.toDomain(): PagedResult<MealPlanTemplate> = PagedResult(

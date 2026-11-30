@@ -19,6 +19,7 @@ fun StudentCoachingRoute(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: StudentCoachingViewModel = koinViewModel(),
+    onOpenDirectory: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -41,5 +42,6 @@ fun StudentCoachingRoute(
         onBackClick = onBackClick,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
+        onOpenDirectory = onOpenDirectory,
     )
 }

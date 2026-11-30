@@ -10,9 +10,16 @@ import dev.andre.nutritionist.profile.persistence.repository.PublicProfileJpaRep
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 
 class ClosedProfileException : RuntimeException("The author's profile is closed")
+
+/** @param nextPageToken пуст на последней странице. */
+data class CoachPage(
+    val coaches: List<PublicProfile>,
+    val nextPageToken: String,
+)
 
 @Service
 class PublicProfileService(
@@ -42,6 +49,8 @@ class PublicProfileService(
                 followedByCaller = userId.raw in followed,
                 avatarImageId = photos[userId.raw],
                 username = profile?.username,
+                offersCoaching = profile?.offersCoaching ?: false,
+                coachingAbout = profile?.coachingAbout.orEmpty(),
             )
         }
     }
@@ -53,10 +62,15 @@ class PublicProfileService(
         isOpen: Boolean?,
         username: String? = null,
         email: String? = null,
+        offersCoaching: Boolean? = null,
+        coachingAbout: String? = null,
     ): PublicProfile {
         val cleanName = displayName?.trim()?.take(MAX_NAME_LENGTH)?.takeIf { it.isNotEmpty() }
         val login = username?.let(::loginName)
         profiles.upsert(userId.raw, cleanName, isOpen)
+        if (offersCoaching != null || coachingAbout != null) {
+            profiles.updateCoachCard(userId.raw, offersCoaching, coachingAbout?.trim()?.take(MAX_ABOUT_LENGTH))
+        }
         val address = email?.trim()?.lowercase()?.takeIf { it.length in 3..MAX_EMAIL_LENGTH && '@' in it }
         if (login != null || address != null) {
             // Keycloak держит имена уникальными: прежний обладатель этого имени его уже сменил или удалён.
@@ -87,6 +101,30 @@ class PublicProfileService(
                 profiles.findTop10ByUsernameStartingWithAndUserIdNotOrderByUsername(prefix, caller.raw)
             }
         return find(found.map { UserId(it.userId) }, caller)
+    }
+
+    /** Открытые профили тех, кто сам внёс себя в список тренеров, по имени и без себя. */
+    @Transactional(readOnly = true)
+    fun coaches(
+        caller: UserId,
+        pageSize: Int,
+        pageToken: String,
+    ): CoachPage {
+        val size = if (pageSize <= 0) DEFAULT_PAGE else pageSize.coerceAtMost(MAX_PAGE)
+        val (afterId, afterName) = position(pageToken)
+        val found = profiles.findCoaches(caller.raw, afterName, afterId, size + 1)
+        val page = found.take(size)
+        val last = page.lastOrNull().takeIf { found.size > size }
+        val next = last?.let { encoder.encodeToString("${it.userId}\n${it.displayName}".toByteArray()) }
+        return CoachPage(find(page.map { UserId(it.userId) }, caller), next.orEmpty())
+    }
+
+    /** Идентификатор и имя последнего показанного тренера. */
+    private fun position(pageToken: String): Pair<String, String> {
+        if (pageToken.isBlank()) return "" to ""
+        val text = String(Base64.getUrlDecoder().decode(pageToken))
+        require('\n' in text) { "Invalid page_token" }
+        return text.substringBefore('\n') to text.substringAfter('\n')
     }
 
     /** Имя, равное адресу (вход через Google), не хранится: профиль виден другим людям. */
@@ -144,6 +182,10 @@ class PublicProfileService(
         const val MAX_NAME_LENGTH = 120
         const val MAX_EMAIL_LENGTH = 255
         const val MIN_USERNAME_LENGTH = 3
+        const val MAX_ABOUT_LENGTH = 1000
+        private const val DEFAULT_PAGE = 20
+        private const val MAX_PAGE = 50
+        private val encoder = Base64.getUrlEncoder().withoutPadding()
         private val USERNAME = Regex("[\\p{L}\\p{N}_.-]{3,30}")
     }
 }

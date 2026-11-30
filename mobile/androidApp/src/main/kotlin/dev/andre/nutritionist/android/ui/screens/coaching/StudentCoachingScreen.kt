@@ -48,6 +48,7 @@ fun StudentCoachingScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onOpenDirectory: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -56,6 +57,15 @@ fun StudentCoachingScreen(
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             FitScreenHeader(title = stringResource(R.string.coaching_mode_student_title), onBackClick = onBackClick)
+            OutlinedButton(
+                onClick = onOpenDirectory,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.medium)
+                    .testTag("open_coach_directory"),
+            ) {
+                Text(stringResource(R.string.coach_directory_title))
+            }
             when (val content = state.content) {
                 StudentCoachingUiState.Content.Loading -> LoadingContent(modifier = Modifier.weight(1f))
 

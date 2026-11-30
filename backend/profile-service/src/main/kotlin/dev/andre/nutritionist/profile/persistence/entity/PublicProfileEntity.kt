@@ -23,6 +23,10 @@ class PublicProfileEntity(
     val username: String? = null,
     @Column(name = "email", length = 255)
     val email: String? = null,
+    @Column(name = "offers_coaching", nullable = false)
+    val offersCoaching: Boolean = false,
+    @Column(name = "coaching_about", nullable = false, length = 1000)
+    val coachingAbout: String = "",
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

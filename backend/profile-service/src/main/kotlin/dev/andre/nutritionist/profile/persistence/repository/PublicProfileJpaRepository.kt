@@ -55,6 +55,41 @@ interface PublicProfileJpaRepository : JpaRepository<PublicProfileEntity, String
         @Param("email") email: String?,
     )
 
+    /** Анкета тренера; отсутствующее значение остаётся прежним. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        value = """
+            UPDATE public_profiles SET
+                offers_coaching = COALESCE(CAST(:offers AS BOOLEAN), offers_coaching),
+                coaching_about = COALESCE(CAST(:about AS VARCHAR), coaching_about)
+            WHERE user_id = :userId
+        """,
+        nativeQuery = true,
+    )
+    fun updateCoachCard(
+        @Param("userId") userId: String,
+        @Param("offers") offers: Boolean?,
+        @Param("about") about: String?,
+    )
+
+    /** Открытые профили тренеров после указанного, по имени. */
+    @Query(
+        value = """
+            SELECT * FROM public_profiles
+            WHERE offers_coaching AND is_open AND user_id <> :caller
+                AND (display_name, user_id) > (:afterName, :afterId)
+            ORDER BY display_name, user_id
+            LIMIT :size
+        """,
+        nativeQuery = true,
+    )
+    fun findCoaches(
+        @Param("caller") caller: String,
+        @Param("afterName") afterName: String,
+        @Param("afterId") afterId: String,
+        @Param("size") size: Int,
+    ): List<PublicProfileEntity>
+
     fun findTop10ByUsernameStartingWithAndUserIdNotOrderByUsername(
         prefix: String,
         userId: String,

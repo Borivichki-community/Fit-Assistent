@@ -36,6 +36,9 @@ service ProfileService {
 
   // Finds people by the start of a username (at least 3 characters) or by an exact e-mail address.
   rpc SearchPeople(SearchPeopleRequest) returns (SearchPeopleResponse);
+
+  // Open profiles of people who offer coaching, ordered by name, the caller excluded.
+  rpc ListCoaches(ListCoachesRequest) returns (ListCoachesResponse);
 }
 
 enum GenderProto {
@@ -109,6 +112,10 @@ message PublicProfileProto {
   string avatar_image_id = 6;
   // Login name of the account, empty when it is unknown or is an address. E-mail addresses are never returned.
   string username = 7;
+  // The person put themselves into the list of coaches.
+  bool offers_coaching = 8;
+  // What the coach tells about themselves.
+  string coaching_about = 9;
 }
 
 message SearchPeopleRequest {
@@ -149,6 +156,21 @@ message UpdatePublicProfileRequest {
   optional bool is_open = 2;
   // Ignored: the username is the login name taken from the access token.
   optional string username = 3;
+  optional bool offers_coaching = 4;
+  // Up to 1000 characters.
+  optional string coaching_about = 5;
+}
+
+message ListCoachesRequest {
+  // 20 by default, at most 50.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListCoachesResponse {
+  repeated PublicProfileProto profiles = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
 }
 
 message SetFollowRequest {

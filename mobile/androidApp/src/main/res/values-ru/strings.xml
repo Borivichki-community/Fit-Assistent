@@ -616,4 +616,14 @@
     <string name="progress_save">Сохранить</string>
     <string name="progress_delete">Удалить этот день</string>
     <string name="progress_client_title">Замеры клиента</string>
+    <string name="coach_directory_title">Все тренеры</string>
+    <string name="coach_directory_more">Показать ещё</string>
+    <string name="coach_directory_retry">Повторить</string>
+    <string name="coach_offer_about">О себе</string>
+    <string name="coach_offer_plans">Планы и цены</string>
+    <string name="coach_offer_open_diary">Открыть тренеру мой дневник</string>
+    <string name="coach_offer_request">Отправить заявку</string>
+    <string name="coach_card_title">Анкета тренера</string>
+    <string name="coach_card_listed">Показывать меня в списке тренеров</string>
+    <string name="coach_card_save">Сохранить анкету</string>
 </resources>

@@ -585,6 +585,7 @@ class RecipeGrpcService(
                         pageSize = request.pageSize,
                         pageToken = request.pageToken.takeIf { it.isNotBlank() },
                         authContext = auth,
+                        authorId = request.authorId.takeIf { it.isNotBlank() },
                     )
                 SearchMealPlansResponse
                     .newBuilder()

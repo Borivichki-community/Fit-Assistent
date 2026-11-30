@@ -166,4 +166,20 @@
         </createIndex>
     </changeSet>
 
+    <changeSet id="baseline-coach-cards" author="implementer">
+        <addColumn tableName="public_profiles">
+            <column name="offers_coaching" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="coaching_about" type="VARCHAR(1000)" defaultValue="">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <createIndex tableName="public_profiles" indexName="idx_public_profiles_coaches">
+            <column name="offers_coaching"/>
+            <column name="display_name"/>
+            <column name="user_id"/>
+        </createIndex>
+    </changeSet>
+
 </databaseChangeLog>

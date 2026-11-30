@@ -18,6 +18,7 @@ data class MealPlanSearchCriteria(
     val allowedPlanIds: Set<UUID> = emptySet(),
     val pageSize: Int = 20,
     val pageToken: String? = null,
+    val authorId: String? = null,
 )
 
 interface MealPlanSearchRepository {
@@ -35,19 +36,21 @@ class MealPlanSearchRepositoryImpl(
 
         val predicates = mutableListOf<Predicate>()
 
-        if (criteria.visibility != null && criteria.visibility.isNotBlank()) {
-            predicates.add(cb.equal(root.get<String>("visibility"), criteria.visibility))
-        } else {
-            val publicPred = cb.equal(root.get<String>("visibility"), "PUBLIC")
-            val accessPredicates = mutableListOf<Predicate>(publicPred)
+        // Отбор по видимости сужает доступное, но никогда не открывает чужие закрытые планы.
+        val accessPredicates = mutableListOf<Predicate>(cb.equal(root.get<String>("visibility"), "PUBLIC"))
+        if (!criteria.currentUserId.isNullOrBlank()) {
+            accessPredicates.add(cb.equal(root.get<String>("authorId"), criteria.currentUserId))
+        }
+        if (criteria.allowedPlanIds.isNotEmpty()) {
+            accessPredicates.add(root.get<UUID>("id").`in`(criteria.allowedPlanIds))
+        }
+        predicates.add(cb.or(*accessPredicates.toTypedArray()))
 
-            if (!criteria.currentUserId.isNullOrBlank()) {
-                accessPredicates.add(cb.equal(root.get<String>("authorId"), criteria.currentUserId))
-            }
-            if (criteria.allowedPlanIds.isNotEmpty()) {
-                accessPredicates.add(root.get<UUID>("id").`in`(criteria.allowedPlanIds))
-            }
-            predicates.add(cb.or(*accessPredicates.toTypedArray()))
+        criteria.visibility?.takeIf { it.isNotBlank() }?.let {
+            predicates.add(cb.equal(root.get<String>("visibility"), it))
+        }
+        criteria.authorId?.takeIf { it.isNotBlank() }?.let {
+            predicates.add(cb.equal(root.get<String>("authorId"), it))
         }
 
         criteria.authorType?.trim()?.takeIf { it.isNotEmpty() }?.let { type ->

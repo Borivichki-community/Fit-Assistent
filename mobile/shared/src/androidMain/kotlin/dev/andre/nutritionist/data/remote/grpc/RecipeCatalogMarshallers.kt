@@ -976,6 +976,7 @@ internal object SearchMealPlansRequestMarshaller : MethodDescriptor.Marshaller<S
         }
         if (value.pageSize != 0) cos.writeInt32(4, value.pageSize)
         if (value.pageToken.isNotEmpty()) cos.writeString(5, value.pageToken)
+        if (value.authorId.isNotEmpty()) cos.writeString(6, value.authorId)
     }
 
     override fun parse(stream: InputStream): SearchMealPlansRequest {
@@ -985,6 +986,7 @@ internal object SearchMealPlansRequestMarshaller : MethodDescriptor.Marshaller<S
         var visibility = ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED
         var pageSize = 20
         var pageToken = ""
+        var authorId = ""
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -994,10 +996,11 @@ internal object SearchMealPlansRequestMarshaller : MethodDescriptor.Marshaller<S
                 (3 shl 3) or 0 -> visibility = ContentVisibilityProto.fromValue(cis.readInt32())
                 (4 shl 3) or 0 -> pageSize = cis.readInt32()
                 (5 shl 3) or 2 -> pageToken = cis.readString()
+                (6 shl 3) or 2 -> authorId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
-        return SearchMealPlansRequest(query, authorType, visibility, pageSize, pageToken)
+        return SearchMealPlansRequest(query, authorType, visibility, pageSize, pageToken, authorId)
     }
 }
 
