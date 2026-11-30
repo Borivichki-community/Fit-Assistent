@@ -16,6 +16,7 @@ import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
 import com.google.protobuf.ByteString
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
+import dev.andre.nutritionist.recipe.domain.service.RecipePublicationRules
 import dev.andre.nutritionist.recipe.infrastructure.grpc.RecipeGrpcService
 import dev.andre.nutritionist.recipe.infrastructure.grpc.RecipeIdentityInterceptor
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.CatalogClient
@@ -358,6 +359,27 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             val readByOther = otherClient.getRecipe(GetRecipeRequest.newBuilder().setRecipeId(recipe.id).build())
             assertEquals(recipe.id, readByOther.recipe.id)
             assertEquals("Секретный десерт", readByOther.recipe.title)
+        }
+
+    @Test
+    fun `publication refuses links and is limited per day`() =
+        runTest {
+            val client = stubForUser("usr_publication_limit")
+
+            fun draft(title: String) =
+                CreateRecipeRequest
+                    .newBuilder()
+                    .setTitle(title)
+                    .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PUBLIC)
+                    .setServingsCount(1)
+                    .build()
+
+            val refused = assertThrows<StatusException> { client.createRecipe(draft("Читай www.spam.example")) }
+            assertEquals(Status.Code.INVALID_ARGUMENT, refused.status.code)
+
+            repeat(RecipePublicationRules.DAILY_LIMIT) { client.createRecipe(draft("Каша $it")) }
+            val limited = assertThrows<StatusException> { client.createRecipe(draft("Лишняя каша")) }
+            assertEquals(Status.Code.RESOURCE_EXHAUSTED, limited.status.code)
         }
 
     @Test

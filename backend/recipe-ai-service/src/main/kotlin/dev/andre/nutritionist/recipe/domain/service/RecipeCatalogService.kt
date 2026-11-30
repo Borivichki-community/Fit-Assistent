@@ -19,7 +19,10 @@ import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
+
+private const val PUBLIC = "PUBLIC"
 
 @Service
 class RecipeCatalogService(
@@ -110,7 +113,7 @@ class RecipeCatalogService(
                 id = UUID.randomUUID(),
                 authorType = authorType,
                 authorId = currentUserId,
-                title = title,
+                title = RecipePublicationRules.cleanTitle(title),
                 description = description,
                 instructions = instructions,
                 visibility = cleanVisibility,
@@ -121,6 +124,7 @@ class RecipeCatalogService(
             )
 
         applyIngredientsAndCalculateNutrition(recipe, ingredients)
+        applyPublicationRules(recipe, wasPublic = false, authContext)
         val saved = recipeRepository.save(recipe)
         logger.info("Created recipe id={} title='{}' by user={}", saved.id, saved.title, currentUserId)
         return saved
@@ -157,7 +161,8 @@ class RecipeCatalogService(
         }
 
         val previousWeightG = recipe.totalWeightG
-        recipe.title = title
+        val wasPublic = recipe.visibility == PUBLIC
+        recipe.title = RecipePublicationRules.cleanTitle(title)
         recipe.description = description
         recipe.instructions = instructions
         recipe.visibility = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { recipe.visibility }
@@ -184,6 +189,7 @@ class RecipeCatalogService(
             recipe.carbsPer100g = BigDecimal.valueOf(carbsPer100g).setScale(2, RoundingMode.HALF_UP)
         }
 
+        applyPublicationRules(recipe, wasPublic, authContext)
         val updated = recipeRepository.save(recipe)
         logger.info("Updated recipe id={} title='{}' overrideNutrition={}", updated.id, updated.title, overrideNutrition)
         return updated
@@ -303,12 +309,34 @@ class RecipeCatalogService(
         checkWriteAccess(recipe, authContext)
 
         val cleanVis = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { "PUBLIC" }
+        val wasPublic = recipe.visibility == PUBLIC
         recipe.visibility = cleanVis
+        applyPublicationRules(recipe, wasPublic, authContext)
         recipe.updatedAt = Instant.now()
         Hibernate.initialize(recipe.tags)
         val saved = recipeRepository.save(recipe)
         logger.info("Published recipe id={} with visibility={}", saved.id, cleanVis)
         return saved
+    }
+
+    /** Curators are trusted; private recipes are the author's own business. */
+    private fun applyPublicationRules(
+        recipe: RecipeEntity,
+        wasPublic: Boolean,
+        authContext: AuthContext,
+    ) {
+        if (authContext.isAdmin || recipe.visibility != PUBLIC) return
+        RecipePublicationRules.requirePublishable(recipe)
+        if (wasPublic) return
+        val author = recipe.authorId ?: return
+        val now = Instant.now()
+        val recent = recipeRepository.countByAuthorIdAndPublishedAtAfter(author, now.minus(1, ChronoUnit.DAYS))
+        if (recent >= RecipePublicationRules.DAILY_LIMIT) {
+            throw PublicationLimitException(
+                "За сутки можно опубликовать не больше ${RecipePublicationRules.DAILY_LIMIT} рецептов. Попробуйте позже",
+            )
+        }
+        recipe.publishedAt = now
     }
 
     /** A null image removes the photo. */
