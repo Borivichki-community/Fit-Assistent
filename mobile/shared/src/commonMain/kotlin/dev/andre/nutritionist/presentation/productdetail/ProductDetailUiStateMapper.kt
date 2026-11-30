@@ -13,6 +13,7 @@ import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.formatters.PopularityFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import dev.andre.nutritionist.presentation.formatters.DishShareFormatter
@@ -116,7 +117,11 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             dailyShareLabel = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы",
             per100gSummaryLabel = "${cal100.toInt()} ккал / 100 г",
             nutritionMatrix = matrix,
-            tags = tags,
+            tags = PopularityFormatter.labels(
+                state.visibility,
+                state.originalProduct?.likesCount ?: 0,
+                state.originalProduct?.copiesCount ?: 0,
+            ) + tags,
             nutritionWarning = NutritionWarningFormatter.full(per100g, state.category),
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
             tagEditor = if (state.isEditable) {

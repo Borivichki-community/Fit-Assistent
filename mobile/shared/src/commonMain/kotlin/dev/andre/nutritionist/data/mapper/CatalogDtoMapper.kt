@@ -41,6 +41,8 @@ object CatalogDtoMapper {
         storageConditions = storageConditions.ifEmpty { null },
         tags = DietTag.fromCodes(tags),
         extraTags = ExtraTags.fromCodes(tags),
+        likesCount = likesCount,
+        copiesCount = copiesCount,
         imageId = imageId.takeIf { it.isNotBlank() }?.let(::ImageId),
         isVerified = isVerified,
     )

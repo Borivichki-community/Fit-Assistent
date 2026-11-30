@@ -5,6 +5,9 @@ import dev.andre.nutritionist.data.mapper.FavoriteProductEntityMapper.toDomain
 import dev.andre.nutritionist.data.mapper.FavoriteProductEntityMapper.toFavoriteEntity
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CardLink
+import dev.andre.nutritionist.domain.repository.CardMarkKind
+import dev.andre.nutritionist.domain.repository.CardMarkRepository
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DietTag
@@ -27,6 +30,8 @@ class CatalogRepositoryImpl(
     private val remoteDataSource: CatalogRemoteDataSource,
     private val favoriteProductDao: FavoriteProductDao,
     private val dispatchers: CoroutineDispatchers,
+    /** Избранное считается отметкой «нравится» на чужой карточке. */
+    private val cardMarks: CardMarkRepository? = null,
 ) : CatalogRepository {
 
     override suspend fun searchProducts(
@@ -148,9 +153,11 @@ class CatalogRepositoryImpl(
                 val alreadyFavorite = favoriteProductDao.existsById(product.id.raw)
                 if (alreadyFavorite) {
                     favoriteProductDao.deleteById(product.id.raw)
+                    cardMarks?.mark(CardLink.OfProduct(product.id), CardMarkKind.LIKE, active = false)
                     Result.success(false)
                 } else {
                     favoriteProductDao.upsert(product.toFavoriteEntity())
+                    cardMarks?.mark(CardLink.OfProduct(product.id), CardMarkKind.LIKE, active = true)
                     Result.success(true)
                 }
             } catch (e: CancellationException) {

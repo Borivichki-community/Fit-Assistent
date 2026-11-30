@@ -2,6 +2,9 @@ package dev.andre.nutritionist.domain.usecase
 
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.CardLink
+import dev.andre.nutritionist.domain.repository.CardMarkKind
+import dev.andre.nutritionist.domain.repository.CardMarkRepository
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
@@ -25,6 +28,7 @@ class CopyFromAuthorUseCase(
     private val recipeRepository: RecipeRepository,
     private val catalogRepository: CatalogRepository,
     private val dispatchers: CoroutineDispatchers,
+    private val cardMarks: CardMarkRepository? = null,
 ) {
     suspend fun recipe(authorId: UserId, recipe: Recipe): Result<Unit> = copy(authorId) {
         val forked = recipeCatalogRepository.forkRecipe(recipe.id, recipe.title).getOrThrow()
@@ -46,6 +50,7 @@ class CopyFromAuthorUseCase(
             regionId = regionId,
         ).getOrThrow()
         catalogRepository.saveFavoriteProductSnapshot(created).getOrThrow()
+        cardMarks?.mark(CardLink.OfProduct(product.id), CardMarkKind.COPY, active = true)
     }
 
     private suspend fun copy(authorId: UserId, block: suspend () -> Unit): Result<Unit> =

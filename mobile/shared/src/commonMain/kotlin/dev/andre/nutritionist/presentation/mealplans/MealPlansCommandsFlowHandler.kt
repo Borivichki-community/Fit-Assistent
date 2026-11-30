@@ -8,6 +8,9 @@ import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
 import dev.andre.nutritionist.domain.model.MealPlanSearchCriteria
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
+import dev.andre.nutritionist.domain.model.CardLink
+import dev.andre.nutritionist.domain.repository.CardMarkKind
+import dev.andre.nutritionist.domain.repository.CardMarkRepository
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
@@ -60,6 +63,7 @@ class MealPlansCommandsFlowHandler(
     private val recipeRepository: RecipeRepository? = null,
     private val settingsRepository: AppSettingsRepository? = null,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    private val cardMarks: CardMarkRepository? = null,
 ) : CommandsFlowHandler<MealPlansCommand, MealPlansEvent> {
 
     private val extrasLoader = MealPlanItemExtrasLoader(recipeCatalogRepository, catalogRepository)
@@ -99,6 +103,7 @@ class MealPlansCommandsFlowHandler(
             if (error is CancellationException) throw error
             return MealPlansEvent.Internal.ActionFailed(error)
         }
+        cardMarks?.mark(CardLink.OfPlan(source.id), CardMarkKind.COPY, active = true)
         return MealPlansEvent.Internal.PlanSaved(plan = saved, message = "Добавлено в мои планы")
     }
 

@@ -14,6 +14,7 @@ import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.formatters.PopularityFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
 
@@ -114,7 +115,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             macrosLabel = "Б: ${p}г • Ж: ${f}г • У: ${cb}г",
             dailyShareLabel = shareText,
             dailySharePercentLabel = shareText,
-            tags = TagFormatter.labels(tags, nutrition, cookingTimeMinutes, extraTags),
+            tags = PopularityFormatter.labels(visibility, likesCount, copiesCount) +
+                TagFormatter.labels(tags, nutrition, cookingTimeMinutes, extraTags),
             photo = imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
             isFavorite = id in state.favoriteRecipeIds,
             authorId = foreignAuthor(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
@@ -157,7 +159,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             macrosLabel = "Б: ${p}г • Ж: ${f}г • У: ${cb}г",
             dailyShareLabel = shareText,
             dailySharePercentLabel = shareText,
-            tags = TagFormatter.labels(tags, nutritionPer100g, extra = extraTags),
+            tags = PopularityFormatter.labels(visibility, likesCount, copiesCount) +
+                TagFormatter.labels(tags, nutritionPer100g, extra = extraTags),
             photo = imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
             isFavorite = id in state.favoriteProductIds,
             authorId = foreignAuthor(authorId, state),

@@ -516,6 +516,8 @@ internal object ProductItemMarshallerHelper {
         var isVerified = false
         val tags = mutableListOf<String>()
         var imageId = ""
+        var likesCount = 0
+        var copiesCount = 0
 
         while (true) {
             val tag = cis.readTag()
@@ -589,6 +591,8 @@ internal object ProductItemMarshallerHelper {
                 (16 shl 3) or 0 -> isVerified = cis.readBool()
                 (17 shl 3) or 2 -> tags.add(cis.readString())
                 (18 shl 3) or 2 -> imageId = cis.readString()
+                (19 shl 3) or 0 -> likesCount = cis.readInt32()
+                (20 shl 3) or 0 -> copiesCount = cis.readInt32()
                 else -> cis.skipField(tag)
             }
         }
@@ -611,6 +615,8 @@ internal object ProductItemMarshallerHelper {
             isVerified = isVerified,
             tags = tags,
             imageId = imageId,
+            likesCount = likesCount,
+            copiesCount = copiesCount,
         )
     }
 

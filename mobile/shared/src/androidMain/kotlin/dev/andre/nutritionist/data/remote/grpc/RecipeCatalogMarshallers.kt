@@ -178,6 +178,8 @@ internal object RecipeCatalogWireCodec {
         }
         value.tags.forEach { cos.writeString(19, it) }
         if (value.imageId.isNotEmpty()) cos.writeString(20, value.imageId)
+        if (value.likesCount != 0) cos.writeInt32(21, value.likesCount)
+        if (value.copiesCount != 0) cos.writeInt32(22, value.copiesCount)
     }
 
     fun recipeFromBytes(bytes: ByteArray): RecipeCatalogDtoProto {
@@ -202,6 +204,8 @@ internal object RecipeCatalogWireCodec {
         val ingredients = mutableListOf<RecipeIngredientDtoProto>()
         val tags = mutableListOf<String>()
         var imageId = ""
+        var likesCount = 0
+        var copiesCount = 0
 
         while (true) {
             val tag = cis.readTag()
@@ -227,12 +231,16 @@ internal object RecipeCatalogWireCodec {
                 (18 shl 3) or 2 -> ingredients.add(ingredientFromBytes(cis.readByteArray()))
                 (19 shl 3) or 2 -> tags.add(cis.readString())
                 (20 shl 3) or 2 -> imageId = cis.readString()
+                (21 shl 3) or 0 -> likesCount = cis.readInt32()
+                (22 shl 3) or 0 -> copiesCount = cis.readInt32()
                 else -> cis.skipField(tag)
             }
         }
         return RecipeCatalogDtoProto(
             tags = tags,
             imageId = imageId,
+            likesCount = likesCount,
+            copiesCount = copiesCount,
             id = id,
             authorType = authorType,
             authorId = authorId,
@@ -364,6 +372,8 @@ internal object RecipeCatalogWireCodec {
         var createdAt: TimestampProto? = null
         var updatedAt: TimestampProto? = null
         val items = mutableListOf<MealPlanItemDtoProto>()
+        var likesCount = 0
+        var copiesCount = 0
 
         while (true) {
             val tag = cis.readTag()
@@ -387,6 +397,8 @@ internal object RecipeCatalogWireCodec {
                 (16 shl 3) or 2 -> createdAt = readTimestamp(cis.readByteArray())
                 (17 shl 3) or 2 -> updatedAt = readTimestamp(cis.readByteArray())
                 (18 shl 3) or 2 -> items.add(mealPlanItemFromBytes(cis.readByteArray()))
+                (19 shl 3) or 0 -> likesCount = cis.readInt32()
+                (20 shl 3) or 0 -> copiesCount = cis.readInt32()
                 else -> cis.skipField(tag)
             }
         }
@@ -409,6 +421,8 @@ internal object RecipeCatalogWireCodec {
             createdAt = createdAt,
             updatedAt = updatedAt,
             items = items,
+            likesCount = likesCount,
+            copiesCount = copiesCount,
         )
     }
 

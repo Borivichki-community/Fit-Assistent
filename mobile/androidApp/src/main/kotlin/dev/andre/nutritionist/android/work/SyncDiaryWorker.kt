@@ -27,6 +27,7 @@ import dev.andre.nutritionist.domain.repository.MealPlanRepository
 import dev.andre.nutritionist.domain.repository.PhotoRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.domain.repository.ErrorReportRepository
+import dev.andre.nutritionist.domain.repository.CardMarkRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.model.PhotoTarget
 
@@ -49,6 +50,7 @@ class SyncDiaryWorker(
     private val recipeCatalog: RecipeCatalogRepository by inject()
     private val socialRepository: SocialRepository by inject()
     private val errorReports: ErrorReportRepository by inject()
+    private val cardMarks: CardMarkRepository by inject()
 
     override suspend fun doWork(): Result {
         val diary = syncPendingEntries(
@@ -65,6 +67,8 @@ class SyncDiaryWorker(
         val avatarSent = photoRepository.syncPendingAvatar(userId).isSuccess
         val visibilitySent = socialRepository.syncPendingVisibility().isSuccess
         val reportsSent = errorReports.sendPending().isSuccess
+        // Отметки не заставляют повторять запуск: без них ничего не теряется до следующей синхронизации.
+        cardMarks.syncPending()
         // Сначала рецепты: фото несохранённого на сервере рецепта отправлять некуда.
         val recipes = recipeCatalog.syncPendingRecipes(userId)
         recipes.getOrNull()?.forEach { (from, to) ->

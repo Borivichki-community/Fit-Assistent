@@ -17,5 +17,8 @@ data class Product(
     val isVerified: Boolean = false,
     val tags: Set<DietTag> = emptySet(),
     val extraTags: ExtraTags = ExtraTags.NONE,
+    /** Отметки читателей; известны только у карточки, пришедшей с сервера. */
+    val likesCount: Int = 0,
+    val copiesCount: Int = 0,
     val imageId: ImageId? = null,
 )

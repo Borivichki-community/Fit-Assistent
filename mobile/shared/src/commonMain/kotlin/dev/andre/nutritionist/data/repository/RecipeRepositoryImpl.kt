@@ -5,6 +5,9 @@ import dev.andre.nutritionist.data.mapper.SavedRecipeEntityMapper.toDomain
 import dev.andre.nutritionist.data.mapper.SavedRecipeEntityMapper.toSavedEntity
 import dev.andre.nutritionist.data.remote.RecipeRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.model.CardLink
+import dev.andre.nutritionist.domain.repository.CardMarkKind
+import dev.andre.nutritionist.domain.repository.CardMarkRepository
 import dev.andre.nutritionist.domain.model.MealPlan
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
@@ -26,6 +29,8 @@ class RecipeRepositoryImpl(
     private val remoteDataSource: RecipeRemoteDataSource,
     private val savedRecipeDao: SavedRecipeDao,
     private val dispatchers: CoroutineDispatchers,
+    /** Избранное считается отметкой «нравится» на чужой карточке. */
+    private val cardMarks: CardMarkRepository? = null,
 ) : RecipeRepository {
 
     override suspend fun generateMealPlan(params: GenerateBudgetMenuParams): Result<MealPlan> =
@@ -93,9 +98,11 @@ class RecipeRepositoryImpl(
                 val alreadySaved = savedRecipeDao.existsById(recipe.id.raw)
                 if (alreadySaved) {
                     savedRecipeDao.deleteById(recipe.id.raw)
+                    cardMarks?.mark(CardLink.OfRecipe(recipe.id), CardMarkKind.LIKE, active = false)
                     Result.success(false)
                 } else {
                     savedRecipeDao.upsert(recipe.toSavedEntity())
+                    cardMarks?.mark(CardLink.OfRecipe(recipe.id), CardMarkKind.LIKE, active = true)
                     Result.success(true)
                 }
             } catch (e: CancellationException) {

@@ -239,6 +239,8 @@ data class RecipeCatalogDtoProto(
     val ingredients: List<RecipeIngredientDtoProto> = emptyList(),
     val tags: List<String> = emptyList(),
     val imageId: String = "",
+    val likesCount: Int = 0,
+    val copiesCount: Int = 0,
 )
 
 data class MealPlanItemDtoProto(
@@ -275,6 +277,8 @@ data class MealPlanTemplateDtoProto(
     val createdAt: TimestampProto? = null,
     val updatedAt: TimestampProto? = null,
     val items: List<MealPlanItemDtoProto> = emptyList(),
+    val likesCount: Int = 0,
+    val copiesCount: Int = 0,
 )
 
 data class CoachStudentLinkDtoProto(
