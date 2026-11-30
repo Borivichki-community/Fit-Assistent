@@ -4,6 +4,7 @@ import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 
 sealed interface DiaryCommand {
     data class ObserveDate(
@@ -12,8 +13,8 @@ sealed interface DiaryCommand {
     ) : DiaryCommand
 
     data object ObserveFavorites : DiaryCommand
-    data class ObserveActivePlan(val userId: UserId?) : DiaryCommand
-    data object DismissActivePlan : DiaryCommand
+    data class ObservePlans(val userId: UserId?) : DiaryCommand
+    data class SetPlanShown(val planId: MealPlanTemplateId, val isShown: Boolean) : DiaryCommand
     data class DeleteRecord(val id: MealRecordId) : DiaryCommand
     data class RestoreRecord(val record: MealRecord) : DiaryCommand
     data class ToggleFavorite(val id: MealRecordId) : DiaryCommand

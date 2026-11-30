@@ -12,7 +12,8 @@ enum class AppLanguage { SYSTEM, RUSSIAN, ENGLISH }
  * Секреты и токены здесь не хранятся.
  */
 data class AppSettings(
-    val activeMealPlanId: MealPlanTemplateId? = null,
+    /** Планы, отмеченные к показу в дневнике, в порядке добавления. */
+    val shownMealPlanIds: List<MealPlanTemplateId> = emptyList(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val language: AppLanguage = AppLanguage.SYSTEM,
     /** Приёмы пищи, о которых нужно напоминать. */

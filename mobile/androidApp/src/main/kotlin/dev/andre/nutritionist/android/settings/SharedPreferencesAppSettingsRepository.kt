@@ -40,7 +40,11 @@ class SharedPreferencesAppSettingsRepository(
     private fun read(): AppSettings {
         val defaults = AppSettings()
         return AppSettings(
-            activeMealPlanId = preferences.getString(KEY_ACTIVE_PLAN, null)?.let(::MealPlanTemplateId),
+            // Раньше хранился один активный план: он становится первым отмеченным.
+            shownMealPlanIds = (preferences.getString(KEY_SHOWN_PLANS, null)?.split(PLAN_SEPARATOR)
+                ?: listOfNotNull(preferences.getString(KEY_ACTIVE_PLAN, null)))
+                .filter { it.isNotBlank() }
+                .map(::MealPlanTemplateId),
             themeMode = ThemeMode.entries.firstOrNull { it.name == preferences.getString(KEY_THEME, null) }
                 ?: defaults.themeMode,
             language = AppLanguage.entries.firstOrNull { it.name == preferences.getString(KEY_LANGUAGE, null) }
@@ -62,7 +66,8 @@ class SharedPreferencesAppSettingsRepository(
 
     private fun write(settings: AppSettings) {
         preferences.edit()
-            .putString(KEY_ACTIVE_PLAN, settings.activeMealPlanId?.raw)
+            .putString(KEY_SHOWN_PLANS, settings.shownMealPlanIds.joinToString(PLAN_SEPARATOR) { it.raw })
+            .remove(KEY_ACTIVE_PLAN)
             .putString(KEY_THEME, settings.themeMode.name)
             .putString(KEY_LANGUAGE, settings.language.name)
             .putStringSet(KEY_REMINDERS, settings.mealReminders.map { it.name }.toSet())
@@ -79,6 +84,8 @@ class SharedPreferencesAppSettingsRepository(
     private companion object {
         const val FILE_NAME = "app_settings"
         const val KEY_ACTIVE_PLAN = "active_meal_plan_id"
+        const val KEY_SHOWN_PLANS = "shown_meal_plan_ids"
+        const val PLAN_SEPARATOR = ","
         const val KEY_THEME = "theme_mode"
         const val KEY_LANGUAGE = "language"
         const val KEY_REMINDERS = "meal_reminders"

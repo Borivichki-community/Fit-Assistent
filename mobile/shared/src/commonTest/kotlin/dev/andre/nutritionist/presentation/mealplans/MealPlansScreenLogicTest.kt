@@ -59,7 +59,7 @@ class MealPlansScreenLogicTest {
         currentUserId = owner,
         plans = listOf(plan),
         selectedPlanId = planId,
-        activePlanId = planId,
+        activePlanIds = listOf(planId),
         itemExtras = mapOf(
             porridge.id to PlanItemExtras(cost = Money.fromMinor(18_000), portionWeightGrams = 200.0),
             chicken.id to PlanItemExtras(portionWeightGrams = 300.0),
@@ -107,12 +107,12 @@ class MealPlansScreenLogicTest {
 
     @Test
     fun lightningShowsPlanInDiaryAndSecondPressRemovesIt() {
-        val inactive = state.copy(activePlanId = null)
+        val inactive = state.copy(activePlanIds = emptyList())
         val activate = update.update(inactive, MealPlansEvent.Ui.SetActiveClicked(planId))
         val deactivate = update.update(state, MealPlansEvent.Ui.SetActiveClicked(planId))
 
-        assertEquals(MealPlansCommand.SetActivePlan(planId), activate.commands.single())
-        assertEquals(MealPlansCommand.SetActivePlan(null), deactivate.commands.single())
+        assertEquals(MealPlansCommand.SetPlanShown(planId, isShown = true), activate.commands.single())
+        assertEquals(MealPlansCommand.SetPlanShown(planId, isShown = false), deactivate.commands.single())
         val summary = requireNotNull(assertIs<MealPlansUiState.Content.Success>(mapper.map(state).content).plan).summary
         assertTrue(summary.canActivate && summary.isActive)
     }
@@ -280,7 +280,7 @@ class MealPlansScreenLogicTest {
         val next = update.update(
             MealPlansState(currentUserId = owner),
             MealPlansEvent.Internal.DataLoaded(
-                MealPlansSnapshot(plans = listOf(plan, other), recipes = emptyList(), activePlanId = other.id),
+                MealPlansSnapshot(plans = listOf(plan, other), recipes = emptyList(), activePlanIds = listOf(other.id)),
             ),
         )
 

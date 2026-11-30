@@ -224,6 +224,7 @@ fun AppNavHost(
                 onPendingDeletedRecordConsumed = { pendingDeletedMealRecord = null },
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
                 onNavigateToAiPlan = { date, calories -> navController.navigate(AppDestination.AiRecipe(MealType.LUNCH, date, calories, isPlan = true).route) },
+                onOpenPlan = { planId -> navController.navigate(AppDestination.MealPlans(planId).route) },
                 onNavigateToCatalog = { tab, mealType, dateEpochMs ->
                     navController.navigate(
                         AppDestination.Catalog(

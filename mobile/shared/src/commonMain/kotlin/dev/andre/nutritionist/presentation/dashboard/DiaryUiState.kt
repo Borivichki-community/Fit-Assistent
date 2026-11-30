@@ -15,6 +15,8 @@ data class DiaryUiState(
     val weekDays: List<DayOfWeekUiModel> = emptyList(),
     val loggedDates: Set<LocalDate> = emptySet(),
     val activePlans: List<ActivePlanChipUiModel> = emptyList(),
+    /** Не null, пока открыт выбор плана по кнопке «+». */
+    val planPicker: List<ActivePlanChipUiModel>? = null,
     val items: List<MealRecordUiModel> = emptyList(),
     val mealSections: List<DiaryMealSectionUiModel> = emptyList(),
     val dailySummary: DailyNutritionUiModel = DailyNutritionUiModel(),

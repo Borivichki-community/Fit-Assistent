@@ -60,7 +60,8 @@ data class MealPlansState(
     val plans: List<MealPlanTemplate> = emptyList(),
     val selectedPlanId: MealPlanTemplateId? = null,
     val selectedDay: Int = 1,
-    val activePlanId: MealPlanTemplateId? = null,
+    /** Планы, показанные в дневнике. */
+    val activePlanIds: List<MealPlanTemplateId> = emptyList(),
     val collapsedSlots: Set<MealType> = emptySet(),
     val recipes: List<Recipe> = emptyList(),
     val itemExtras: Map<MealPlanItemId, PlanItemExtras> = emptyMap(),

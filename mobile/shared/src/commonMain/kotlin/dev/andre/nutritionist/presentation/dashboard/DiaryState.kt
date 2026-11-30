@@ -21,8 +21,10 @@ data class DiaryState(
     val favoriteRecipeIds: Set<RecipeId> = emptySet(),
     val lastDeletedRecord: MealRecord? = null,
     val showCompleteProfileBanner: Boolean = false,
-    /** План, отмеченный к показу в дневнике. */
-    val activePlan: MealPlanTemplate? = null,
+    /** Планы, отмеченные к показу, и те сохранённые, что ещё можно добавить. */
+    val shownPlans: List<MealPlanTemplate> = emptyList(),
+    val hiddenPlans: List<MealPlanTemplate> = emptyList(),
+    val isPlanPickerOpen: Boolean = false,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {

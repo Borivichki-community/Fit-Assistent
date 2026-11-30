@@ -33,6 +33,7 @@ import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlin.time.Clock
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 
 /**
  * Stateful Route главного экрана Дневника питания (Dashboard).
@@ -46,6 +47,7 @@ fun DashboardRoute(
     onNavigateToAiPlan: (Long, Int) -> Unit = { _, _ -> },
     onNavigateToAiGenerator: (MealType, Long, Int) -> Unit = { _, _, _ -> },
     onNavigateToCatalog: (CatalogTab, MealType, Long) -> Unit = { _, _, _ -> },
+    onOpenPlan: (MealPlanTemplateId) -> Unit = {},
     onEditMealRecord: (MealRecordUiModel, Long) -> Unit = { _, _ -> },
     isAiRecipeVisible: Boolean = false,
     pendingDeletedRecord: MealRecord? = null,
@@ -146,7 +148,15 @@ fun DashboardRoute(
         onToggleMealSection = { mealType ->
             diaryViewModel.dispatch(DiaryEvent.Ui.ToggleMealSection(mealType))
         },
-        onPlanDismissClick = { diaryViewModel.dispatch(DiaryEvent.Ui.DismissActivePlan) },
+        onPlanDismissClick = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanHidden(it)) },
+        onPlanClick = onOpenPlan,
+        onAddPlanClick = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanPickerOpened) },
+        onPlanPicked = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanShown(it)) },
+        onPlanPickerDismiss = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanPickerClosed) },
+        onOpenMyPlans = {
+            diaryViewModel.dispatch(DiaryEvent.Ui.PlanPickerClosed)
+            onDestinationSelected(AppDestination.MealPlans())
+        },
         onDeleteRecordClick = { recordId ->
             diaryViewModel.dispatch(DiaryEvent.Ui.DeleteRecord(recordId))
         },

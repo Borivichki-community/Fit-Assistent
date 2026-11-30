@@ -71,11 +71,12 @@ class DiaryUiStateMapper(
             weekNumberLabel = weekNumberLabel,
             weekDays = weekDays,
             loggedDates = state.loggedDatesInWeek,
-            activePlans = listOfNotNull(
-                state.activePlan?.let {
-                    ActivePlanChipUiModel(id = it.id.raw, title = it.title.uppercase(), isPrimaryAccent = true)
-                },
-            ),
+            activePlans = state.shownPlans.mapIndexed { index, plan ->
+                ActivePlanChipUiModel(plan.id, plan.title.uppercase(), isPrimaryAccent = index == 0)
+            },
+            planPicker = state.hiddenPlans
+                .map { ActivePlanChipUiModel(it.id, it.title, isPrimaryAccent = false) }
+                .takeIf { state.isPlanPickerOpen },
             items = state.items,
             mealSections = mealSections,
             dailySummary = state.dailySummary,

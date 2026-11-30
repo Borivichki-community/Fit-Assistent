@@ -31,6 +31,7 @@ fun PlanChip(
     title: String,
     isPrimaryAccent: Boolean = true,
     onDismissClick: () -> Unit = {},
+    onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -38,6 +39,7 @@ fun PlanChip(
     val shadowElevation = if (extendedColors.isDark) 0.dp else 1.dp
 
     Surface(
+        onClick = onClick,
         modifier = modifier,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,

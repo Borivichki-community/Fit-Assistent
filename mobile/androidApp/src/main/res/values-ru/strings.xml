@@ -31,6 +31,10 @@
     <string name="day_sat">Сб</string>
     <string name="day_sun">Вс</string>
     <string name="section_my_plans">Мои планы</string>
+    <string name="diary_add_plan">Добавить план</string>
+    <string name="diary_pick_plan_title">Какой план показать</string>
+    <string name="diary_pick_plan_empty">Сохранённых планов пока нет</string>
+    <string name="diary_open_plans">Открыть «Мои планы»</string>
     <string name="plan_chip_format">ПЛАН %1$d ✕</string>
     <string name="action_add_plan">Добавить план</string>
     <string name="section_breakfast">Завтрак</string>
