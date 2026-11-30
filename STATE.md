@@ -5,6 +5,13 @@
 
 Обновлено: 2026-11-30
 
+### Волна 3 — Офлайн: дневник и уведомления
+
+- Ветка `feature/wave-3-offline-diary`. Skills `kmp-shared-feature`, `android-compose-feature`, `testing-and-verification`.
+- `DiaryRepositoryImpl.deleteEntry` удаляет локально и ставит фоновую синхронизацию; удаления идут отдельной очередью в `DiaryCommandsFlowHandler`. Отправка записи не снимает отметку удаления (`markSynced`). `SyncDiaryWorker` перечитывает очередь за один запуск и не переводит удаления в `FAILED`; прежние `FAILED`-удаления возвращаются в очередь при открытии дневника.
+- Уведомления кэшируются в Room 13 (`inbox_events`, `MIGRATION_12_13`): без связи показывается копия с пометкой, группы по дням, удаление одного и «Очистить все» (удаление локальное, на сервере события остаются).
+- Проверки: `:mobile:shared:testAndroidHostTest` (381), `:mobile:androidApp:testDebugUnitTest` (127), `assembleDebug`. На устройстве и эмуляторе не проверялось.
+
 ### Волна 2 — Автообновление сервера и проверка
 
 - Ветка `feature/wave-2-auto-deploy`. Skills `github-ci-diagnose`, `testing-and-verification`.
