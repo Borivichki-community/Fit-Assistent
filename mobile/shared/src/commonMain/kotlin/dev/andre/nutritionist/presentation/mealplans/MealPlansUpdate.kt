@@ -354,13 +354,13 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 commands(MealPlansCommand.ApplyPlanToDates(plan, sheet.dates.sorted()))
             }
 
-            is MealPlansEvent.Ui.PublishRecipeClicked -> commands(MealPlansCommand.PublishRecipe(event.recipeId))
+            is MealPlansEvent.Ui.PublishRecipeClicked -> submit(MealPlansCommand.PublishRecipe(event.recipeId))
 
-            is MealPlansEvent.Ui.ForkRecipeClicked -> commands(MealPlansCommand.ForkRecipe(event.recipeId))
+            is MealPlansEvent.Ui.ForkRecipeClicked -> submit(MealPlansCommand.ForkRecipe(event.recipeId))
 
             is MealPlansEvent.Ui.LogRecipeToDiaryClicked -> {
                 val recipe = state.recipes.firstOrNull { it.id == event.recipeId } ?: return
-                commands(MealPlansCommand.LogRecipeToDiary(recipe))
+                submit(MealPlansCommand.LogRecipeToDiary(recipe))
             }
 
             MealPlansEvent.Ui.CreateQuickRecipeClicked -> {
@@ -567,6 +567,13 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
         if (state.isSubmitting) return
         state { copy(isSubmitting = true) }
         commands(MealPlansCommand.UpdatePlan(plan, message))
+    }
+
+    /** Пока действие выполняется, повторное нажатие его не повторяет. */
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.submit(command: MealPlansCommand) {
+        if (state.isSubmitting) return
+        state { copy(isSubmitting = true) }
+        commands(command)
     }
 
     private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.setVisibility(
