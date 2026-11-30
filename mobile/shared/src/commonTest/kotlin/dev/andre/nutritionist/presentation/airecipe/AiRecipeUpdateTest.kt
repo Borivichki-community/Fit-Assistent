@@ -16,6 +16,16 @@ class AiRecipeUpdateTest {
     }
 
     @Test
+    fun fittingTheRemainderTakesAQuarterUntilCaloriesAreChosenByHand() {
+        val prompt = AiRecipePrompt(MealType.DINNER, 700, remainingNutrition = NutritionFacts(1_600.0, 80.0, 40.0, 200.0))
+        assertEquals(NutritionFacts(400.0, 20.0, 10.0, 50.0), prompt.nutritionTarget)
+
+        val chosen = requireNotNull(update.update(initial.copy(prompt = prompt), AiRecipeEvent.Ui.CaloriesChanged(550)).state)
+
+        assertEquals(550.0, chosen.prompt.nutritionTarget.calories)
+    }
+
+    @Test
     fun regenerationKeepsTheWholeHistoryOfShownDishes() {
         fun dish(title: String) = Recipe(RecipeId(title), title, nutrition = NutritionFacts.ZERO)
         val first = requireNotNull(update.update(initial, AiRecipeEvent.Ui.GenerateClicked).state)
