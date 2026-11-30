@@ -48,6 +48,8 @@ data class ProfileUiModel(
     val carbsGoalFormatted: String = "",
     val planSummaryLabel: String = "",
     val isComplete: Boolean = true,
+    /** Не null, пока изменения профиля ждут отправки на сервер. */
+    val syncNotice: String? = null,
     val rawWeightKg: Double = 0.0,
     val rawActivityLevel: ActivityLevel = ActivityLevel.MODERATE,
     val rawGoalType: GoalType = GoalType.LOSE_WEIGHT,
@@ -240,6 +242,8 @@ class ProfileUiStateMapper : UiStateMapper<ProfileState, ProfileUiState> {
             carbsGoalFormatted = NutritionFormatter.formatGram(nutritionGoal.targetCarbsGrams),
             planSummaryLabel = planSummaryText,
             isComplete = isComplete,
+            syncNotice = "Изменения сохранены на телефоне и отправятся, когда появится связь."
+                .takeIf { isPendingSync },
             rawWeightKg = weightKg,
             rawActivityLevel = activityLevel,
             rawGoalType = goalType,

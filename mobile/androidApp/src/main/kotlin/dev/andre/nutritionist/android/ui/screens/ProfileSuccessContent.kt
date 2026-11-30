@@ -78,7 +78,6 @@ fun ProfileSuccessContent(
     onLogoutClick: () -> Unit = {},
     isLoggingOut: Boolean = false,
     onFillSurveyClick: () -> Unit = {},
-    onMealPlanClick: () -> Unit = onFillSurveyClick,
     onEvent: (ProfileEvent.Ui) -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
@@ -243,6 +242,15 @@ fun ProfileSuccessContent(
             androidx.compose.material3.TextButton(onClick = { onEvent(ProfileEvent.Ui.Retry) }) { Text("Повторить") }
         }
 
+        profile.syncNotice?.let { notice ->
+            Text(
+                text = notice,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("profile_sync_notice"),
+            )
+        }
+
         // 4. Меню настроек и действий
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -277,20 +285,6 @@ fun ProfileSuccessContent(
                     iconContainerColor = extendedColors.emeraldAccent.copy(alpha = 0.14f),
                     onClick = onOpenPublicationsClick,
                     modifier = Modifier.testTag("profile_publications"),
-                )
-                HorizontalDivider(
-                    color = extendedColors.glassBorderLevel1,
-                    modifier = Modifier.padding(horizontal = Spacing.medium),
-                )
-                SettingsActionRow(
-                    icon = FitIcons.Meals,
-                    title = stringResource(R.string.profile_menu_meal_plan),
-                    subtitle = profile.planSummaryLabel.ifBlank {
-                        stringResource(R.string.profile_fill_survey_desc)
-                    },
-                    iconTint = extendedColors.planAccent,
-                    iconContainerColor = extendedColors.planAccent.copy(alpha = 0.14f),
-                    onClick = onMealPlanClick,
                 )
                 HorizontalDivider(
                     color = extendedColors.glassBorderLevel1,

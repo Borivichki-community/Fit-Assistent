@@ -17,6 +17,7 @@ import dev.andre.nutritionist.data.repository.pushPendingRecord
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.SyncStatus
+import dev.andre.nutritionist.domain.repository.ProfileRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
@@ -36,15 +37,21 @@ class SyncDiaryWorker(
     private val diaryRemoteDataSource: DiaryRemoteDataSource by inject()
     private val dispatchers: CoroutineDispatchers by inject()
     private val userIdProvider: UserIdProvider by inject()
+    private val profileRepository: ProfileRepository by inject()
 
-    override suspend fun doWork(): Result =
-        syncPendingEntries(
+    override suspend fun doWork(): Result {
+        val diary = syncPendingEntries(
             mealRecordDao = mealRecordDao,
             diaryRemoteDataSource = diaryRemoteDataSource,
             dispatchers = dispatchers,
             userIdProvider = userIdProvider,
             runAttemptCount = runAttemptCount,
         )
+        // Тем же запуском уходит профиль, изменённый без связи.
+        val userId = userIdProvider.getUserId() ?: return diary
+        val profileSent = profileRepository.syncPendingProfile(userId).isSuccess
+        return if (!profileSent && diary == Result.success() && runAttemptCount < MAX_RETRIES) Result.retry() else diary
+    }
 
     companion object {
         const val MAX_RETRIES = 5

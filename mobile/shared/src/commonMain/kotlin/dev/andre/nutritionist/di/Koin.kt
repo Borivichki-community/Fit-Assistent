@@ -197,6 +197,7 @@ val dataModule: Module = module {
             dao = get(),
             remoteDataSource = get(),
             dispatchers = get(),
+            syncScheduler = getOrNull(),
         )
     }
     single<DiaryRepository> {
