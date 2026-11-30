@@ -41,7 +41,9 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         AssignedPlanItemEntity::class,
         InboxEventEntity::class,
     ],
-    version = 15,
+    // Приложение в стадии MVP: переходов между версиями нет. При любом изменении таблиц
+    // увеличить номер, и база на устройстве создастся заново.
+    version = 1,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

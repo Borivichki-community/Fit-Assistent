@@ -222,7 +222,7 @@ DiaryService загружает записи текущего пользоват
 
 T-052: действующий AddEntry сохраняет запись питания, событие в outbox_messages и ответ идемпотентности в одной транзакции PostgreSQL. Координация находится в DiaryService, отдельный проходной UseCase не вводится. Outbox содержит локально сериализованный Avro CaloriesConsumedEvent со статусом PENDING, aggregate_id=entry_id, partition_key=userId и входящим traceparent. Повтор возвращает сохранённый ответ, не создавая нового события. Ошибка записи события или формирования ответа откатывает всю операцию. Сохранённый контракт Avro требует UUID пользователя.
 
-Миграция 004-diary-outbox.yaml не пересекается с 003-diary-registration-consumer.yaml из отдельной ветки T-055. В транзакции добавления нет Kafka/HTTP/gRPC-вызовов.
+В транзакции добавления нет Kafka/HTTP/gRPC-вызовов.
 
 T-053: общий JVM-модуль `:backend:outbox` содержит контракт сообщения, JDBC store, настройки и процессор. Diary реализует публикатор `CaloriesConsumedEvent` и запускает процессор через Spring `@Scheduled`. Бинарный Avro из outbox восстанавливается в объект; `KafkaAvroSerializer` добавляет Confluent-обрамление/schema ID вне транзакции БД. Schema Registry остаётся в режиме BACKWARD.
 
@@ -255,7 +255,7 @@ WHERE id = :message_id AND status = 'FAILED';
 
 ### Миграция и поставка
 
-Миграция `005-diary-outbox-delivery.yaml` добавляет очередь, retry и индексы, нормализует существующие UUID-ключи. Старый backlog получает детерминированный порядок (created_at, id): восстановить неизвестный прежний порядок commit задним числом невозможно. При первом обновлении нужно остановить старые writers/publishers, применить миграцию и запустить новую версию; смешанный запуск старого writer без advisory lock с новым не поддерживается.
+Очередь, повторы и индексы описаны в базовой схеме `v1/001-schema.yaml`. Пока приложение в стадии MVP, схема меняется прямо в этом файле, а база пересоздаётся (см. `AGENTS.md`).
 
 Dockerfile и .dockerignore включают backend/outbox, shared/contracts и proto. Сборка: `docker build -f infrastructure/docker/Dockerfile.service --build-arg SERVICE_NAME=diary-service -t fitassistant/diary-service:t053 .`. Это локальная сборка без публикации.
 

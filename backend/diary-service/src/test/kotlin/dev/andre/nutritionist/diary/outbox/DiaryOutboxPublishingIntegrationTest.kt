@@ -23,12 +23,6 @@ import io.confluent.kafka.serializers.KafkaAvroDeserializer
 import io.grpc.ManagedChannelBuilder
 import io.grpc.Metadata
 import io.grpc.stub.MetadataUtils
-import liquibase.Contexts
-import liquibase.LabelExpression
-import liquibase.Liquibase
-import liquibase.database.DatabaseFactory
-import liquibase.database.jvm.JdbcConnection
-import liquibase.resource.ClassLoaderResourceAccessor
 import org.apache.avro.io.DecoderFactory
 import org.apache.avro.specific.SpecificDatumReader
 import org.apache.kafka.clients.admin.Admin
@@ -74,7 +68,6 @@ import org.testcontainers.containers.wait.strategy.Wait
 import org.testcontainers.kafka.KafkaContainer
 import org.testcontainers.utility.DockerImageName
 import java.io.EOFException
-import java.sql.DriverManager
 import java.sql.SQLException
 import java.time.Duration
 import java.util.UUID
@@ -557,63 +550,6 @@ class DiaryOutboxPublishingIntegrationTest
             }
             assertEquals("PUBLISHED", status(first))
             assertEquals("PUBLISHED", status(second))
-        }
-
-        @Test
-        fun `delivery migration upgrades existing pending rows and sequence defaults`() {
-            stub(TRACEPARENT).addEntry(request())
-            val message = pendingMessage()
-            val schema = "outbox_upgrade"
-            jdbc.execute("CREATE SCHEMA $schema")
-            try {
-                migrate("db/changelog/v1/004-diary-outbox.yaml", schema)
-                repeat(2) { index ->
-                    jdbc.update(
-                        """
-                        INSERT INTO outbox_upgrade.outbox_messages
-                            (id, aggregate_type, aggregate_id, partition_key, topic, payload, created_at)
-                        VALUES (?, 'DiaryEntry', ?, ?, ?, ?, CURRENT_TIMESTAMP + (? * INTERVAL '1 second'))
-                        """.trimIndent(),
-                        UUID.randomUUID(),
-                        UUID.randomUUID().toString(),
-                        userId.toString().uppercase(),
-                        TOPIC,
-                        message.payload,
-                        index,
-                    )
-                }
-                migrate("db/changelog/v1/005-diary-outbox-delivery.yaml", schema)
-                val rows = jdbc.queryForList("SELECT * FROM outbox_upgrade.outbox_messages ORDER BY sequence_number")
-                assertEquals(listOf(1L, 2L), rows.map { (it["sequence_number"] as Number).toLong() })
-                assertTrue(rows.all { it["partition_key"] == userId.toString() && it["next_attempt_at"] != null })
-                jdbc.update(
-                    """
-                    INSERT INTO outbox_upgrade.outbox_messages
-                        (id, aggregate_type, aggregate_id, partition_key, topic, payload)
-                    VALUES (?, 'DiaryEntry', ?, ?, ?, ?)
-                    """.trimIndent(),
-                    UUID.randomUUID(),
-                    UUID.randomUUID().toString(),
-                    userId.toString(),
-                    TOPIC,
-                    message.payload,
-                )
-                assertEquals(3L, jdbc.queryForObject("SELECT MAX(sequence_number) FROM outbox_upgrade.outbox_messages", Long::class.java))
-            } finally {
-                jdbc.execute("DROP SCHEMA $schema CASCADE")
-            }
-        }
-
-        private fun migrate(
-            changelog: String,
-            schema: String,
-        ) {
-            DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->
-                connection.schema = schema
-                val database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(JdbcConnection(connection))
-                database.defaultSchemaName = schema
-                Liquibase(changelog, ClassLoaderResourceAccessor(), database).use { it.update(Contexts(), LabelExpression()) }
-            }
         }
 
         @Test
