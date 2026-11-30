@@ -93,6 +93,16 @@ fun DashboardRoute(
         diaryViewModel.news.collect { news ->
             when (news) {
                 is DiaryNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
+                is DiaryNews.ShowUndoPlan -> {
+                    val result = snackbarHostState.showSnackbar(
+                        message = news.message,
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        diaryViewModel.dispatch(DiaryEvent.Ui.UndoPlanApply(news.records))
+                    }
+                }
                 is DiaryNews.ShowUndoDeleteRecord -> {
                     val result = snackbarHostState.showSnackbar(
                         message = news.message,
@@ -149,7 +159,12 @@ fun DashboardRoute(
             diaryViewModel.dispatch(DiaryEvent.Ui.ToggleMealSection(mealType))
         },
         onPlanDismissClick = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanHidden(it)) },
-        onPlanClick = onOpenPlan,
+        onPlanClick = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanChipClicked(it)) },
+        onPlanLongClick = onOpenPlan,
+        onPlanDateToggled = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanDateToggled(it)) },
+        onPlanMonthShifted = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanMonthShifted(it)) },
+        onPlanDatesConfirmed = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanDatesConfirmed) },
+        onPlanCalendarDismiss = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanCalendarDismissed) },
         onAddPlanClick = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanPickerOpened) },
         onPlanPicked = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanShown(it)) },
         onPlanPickerDismiss = { diaryViewModel.dispatch(DiaryEvent.Ui.PlanPickerClosed) },

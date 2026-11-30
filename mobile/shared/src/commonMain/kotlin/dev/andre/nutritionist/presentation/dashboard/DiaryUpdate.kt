@@ -11,6 +11,9 @@ import dev.andre.nutritionist.presentation.mappers.MealRecordUiMapper.toUiModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlinx.datetime.TimeZone
 import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
+import dev.andre.nutritionist.domain.model.datesNeeded
+import kotlin.time.Instant
+import kotlinx.datetime.toLocalDateTime
 
 class DiaryUpdate(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
@@ -85,6 +88,63 @@ class DiaryUpdate(
             is DiaryEvent.Ui.PlanHidden -> commands(DiaryCommand.SetPlanShown(event.planId, isShown = false))
 
             is DiaryEvent.Internal.PlansLoaded -> state { copy(shownPlans = event.shown, hiddenPlans = event.hidden) }
+
+            is DiaryEvent.Ui.PlanChipClicked -> {
+                val plan = state.shownPlans.firstOrNull { it.id == event.planId } ?: return
+                if (state.isApplyingPlan || state.selectedDateEpochMs <= 0L) return
+                val day = Instant.fromEpochMilliseconds(state.selectedDateEpochMs).toLocalDateTime(timeZone).date
+                if (plan.datesNeeded <= 1) {
+                    state { copy(isApplyingPlan = true) }
+                    commands(DiaryCommand.ApplyPlan(plan, listOf(day)))
+                } else {
+                    val month = state.selectedDateEpochMs
+                    state { copy(planCalendar = DiaryState.PlanCalendar(plan, setOf(day), month)) }
+                }
+            }
+
+            is DiaryEvent.Ui.PlanDateToggled -> {
+                val calendar = state.planCalendar ?: return
+                val selected = when {
+                    event.date in calendar.selected -> calendar.selected - event.date
+                    calendar.selected.size < calendar.plan.datesNeeded -> calendar.selected + event.date
+                    // Дат не больше, чем дней в плане: лишнюю сначала нужно снять.
+                    else -> return
+                }
+                state { copy(planCalendar = calendar.copy(selected = selected)) }
+            }
+
+            is DiaryEvent.Ui.PlanMonthShifted -> {
+                val calendar = state.planCalendar ?: return
+                val month = DateFormatter.shiftMonthsEpochMs(calendar.monthEpochMs, event.months, timeZone)
+                state { copy(planCalendar = calendar.copy(monthEpochMs = month)) }
+            }
+
+            DiaryEvent.Ui.PlanDatesConfirmed -> {
+                val calendar = state.planCalendar ?: return
+                if (calendar.selected.size != calendar.plan.datesNeeded || state.isApplyingPlan) return
+                state { copy(planCalendar = null, isApplyingPlan = true) }
+                commands(DiaryCommand.ApplyPlan(calendar.plan, calendar.selected.sorted()))
+            }
+
+            DiaryEvent.Ui.PlanCalendarDismissed -> state { copy(planCalendar = null) }
+
+            is DiaryEvent.Internal.PlanApplied -> {
+                state { copy(isApplyingPlan = false) }
+                val where = if (event.days > 1) " на ${event.days} дн." else ""
+                news(
+                    DiaryNews.ShowUndoPlan(
+                        message = "План «${event.title}» добавлен$where: блюд ${event.records.size}",
+                        records = event.records,
+                    ),
+                )
+            }
+
+            is DiaryEvent.Internal.PlanApplyFailed -> {
+                state { copy(isApplyingPlan = false) }
+                news(DiaryNews.ShowSnackbar(ErrorMessageFormatter.format(event.error, "Не удалось добавить план")))
+            }
+
+            is DiaryEvent.Ui.UndoPlanApply -> commands(DiaryCommand.RemoveApplied(event.records))
 
             is DiaryEvent.Ui.ToggleMealSection -> {
                 val currentExpanded = state.expandedMeals

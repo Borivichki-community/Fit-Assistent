@@ -8,10 +8,15 @@ import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.model.ActivePlanChipUiModel
+import dev.andre.nutritionist.domain.model.datesNeeded
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
+import kotlin.time.Instant
+import kotlinx.datetime.toLocalDateTime
+
+private const val DAYS_IN_WEEK = 7
 
 class DiaryUiStateMapper(
     private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
@@ -77,6 +82,7 @@ class DiaryUiStateMapper(
             planPicker = state.hiddenPlans
                 .map { ActivePlanChipUiModel(it.id, it.title, isPrimaryAccent = false) }
                 .takeIf { state.isPlanPickerOpen },
+            planCalendar = state.planCalendar?.let(::calendar),
             items = state.items,
             mealSections = mealSections,
             dailySummary = state.dailySummary,
@@ -101,5 +107,32 @@ class DiaryUiStateMapper(
         MealType.LUNCH -> "Дневной приём"
         MealType.DINNER -> "Вечерний приём"
         MealType.SNACK -> "Перекус & Другое"
+    }
+
+    private fun calendar(calendar: DiaryState.PlanCalendar): PlanCalendarUiModel {
+        val required = calendar.plan.datesNeeded
+        val isFull = calendar.selected.size >= required
+        val days = DateFormatter.monthGrid(
+            displayMonthAnchorEpochMs = calendar.monthEpochMs,
+            selectedDateEpochMs = calendar.monthEpochMs,
+            nowEpochMs = nowProvider(),
+            timeZone = timeZone,
+        ).map { day ->
+            PlanCalendarDayUiModel(
+                date = day.date,
+                label = day.dayNumberLabel,
+                isCurrentMonth = day.isCurrentMonth,
+                isSelected = day.date in calendar.selected,
+                isEnabled = day.date in calendar.selected || !isFull,
+            )
+        }
+        val month = Instant.fromEpochMilliseconds(calendar.monthEpochMs).toLocalDateTime(timeZone).date
+        return PlanCalendarUiModel(
+            title = calendar.plan.title,
+            counterLabel = "Выбрано дат: ${calendar.selected.size} из $required",
+            monthLabel = DateFormatter.formatMonthTitle(month),
+            weeks = days.chunked(DAYS_IN_WEEK),
+            canConfirm = calendar.selected.size == required,
+        )
     }
 }

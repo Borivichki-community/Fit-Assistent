@@ -581,4 +581,13 @@
     <string name="inbox_clear_all">Очистить все</string>
     <string name="inbox_delete">Удалить</string>
     <string name="inbox_unread_indicator">Есть непрочитанные уведомления</string>
+    <string-array name="week_days_short">
+        <item>Пн</item>
+        <item>Вт</item>
+        <item>Ср</item>
+        <item>Чт</item>
+        <item>Пт</item>
+        <item>Сб</item>
+        <item>Вс</item>
+    </string-array>
 </resources>

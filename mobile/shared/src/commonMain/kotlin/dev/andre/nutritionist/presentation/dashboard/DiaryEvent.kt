@@ -29,6 +29,12 @@ sealed interface DiaryEvent {
         data object PlanPickerClosed : Ui
         data class PlanShown(val planId: MealPlanTemplateId) : Ui
         data class PlanHidden(val planId: MealPlanTemplateId) : Ui
+        data class PlanChipClicked(val planId: MealPlanTemplateId) : Ui
+        data class PlanDateToggled(val date: LocalDate) : Ui
+        data class PlanMonthShifted(val months: Int) : Ui
+        data object PlanDatesConfirmed : Ui
+        data object PlanCalendarDismissed : Ui
+        data class UndoPlanApply(val records: List<MealRecordId>) : Ui
         data class ShowExternalDeletedRecord(val record: MealRecord) : Ui
         data class ToggleFavorite(val id: MealRecordId) : Ui
         data class ScaleRecord(val recordId: MealRecordId, val delta: Double) : Ui
@@ -38,6 +44,8 @@ sealed interface DiaryEvent {
 
     sealed interface Internal : DiaryEvent {
         data class PlansLoaded(val shown: List<MealPlanTemplate>, val hidden: List<MealPlanTemplate>) : Internal
+        data class PlanApplied(val title: String, val records: List<MealRecordId>, val days: Int) : Internal
+        data class PlanApplyFailed(val error: Throwable) : Internal
 
         data class RecordsLoaded(
             val records: List<MealRecord>,
