@@ -5,11 +5,12 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import dev.andre.nutritionist.android.auth.AuthRepository
@@ -104,8 +105,9 @@ class SplashActivity : ComponentActivity() {
         val garland = findViewById<View>(R.id.garland)
         garland.visibility = View.VISIBLE
         // Нить начинается под строкой состояния, а не поверх часов.
-        garland.setOnApplyWindowInsetsListener { view, insets ->
-            view.translationY = insets.getInsets(WindowInsets.Type.statusBars()).top.toFloat()
+        // Через AndroidX: прямой вызов getInsets есть только с Android 11 и ронял приложение раньше.
+        ViewCompat.setOnApplyWindowInsetsListener(garland) { view, insets ->
+            view.translationY = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top.toFloat()
             insets
         }
         splashDuration = FESTIVE_SPLASH_DURATION_MS
