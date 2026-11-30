@@ -28,6 +28,10 @@ class ProductImageService(
         if (!isAdmin && product.authorId != callerUserId) {
             throw SecurityException("Only the product author or admin can change the photo of $productId")
         }
+        // Новое или удалённое фото — тоже изменение карточки: она снимается с публикации.
+        if (!isAdmin && product.visibility == "PUBLIC" && product.imageId != image?.id) {
+            product.visibility = "PRIVATE"
+        }
         if (image == null) {
             images.findById(productId).ifPresent { images.delete(it) }
             product.imageId = null

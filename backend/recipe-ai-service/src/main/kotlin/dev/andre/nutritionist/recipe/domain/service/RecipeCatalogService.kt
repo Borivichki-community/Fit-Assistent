@@ -24,6 +24,7 @@ import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 private const val PUBLIC = "PUBLIC"
+private const val PRIVATE = "PRIVATE"
 
 @Service
 class RecipeCatalogService(
@@ -103,8 +104,28 @@ class RecipeCatalogService(
         ingredients: List<RecipeIngredientProto>,
         authContext: AuthContext,
         tags: Set<String> = emptySet(),
+        recipeId: UUID? = null,
+        originId: UUID? = null,
     ): RecipeEntity {
         val currentUserId = checkNotNull(authContext.userId) { "Authentication required to create recipe" }
+        // Повтор запроса с тем же идентификатором не создаёт второй рецепт, а доводит первый до присланного.
+        val existing = recipeId?.let { recipeRepository.findWithIngredientsById(it) }
+        if (existing != null) {
+            if (existing.authorId != currentUserId) throw SecurityException("Recipe id ${existing.id} is already taken")
+            return updateRecipe(
+                recipeId = existing.id,
+                title = title,
+                description = description,
+                instructions = instructions,
+                visibility = visibility.removePrefix("CONTENT_VISIBILITY_").takeIf { it == PUBLIC }.orEmpty(),
+                servingsCount = servingsCount,
+                ingredients = ingredients,
+                authContext = authContext,
+                tags = tags,
+            )
+        }
+        // Удалённый или закрытый оригинал не мешает сохранить копию, просто без ссылки.
+        val origin = originId?.takeIf { isReadable(it, authContext) }?.let { recipeRepository.findById(it).orElse(null) }
         require(title.isNotBlank()) { "Recipe title must not be blank" }
         require(servingsCount > 0) { "servingsCount must be greater than zero" }
 
@@ -113,9 +134,10 @@ class RecipeCatalogService(
 
         val recipe =
             RecipeEntity(
-                id = UUID.randomUUID(),
+                id = recipeId ?: UUID.randomUUID(),
                 authorType = authorType,
                 authorId = currentUserId,
+                originRecipe = origin,
                 title = RecipePublicationRules.cleanTitle(title),
                 description = description,
                 instructions = instructions,
@@ -127,8 +149,20 @@ class RecipeCatalogService(
             )
 
         applyIngredientsAndCalculateNutrition(recipe, ingredients)
+        if (ingredients.isEmpty() && origin != null) {
+            // Пищевую ценность рецепта без состава взять неоткуда, кроме оригинала.
+            recipe.totalWeightG = origin.totalWeightG
+            recipe.caloriesPer100g = origin.caloriesPer100g
+            recipe.proteinsPer100g = origin.proteinsPer100g
+            recipe.fatsPer100g = origin.fatsPer100g
+            recipe.carbsPer100g = origin.carbsPer100g
+        }
         applyPublicationRules(recipe, wasPublic = false, authContext)
         val saved = recipeRepository.save(recipe)
+        if (origin != null) {
+            cardMarks.countCopy(MarkedCard.RECIPE, origin.id, currentUserId)
+            copyPhoto(from = origin, to = saved)
+        }
         logger.info("Created recipe id={} title='{}' by user={}", saved.id, saved.title, currentUserId)
         return saved
     }
@@ -165,6 +199,8 @@ class RecipeCatalogService(
 
         val previousWeightG = recipe.totalWeightG
         val wasPublic = recipe.visibility == PUBLIC
+        Hibernate.initialize(recipe.tags)
+        val before = contentOf(recipe)
         recipe.title = RecipePublicationRules.cleanTitle(title)
         recipe.description = description
         recipe.instructions = instructions
@@ -192,6 +228,10 @@ class RecipeCatalogService(
             recipe.carbsPer100g = BigDecimal.valueOf(carbsPer100g).setScale(2, RoundingMode.HALF_UP)
         }
 
+        // Изменённый автором рецепт снимается с публикации: другие видят только то, что он опубликовал.
+        if (wasPublic && !authContext.isAdmin && contentOf(recipe) != before) {
+            recipe.visibility = PRIVATE
+        }
         applyPublicationRules(recipe, wasPublic, authContext)
         val updated = recipeRepository.save(recipe)
         logger.info("Updated recipe id={} title='{}' overrideNutrition={}", updated.id, updated.title, overrideNutrition)
@@ -293,10 +333,7 @@ class RecipeCatalogService(
 
         val saved = recipeRepository.save(forked)
         cardMarks.countCopy(MarkedCard.RECIPE, origin.id, currentUserId)
-        recipeImages.findById(origin.id).ifPresent { photo ->
-            storeImage(saved.id, photo.content)
-            saved.imageId = origin.imageId
-        }
+        copyPhoto(from = origin, to = saved)
         logger.info("Forked recipe originId={} to newId={} for user={}", originRecipeId, saved.id, currentUserId)
         return saved
     }
@@ -363,6 +400,10 @@ class RecipeCatalogService(
             recipeRepository.findWithIngredientsById(recipeId)
                 ?: throw NoSuchElementException("Recipe with id $recipeId not found")
         checkWriteAccess(recipe, authContext)
+        // Новое или удалённое фото — тоже изменение рецепта: он снимается с публикации.
+        if (!authContext.isAdmin && recipe.visibility == PUBLIC && recipe.imageId != image?.id) {
+            recipe.visibility = PRIVATE
+        }
         if (image == null) {
             recipeImages.findById(recipeId).ifPresent { recipeImages.delete(it) }
             recipe.imageId = null
@@ -389,6 +430,53 @@ class RecipeCatalogService(
             .findById(readable.id)
             .orElseThrow { NoSuchElementException("Image $imageId not found") }
             .content
+    }
+
+    @Transactional(readOnly = true)
+    fun isReadable(
+        recipeId: UUID,
+        authContext: AuthContext,
+    ): Boolean {
+        val recipe = recipeRepository.findById(recipeId).orElse(null) ?: return false
+        return runCatching { checkReadAccess(recipe, authContext) }.isSuccess
+    }
+
+    /** Всё, что заполняет автор, кроме фото и статуса. */
+    private fun contentOf(recipe: RecipeEntity): List<Any?> =
+        listOf(
+            recipe.title,
+            recipe.description.orEmpty(),
+            recipe.instructions.orEmpty(),
+            recipe.servingsCount,
+            recipe.tags.sorted(),
+            recipe.ingredients
+                .map { item ->
+                    listOf(
+                        item.productId,
+                        item.productNameSnapshot,
+                        item.weightGrams.scaled(),
+                        item.caloriesPer100g?.scaled(),
+                        item.proteinsPer100g?.scaled(),
+                        item.fatsPer100g?.scaled(),
+                        item.carbsPer100g?.scaled(),
+                    ).toString()
+                }.sorted(),
+            recipe.caloriesPer100g.scaled(),
+            recipe.proteinsPer100g.scaled(),
+            recipe.fatsPer100g.scaled(),
+            recipe.carbsPer100g.scaled(),
+        )
+
+    private fun BigDecimal.scaled(): BigDecimal = setScale(2, RoundingMode.HALF_UP)
+
+    private fun copyPhoto(
+        from: RecipeEntity,
+        to: RecipeEntity,
+    ) {
+        recipeImages.findById(from.id).ifPresent { photo ->
+            storeImage(to.id, photo.content)
+            to.imageId = from.imageId
+        }
     }
 
     private fun storeImage(

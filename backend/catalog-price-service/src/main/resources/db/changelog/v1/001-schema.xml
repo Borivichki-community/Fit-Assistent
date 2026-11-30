@@ -74,7 +74,18 @@
             <column name="copies_count" type="INT" defaultValueNumeric="0">
                 <constraints nullable="false"/>
             </column>
+            <!-- Карточка, копией которой является эта. -->
+            <column name="origin_product_id" type="uuid"/>
         </createTable>
+
+        <addForeignKeyConstraint baseTableName="products" baseColumnNames="origin_product_id"
+                                 constraintName="fk_products_origin"
+                                 referencedTableName="products" referencedColumnNames="id"
+                                 onDelete="SET NULL"/>
+
+        <createIndex tableName="products" indexName="idx_products_origin">
+            <column name="origin_product_id"/>
+        </createIndex>
 
         <addUniqueConstraint tableName="products"
                              columnNames="barcode"

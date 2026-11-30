@@ -1,9 +1,11 @@
 package dev.andre.nutritionist.catalog.service
 
 import dev.andre.nutritionist.catalog.persistence.entity.ProductEntity
+import dev.andre.nutritionist.catalog.persistence.entity.ProductImageEntity
 import dev.andre.nutritionist.catalog.persistence.entity.RegionEntity
 import dev.andre.nutritionist.catalog.persistence.entity.RegionalPriceEntity
 import dev.andre.nutritionist.catalog.persistence.repository.KeysetSearchResult
+import dev.andre.nutritionist.catalog.persistence.repository.ProductImageJpaRepository
 import dev.andre.nutritionist.catalog.persistence.repository.ProductJpaRepository
 import dev.andre.nutritionist.catalog.persistence.repository.ProductSearchCriteria
 import dev.andre.nutritionist.catalog.persistence.repository.RegionJpaRepository
@@ -26,12 +28,15 @@ data class AveragePriceResult(
 )
 
 private const val PUBLIC = "PUBLIC"
+private const val PRIVATE = "PRIVATE"
+private const val NUTRITION_SCALE = 2
 
 @Service
 class CatalogService(
     private val productRepository: ProductJpaRepository,
     private val regionRepository: RegionJpaRepository,
     private val regionalPriceRepository: RegionalPriceJpaRepository,
+    private val productImageRepository: ProductImageJpaRepository,
 ) {
     @Transactional(readOnly = true)
     fun searchProducts(criteria: ProductSearchCriteria): KeysetSearchResult<ProductEntity> {
@@ -104,11 +109,48 @@ class CatalogService(
         regionId: UUID?,
         tags: Set<String> = emptySet(),
         isTrusted: Boolean = false,
+        productId: UUID? = null,
+        originId: UUID? = null,
     ): ProductEntity {
+        // Повтор запроса с тем же идентификатором не создаёт вторую карточку, а доводит первую до присланной.
+        val existing = productId?.let { productRepository.findById(it).orElse(null) }
+        if (existing != null) {
+            if (existing.authorId != authorId) throw SecurityException("Product id ${existing.id} is already taken")
+            return updateUserProduct(
+                productId = existing.id,
+                callerUserId = authorId,
+                isAdmin = false,
+                name = name,
+                barcode = barcode,
+                category = category,
+                caloriesPer100g = caloriesPer100g,
+                proteinsPer100g = proteinsPer100g,
+                fatsPer100g = fatsPer100g,
+                carbsPer100g = carbsPer100g,
+                visibility = visibility.takeIf { it == PUBLIC },
+                description = description,
+                manufacturer = manufacturer,
+                country = country,
+                shelfLife = shelfLife,
+                storageConditions = storageConditions,
+                price = price,
+                currency = currency,
+                unit = unit,
+                regionId = regionId,
+                tags = tags,
+                isTrusted = isTrusted,
+            )
+        }
+        // Недоступный или удалённый оригинал не мешает сохранить копию, просто без ссылки.
+        val origin =
+            originId
+                ?.let { productRepository.findById(it).orElse(null) }
+                ?.takeIf { it.visibility != PRIVATE || it.authorId == authorId }
         val normalizedBarcode = barcode?.trim()?.takeIf { it.isNotEmpty() }
         val product =
             ProductEntity(
-                id = UUID.randomUUID(),
+                id = productId ?: UUID.randomUUID(),
+                originProductId = origin?.id,
                 name = PublicationRules.cleanName(name),
                 barcode = normalizedBarcode,
                 category = category.trim().ifEmpty { "OTHER" },
@@ -129,6 +171,7 @@ class CatalogService(
             )
         applyPublicationRules(product, wasPublic = false, isAdmin = false, isTrusted = isTrusted)
         val saved = productRepository.saveAndFlush(product)
+        if (origin != null) copyPhoto(from = origin, to = saved)
         upsertOptionalPrice(
             product = saved,
             price = price,
@@ -169,6 +212,7 @@ class CatalogService(
             throw SecurityException("Only the product author or admin can update product $productId")
         }
         val wasPublic = product.visibility == PUBLIC
+        val before = contentOf(product)
         product.name = PublicationRules.cleanName(name)
         product.barcode = barcode?.trim()?.takeIf { it.isNotEmpty() }
         product.category = category.trim().ifEmpty { "OTHER" }
@@ -189,6 +233,10 @@ class CatalogService(
             product.tags.addAll(tags)
         }
 
+        // Изменённая автором карточка снимается с публикации: другие видят только то, что он опубликовал.
+        if (wasPublic && !isAdmin && (contentOf(product) != before || isNewPrice(product, price, unit, regionId))) {
+            product.visibility = PRIVATE
+        }
         applyPublicationRules(product, wasPublic, isAdmin, isTrusted)
         productRepository.saveAndFlush(product)
         upsertOptionalPrice(
@@ -218,6 +266,49 @@ class CatalogService(
         applyPublicationRules(product, wasPublic, isAdmin, isTrusted)
         productRepository.saveAndFlush(product)
         return getProductWithPrices(productId)
+    }
+
+    /** Всё, что заполняет автор, кроме цены, фото и статуса. */
+    private fun contentOf(product: ProductEntity): List<Any?> =
+        listOf(
+            product.name,
+            product.barcode,
+            product.category,
+            product.caloriesPer100g.rounded(),
+            product.proteinsPer100g.rounded(),
+            product.fatsPer100g.rounded(),
+            product.carbsPer100g.rounded(),
+            product.description,
+            product.manufacturer,
+            product.country,
+            product.shelfLife,
+            product.storageConditions,
+            product.tags.toSortedSet().toList(),
+        )
+
+    private fun BigDecimal.rounded(): BigDecimal = setScale(NUTRITION_SCALE, RoundingMode.HALF_UP)
+
+    private fun isNewPrice(
+        product: ProductEntity,
+        price: BigDecimal?,
+        unit: String,
+        regionId: UUID?,
+    ): Boolean {
+        if (price == null || price <= BigDecimal.ZERO) return false
+        val region = regionId ?: regionRepository.findByIsActiveTrue().firstOrNull()?.id ?: return false
+        val current = regionalPriceRepository.findByProductIdAndRegionId(product.id, region) ?: return true
+        return current.price.compareTo(price.rounded()) != 0 || current.unit != unit.ifBlank { "100G" }
+    }
+
+    private fun copyPhoto(
+        from: ProductEntity,
+        to: ProductEntity,
+    ) {
+        val imageId = from.imageId ?: return
+        val photo = productImageRepository.findById(from.id).orElse(null) ?: return
+        productImageRepository.save(ProductImageEntity(productId = to.id, content = photo.content))
+        to.imageId = imageId
+        productRepository.saveAndFlush(to)
     }
 
     /** Curators are trusted; private cards are the author's own business. */

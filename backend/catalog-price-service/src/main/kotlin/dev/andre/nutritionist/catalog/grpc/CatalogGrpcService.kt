@@ -303,32 +303,40 @@ class CatalogGrpcService(
         )
         val visibility = normalizeVisibility(request.visibility, defaultVisibility = "PRIVATE")
         val tags = parseTags(request.tagsList)
+        val requestedId = parseOptionalUuid(request.productId, "productId")
+        val originId = parseOptionalUuid(request.originProductId, "originProductId")
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to callerUserId))) {
             logger.info("createProduct called by userId={}, name={}, visibility={}", callerUserId, request.name, visibility)
             val product =
-                catalogService.createUserProduct(
-                    authorId = callerUserId,
-                    isTrusted = auth.isTrustedAuthor,
-                    name = request.name,
-                    barcode = request.barcode,
-                    category = request.category,
-                    caloriesPer100g = BigDecimal.valueOf(request.nutrition.caloriesPer100G),
-                    proteinsPer100g = BigDecimal.valueOf(request.nutrition.proteinsPer100G),
-                    fatsPer100g = BigDecimal.valueOf(request.nutrition.fatsPer100G),
-                    carbsPer100g = BigDecimal.valueOf(request.nutrition.carbsPer100G),
-                    visibility = visibility,
-                    description = request.description,
-                    manufacturer = request.manufacturer,
-                    country = request.country,
-                    shelfLife = request.shelfLife,
-                    storageConditions = request.storageConditions,
-                    price = if (request.hasPrice()) BigDecimal.valueOf(request.price) else null,
-                    currency = request.currency,
-                    unit = request.unit,
-                    regionId = regionId,
-                    tags = tags,
-                )
+                try {
+                    catalogService.createUserProduct(
+                        authorId = callerUserId,
+                        isTrusted = auth.isTrustedAuthor,
+                        name = request.name,
+                        barcode = request.barcode,
+                        category = request.category,
+                        caloriesPer100g = BigDecimal.valueOf(request.nutrition.caloriesPer100G),
+                        proteinsPer100g = BigDecimal.valueOf(request.nutrition.proteinsPer100G),
+                        fatsPer100g = BigDecimal.valueOf(request.nutrition.fatsPer100G),
+                        carbsPer100g = BigDecimal.valueOf(request.nutrition.carbsPer100G),
+                        visibility = visibility,
+                        description = request.description,
+                        manufacturer = request.manufacturer,
+                        country = request.country,
+                        shelfLife = request.shelfLife,
+                        storageConditions = request.storageConditions,
+                        price = if (request.hasPrice()) BigDecimal.valueOf(request.price) else null,
+                        currency = request.currency,
+                        unit = request.unit,
+                        regionId = regionId,
+                        tags = tags,
+                        productId = requestedId,
+                        originId = originId,
+                    )
+                } catch (ex: SecurityException) {
+                    throw Status.PERMISSION_DENIED.withDescription(ex.message).asException()
+                }
             catalogCacheService?.evictProduct(product.id)
             CreateProductResponse.newBuilder().setProduct(product.toProto(regionId)).build()
         }
