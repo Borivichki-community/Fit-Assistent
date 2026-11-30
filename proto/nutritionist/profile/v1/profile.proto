@@ -32,7 +32,7 @@ service ProfileService {
   rpc GetClientTargets(GetClientTargetsRequest) returns (GetClientTargetsResponse);
 
   // ReportClientError stores a crash or a problem reported by the user. Repeating a report_id is harmless.
-  rpc ReportClientError(ClientErrorReportRequest) returns (ClientErrorReportResponse);
+  rpc ReportClientError(ReportClientErrorRequest) returns (ReportClientErrorResponse);
 }
 
 enum GenderProto {
@@ -156,8 +156,8 @@ message GetClientTargetsResponse {
   double weekly_budget = 7;
 }
 
-// ClientErrorReportRequest never carries tokens or request bodies.
-message ClientErrorReportRequest {
+// ReportClientErrorRequest never carries tokens or request bodies.
+message ReportClientErrorRequest {
   // report_id is generated on the device once, so a retried upload is not stored twice.
   string report_id = 1;
   // kind is CRASH or USER_REPORT.
@@ -173,6 +173,6 @@ message ClientErrorReportRequest {
   int64 occurred_at_epoch_ms = 10;
 }
 
-message ClientErrorReportResponse {
+message ReportClientErrorResponse {
   bool accepted = 1;
 }

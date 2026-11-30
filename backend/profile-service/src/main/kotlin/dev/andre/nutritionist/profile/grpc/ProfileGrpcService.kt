@@ -1,7 +1,7 @@
 package dev.andre.nutritionist.profile.grpc
 
-import com.budgetntr.proto.profile.v1.ClientErrorReportRequest
-import com.budgetntr.proto.profile.v1.ClientErrorReportResponse
+import com.budgetntr.proto.profile.v1.ReportClientErrorRequest
+import com.budgetntr.proto.profile.v1.ReportClientErrorResponse
 import com.budgetntr.proto.profile.v1.GetAvatarRequest
 import com.budgetntr.proto.profile.v1.GetAvatarResponse
 import com.budgetntr.proto.profile.v1.GetClientTargetsRequest
@@ -150,7 +150,7 @@ class ProfileGrpcService(
         }
     }
 
-    override suspend fun reportClientError(request: ClientErrorReportRequest): ClientErrorReportResponse {
+    override suspend fun reportClientError(request: ReportClientErrorRequest): ReportClientErrorResponse {
         val caller = requireCaller()
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
             val accepted =
@@ -169,7 +169,7 @@ class ProfileGrpcService(
                     ),
                     caller.raw,
                 )
-            ClientErrorReportResponse.newBuilder().setAccepted(accepted).build()
+            ReportClientErrorResponse.newBuilder().setAccepted(accepted).build()
         }
     }
 
