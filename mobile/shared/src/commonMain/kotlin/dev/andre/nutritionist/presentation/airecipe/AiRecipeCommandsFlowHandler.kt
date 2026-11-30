@@ -4,6 +4,7 @@ import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.MealPlan
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.MenuSource
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RegionId
@@ -64,12 +65,12 @@ class AiRecipeCommandsFlowHandler(
                     flow<AiRecipeEvent> {
                         val days = period?.days ?: 1
                         val rejected = command.excludedTitles.map(::normalizedTitle).toSet()
-                        val generated = (1..days).fold(emptyList<List<Recipe>>()) { previousDays, day ->
+                        val generated = (1..days).fold(emptyList<GeneratedDay>()) { previousDays, day ->
                             emit(AiRecipeEvent.Internal.ProgressUpdated(
                                 if (period == null) "Подбираем ингредиенты…" else "Генерируем день $day из $days…",
                                 (day - 1f) / days,
                             ))
-                            val shownTitles = (command.excludedTitles + previousDays.flatten().map { it.title })
+                            val shownTitles = (command.excludedTitles + previousDays.flatMap { it.meals }.map { it.title })
                                 .distinct()
                                 .takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
                             val baseNote = listOf(prompt.query, prompt.dietaryPreference,
@@ -95,10 +96,17 @@ class AiRecipeCommandsFlowHandler(
                             } else {
                                 plan.meals
                             }
-                            previousDays + listOf(meals)
+                            previousDays + GeneratedDay(meals, isTemplate = plan.source == MenuSource.FALLBACK)
                         }
-                        if (period == null) emit(AiRecipeEvent.Internal.RecipeGenerated(generated.single().single()))
-                        else emit(AiRecipeEvent.Internal.PlanGenerated(generated))
+                        if (period == null) {
+                            val single = generated.single()
+                            emit(AiRecipeEvent.Internal.RecipeGenerated(single.meals.single(), single.isTemplate))
+                        } else {
+                            emit(AiRecipeEvent.Internal.PlanGenerated(
+                                days = generated.map { it.meals },
+                                templateDays = generated.mapIndexedNotNull { index, day -> (index + 1).takeIf { day.isTemplate } },
+                            ))
+                        }
                     }.catch { emit(AiRecipeEvent.Internal.GenerationFailed(it)) }.collect { emit(it) }
                 }
                 is AiRecipeCommand.AddRecipeToDiary -> {
@@ -134,6 +142,8 @@ class AiRecipeCommandsFlowHandler(
             ingredient.copy(cost = ingredient.cost ?: computed)
         })
     }
+
+    private data class GeneratedDay(val meals: List<Recipe>, val isTemplate: Boolean)
 
     private companion object {
         const val GENERATION_ATTEMPTS = 3

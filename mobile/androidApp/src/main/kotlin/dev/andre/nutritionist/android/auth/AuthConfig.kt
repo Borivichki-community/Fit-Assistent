@@ -18,8 +18,12 @@ data class AuthConfig(
     val scope: String = DEFAULT_SCOPE,
 ) {
     /** Страница аккаунта Keycloak того же realm: пароль и активные сеансы. */
-    fun accountConsoleUri(): Uri =
-        Uri.parse(discoveryUri.toString().removeSuffix("/.well-known/openid-configuration") + "/account")
+    fun accountConsoleUri(): Uri = Uri.parse(realmUrl() + "/account")
+
+    /** Адрес завершения сеанса того же realm. */
+    fun logoutUri(): Uri = Uri.parse(realmUrl() + "/protocol/openid-connect/logout")
+
+    private fun realmUrl(): String = discoveryUri.toString().removeSuffix("/.well-known/openid-configuration")
 
     companion object {
         fun forHost(host: String): AuthConfig {

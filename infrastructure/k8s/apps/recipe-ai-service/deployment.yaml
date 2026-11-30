@@ -51,11 +51,14 @@ spec:
               value: prod,gateway
             - name: RECIPE_LLM_MODEL
               value: gemini-flash-lite-latest
+            # Ключ не хранится в репозитории: секрет создают на сервере (scripts/windows/set-llm-key.ps1).
+            # Без него сервис работает и отдаёт шаблонные блюда.
             - name: RECIPE_LLM_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: recipe-ai-service-secret
-                  key: RECIPE_LLM_API_KEY
+                  name: recipe-llm
+                  key: api-key
+                  optional: true
           resources:
             requests:
               cpu: 200m

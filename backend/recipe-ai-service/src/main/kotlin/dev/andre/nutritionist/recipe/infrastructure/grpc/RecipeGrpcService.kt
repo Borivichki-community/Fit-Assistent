@@ -122,6 +122,7 @@ import org.springframework.grpc.server.GlobalServerInterceptor
 import org.springframework.grpc.server.service.GrpcService
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
+import java.security.Principal
 import java.util.Base64
 import java.util.UUID
 import javax.net.ssl.SSLPeerUnverifiedException
@@ -938,8 +939,10 @@ class RecipeIdentityInterceptor : ServerInterceptor {
                 null
             }
         val subject = headers.getAll(CatalogClient.userHeader)?.singleOrNull()?.takeIf { it.isNotBlank() && it.length <= 255 }
-        val devBypass = headers.get(CatalogClient.devBypassHeader) == "true"
-        if ((peer != gatewayPrincipal && !devBypass) || subject == null) {
+        // Заголовку dev-bypass верят только без TLS: в режиме gateway каждый клиент приходит с сертификатом.
+        val devBypass = session == null && headers.get(CatalogClient.devBypassHeader) == "true"
+        val trusted = devBypass || isTrustedPeer(peer, call.methodDescriptor.fullMethodName)
+        if (!trusted || subject == null) {
             call.close(Status.UNAUTHENTICATED.withDescription("Authenticated gateway and identity required"), Metadata())
             return object : ServerCall.Listener<ReqT>() {}
         }
@@ -958,6 +961,12 @@ class RecipeIdentityInterceptor : ServerInterceptor {
 
         return Contexts.interceptCall(context, call, headers, next)
     }
+
+    /** Шлюз вызывает любые методы, а соседние сервисы — только проверку тренерского доступа. */
+    private fun isTrustedPeer(
+        peer: Principal?,
+        method: String,
+    ): Boolean = peer == gatewayPrincipal || (peer == servicePrincipal && method in serviceMethods)
 
     private fun parseRoles(rolesHeader: String?): Set<String> {
         val trimmed = decodeRolesHeader(rolesHeader?.trim().orEmpty())
@@ -987,6 +996,10 @@ class RecipeIdentityInterceptor : ServerInterceptor {
         internal val feedbackKey: Context.Key<String> = Context.key("recipe-feedback-key")
         private val idempotencyHeader = Metadata.Key.of("idempotency-key", Metadata.ASCII_STRING_MARSHALLER)
         private val gatewayPrincipal = X500Principal("CN=fitassistant-envoy")
+
+        // Общий клиентский сертификат diary-service и profile-service.
+        private val servicePrincipal = X500Principal("CN=fitassistant-diary")
+        private val serviceMethods = setOf(RecipeAiServiceGrpc.getCheckCoachAccessMethod().fullMethodName)
         private val tracePattern = Regex("00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}")
     }
 }

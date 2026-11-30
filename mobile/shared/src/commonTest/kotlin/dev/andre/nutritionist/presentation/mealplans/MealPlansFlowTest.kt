@@ -2,12 +2,16 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealPlanItem
+import dev.andre.nutritionist.domain.model.MealPlanItemId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.PlanItemType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.model.withItem
 import dev.andre.nutritionist.domain.usecase.ApplyMealPlanDayToDiaryUseCase
 import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
 import dev.andre.nutritionist.fake.FakeCoachingRepository
@@ -87,16 +91,32 @@ class MealPlansFlowTest {
                         accessMode = AccessMode.FREE,
                         priceMinor = 0L,
                         visibility = ContentVisibility.PRIVATE,
-                        starterRecipe = starterRecipe,
                     ),
                 ),
             ).toList().single(),
         ).plan
 
+        assertEquals(emptyList(), created.days, "Новый план не должен получать блюда сам")
+        val dish = MealPlanItem(
+            id = MealPlanItemId("item-1"),
+            planId = created.id,
+            dayNumber = 1,
+            mealSlot = MealType.LUNCH,
+            itemType = PlanItemType.RECIPE,
+            itemId = starterRecipe.id.raw,
+            nameSnapshot = starterRecipe.title,
+            weightGrams = 300.0,
+            nutrition = starterRecipe.nutrition * 3.0,
+            estimatedCost = starterRecipe.estimatedCost,
+        )
+
         val published = assertIs<MealPlansEvent.Internal.PlanSaved>(
             handler.handle(
                 flowOf(
-                    MealPlansCommand.UpdatePlan(created.copy(visibility = ContentVisibility.PUBLIC), "Опубликовано"),
+                    MealPlansCommand.UpdatePlan(
+                        created.withItem(dish).copy(visibility = ContentVisibility.PUBLIC),
+                        "Опубликовано",
+                    ),
                 ),
             ).toList().single(),
         ).plan

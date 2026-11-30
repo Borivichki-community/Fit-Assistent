@@ -24,6 +24,8 @@ data class RecipeDetailState(
     val isEditable: Boolean = false,
     val mealRecordId: MealRecordId? = null,
     val targetMealType: MealType = MealType.LUNCH,
+    /** Слот задан извне или выбран пользователем, поэтому загрузка блюда его не меняет. */
+    val isMealTypeChosen: Boolean = false,
     val dateEpochMs: Long = 0L,
     val currentUserId: UserId? = null,
     val authorId: UserId? = null,

@@ -30,6 +30,10 @@ sealed class DomainError(
     data class Conflict(val details: String) :
         DomainError("Conflict: $details")
 
+    /** Сервер отказал из-за исчерпанного лимита, например дневного лимита генераций. */
+    data class LimitReached(val details: String) :
+        DomainError("Limit reached: $details")
+
     data class NetworkUnavailable(val details: String, override val cause: Throwable? = null) :
         DomainError("Network unavailable: $details", cause)
 

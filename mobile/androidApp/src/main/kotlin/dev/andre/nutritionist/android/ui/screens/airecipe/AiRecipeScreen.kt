@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -141,6 +142,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        c.notice?.let { AiTemplateNotice(it) }
                         Text(
                             text = c.title,
                             color = Color.White,
@@ -239,6 +241,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        c.notice?.let { AiTemplateNotice(it) }
                         c.days.forEach { (day, meals) -> AiPlanDayCard(day = day, meals = meals) }
                     }
                     OutlinedButton(
@@ -283,6 +286,25 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
             }
         }
     }
+}
+
+/** Предупреждение, что результат собран без ИИ. */
+@Composable
+private fun AiTemplateNotice(text: String) {
+    val shape = RoundedCornerShape(14.dp)
+    Text(
+        text = text,
+        color = Color(0xFFFDE68A),
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color(0xFF2A2314))
+            .border(1.dp, Color(0xFF854D0E), shape)
+            .padding(12.dp)
+            .testTag("ai_template_notice"),
+    )
 }
 
 @Composable

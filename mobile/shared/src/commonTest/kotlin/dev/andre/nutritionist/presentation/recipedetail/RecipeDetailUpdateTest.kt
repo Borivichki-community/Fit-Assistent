@@ -1,11 +1,13 @@
 package dev.andre.nutritionist.presentation.recipedetail
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.RegionalPrice
@@ -70,6 +72,28 @@ class RecipeDetailUpdateTest {
         val draft = RecipeDetailUpdate.buildDraftRecipe(stateAfterAttempt)
         assertEquals(230.0, draft.nutrition.calories)
         assertFalse(draft.overrideNutrition)
+    }
+
+    @Test
+    fun `slot chosen in the diary survives loading a dish of another meal type`() {
+        val recipe = Recipe(
+            id = RecipeId("soup"),
+            title = "Борщ",
+            nutrition = NutritionFacts(100.0, 5.0, 3.0, 8.0),
+            mealType = MealType.LUNCH,
+        )
+        val loaded = RecipeDetailEvent.Internal.Loaded(recipe, null, emptyMap(), null, false, 2_000)
+
+        val fromSlot = requireNotNull(
+            update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(recipeId = recipe.id, mealType = MealType.BREAKFAST)).state,
+        )
+        assertEquals(MealType.BREAKFAST, requireNotNull(update.update(fromSlot, loaded).state).targetMealType)
+
+        val fromCatalog = requireNotNull(
+            update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(recipeId = recipe.id)).state,
+        )
+        val dinnerDish = loaded.copy(recipe = recipe.copy(mealType = MealType.DINNER))
+        assertEquals(MealType.DINNER, requireNotNull(update.update(fromCatalog, dinnerDish).state).targetMealType)
     }
 
     @Test

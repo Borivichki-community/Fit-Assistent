@@ -29,7 +29,7 @@ object GrpcErrorMapper {
             Status.Code.ABORTED -> DomainError.ConcurrentModification(description)
             Status.Code.INVALID_ARGUMENT -> DomainError.ValidationError(field = "argument", reason = description)
             Status.Code.FAILED_PRECONDITION -> DomainError.ValidationError(field = "precondition", reason = description)
-            Status.Code.RESOURCE_EXHAUSTED -> DomainError.BudgetExceededError(requiredMinor = 0L, maximumMinor = 0L)
+            Status.Code.RESOURCE_EXHAUSTED -> DomainError.LimitReached(description)
             Status.Code.CANCELLED -> DomainError.NetworkUnavailable(details = "Request was cancelled", cause = throwable)
             Status.Code.OK -> DomainError.Unknown("Status OK treated as error")
             Status.Code.UNKNOWN,

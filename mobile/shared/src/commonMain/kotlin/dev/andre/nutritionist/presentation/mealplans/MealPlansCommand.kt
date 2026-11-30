@@ -27,7 +27,6 @@ sealed interface MealPlansCommand {
         val accessMode: AccessMode,
         val priceMinor: Long,
         val visibility: ContentVisibility,
-        val starterRecipe: Recipe?,
     ) : MealPlansCommand
 
     data class UpdatePlan(val plan: MealPlanTemplate, val message: String?) : MealPlansCommand

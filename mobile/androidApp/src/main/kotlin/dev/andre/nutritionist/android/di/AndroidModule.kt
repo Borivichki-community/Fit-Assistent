@@ -21,6 +21,7 @@ import dev.andre.nutritionist.android.auth.AuthIntentProvider
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.auth.AuthRepositoryImpl
 import dev.andre.nutritionist.android.auth.AuthStorage
+import dev.andre.nutritionist.android.auth.KeycloakSessionTerminator
 import dev.andre.nutritionist.android.auth.AuthUiStateMapper
 import dev.andre.nutritionist.android.auth.AuthUpdate
 import dev.andre.nutritionist.android.auth.AuthViewModel
@@ -69,6 +70,11 @@ val authModule = module {
             dispatchers = get(),
             authConfig = get(),
             pendingAuthorization = get(),
+            sessionTerminator = KeycloakSessionTerminator(
+                authConfig = get(),
+                connectionBuilder = AppAuthConnectionBuilder,
+                dispatchers = get(),
+            ),
         )
     } bind AuthRepository::class bind AuthTokenProvider::class
     single<UserIdProvider> { UserIdProvider { get<AuthRepository>().getUserId() } }

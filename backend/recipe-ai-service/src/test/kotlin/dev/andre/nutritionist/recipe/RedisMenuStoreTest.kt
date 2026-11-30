@@ -14,6 +14,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory
@@ -63,6 +64,11 @@ class RedisMenuStoreTest {
                         }.awaitAll()
                         .count { it }
                 assertEquals(3, successful)
+
+                // Возвращённая попытка снова доступна, и только одна.
+                store.releaseAttempt(user)
+                store.reserveAttempt(user)
+                assertThrows(QuotaExceeded::class.java) { runBlocking { store.reserveAttempt(user) } }
             }
         } finally {
             connection.destroy()

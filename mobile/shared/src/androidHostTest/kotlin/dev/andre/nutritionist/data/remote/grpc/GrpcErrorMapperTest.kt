@@ -55,6 +55,15 @@ class GrpcErrorMapperTest {
     }
 
     @Test
+    fun mapResourceExhaustedToLimitReachedNotToBudget() {
+        val error = GrpcErrorMapper.map(
+            StatusRuntimeException(Status.RESOURCE_EXHAUSTED.withDescription("Daily generation quota exhausted")),
+        )
+
+        assertEquals(DomainError.LimitReached("Daily generation quota exhausted"), error)
+    }
+
+    @Test
     fun mapAbortedToConcurrentModification() {
         val ex = StatusRuntimeException(Status.ABORTED.withDescription("Optimistic lock failure"))
         val error = GrpcErrorMapper.map(ex)

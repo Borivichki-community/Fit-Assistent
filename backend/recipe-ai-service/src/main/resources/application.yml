@@ -75,5 +75,6 @@ recipe:
   model: ${RECIPE_LLM_MODEL:gemini-2.5-flash}
   llm-api-key: ${RECIPE_LLM_API_KEY:}
   warmup-targets: ${RECIPE_WARMUP_TARGETS:}
+  daily-attempt-limit: ${RECIPE_DAILY_ATTEMPT_LIMIT:10}
   input-usd-per-million: ${RECIPE_LLM_INPUT_USD_PER_MILLION:}
   output-usd-per-million: ${RECIPE_LLM_OUTPUT_USD_PER_MILLION:}

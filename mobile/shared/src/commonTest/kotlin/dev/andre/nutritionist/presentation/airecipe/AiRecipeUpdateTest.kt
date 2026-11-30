@@ -31,6 +31,21 @@ class AiRecipeUpdateTest {
     }
 
     @Test
+    fun exhaustedLimitIsNotReportedAsSmallBudget() {
+        val generating = requireNotNull(update.update(initial, AiRecipeEvent.Ui.GenerateClicked).state)
+
+        val failed = update.update(
+            generating,
+            AiRecipeEvent.Internal.GenerationFailed(dev.andre.nutritionist.domain.error.DomainError.LimitReached("quota")),
+        )
+
+        assertEquals(
+            AiRecipeState.Content.Error("Лимит генераций на сегодня исчерпан. Попробуйте завтра."),
+            failed.state?.content,
+        )
+    }
+
+    @Test
     fun generationSaveAndRetry() {
         val generating = requireNotNull(update.update(initial, AiRecipeEvent.Ui.GenerateClicked).state)
         assertIs<AiRecipeState.Content.Generating>(generating.content)

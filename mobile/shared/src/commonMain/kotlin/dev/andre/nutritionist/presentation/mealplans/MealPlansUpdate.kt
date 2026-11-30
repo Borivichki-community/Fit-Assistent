@@ -152,7 +152,6 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                         accessMode = state.accessMode,
                         priceMinor = priceMinor,
                         visibility = state.visibility,
-                        starterRecipe = state.recipes.firstOrNull(),
                     ),
                 )
             }
