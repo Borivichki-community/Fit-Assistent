@@ -151,8 +151,9 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
         return deleteMealPlanHandler?.invoke() ?: Result.failure(UnsupportedOperationException("Not configured"))
     }
 
-    override suspend fun listCoachLinks(statusFilter: CoachLinkStatus?): Result<List<CoachStudentLink>> =
-        Result.failure(UnsupportedOperationException("Not configured"))
+    var coachLinks: Result<List<CoachStudentLink>> = Result.failure(UnsupportedOperationException("Not configured"))
+
+    override suspend fun listCoachLinks(statusFilter: CoachLinkStatus?): Result<List<CoachStudentLink>> = coachLinks
 
     override suspend fun inviteStudent(
         studentId: UserId,

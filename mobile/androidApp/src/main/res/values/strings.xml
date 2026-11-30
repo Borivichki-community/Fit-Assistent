@@ -310,6 +310,8 @@
     <string name="assigned_pick_date">Change date</string>
     <string name="assigned_browse">All available menus</string>
     <string name="assigned_refresh">Refresh</string>
+    <string name="assigned_expand">Show by days</string>
+    <string name="assigned_collapse">Collapse</string>
     <string name="assigned_more_dishes">And %1$d more dishes</string>
 
 

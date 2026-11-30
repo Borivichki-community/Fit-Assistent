@@ -15,6 +15,8 @@ import dev.andre.nutritionist.android.settings.SharedPreferencesAppSettingsRepos
 import dev.andre.nutritionist.android.links.PendingCardLinks
 import dev.andre.nutritionist.data.local.CardMarkOutbox
 import dev.andre.nutritionist.data.local.FileCardMarkOutbox
+import dev.andre.nutritionist.android.coaching.FileCoachLinkCache
+import dev.andre.nutritionist.domain.repository.CoachLinkCache
 import dev.andre.nutritionist.android.menu.FileMenuDraftStore
 import dev.andre.nutritionist.domain.repository.MenuDraftStore
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
@@ -123,6 +125,9 @@ val settingsModule = module {
         SharedPreferencesAppSettingsRepository(context = get(), dispatchers = get())
     }
     single<PlatformCache> { AndroidFileCache(context = get(), dispatchers = get()) }
+    single<CoachLinkCache> {
+        FileCoachLinkCache(File(get<Context>().filesDir, "coach_links"), dispatchers = get())
+    }
     single<MenuDraftStore> {
         FileMenuDraftStore(File(get<Context>().filesDir, "menu_drafts"), dispatchers = get())
     }

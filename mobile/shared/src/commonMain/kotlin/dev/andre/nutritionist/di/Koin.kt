@@ -322,6 +322,8 @@ val dataModule: Module = module {
             remoteDataSource = get(),
             coaching = get(),
             dispatchers = get(),
+            linkCache = getOrNull(),
+            userIdProvider = getOrNull(),
         )
     }
 }
