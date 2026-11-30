@@ -141,16 +141,25 @@ private fun RecipeOptionCard(
                 ) {
                     Text(stringResource(R.string.plans_add))
                 }
-                TextButton(onClick = { onEvent(MealPlansEvent.Ui.LogRecipeToDiaryClicked(recipe.id)) }) {
+                TextButton(
+                    onClick = { onEvent(MealPlansEvent.Ui.LogRecipeToDiaryClicked(recipe.id)) },
+                    enabled = !isSubmitting,
+                ) {
                     Text(stringResource(R.string.plans_log))
                 }
                 if (recipe.canFork) {
-                    TextButton(onClick = { onEvent(MealPlansEvent.Ui.ForkRecipeClicked(recipe.id)) }) {
+                    TextButton(
+                        onClick = { onEvent(MealPlansEvent.Ui.ForkRecipeClicked(recipe.id)) },
+                        enabled = !isSubmitting,
+                    ) {
                         Text(stringResource(R.string.plans_fork))
                     }
                 }
                 if (recipe.canPublish) {
-                    TextButton(onClick = { onEvent(MealPlansEvent.Ui.PublishRecipeClicked(recipe.id)) }) {
+                    TextButton(
+                        onClick = { onEvent(MealPlansEvent.Ui.PublishRecipeClicked(recipe.id)) },
+                        enabled = !isSubmitting,
+                    ) {
                         Text(stringResource(R.string.plans_publish))
                     }
                 }

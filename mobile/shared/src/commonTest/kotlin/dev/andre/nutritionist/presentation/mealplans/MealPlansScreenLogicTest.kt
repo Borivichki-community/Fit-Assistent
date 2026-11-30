@@ -121,6 +121,21 @@ class MealPlansScreenLogicTest {
     }
 
     @Test
+    fun repeatedTapsRunRecipeActionOnceUntilItIsFinished() {
+        val recipeId = RecipeId("recipe")
+        val tap = MealPlansEvent.Ui.ForkRecipeClicked(recipeId)
+        val first = update.update(state, tap)
+        val busy = requireNotNull(first.state)
+
+        assertEquals(MealPlansCommand.ForkRecipe(recipeId), first.commands.single())
+        assertTrue(update.update(busy, tap).commands.isEmpty())
+        assertTrue(update.update(busy, MealPlansEvent.Ui.PublishRecipeClicked(recipeId)).commands.isEmpty())
+
+        val done = requireNotNull(update.update(busy, MealPlansEvent.Internal.ActionSucceeded("Готово")).state)
+        assertEquals(MealPlansCommand.ForkRecipe(recipeId), update.update(done, tap).commands.single())
+    }
+
+    @Test
     fun unsavedRemovalIsRolledBackWithoutNetwork() {
         val removed = requireNotNull(update.update(state, MealPlansEvent.Ui.ItemRemoveClicked(porridge.id)).state)
         val failed = update.update(

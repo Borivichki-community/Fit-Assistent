@@ -59,6 +59,7 @@ class ProfileUpdate : DslUpdate<ProfileState, ProfileEvent, ProfileCommand, Prof
                 }
             }
             is ProfileEvent.Ui.SaveOnboardingProfile -> {
+                if (state.isSaving) return@update
                 val profile = event.data.toProfile(event.userId)
                 val displayName = listOf(event.data.firstName, event.data.lastName)
                     .filter { it.isNotBlank() }
@@ -76,6 +77,7 @@ class ProfileUpdate : DslUpdate<ProfileState, ProfileEvent, ProfileCommand, Prof
                 commands(ProfileCommand.UpdateProfile(profile))
             }
             is ProfileEvent.Ui.UpdateProfile -> {
+                if (state.isSaving) return@update
                 state { copy(content = ProfileState.Content.Loading, isSaving = true) }
                 commands(ProfileCommand.UpdateProfile(event.profile))
             }
