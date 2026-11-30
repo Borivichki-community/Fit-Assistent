@@ -132,9 +132,24 @@ try {
         Start-Sleep 2
     }
     if (!$ready) { throw 'Kubernetes API did not become ready.' }
+    . "$PSScriptRoot/release-state.ps1"
+    Remove-StuckHelmRecord $ctx 'envoy-gateway-system' 'envoy-gateway'
+    Remove-StuckHelmRecord $ctx $ns $release
     $deployed = @(Invoke-DevHelm list -n $ns --deployed --short)
     $old = if ($deployed -contains $release) { Invoke-DevHelm get values $release -n $ns -o json | Out-String | ConvertFrom-Json }
-    if ($old.revision -ne $commit -or $old.phoneHost -ne $ip -or $old.chartFingerprint -ne $chartFingerprint) {
+    $changed = $old.revision -ne $commit -or $old.phoneHost -ne $ip -or $old.chartFingerprint -ne $chartFingerprint
+    $outdated = @()
+    if ($changed -and $old -and $old.revision -ne 'bootstrap') {
+        # Checked before the long build: such a deployment would only end in crashing pods.
+        Invoke-DevKubectl -n $ns rollout status statefulset/postgres --timeout=10m
+        $outdated = @(Get-OutdatedDatabases $ctx $ns $source)
+    }
+    if ($outdated.Count) {
+        $advice = "The tables in $($outdated -join ', ') were made by an older version and cannot be upgraded. " +
+            'Run 12-Reset-databases.cmd: it deletes the application data, login accounts stay.'
+        if ($Action -eq 'Update') { throw $advice }
+        Write-Warning "$advice Nothing new was deployed."
+    } elseif ($changed) {
         $helmfile = Get-Content infrastructure/k8s/charts/helmfile.yaml -Raw
         $gateway = [regex]::Match($helmfile,'(?ms)^  - name: envoy-gateway\r?\n    namespace:.*?(?=^  - name:|\z)').Value
         $version = [regex]::Match($gateway,'(?m)^    version: "(v[\d.]+)"').Groups[1].Value
@@ -164,7 +179,8 @@ try {
         Invoke-DevHelm @upgrade
 
     }
-    Invoke-DevKubectl -n $ns rollout status deployment --timeout=5m
+    # With outdated tables some pods cannot start, and the forwarding below must still work.
+    if (!$outdated.Count) { Invoke-DevKubectl -n $ns rollout status deployment --timeout=5m }
 } finally {
     if (Test-Path -LiteralPath $stage) {
         $resolved=(Resolve-Path -LiteralPath $stage).Path

@@ -41,6 +41,7 @@ foreach ($app in $databases.Keys) {
     $replicas[$app] = if ($count -match '^[1-9]\d*$') { [int]$count } else { 1 }
 }
 
+$isDeployed = $false
 try {
     foreach ($app in $databases.Keys) {
         Invoke-ResetKubectl scale "deployment/$app" --replicas=0 | Write-Host
@@ -53,10 +54,17 @@ try {
     }
     Write-Host 'Databases are empty. Deploying develop...'
     & "$PSScriptRoot/server.ps1" -Action Update -NoForward
+    $isDeployed = $true
 } finally {
-    # Helm may keep the zero set above, so the previous number of pods is restored here.
+    # Helm may keep the zero set above, so the previous number of pods is restored here. After a failed
+    # deployment the pods stay stopped: an old version would create its old tables in the empty databases.
     foreach ($app in $databases.Keys) {
-        & kubectl --context $Context -n $Namespace scale "deployment/$app" "--replicas=$($replicas[$app])" | Write-Host
+        $count = if ($isDeployed) { $replicas[$app] } else { 0 }
+        & kubectl --context $Context -n $Namespace scale "deployment/$app" "--replicas=$count" | Write-Host
+    }
+    if (-not $isDeployed) {
+        Write-Host 'The deployment failed, the services are left stopped.'
+        Write-Host 'Fix the error above and run 12-Reset-databases.cmd again.'
     }
 }
 
