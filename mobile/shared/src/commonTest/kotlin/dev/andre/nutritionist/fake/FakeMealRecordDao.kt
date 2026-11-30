@@ -71,6 +71,16 @@ class FakeMealRecordDao : MealRecordDao {
         change(userId, id) { it.copy(isDeleted = true, syncStatus = status) }
     }
 
+    override suspend fun markSynced(userId: String, id: String) {
+        failIfAsked()
+        change(userId, id) { if (it.isDeleted) it else it.copy(syncStatus = "SYNCED") }
+    }
+
+    override suspend fun getDeletedIds(userId: String): List<String> {
+        failIfAsked()
+        return own(userId).filter { it.isDeleted }.map { it.id }
+    }
+
     override fun getDailyRecordsFlow(userId: String, fromEpoch: Long, toEpoch: Long): Flow<List<MealRecordEntity>> {
         return recordsFlow.map { list ->
             list.filter { it.userId == userId && !it.isDeleted && it.recordedAtEpoch in fromEpoch..toEpoch }

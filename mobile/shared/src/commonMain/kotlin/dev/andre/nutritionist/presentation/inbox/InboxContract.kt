@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.inbox
 
 import dev.andre.nutritionist.domain.model.CoachLinkId
+import dev.andre.nutritionist.domain.model.CoachingEventId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.usecase.Inbox
 
@@ -22,6 +23,8 @@ sealed interface InboxEvent {
         data object Refresh : Ui
         data class AnswerClicked(val linkId: CoachLinkId, val accept: Boolean) : Ui
         data class ItemClicked(val key: String) : Ui
+        data class DeleteClicked(val key: String) : Ui
+        data object ClearAllClicked : Ui
     }
 
     sealed interface Internal : InboxEvent {
@@ -35,6 +38,7 @@ sealed interface InboxEvent {
 sealed interface InboxCommand {
     data class Load(val userId: UserId) : InboxCommand
     data class Answer(val linkId: CoachLinkId, val accept: Boolean) : InboxCommand
+    data class Delete(val userId: UserId, val ids: List<CoachingEventId>) : InboxCommand
 }
 
 /** Экран, на котором виден предмет уведомления. */

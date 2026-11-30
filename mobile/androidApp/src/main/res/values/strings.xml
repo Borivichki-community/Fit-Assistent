@@ -563,5 +563,7 @@
     <string name="post_auth_switch_account">Use another account</string>
     <string name="inbox_title">Notifications</string>
     <string name="inbox_empty">No notifications yet</string>
+    <string name="inbox_clear_all">Clear all</string>
+    <string name="inbox_delete">Delete</string>
     <string name="inbox_unread_indicator">Unread notifications</string>
 </resources>

@@ -259,11 +259,15 @@ val dataModule: Module = module {
         )
     }
     single { InboxIndicator(coachingRepository = get(), settingsRepository = get()) }
+    single<dev.andre.nutritionist.domain.repository.InboxCache> {
+        dev.andre.nutritionist.data.repository.InboxCacheImpl(dao = get<AppDatabase>().inboxEventDao(), dispatchers = get())
+    }
     factory {
         GetInboxUseCase(
             coachingRepository = get(),
             socialRepository = get(),
             settingsRepository = get(),
+            cache = get(),
             dispatchers = get(),
         )
     }
@@ -313,7 +317,7 @@ val presentationModule: Module = module {
     factory { SettingsViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
 
     factory { InboxUpdate() }
-    factory { InboxCommandsFlowHandler(getInbox = get(), coachingRepository = get(), indicator = get()) }
+    factory { InboxCommandsFlowHandler(getInbox = get(), coachingRepository = get(), indicator = get(), cache = get()) }
     factory { InboxUiStateMapper() }
     factory { InboxViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
     factory { InboxBadgeViewModel(indicator = get()) }

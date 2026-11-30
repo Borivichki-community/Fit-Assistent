@@ -51,6 +51,14 @@ interface MealRecordDao {
     @Query("UPDATE meal_records SET is_deleted = 1, sync_status = :status WHERE user_id = :userId AND id = :id")
     suspend fun markAsDeleted(userId: String, id: String, status: String = "DELETED_PENDING")
 
+    /** Отмечает отправленную запись. Удалённую, пока шла отправка, не трогает: удаление ещё предстоит отправить. */
+    @Query("UPDATE meal_records SET sync_status = 'SYNCED' WHERE user_id = :userId AND id = :id AND is_deleted = 0")
+    suspend fun markSynced(userId: String, id: String)
+
+    /** Все локально удалённые записи, в том числе те, чьё удаление пока не удалось отправить. */
+    @Query("SELECT id FROM meal_records WHERE user_id = :userId AND is_deleted = 1")
+    suspend fun getDeletedIds(userId: String): List<String>
+
     @Query(
         "SELECT * FROM meal_records WHERE user_id = :userId AND is_deleted = 0 " +
             "AND recorded_at_epoch BETWEEN :fromEpoch AND :toEpoch ORDER BY recorded_at_epoch ASC",

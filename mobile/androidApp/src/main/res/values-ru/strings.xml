@@ -563,5 +563,7 @@
     <string name="post_auth_switch_account">Войти в другой аккаунт</string>
     <string name="inbox_title">Уведомления</string>
     <string name="inbox_empty">Пока нет уведомлений</string>
+    <string name="inbox_clear_all">Очистить все</string>
+    <string name="inbox_delete">Удалить</string>
     <string name="inbox_unread_indicator">Есть непрочитанные уведомления</string>
 </resources>

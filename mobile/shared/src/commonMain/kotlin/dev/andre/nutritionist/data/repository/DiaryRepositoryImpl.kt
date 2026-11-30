@@ -57,7 +57,7 @@ class DiaryRepositoryImpl(
                 // d. If remote call succeeded -> update Room status to SYNCED
                 if (remoteResult.isSuccess) {
                     val syncedRecord = pendingRecord.copy(syncStatus = SyncStatus.SYNCED)
-                    dao.updateSyncStatus(owner, pendingRecord.id.raw, SyncStatus.SYNCED.name)
+                    dao.markSynced(owner, pendingRecord.id.raw)
                     syncedRecord
                 } else {
                     val error = remoteResult.exceptionOrNull()
@@ -81,7 +81,7 @@ class DiaryRepositoryImpl(
                 val remoteResult = remoteDataSource.updateEntry(updatedPending)
                 if (remoteResult.isSuccess) {
                     val synced = updatedPending.copy(syncStatus = SyncStatus.SYNCED)
-                    dao.updateSyncStatus(owner, updatedPending.id.raw, SyncStatus.SYNCED.name)
+                    dao.markSynced(owner, updatedPending.id.raw)
                     synced
                 } else {
                     val error = remoteResult.exceptionOrNull()
@@ -163,8 +163,7 @@ class DiaryRepositoryImpl(
             remoteResult.fold(
                 onSuccess = { remoteRecords ->
                     if (owner != null) claim(owner, remoteRecords.map { it.id.raw })
-                    val deletedIds = owner?.let { dao.getPendingDeletedRecords(it) }.orEmpty()
-                        .mapTo(HashSet()) { it.id }
+                    val deletedIds = owner?.let { dao.getDeletedIds(it) }.orEmpty().toHashSet()
                     val pendingLocal = ownRecords(owner, fromEpochMs, toEpochMs)
                         .filter { it.syncStatus == SyncStatus.PENDING && it.id.raw !in deletedIds }
                     val filteredRemote = remoteRecords.filterNot { it.id.raw in deletedIds }
@@ -211,6 +210,8 @@ class DiaryRepositoryImpl(
     override suspend fun resumeOwnRecords(): Unit = withContext(dispatchers.io) {
         val owner = currentOwner() ?: return@withContext
         claimFromServer(owner)
+        // Прежние версии после пяти неудач переставали отправлять удаление: такие записи возвращаются в очередь.
+        dao.requeueFailedDeletes(owner)
         if (dao.getPendingRecords(owner).isNotEmpty() || dao.getPendingDeletedRecords(owner).isNotEmpty()) {
             syncScheduler?.scheduleDiarySync()
         }
@@ -230,7 +231,7 @@ class DiaryRepositoryImpl(
                     // Send to remote with the EXACT SAME idempotencyKey
                     val result = remoteDataSource.pushPendingRecord(entity.toDomain())
                     if (result.isSuccess) {
-                        dao.updateSyncStatus(owner, entity.id, SyncStatus.SYNCED.name)
+                        dao.markSynced(owner, entity.id)
                         syncedCount++
                     } else {
                         val error = result.exceptionOrNull()
@@ -255,27 +256,24 @@ class DiaryRepositoryImpl(
             }
         }
 
+    /**
+     * Запись удаляется сразу в локальной базе, а на сервер удаление отправляет фоновая синхронизация.
+     * Экран не ждёт сеть, и несколько удалений подряд не выстраиваются в очередь за ответами.
+     */
     override suspend fun deleteEntry(id: MealRecordId): Result<Unit> =
         withContext(dispatchers.io) {
             runCatching {
                 val owner = requireOwner()
-                val existing = dao.getById(owner, id.raw)
-                // Immediately mark tombstone in Room so reactive Flow excludes it from UI
                 dao.markAsDeleted(owner, id.raw, SyncStatus.DELETED_PENDING.name)
-
-                val remoteResult = remoteDataSource.deletePendingRecord(id.raw)
-                if (remoteResult.isSuccess) {
-                    dao.deletePermanently(owner, id.raw)
+                val scheduler = syncScheduler
+                if (scheduler != null) {
+                    scheduler.scheduleDiarySync()
                 } else {
-                    val error = remoteResult.exceptionOrNull()
-                    if (error is CancellationException) throw error
-                    if (existing != null) {
-                        syncScheduler?.scheduleDiarySync()
-                    } else {
-                        throw error ?: DomainError.Unknown("Failed to delete entry '${id.raw}'")
-                    }
+                    // Платформа без планировщика отправляет удаление сразу; неудача оставляет его в очереди.
+                    val remoteResult = remoteDataSource.deletePendingRecord(id.raw)
+                    remoteResult.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+                    if (remoteResult.isSuccess) dao.deletePermanently(owner, id.raw)
                 }
-                Unit
             }.onFailure { if (it is CancellationException) throw it }
         }
 
