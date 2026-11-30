@@ -1087,6 +1087,7 @@ internal object CreateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<Cr
         if (value.currency.isNotEmpty()) cos.writeString(7, value.currency)
         for (item in value.items) cos.writeByteArray(8, RecipeCatalogWireCodec.mealPlanItemToBytes(item))
         if (value.clientId.isNotEmpty()) cos.writeString(9, value.clientId)
+        if (value.planId.isNotEmpty()) cos.writeString(10, value.planId)
     }
 
     override fun parse(stream: InputStream): CreateMealPlanRequest {
@@ -1100,6 +1101,7 @@ internal object CreateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<Cr
         var currency = "RUB"
         val items = mutableListOf<MealPlanItemDtoProto>()
         var clientId = ""
+        var planId = ""
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -1113,6 +1115,7 @@ internal object CreateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<Cr
                 (7 shl 3) or 2 -> currency = cis.readString()
                 (8 shl 3) or 2 -> items.add(RecipeCatalogWireCodec.mealPlanItemFromBytes(cis.readByteArray()))
                 (9 shl 3) or 2 -> clientId = cis.readString()
+                (10 shl 3) or 2 -> planId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -1126,6 +1129,7 @@ internal object CreateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<Cr
             currency = currency,
             items = items,
             clientId = clientId,
+            planId = planId,
         )
     }
 }

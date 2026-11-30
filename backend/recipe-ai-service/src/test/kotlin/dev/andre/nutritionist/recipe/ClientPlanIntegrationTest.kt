@@ -78,6 +78,46 @@ class ClientPlanIntegrationTest : AbstractPostgresIntegrationTest() {
     }
 
     @Test
+    fun `repeating a creation with the device id updates the same plan`() {
+        val id = UUID.randomUUID()
+
+        fun send(title: String) =
+            plans.createMealPlan(
+                title = title,
+                description = null,
+                durationDays = 1,
+                visibility = "CONTENT_VISIBILITY_PRIVATE",
+                accessMode = "ACCESS_MODE_FREE",
+                priceAmountMinor = 0,
+                currency = "RUB",
+                items = listOf(dish()),
+                authContext = coach,
+                planId = id,
+            )
+
+        send("Первый")
+        val repeated = send("Исправленный")
+
+        assertEquals(id, repeated.id)
+        assertEquals("Исправленный", repeated.title)
+        val stranger = AuthContext("stranger-$run", isAuthenticated = true)
+        assertThrows(SecurityException::class.java) {
+            plans.createMealPlan(
+                title = "Чужой",
+                description = null,
+                durationDays = 1,
+                visibility = "CONTENT_VISIBILITY_PRIVATE",
+                accessMode = "ACCESS_MODE_FREE",
+                priceAmountMinor = 0,
+                currency = "RUB",
+                items = emptyList(),
+                authContext = stranger,
+                planId = id,
+            )
+        }
+    }
+
+    @Test
     fun `a plan is made only for an active client`() {
         link(anna, status = "PENDING")
 

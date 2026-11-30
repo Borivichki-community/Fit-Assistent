@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.mapper
 
+import dev.andre.nutritionist.data.local.entity.isWaiting
 import dev.andre.nutritionist.data.local.entity.LocalMealPlanEntity
 import dev.andre.nutritionist.data.local.entity.LocalMealPlanItemEntity
 import dev.andre.nutritionist.data.local.entity.LocalMealPlanWithItems
@@ -54,7 +55,7 @@ object MealPlanEntityMapper {
             ),
             days = days,
             updatedAt = Instant.fromEpochMilliseconds(plan.updatedAtEpochMs),
-            isPendingSync = plan.syncStatus == SyncStatus.PENDING.name,
+            isPendingSync = plan.isWaiting,
             clientId = plan.clientId?.let(::UserId),
         )
     }

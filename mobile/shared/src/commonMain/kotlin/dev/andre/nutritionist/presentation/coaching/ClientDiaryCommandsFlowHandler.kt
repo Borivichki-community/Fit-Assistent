@@ -175,13 +175,15 @@ class ClientDiaryCommandsFlowHandler(
         } else {
             null
         }
-        if (copy != null && copy.isPendingSync) {
+        val planId = copy?.id ?: command.planId
+        // План мог ещё не дойти до сервера: сначала досылается всё сохранённое.
+        mealPlanRepository.syncPendingMealPlans(command.link.coachId).exceptionOrNull()?.rethrowCancellation()
+        if (isWaiting(planId)) {
             return ClientDiaryEvent.Internal.AssignFailed(
-                "Копия сохранена на устройстве: назначить её можно, когда она уйдёт на сервер",
+                "План сохранён. Отправить его клиенту можно, когда появится связь",
                 copy,
             )
         }
-        val planId = copy?.id ?: command.planId
         val assignment = coachPlans.assign(command.link.id, planId, command.note, command.startDate)
             .getOrElse {
                 it.rethrowCancellation()
@@ -209,9 +211,15 @@ class ClientDiaryCommandsFlowHandler(
         return ClientDiaryEvent.Internal.Assigned(assignment, termFailed)
     }
 
-    /** Общий план читается целиком, потому что в списке он может быть без блюд. */
+    private suspend fun isWaiting(planId: MealPlanTemplateId): Boolean =
+        mealPlanRepository.getCachedMealPlans().valueOrNull().orEmpty()
+            .any { it.id == planId && it.isPendingSync }
+
+    /** Сохранённая копия с блюдами берётся сразу; без блюд план читается целиком. */
     private suspend fun copyForClient(planId: MealPlanTemplateId, client: UserId): MealPlanTemplate? {
-        val source = mealPlanRepository.getMealPlanById(planId).valueOrNull()
+        val saved = mealPlanRepository.getCachedMealPlans().valueOrNull().orEmpty()
+            .firstOrNull { plan -> plan.id == planId && plan.days.any { it.items.isNotEmpty() } }
+        val source = saved ?: mealPlanRepository.getMealPlanById(planId).valueOrNull()
         if (source == null || source.days.all { it.items.isEmpty() }) return null
         return mealPlanRepository.saveMealPlan(source.copyForClient(client)).valueOrNull()
     }

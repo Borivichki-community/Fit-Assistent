@@ -195,7 +195,7 @@ class MealPlansFlowTest {
                         "Опубликовано",
                     ),
                 ),
-            ).toList().single(),
+            ).toList().first(),
         ).plan
         assertEquals(ContentVisibility.PUBLIC, published.visibility)
 

@@ -8,6 +8,13 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
+/** Значение sync_status плана, которого сервер ещё не знает: при отправке его нужно создать. */
+const val PLAN_NOT_ON_SERVER = "CREATE_PENDING"
+
+/** План на устройстве новее серверного и ждёт отправки. */
+val LocalMealPlanEntity.isWaiting: Boolean
+    get() = syncStatus == "PENDING" || syncStatus == PLAN_NOT_ON_SERVER
+
 @Entity(tableName = "local_meal_plans")
 data class LocalMealPlanEntity(
     @PrimaryKey val id: String,

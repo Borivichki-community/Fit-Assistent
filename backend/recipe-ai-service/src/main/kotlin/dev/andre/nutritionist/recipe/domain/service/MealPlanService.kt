@@ -130,8 +130,26 @@ class MealPlanService(
         items: List<MealPlanItemProto>,
         authContext: AuthContext,
         clientId: String = "",
+        planId: UUID? = null,
     ): MealPlanEntity {
         val currentUserId = checkNotNull(authContext.userId) { "Authentication required to create meal plan" }
+        // Повтор с тем же номером не создаёт второй план, а доводит первый до присланного.
+        val existing = planId?.let { mealPlanRepository.findById(it).orElse(null) }
+        if (existing != null) {
+            if (existing.authorId != currentUserId) throw SecurityException("Meal plan id $planId is already taken")
+            return updateMealPlan(
+                existing.id,
+                title,
+                description,
+                durationDays,
+                visibility,
+                accessMode,
+                priceAmountMinor,
+                currency,
+                items,
+                authContext,
+            )
+        }
         require(title.isNotBlank()) { "Meal plan title must not be blank" }
         requireDuration(durationDays, items)
         val client = clientId.trim().ifEmpty { null }
@@ -146,7 +164,7 @@ class MealPlanService(
 
         val plan =
             MealPlanEntity(
-                id = UUID.randomUUID(),
+                id = planId ?: UUID.randomUUID(),
                 authorId = currentUserId,
                 authorType = authorType,
                 title = title,

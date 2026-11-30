@@ -637,6 +637,7 @@ class RecipeGrpcService(
                         items = request.itemsList,
                         authContext = auth,
                         clientId = request.clientId,
+                        planId = runCatching { UUID.fromString(request.planId) }.getOrNull(),
                     )
                 CreateMealPlanResponse.newBuilder().setMealPlan(created.toProto()).build()
             } catch (failure: Exception) {
