@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.android.auth
 
 import android.content.Intent
+import android.util.Log
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.AccessToken
 import dev.andre.nutritionist.domain.model.UserId
@@ -28,6 +29,7 @@ class AuthRepositoryImpl(
     private val dispatchers: CoroutineDispatchers,
     private val authConfig: AuthConfig? = null,
     private val pendingAuthorization: PendingAuthorization? = null,
+    private val sessionTerminator: SessionTerminator? = null,
 ) : AuthRepository {
 
     private val sessionMutex = Mutex()
@@ -133,9 +135,16 @@ class AuthRepositoryImpl(
         }
 
     override suspend fun logout(): Result<Unit> = withContext(dispatchers.io) {
-        sessionMutex.withLock {
+        var refreshToken: String? = null // mutable by design: токен читается до очистки под тем же замком
+        val cleared = sessionMutex.withLock {
+            refreshToken = currentAuthState.refreshToken
             runCatching { clearSessionLocked() }.onFailure { if (it is CancellationException) throw it }
         }
+        // Локальный выход уже выполнен. Серверный сеанс закрывается по возможности: без сети он истечёт сам.
+        refreshToken?.let { token ->
+            sessionTerminator?.end(token)?.onFailure { Log.w(LOG_TAG, "Server session was not closed", it) }
+        }
+        cleared
     }
 
     override suspend fun refreshIfNeeded(): Result<String> = refreshTokens(force = false, rejectedToken = null)
@@ -248,5 +257,6 @@ class AuthRepositoryImpl(
 
     private companion object {
         const val ROLE_COACH = "ROLE_COACH"
+        const val LOG_TAG = "FitAppAuth"
     }
 }

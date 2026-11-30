@@ -170,6 +170,45 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `logout closes the server session and stays signed out when the server is unreachable`() = runTest {
+        val ended = mutableListOf<String>()
+        val repo = AuthRepositoryImpl(
+            authStorage = fakeStorage,
+            tokenExchanger = fakeTokenExchanger,
+            dispatchers = dispatchers,
+            authConfig = authConfig,
+            sessionTerminator = { refreshToken ->
+                ended += refreshToken
+                Result.failure(java.io.IOException("offline"))
+            },
+        )
+        val request = AuthorizationRequest.Builder(
+            serviceConfig,
+            authConfig.clientId,
+            ResponseTypeValues.CODE,
+            authConfig.redirectUri,
+        ).build()
+        val response = AuthorizationResponse.Builder(request)
+            .setAuthorizationCode("auth-code")
+            .setState(request.state)
+            .build()
+        fakeTokenExchanger.tokenResponseToReturn = TokenResponse.Builder(response.createTokenExchangeRequest())
+            .setAccessToken("token")
+            .setRefreshToken("refresh-1")
+            .setTokenType("Bearer")
+            .build()
+        repo.processAuthResponse(
+            Intent().apply { putExtra(AuthorizationResponse.EXTRA_RESPONSE, response.jsonSerializeString()) },
+        )
+
+        val result = repo.logout()
+
+        assertTrue(result.isSuccess)
+        assertFalse(repo.isAuthenticated())
+        assertEquals(listOf("refresh-1"), ended)
+    }
+
+    @Test
     fun `refreshIfNeeded returns failure when user is not authorized`() = runTest {
         // Act: вызов без предварительной авторизации
         val result = repository.refreshIfNeeded()
