@@ -46,6 +46,8 @@ data class PlanSectionUiModel(
     val section: DiaryMealSectionUiModel,
     val countLabel: String?,
     val addLabel: String,
+    /** КБЖУ и цена слота; не null только у раскрытого слота с блюдами. */
+    val summaryLabel: String? = null,
 )
 
 data class SelectedPlanUiModel(

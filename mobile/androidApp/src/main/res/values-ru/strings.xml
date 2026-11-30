@@ -442,7 +442,6 @@
     <string name="plans_menu">Действия с планом</string>
     <string name="plans_delete_tab">Удалить план %1$s</string>
     <string name="plans_empty_title">У вас пока нет планов</string>
-    <string name="plans_empty_subtitle">Создайте рацион и наполните его блюдами</string>
     <string name="plans_community">Планы сообщества</string>
     <string name="plans_community_empty">Открытых планов не найдено</string>
     <string name="plans_open">Открыть</string>

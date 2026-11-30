@@ -1,39 +1,37 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.ui.components.ErrorContent
 import dev.andre.nutritionist.android.ui.components.FitBottomNavigationBar
 import dev.andre.nutritionist.android.ui.components.FitChoiceChip
+import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.android.ui.screens.mealplans.PlanCommunitySection
@@ -42,7 +40,6 @@ import dev.andre.nutritionist.android.ui.screens.mealplans.PlanMealSection
 import dev.andre.nutritionist.android.ui.screens.mealplans.PlanSheets
 import dev.andre.nutritionist.android.ui.screens.mealplans.PlanSummaryCard
 import dev.andre.nutritionist.android.ui.screens.mealplans.PlanTabsRow
-import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
 import dev.andre.nutritionist.presentation.mealplans.MealPlansUiState
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
@@ -125,7 +122,7 @@ private fun MealPlanContent(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (plan == null) {
-            item(key = "empty") { EmptyPlanCard(onCreate = { onEvent(MealPlansEvent.Ui.NewPlanClicked) }) }
+            item(key = "empty") { EmptyPlansMark() }
         } else {
             item(key = "summary") {
                 PlanSummaryCard(
@@ -171,33 +168,18 @@ private fun MealPlanContent(
     }
 }
 
+/** Некликабельный значок на фоне, пока планов нет; создаются они кнопкой в ряду вкладок. */
 @Composable
-private fun EmptyPlanCard(onCreate: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(Spacing.cardRadius),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
+private fun EmptyPlansMark() {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp).testTag("plans_empty_mark"),
+        contentAlignment = Alignment.Center,
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.large),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.plans_empty_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.plans_empty_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.plans_create))
-            }
-        }
+        Icon(
+            imageVector = FitIcons.Meals,
+            contentDescription = stringResource(R.string.plans_empty_title),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+            modifier = Modifier.size(96.dp),
+        )
     }
 }

@@ -212,9 +212,9 @@ class CoachingScreensTest {
                     days = emptyList(),
                     sections = listOf(
                         PlanSectionUiModel(
-                            section = DiaryMealSectionUiModel(MealType.BREAKFAST, "Завтрак"),
+                            section = DiaryMealSectionUiModel(MealType.BREAKFAST, "Утренний слот"),
                             countLabel = null,
-                            addLabel = "Добавить блюдо в завтрак",
+                            addLabel = "Добавить блюдо утром",
                         ),
                     ),
                     selectedDay = 1,
