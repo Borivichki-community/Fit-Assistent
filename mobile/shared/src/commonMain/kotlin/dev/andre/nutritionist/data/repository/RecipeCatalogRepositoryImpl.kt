@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
+import dev.andre.nutritionist.domain.model.UserId
 
 class RecipeCatalogRepositoryImpl(
     private val localRecipeDao: LocalRecipeDao,
@@ -124,6 +125,52 @@ class RecipeCatalogRepositoryImpl(
                     Result.success(pendingRecipe)
                 },
             )
+        }
+
+    override suspend fun syncPendingRecipes(userId: UserId): Result<Map<RecipeId, RecipeId>> =
+        withContext(dispatchers.io) {
+            val renamed = mutableMapOf<RecipeId, RecipeId>() // mutable by design: collected while sending
+            for (entry in localRecipeDao.getPendingRecipes().filter { it.recipe.authorId == userId.raw }) {
+                val local = entry.toDomain()
+                val key = entry.recipe.idempotencyKey ?: IdempotencyKey.generate().raw
+                // Изменение отправляется обновлением; неизвестный серверу рецепт создаётся.
+                val updated = remoteDataSource.updateRecipe(local, idempotencyKey = key)
+                val sent = if (updated.exceptionOrNull() is DomainError.NotFound) {
+                    remoteDataSource.createRecipe(local, idempotencyKey = IdempotencyKey.generate().raw)
+                } else {
+                    updated
+                }
+                val error = sent.exceptionOrNull()
+                if (error is CancellationException) throw error
+                if (error is DomainError.NetworkUnavailable) return@withContext Result.failure(error)
+                val saved = sent.getOrNull()
+                if (saved == null) {
+                    localRecipeDao.updateSyncStatus(entry.recipe.id, SyncStatus.FAILED.name)
+                    continue
+                }
+                if (saved.id != local.id) {
+                    localRecipeDao.hardDeleteById(local.id.raw)
+                    renamed[local.id] = saved.id
+                }
+                localRecipeDao.upsertRecipeWithIngredients(
+                    recipe = saved.toEntity(
+                        syncStatus = SyncStatus.SYNCED,
+                        idempotencyKey = key,
+                        isDeleted = false,
+                        now = saved.updatedAt ?: Clock.System.now(),
+                    ),
+                    ingredients = saved.ingredients.map { it.toEntity(saved.id.raw) },
+                )
+            }
+            for (entity in localRecipeDao.getPendingDeletedRecipes().filter { it.authorId == userId.raw }) {
+                val key = entity.idempotencyKey ?: IdempotencyKey.generate().raw
+                val error = remoteDataSource.deleteRecipe(RecipeId(entity.id), idempotencyKey = key)
+                    .exceptionOrNull()
+                if (error is CancellationException) throw error
+                if (error is DomainError.NetworkUnavailable) return@withContext Result.failure(error)
+                if (error == null || error is DomainError.NotFound) localRecipeDao.hardDeleteById(entity.id)
+            }
+            Result.success(renamed.toMap())
         }
 
     override suspend fun deleteRecipe(id: RecipeId): Result<Unit> =

@@ -25,6 +25,9 @@ interface LocalRecipeDao {
     @Query("SELECT * FROM local_recipes WHERE is_deleted = 0 AND sync_status = 'PENDING'")
     suspend fun getPendingRecipes(): List<LocalRecipeWithIngredients>
 
+    @Query("SELECT * FROM local_recipes WHERE is_deleted = 1 AND sync_status = 'PENDING'")
+    suspend fun getPendingDeletedRecipes(): List<LocalRecipeEntity>
+
     @Transaction
     @Query("SELECT * FROM local_recipes WHERE id = :id AND is_deleted = 0 LIMIT 1")
     suspend fun getRecipeWithIngredients(id: String): LocalRecipeWithIngredients?

@@ -21,6 +21,7 @@ import dev.andre.nutritionist.domain.repository.StoredAvatar
 import dev.andre.nutritionist.domain.sync.SyncScheduler
 import dev.andre.nutritionist.domain.repository.PendingCardPhoto
 import dev.andre.nutritionist.domain.repository.PendingPhotoStore
+import dev.andre.nutritionist.domain.model.isDraft
 
 class PhotoRepositoryImpl(
     private val client: PhotoGrpcServiceClient,
@@ -56,12 +57,15 @@ class PhotoRepositoryImpl(
 
     override suspend fun syncPendingCardPhotos(): Result<Unit> = guarded {
         val store = pendingPhotos ?: return@guarded
-        for (target in store.targets()) {
+        for (target in store.targets().filterNot { it.isDraft }) {
             val content = store.read(target) ?: continue
             val sent = try {
                 Result.success(send(target, content))
             } catch (offline: DomainError.NetworkUnavailable) {
                 throw offline
+            } catch (_: DomainError.NotFound) {
+                // Самой карточки на сервере ещё нет: фото ждёт, пока она туда дойдёт.
+                continue
             } catch (refused: DomainError) {
                 // Отвергнутое сервером фото повторять бессмысленно: остаётся прежнее.
                 Result.failure(refused)
@@ -73,16 +77,47 @@ class PhotoRepositoryImpl(
         }
     }
 
-    private suspend fun uploadCard(target: PhotoTarget, content: ByteArray): ImageId? = try {
-        send(target, content).also {
-            rememberLocally(target, it)
-            pendingPhotos?.write(target, null)
+    override suspend fun movePendingCardPhoto(from: PhotoTarget, to: PhotoTarget): Boolean =
+        withContext(dispatchers.io) {
+            val store = pendingPhotos ?: return@withContext false
+            val content = store.read(from) ?: return@withContext false
+            store.write(to, content)
+            store.write(from, null)
+            syncScheduler?.scheduleDiarySync()
+            true
         }
-    } catch (offline: DomainError.NetworkUnavailable) {
-        val store = pendingPhotos ?: throw offline
+
+    override suspend fun adoptCardPhoto(from: PhotoTarget, to: PhotoTarget): Result<ImageId?> = guarded {
+        val content = requireNotNull(pendingPhotos?.read(from)) { "No draft photo" }
+        pendingPhotos?.write(from, null)
+        uploadCard(to, content)
+    }
+
+    override suspend fun discardPendingCardPhoto(target: PhotoTarget) = withContext(dispatchers.io) {
+        pendingPhotos?.write(target, null)
+        Unit
+    }
+
+    private suspend fun uploadCard(target: PhotoTarget, content: ByteArray): ImageId? {
+        // Новую карточку отправлять некуда: фото ждёт её сохранения.
+        if (target.isDraft) return keepForLater(target, content, DomainError.NetworkUnavailable("draft"))
+        return try {
+            send(target, content).also {
+                rememberLocally(target, it)
+                pendingPhotos?.write(target, null)
+            }
+        } catch (offline: DomainError.NetworkUnavailable) {
+            keepForLater(target, content, offline)
+        } catch (notYetOnServer: DomainError.NotFound) {
+            keepForLater(target, content, notYetOnServer)
+        }
+    }
+
+    private suspend fun keepForLater(target: PhotoTarget, content: ByteArray, cause: DomainError): ImageId? {
+        val store = pendingPhotos ?: throw cause
         store.write(target, content)
         syncScheduler?.scheduleDiarySync()
-        showable(content).also { rememberLocally(target, it) }
+        return showable(content).also { rememberLocally(target, it) }
     }
 
     override suspend fun savedAvatar(userId: UserId): SavedAvatar? = withContext(dispatchers.io) {

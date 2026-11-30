@@ -16,6 +16,8 @@ import kotlin.math.roundToInt
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.presentation.formatters.DishShareFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
+import dev.andre.nutritionist.domain.model.DRAFT_CARD_ID
+import dev.andre.nutritionist.domain.model.RecipeId
 
 class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailUiState> {
 
@@ -129,11 +131,16 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             },
             photo = state.imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
             // Автору фото доступно из любого просмотра своей карточки, кроме записи дневника.
-            photoTarget = state.recipeId
-                ?.takeIf { state.isOwnedByCurrentUser && state.mealRecordId == null }
-                ?.let { PhotoTarget.OfRecipe(it) },
-            isPhotoAvailableAfterSave = state.isEditable && state.recipeId == null &&
-                state.mealRecordId == null,
+            // Своей карточке фото доступно из любого просмотра, новой — ещё до сохранения.
+            photoTarget = when {
+                state.mealRecordId != null -> null
+                state.recipeId == null ->
+                    PhotoTarget.OfRecipe(RecipeId(DRAFT_CARD_ID)).takeIf { state.isEditable }
+                state.isOwnedByCurrentUser ->
+                    state.recipeId?.let { PhotoTarget.OfRecipe(it) }
+                else -> null
+            },
+            isPhotoAvailableAfterSave = false,
             selectedMealType = state.targetMealType,
             initialDateEpochMs = state.dateEpochMs,
             cookingTimeMinutes = state.cookingTimeMinutes,

@@ -45,6 +45,9 @@ sealed interface PhotoEvent {
 sealed interface PhotoCommand {
     data class LoadAvatar(val userId: UserId) : PhotoCommand
     data class LoadPending(val target: PhotoTarget) : PhotoCommand
+    data class DiscardDraft(val target: PhotoTarget) : PhotoCommand
+    /** Фото новой карточки переезжает на сохранённую и отправляется. */
+    data class AdoptDraft(val draft: PhotoTarget, val target: PhotoTarget) : PhotoCommand
     data class Upload(val target: PhotoTarget, val sourceUri: String) : PhotoCommand
     data class Remove(val target: PhotoTarget) : PhotoCommand
 }

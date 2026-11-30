@@ -27,6 +27,8 @@ import dev.andre.nutritionist.domain.repository.MealPlanRepository
 import dev.andre.nutritionist.domain.repository.PhotoRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.domain.repository.ErrorReportRepository
+import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
+import dev.andre.nutritionist.domain.model.PhotoTarget
 
 /**
  * Воркер фоновой синхронизации записей дневника (PENDING -> SYNCED / FAILED).
@@ -44,6 +46,7 @@ class SyncDiaryWorker(
     private val profileRepository: ProfileRepository by inject()
     private val mealPlanRepository: MealPlanRepository by inject()
     private val photoRepository: PhotoRepository by inject()
+    private val recipeCatalog: RecipeCatalogRepository by inject()
     private val socialRepository: SocialRepository by inject()
     private val errorReports: ErrorReportRepository by inject()
 
@@ -62,7 +65,12 @@ class SyncDiaryWorker(
         val avatarSent = photoRepository.syncPendingAvatar(userId).isSuccess
         val visibilitySent = socialRepository.syncPendingVisibility().isSuccess
         val reportsSent = errorReports.sendPending().isSuccess
-        val cardPhotosSent = photoRepository.syncPendingCardPhotos().isSuccess
+        // Сначала рецепты: фото несохранённого на сервере рецепта отправлять некуда.
+        val recipes = recipeCatalog.syncPendingRecipes(userId)
+        recipes.getOrNull()?.forEach { (from, to) ->
+            photoRepository.movePendingCardPhoto(PhotoTarget.OfRecipe(from), PhotoTarget.OfRecipe(to))
+        }
+        val cardPhotosSent = photoRepository.syncPendingCardPhotos().isSuccess && recipes.isSuccess
         val isEverythingSent = profileSent && plansSent && avatarSent && visibilitySent && reportsSent && cardPhotosSent
         return if (!isEverythingSent && diary == Result.success() && runAttemptCount < MAX_RETRIES) {
             Result.retry()
