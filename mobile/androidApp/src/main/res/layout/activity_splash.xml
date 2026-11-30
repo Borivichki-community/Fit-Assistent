@@ -7,6 +7,17 @@
     android:layout_height="match_parent"
     android:background="@color/splash_bg">
 
+    <!-- New Year garland, shown in the festive season only -->
+    <dev.andre.nutritionist.android.ui.festive.GarlandView
+        android:id="@+id/garland"
+        android:layout_width="match_parent"
+        android:layout_height="112dp"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Center Content: Logo, Title, Subtitle -->
     <ImageView
         android:id="@+id/ivSplashLogo"

@@ -13,6 +13,7 @@ import dev.andre.nutritionist.domain.repository.PhotoCache
 import dev.andre.nutritionist.domain.repository.PhotoRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.pendingImageId
@@ -77,6 +78,11 @@ class PhotoRepositoryImpl(
             sent.onSuccess { rememberLocally(target, it) }
             store.write(target, null)
         }
+    }
+
+    override suspend fun sendNewCardPhotos() {
+        val sent = withTimeoutOrNull(QUICK_SEND_MILLIS) { syncPendingCardPhotos() }
+        if (sent?.isSuccess != true) syncScheduler?.scheduleDiarySync()
     }
 
     override suspend fun movePendingCardPhoto(from: PhotoTarget, to: PhotoTarget): Boolean =

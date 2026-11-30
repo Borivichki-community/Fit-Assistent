@@ -210,13 +210,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
             is MealPlansEvent.Ui.SlotAddClicked -> {
                 if (ownSelectedPlan() == null) return
-                // Из кабинета тренера каталог недоступен: там остаётся поиск рецептов внутри экрана.
-                val sheet = if (state.clientPlansOnly) {
-                    MealPlansSheet.AddDish(event.slot)
-                } else {
-                    MealPlansSheet.AddOptions(event.slot)
-                }
-                state { copy(sheet = sheet) }
+                state { copy(sheet = MealPlansSheet.AddOptions(event.slot)) }
             }
 
             is MealPlansEvent.Ui.AddFromCatalogClicked -> {
@@ -227,11 +221,6 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
             MealPlansEvent.Ui.GenerateDaysClicked -> {
                 val plan = ownSelectedPlan() ?: return
-                // В кабинете тренера генератора нет: там «+» добавляет рецепт, как раньше.
-                if (state.clientPlansOnly) {
-                    state { copy(sheet = MealPlansSheet.AddDish(MealType.BREAKFAST)) }
-                    return
-                }
                 news(
                     MealPlansNews.NavigateToPlanGenerator(
                         planId = plan.id,

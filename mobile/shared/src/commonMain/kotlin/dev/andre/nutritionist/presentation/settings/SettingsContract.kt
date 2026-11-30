@@ -49,6 +49,7 @@ sealed interface SettingsEvent {
         data class RegionSelected(val regionId: RegionId?) : Ui
         data class LanguageSelected(val language: AppLanguage) : Ui
         data class ThemeSelected(val mode: ThemeMode) : Ui
+        data class FestiveEffectsToggled(val enabled: Boolean) : Ui
         data class ExportPeriodSelected(val period: ReportPeriod) : Ui
         data class ExportFinished(val saved: Boolean) : Ui
         data object ClearCacheConfirmed : Ui
@@ -75,6 +76,7 @@ sealed interface SettingsCommand {
     data class SetRegion(val profile: Profile, val regionId: RegionId?) : SettingsCommand
     data class SetLanguage(val language: AppLanguage) : SettingsCommand
     data class SetTheme(val mode: ThemeMode) : SettingsCommand
+    data class SetFestiveEffects(val enabled: Boolean) : SettingsCommand
     data class Export(val userId: UserId, val period: ReportPeriod, val userName: String?) : SettingsCommand
     data class ClearCache(val userId: UserId) : SettingsCommand
 }

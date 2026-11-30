@@ -22,6 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import dev.andre.nutritionist.android.ui.festive.SnowfallOverlay
+import dev.andre.nutritionist.domain.settings.showsFestiveDecor
 import androidx.activity.SystemBarStyle
 import android.content.Context
 import android.content.Intent
@@ -100,22 +105,25 @@ class MainActivity : ComponentActivity() {
 
                     val cardLink by pendingCardLinks.link.collectAsState()
 
-                    AppNavHost(
-                        navController = navController,
-                        startDestination = startDestination,
-                        authViewModel = authViewModel,
-                        authRepository = authRepository,
-                        openNotificationsRequested = openNotificationsRequested,
-                        onNotificationsOpened = { openNotificationsRequested = false },
-                        openInboxRequested = openInboxRequested,
-                        onInboxOpened = { openInboxRequested = false },
-                        onMainScreenShown = {
-                            askForNotificationsOnce()
-                            registerContactsOnce()
-                        },
-                        cardLink = cardLink,
-                        onCardLinkOpened = pendingCardLinks::consume,
-                    )
+                    Box(modifier = Modifier.fillMaxSize(), propagateMinConstraints = true) {
+                        AppNavHost(
+                            navController = navController,
+                            startDestination = startDestination,
+                            authViewModel = authViewModel,
+                            authRepository = authRepository,
+                            openNotificationsRequested = openNotificationsRequested,
+                            onNotificationsOpened = { openNotificationsRequested = false },
+                            openInboxRequested = openInboxRequested,
+                            onInboxOpened = { openInboxRequested = false },
+                            onMainScreenShown = {
+                                askForNotificationsOnce()
+                                registerContactsOnce()
+                            },
+                            cardLink = cardLink,
+                            onCardLinkOpened = pendingCardLinks::consume,
+                        )
+                        if (settings.showsFestiveDecor()) SnowfallOverlay()
+                    }
                 }
             }
         }

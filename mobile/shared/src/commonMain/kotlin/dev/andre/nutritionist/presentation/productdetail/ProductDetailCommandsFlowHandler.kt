@@ -213,7 +213,7 @@ class ProductDetailCommandsFlowHandler(
             catalogRepository.saveFavoriteProductSnapshot(savedProduct)
         }
         // Фото, выбранное до появления карточки на сервере, уходит сразу после неё.
-        if (isCreated) photoRepository?.syncPendingCardPhotos()
+        if (isCreated) photoRepository?.sendNewCardPhotos()
 
         var updatedRecord: MealRecord? = null
         if (cmd.originalMealRecord != null) {
@@ -301,7 +301,8 @@ class ProductDetailCommandsFlowHandler(
             emit(ProductDetailEvent.Internal.ActionFailed(err))
             return@flow
         }
-        // Фото, отправленное после публикации, сняло бы карточку с неё.
+        // Карточка должна дойти до сервера раньше фото: фото, отправленное после публикации, сняло бы её с неё.
+        userIdProvider.getUserId()?.let { catalogRepository.syncPendingProducts(it) }
         photoRepository?.syncPendingCardPhotos()
         val result = catalogRepository.publishProduct(saved.id, ContentVisibility.PUBLIC)
 

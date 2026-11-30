@@ -12,6 +12,7 @@ import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.DiaryRepository
@@ -272,7 +273,7 @@ class RecipeDetailCommandsFlowHandler(
             recipeRepository.saveRecipe(saved)
         }
         // Фото, выбранное до появления рецепта на сервере, уходит сразу после него.
-        if (isCreated) photoRepository?.syncPendingCardPhotos()
+        if (isCreated) photoRepository?.sendNewCardPhotos()
 
         var updatedRecord: MealRecord? = null
         if (cmd.originalMealRecord != null) {
@@ -369,9 +370,16 @@ class RecipeDetailCommandsFlowHandler(
                 return@flow
             }
 
+        // Рецепт должен дойти до сервера раньше фото и публикации.
+        val renamed = userIdProvider.getUserId()
+            ?.let { recipeCatalogRepository.syncPendingRecipes(it).getOrNull() }
+            .orEmpty()
+        renamed.forEach { (from, to) ->
+            photoRepository?.movePendingCardPhoto(PhotoTarget.OfRecipe(from), PhotoTarget.OfRecipe(to))
+        }
         // Фото, отправленное после публикации, сняло бы рецепт с неё.
         photoRepository?.syncPendingCardPhotos()
-        val published = recipeCatalogRepository.publishRecipe(saved.id, ContentVisibility.PUBLIC)
+        val published = recipeCatalogRepository.publishRecipe(renamed[saved.id] ?: saved.id, ContentVisibility.PUBLIC)
             .getOrElse { err ->
                 if (err is CancellationException) throw err
                 emit(RecipeDetailEvent.Internal.ActionFailed(err))

@@ -65,6 +65,9 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
                 commands(SettingsCommand.SetTheme(event.mode))
             }
 
+            is SettingsEvent.Ui.FestiveEffectsToggled ->
+                commands(SettingsCommand.SetFestiveEffects(event.enabled))
+
             is SettingsEvent.Ui.ExportPeriodSelected -> {
                 if (state.isBusy) return
                 state { copy(dialog = null, isBusy = true) }

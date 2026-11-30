@@ -13,7 +13,12 @@ import dev.andre.nutritionist.fake.FakeCatalogRemoteDataSource
 import dev.andre.nutritionist.fake.FakeDeviceProductDao
 import dev.andre.nutritionist.fake.FakeFavoriteProductDao
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,16 +26,20 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeviceProductRepositoryTest {
 
     private val me = UserId("me")
+
+    // Репозиторий ждёт сервер по часам своего диспетчера, поэтому они общие с runTest.
+    private val scheduler = TestCoroutineScheduler()
     private val remote = FakeCatalogRemoteDataSource()
     private val device = FakeDeviceProductDao()
     private val favorites = FakeFavoriteProductDao()
     private val repository = CatalogRepositoryImpl(
         remoteDataSource = remote,
         favoriteProductDao = favorites,
-        dispatchers = TestCoroutineDispatchers(),
+        dispatchers = TestCoroutineDispatchers(UnconfinedTestDispatcher(scheduler)),
         deviceProductDao = device,
         userIdProvider = UserIdProvider { me },
     )
@@ -45,7 +54,7 @@ class DeviceProductRepositoryTest {
     )
 
     @Test
-    fun `new product is kept on the device without network and sent later with the same id`() = runTest {
+    fun `new product is kept on the device without network and sent later with the same id`() = runTest(scheduler) {
         remote.shouldFail = DomainError.NetworkUnavailable("offline")
 
         val created = repository.createProduct(yogurt.copy(id = ProductId(""), barcode = null)).getOrThrow()
@@ -63,7 +72,7 @@ class DeviceProductRepositoryTest {
     }
 
     @Test
-    fun `changing a published own product offline takes it off publication`() = runTest {
+    fun `changing a published own product offline takes it off publication`() = runTest(scheduler) {
         val published = repository.createProduct(
             yogurt.copy(id = ProductId("mine"), visibility = ContentVisibility.PUBLIC),
         ).getOrThrow()
@@ -75,7 +84,7 @@ class DeviceProductRepositoryTest {
     }
 
     @Test
-    fun `copy replaces the original favorite and is found by the original`() = runTest {
+    fun `copy replaces the original favorite and is found by the original`() = runTest(scheduler) {
         repository.saveFavoriteProductSnapshot(yogurt).getOrThrow()
         val copy = repository.createProduct(yogurt.asOwnCopy(ProductId.generate(), me)).getOrThrow()
 
@@ -89,7 +98,28 @@ class DeviceProductRepositoryTest {
     }
 
     @Test
-    fun `refused change is not left on the device`() = runTest {
+    fun `slow server does not hold the confirmation and the product is sent later`() = runTest(scheduler) {
+        remote.answerDelayMillis = 30_000L
+        val slow = CatalogRepositoryImpl(
+            remoteDataSource = remote,
+            favoriteProductDao = favorites,
+            dispatchers = TestCoroutineDispatchers(StandardTestDispatcher(testScheduler)),
+            deviceProductDao = device,
+            userIdProvider = UserIdProvider { me },
+        )
+
+        val created = slow.createProduct(yogurt.copy(id = ProductId("slow"))).getOrThrow()
+
+        assertEquals(QUICK_SEND_MILLIS, currentTime)
+        assertEquals(ProductId("slow"), created.id)
+        assertEquals(SyncStatus.PENDING.name, device.getById("slow")?.syncStatus)
+        // Фоновая синхронизация ждёт ответ столько, сколько нужно.
+        assertTrue(slow.syncPendingProducts(me).isSuccess)
+        assertEquals(SyncStatus.SYNCED.name, device.getById("slow")?.syncStatus)
+    }
+
+    @Test
+    fun `refused change is not left on the device`() = runTest(scheduler) {
         remote.shouldFail = DomainError.ValidationError("barcode", "taken")
 
         val result = repository.createProduct(yogurt.copy(id = ProductId("refused")))

@@ -29,6 +29,8 @@ data class AppSettings(
     val notificationPermissionAsked: Boolean = false,
     /** Видимость своего профиля, чтобы настройки показывали и меняли её без связи. */
     val profileVisibility: SavedVisibility? = null,
+    /** Гирлянда при запуске и снег в новогодний сезон. */
+    val festiveEffectsEnabled: Boolean = true,
 )
 
 /** [isPending] — изменение ещё не отправлено на сервер. */

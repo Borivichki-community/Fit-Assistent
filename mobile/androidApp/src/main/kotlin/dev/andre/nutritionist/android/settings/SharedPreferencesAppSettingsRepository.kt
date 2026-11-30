@@ -55,6 +55,7 @@ class SharedPreferencesAppSettingsRepository(
                 .mapNotNull { name -> MealType.entries.firstOrNull { it.name == name } }
                 .toSet(),
             systemAlertsEnabled = preferences.getBoolean(KEY_ALERTS, defaults.systemAlertsEnabled),
+            festiveEffectsEnabled = preferences.getBoolean(KEY_FESTIVE, defaults.festiveEffectsEnabled),
             announcedNotificationKeys = preferences.getStringSet(KEY_ANNOUNCED, null).orEmpty().toSet(),
             notificationPermissionAsked = preferences.getBoolean(KEY_PERMISSION_ASKED, false),
             profileVisibility = preferences.getString(KEY_VISIBILITY_USER, null)?.let { userId ->
@@ -82,6 +83,7 @@ class SharedPreferencesAppSettingsRepository(
             .putString(KEY_LANGUAGE, settings.language.name)
             .putStringSet(KEY_REMINDERS, settings.mealReminders.map { it.name }.toSet())
             .putBoolean(KEY_ALERTS, settings.systemAlertsEnabled)
+            .putBoolean(KEY_FESTIVE, settings.festiveEffectsEnabled)
             .putStringSet(KEY_ANNOUNCED, settings.announcedNotificationKeys)
             .putBoolean(KEY_PERMISSION_ASKED, settings.notificationPermissionAsked)
             .putStringSet(
@@ -107,6 +109,7 @@ class SharedPreferencesAppSettingsRepository(
         const val KEY_LANGUAGE = "language"
         const val KEY_REMINDERS = "meal_reminders"
         const val KEY_ALERTS = "system_alerts"
+        const val KEY_FESTIVE = "festive_effects"
         const val KEY_ANNOUNCED = "announced_notifications"
         const val KEY_INBOX_SEEN = "inbox_seen_at"
         const val KEY_PERMISSION_ASKED = "notification_permission_asked"

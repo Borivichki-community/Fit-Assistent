@@ -38,7 +38,10 @@ import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsViewModel
+import dev.andre.nutritionist.presentation.mealplans.MealPlansNews
 import org.koin.androidx.compose.koinViewModel
 
 internal enum class CoachingPage {
@@ -57,6 +60,9 @@ internal fun CoachWorkspaceRoute(
     onNotificationsClick: () -> Unit,
     onOpenRecipe: (RecipeId) -> Unit,
     onOpenProduct: (ProductId) -> Unit,
+    onAddFromCatalog: (MealPlanPlacement, CatalogTab) -> Unit,
+    onAddWithAi: (MealPlanPlacement, Int) -> Unit,
+    onGenerateDays: (MealPlansNews.NavigateToPlanGenerator) -> Unit,
     studentsViewModel: CoachStudentsViewModel = koinViewModel(),
 ) {
     var page by rememberSaveable { mutableStateOf(CoachingPage.CLIENTS) }
@@ -107,6 +113,9 @@ internal fun CoachWorkspaceRoute(
                         clientId = UserId(student),
                         // У каждого клиента свой список и свой выбранный план.
                         viewModel = koinViewModel(key = "client_plans_$student"),
+                        onAddFromCatalog = onAddFromCatalog,
+                        onAddWithAi = onAddWithAi,
+                        onGenerateDays = onGenerateDays,
                     )
                 } else {
                     ClientDiaryRoute(
@@ -134,6 +143,9 @@ internal fun CoachWorkspaceRoute(
                 onOpenRecipe = onOpenRecipe,
                 onOpenProduct = onOpenProduct,
                 clientPlansOnly = true,
+                onAddFromCatalog = onAddFromCatalog,
+                onAddWithAi = onAddWithAi,
+                onGenerateDays = onGenerateDays,
             )
 
             CoachingPage.PROFILE -> CoachingAccountScreen(
