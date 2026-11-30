@@ -13,5 +13,6 @@
     <include file="006-coaching-assignments.xml" relativeToChangelogFile="true"/>
     <include file="007-coaching-events.xml" relativeToChangelogFile="true"/>
     <include file="008-recipe-published-at.xml" relativeToChangelogFile="true"/>
+    <include file="009-trusted-authors.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

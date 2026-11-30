@@ -116,6 +116,13 @@ service RecipeAiService {
 
   // ListCoachingEvents returns what happened in the caller's coaching relationships, newest first.
   rpc ListCoachingEvents(ListCoachingEventsRequest) returns (ListCoachingEventsResponse);
+
+  // GetAuthorStatus tells how many recipes the caller has published and whether the profile is trusted.
+  rpc GetAuthorStatus(GetAuthorStatusRequest) returns (AuthorStatusResponse);
+
+  // RequestTrustedAuthor asks the administrator to lift the limit of published recipes.
+  // Repeating it while a request waits is harmless.
+  rpc RequestTrustedAuthor(RequestTrustedAuthorRequest) returns (AuthorStatusResponse);
 }
 
 // TargetPeriod specifies the timeframe or specific meal to plan.
@@ -905,4 +912,20 @@ message ListCoachingEventsRequest {
 // ListCoachingEventsResponse returns the caller's feed.
 message ListCoachingEventsResponse {
   repeated CoachingEventProto events = 1;
+}
+
+message GetAuthorStatusRequest {}
+
+// RequestTrustedAuthorRequest may explain to the administrator who the author is.
+message RequestTrustedAuthorRequest {
+  string message = 1;
+}
+
+// AuthorStatusResponse describes the caller's publication allowance.
+message AuthorStatusResponse {
+  int32 published_recipes = 1;
+  // published_limit is zero for a trusted profile.
+  int32 published_limit = 2;
+  // request_state is NONE, PENDING, APPROVED or REJECTED.
+  string request_state = 3;
 }

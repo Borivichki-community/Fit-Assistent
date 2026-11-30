@@ -230,6 +230,7 @@ class CatalogService(
             proteins = product.proteinsPer100g,
             fats = product.fatsPer100g,
             carbs = product.carbsPer100g,
+            category = product.category,
         )
         if (wasPublic) return
         val author = product.authorId ?: return

@@ -529,3 +529,14 @@ data class CheckCoachAccessResponse(
     val hasAccess: Boolean = false,
     val canViewDiary: Boolean = false,
 )
+
+class GetAuthorStatusRequest
+
+data class RequestTrustedAuthorRequest(val message: String = "")
+
+data class AuthorStatusResponse(
+    val publishedRecipes: Int = 0,
+    /** Ноль означает доверенный профиль без предела. */
+    val publishedLimit: Int = 0,
+    val requestState: String = "",
+)

@@ -343,7 +343,6 @@
     <!-- Product & Recipe Detail (fitapp_product / fitapp_recipe) -->
     <string name="product_detail_screen_title">Product info</string>
     <string name="recipe_detail_screen_title">Dish details</string>
-    <string name="detail_verified_badge">NUTRITIONIST VERIFIED</string>
     <string name="detail_private_badge">PERSONAL ITEM</string>
     <string name="detail_kbju_section">Nutrition facts (KBJU)</string>
     <string name="detail_edit_short">Edit</string>
@@ -352,6 +351,10 @@
     <string name="detail_daily_balance_title">Daily nutrition balance</string>
     <string name="detail_share">Share</string>
     <string name="detail_report_issue">Report issue</string>
+    <string name="detail_system_badge">SYSTEM</string>
+    <string name="publications_trust_title">Request a trusted profile</string>
+    <string name="publications_trust_message">About you (optional)</string>
+    <string name="publications_trust_send">Send</string>
     <string name="detail_report_issue_unavailable">Error reports are not supported yet</string>
     <string name="detail_share_hint">Send the dish as readable text or as JSON.</string>
     <string name="detail_share_text">As text</string>

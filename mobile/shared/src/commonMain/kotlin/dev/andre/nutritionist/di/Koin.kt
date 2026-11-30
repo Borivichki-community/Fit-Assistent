@@ -116,6 +116,8 @@ import dev.andre.nutritionist.presentation.publications.AuthorBadgeUpdate
 import dev.andre.nutritionist.presentation.publications.AuthorBadgeCommandsFlowHandler
 import dev.andre.nutritionist.presentation.publications.AuthorBadgeUiStateMapper
 import dev.andre.nutritionist.presentation.publications.AuthorBadgeViewModel
+import dev.andre.nutritionist.data.repository.AuthorStatusRepositoryImpl
+import dev.andre.nutritionist.domain.repository.AuthorStatusRepository
 
 val domainModule: Module = module {
     factory {
@@ -242,6 +244,7 @@ val dataModule: Module = module {
             syncScheduler = getOrNull(),
         )
     }
+    single<AuthorStatusRepository> { AuthorStatusRepositoryImpl(client = get(), dispatchers = get()) }
     single<SocialRepository> {
         SocialRepositoryImpl(
             client = get(),
@@ -354,6 +357,7 @@ val presentationModule: Module = module {
     factory { MyPublicationsUpdate() }
     factory {
         MyPublicationsCommandsFlowHandler(
+            authorStatusRepository = getOrNull(),
             getPublications = get(),
             recipeCatalogRepository = get(),
             catalogRepository = get(),

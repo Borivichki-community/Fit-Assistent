@@ -343,7 +343,6 @@
     <!-- Карточки продукта и рецепта (fitapp_product / fitapp_recipe) -->
     <string name="product_detail_screen_title">Информация о продукте</string>
     <string name="recipe_detail_screen_title">Детали блюда</string>
-    <string name="detail_verified_badge">ВЕРИФИЦИРОВАНО НУТРИЦИОЛОГОМ</string>
     <string name="detail_private_badge">ЛИЧНАЯ ЗАПИСЬ</string>
     <string name="detail_kbju_section">Пищевая ценность (КБЖУ)</string>
     <string name="detail_edit_short">Изменить</string>
@@ -352,6 +351,10 @@
     <string name="detail_daily_balance_title">Баланс в дневном рационе</string>
     <string name="detail_share">Поделиться</string>
     <string name="detail_report_issue">Сообщить об ошибке</string>
+    <string name="detail_system_badge">СИСТЕМНЫЙ</string>
+    <string name="publications_trust_title">Заявка на доверенный профиль</string>
+    <string name="publications_trust_message">О себе (необязательно)</string>
+    <string name="publications_trust_send">Отправить</string>
     <string name="detail_report_issue_unavailable">Отправка сообщений об ошибках пока не готова</string>
     <string name="detail_share_hint">Отправить блюдо читаемым текстом или в формате JSON.</string>
     <string name="detail_share_text">Текстом</string>

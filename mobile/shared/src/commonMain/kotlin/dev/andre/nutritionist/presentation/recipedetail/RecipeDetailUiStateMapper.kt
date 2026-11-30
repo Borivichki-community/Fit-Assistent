@@ -100,6 +100,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             isEditable = state.isEditable,
             isOwnedByCurrentUser = state.isOwnedByCurrentUser,
             isPublic = state.visibility == ContentVisibility.PUBLIC,
+            isSystem = state.authorType == RecipeAuthorType.SYSTEM,
             isFavorite = state.isFavorite,
             isDiaryEditMode = state.mealRecordId != null,
             canPlanDiaryEntry = state.mealRecordId != null && state.recipeId != null,

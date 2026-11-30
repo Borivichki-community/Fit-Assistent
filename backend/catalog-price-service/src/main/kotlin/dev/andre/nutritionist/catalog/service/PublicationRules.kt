@@ -29,10 +29,12 @@ object PublicationRules {
     private const val PROTEIN_ENERGY = 4.0
     private const val FAT_ENERGY = 9.0
     private const val CARB_ENERGY = 4.0
+    private const val ALCOHOL_ENERGY = 7.0
 
     private val invisible = Regex("[\\p{Cc}\\p{Cf}\\s]+")
     private val link = Regex("(?i)(https?://|www\\.)")
     private val markup = Regex("[<>{}\\[\\]`|\\\\]")
+    private val alcoholCategory = Regex("(?iu)алкогол|alcohol")
 
     /** Line breaks and invisible characters turn into single spaces: a name is always one visible line. */
     fun cleanName(name: String): String = name.replace(invisible, " ").trim()
@@ -43,6 +45,7 @@ object PublicationRules {
         proteins: BigDecimal,
         fats: BigDecimal,
         carbs: BigDecimal,
+        category: String = "",
     ) {
         require(name.length in MIN_NAME..MAX_NAME) { "Название для публикации: от $MIN_NAME до $MAX_NAME символов" }
         require(!link.containsMatchIn(name) && !markup.containsMatchIn(name)) {
@@ -56,8 +59,13 @@ object PublicationRules {
         require(declared in 0.0..MAX_CALORIES) { "Калорийность на 100 г должна быть от 0 до 900 ккал" }
         val (protein, fat, carb) = macros
         val estimated = protein * PROTEIN_ENERGY + fat * FAT_ENERGY + carb * CARB_ENERGY
-        require(abs(declared - estimated) <= max(MIN_ENERGY_TOLERANCE, estimated * ENERGY_TOLERANCE_SHARE)) {
-            "Калорийность не сходится с БЖУ: по ним около ${estimated.roundToInt()} ккал на 100 г"
+        val tolerance = max(MIN_ENERGY_TOLERANCE, estimated * ENERGY_TOLERANCE_SHARE)
+        // Спирт даёт энергию помимо БЖУ: у алкоголя ею может быть занято всё, что не БЖУ.
+        val alcoholEnergy =
+            if (alcoholCategory.containsMatchIn(category)) (MAX_GRAMS - macros.sum()) * ALCOHOL_ENERGY else 0.0
+        require(declared >= estimated - tolerance && declared <= estimated + alcoholEnergy + tolerance) {
+            "Калорийность не сходится с БЖУ: по ним около ${estimated.roundToInt()} ккал на 100 г. " +
+                "Для алкоголя укажите категорию «Алкоголь»"
         }
     }
 }
