@@ -32,6 +32,8 @@ sealed interface MealPlansSheet {
     data object Menu : MealPlansSheet
     data object Settings : MealPlansSheet
     data class AddDish(val slot: MealType) : MealPlansSheet
+    /** Выбор способа добавления — то же окно, что в дневнике. */
+    data class AddOptions(val slot: MealType) : MealPlansSheet
     data class ConfirmDelete(val planId: MealPlanTemplateId) : MealPlansSheet
 }
 

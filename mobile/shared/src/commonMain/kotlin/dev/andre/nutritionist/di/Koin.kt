@@ -407,6 +407,8 @@ val presentationModule: Module = module {
             logRecipe = get(),
             profileRepository = getOrNull(),
             userIdProvider = getOrNull(),
+            recipeCatalog = getOrNull(),
+            mealPlans = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUiStateMapper() }

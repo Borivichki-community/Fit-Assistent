@@ -65,6 +65,10 @@ import dev.andre.nutritionist.presentation.profile.ProfileNews
 import dev.andre.nutritionist.presentation.profile.ProfileViewModel
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import android.os.Bundle
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import kotlin.time.Clock
 
 @Composable
 fun AppNavHost(
@@ -262,22 +266,34 @@ fun AppNavHost(
         }
         dialog(
             route = AppDestination.AiRecipe.pattern,
+            arguments = listOf(
+                navArgument("plan") { type = NavType.StringType; defaultValue = "" },
+                navArgument("day") { type = NavType.IntType; defaultValue = 1 },
+            ),
             dialogProperties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) { entry ->
             val args = requireNotNull(entry.arguments)
-            val diaryEntry = remember(entry) { requireNotNull(navController.previousBackStackEntry) }
-            val diary: DiaryViewModel = koinViewModel(viewModelStoreOwner = diaryEntry)
-            val diaryState by diary.state.collectAsStateWithLifecycle()
             val slot = requireNotNull(args.getString("slot"))
             val isPlan = slot == AppDestination.AiRecipe.PLAN_SLOT
+            val planTarget = planPlacement(args, MealType.entries.firstOrNull { it.name == slot })
+            // Остаток дня берётся из дневника, из которого открыли генератор; для плана он не нужен.
+            val remaining = if (planTarget == null) {
+                val diaryEntry = remember(entry) { requireNotNull(navController.previousBackStackEntry) }
+                val diary: DiaryViewModel = koinViewModel(viewModelStoreOwner = diaryEntry)
+                val diaryState by diary.state.collectAsStateWithLifecycle()
+                diaryState.dailySummary.remainingNutrition
+            } else {
+                NutritionFacts.ZERO
+            }
             AiRecipeRoute(
                 if (isPlan) MealType.LUNCH else MealType.valueOf(slot),
                 requireNotNull(args.getString("date")).toLong(),
                 requireNotNull(args.getString("calories")).toInt(),
                 onBackClick = { navController.popBackStack() },
                 onRecipeAdded = { navController.popBackStack() },
-                remainingNutrition = diaryState.dailySummary.remainingNutrition,
+                remainingNutrition = remaining,
                 isPlan = isPlan,
+                planTarget = planTarget,
             )
         }
         composable(AppDestination.Registration.route) {
@@ -501,6 +517,28 @@ fun AppNavHost(
                 onOpenProduct = { productId ->
                     navController.navigate(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
+                onAddFromCatalog = { placement, tab ->
+                    navController.navigate(
+                        AppDestination.Catalog(
+                            mode = AppDestination.Catalog.MODE_PICK_PLAN,
+                            tab = tab,
+                            mealType = placement.meal,
+                            planId = placement.plans.first(),
+                            dayNumber = placement.dayNumber,
+                        ).route,
+                    )
+                },
+                onAddWithAi = { placement, calories ->
+                    navController.navigate(
+                        AppDestination.AiRecipe(
+                            mealType = placement.meal,
+                            dateEpochMs = Clock.System.now().toEpochMilliseconds(),
+                            targetCalories = calories,
+                            planId = placement.plans.first(),
+                            dayNumber = placement.dayNumber,
+                        ).route,
+                    )
+                },
             )
         }
         composable(AppDestination.Recipes.route) {
@@ -539,6 +577,8 @@ fun AppNavHost(
                 navArgument("tab") { type = NavType.StringType; defaultValue = CatalogTab.ALL_DISHES.name },
                 navArgument("mealType") { type = NavType.StringType; defaultValue = "" },
                 navArgument("date") { type = NavType.LongType; defaultValue = 0L },
+                navArgument("plan") { type = NavType.StringType; defaultValue = "" },
+                navArgument("day") { type = NavType.IntType; defaultValue = 1 },
             ),
         ) { entry ->
             val args = requireNotNull(entry.arguments)
@@ -551,10 +591,13 @@ fun AppNavHost(
             val launchMode = when (rawMode) {
                 AppDestination.Catalog.MODE_PICK_DIARY ->
                     CatalogLaunchMode.PickForDiary(mealType = parsedMeal, dateEpochMs = dateEpochMs)
+                AppDestination.Catalog.MODE_PICK_PLAN ->
+                    CatalogLaunchMode.PickForPlan(mealType = parsedMeal)
                 AppDestination.Catalog.MODE_PICK_INGREDIENT ->
                     CatalogLaunchMode.PickIngredient
                 else -> CatalogLaunchMode.Browse
             }
+            val planTarget = planPlacement(args, parsedMeal)
 
             CatalogRoute(
                 mode = launchMode,
@@ -568,6 +611,8 @@ fun AppNavHost(
                             isEditable = isEditable,
                             mealType = mealType,
                             dateEpochMs = dateEpochMs,
+                            planId = planTarget?.plans?.firstOrNull(),
+                            dayNumber = planTarget?.dayNumber ?: 1,
                         ).route,
                     )
                 },
@@ -578,6 +623,8 @@ fun AppNavHost(
                             isEditable = isEditable,
                             mealType = mealType,
                             dateEpochMs = dateEpochMs,
+                            planId = planTarget?.plans?.firstOrNull(),
+                            dayNumber = planTarget?.dayNumber ?: 1,
                         ).route,
                     )
                 },
@@ -598,6 +645,8 @@ fun AppNavHost(
                 navArgument("weight") { type = NavType.StringType; defaultValue = "100.0" },
                 navArgument("mealType") { type = NavType.StringType; defaultValue = "" },
                 navArgument("date") { type = NavType.LongType; defaultValue = 0L },
+                navArgument("plan") { type = NavType.StringType; defaultValue = "" },
+                navArgument("day") { type = NavType.IntType; defaultValue = 1 },
             ),
         ) { entry ->
             val args = requireNotNull(entry.arguments)
@@ -616,6 +665,8 @@ fun AppNavHost(
                 mealType = mealType,
                 dateEpochMs = date,
                 isDiaryPreview = diaryPreview,
+                planTarget = planPlacement(args, mealType),
+                onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
                 onBackClick = { navController.popBackStack() },
                 onCompletedAndReturn = {
                     if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
@@ -633,6 +684,8 @@ fun AppNavHost(
                 navArgument("weight") { type = NavType.StringType; defaultValue = "" },
                 navArgument("mealType") { type = NavType.StringType; defaultValue = "" },
                 navArgument("date") { type = NavType.LongType; defaultValue = 0L },
+                navArgument("plan") { type = NavType.StringType; defaultValue = "" },
+                navArgument("day") { type = NavType.IntType; defaultValue = 1 },
             ),
         ) { entry ->
             val args = requireNotNull(entry.arguments)
@@ -651,6 +704,8 @@ fun AppNavHost(
                 mealType = mealType,
                 dateEpochMs = date,
                 isDiaryPreview = diaryPreview,
+                planTarget = planPlacement(args, mealType),
+                onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
                 pickedIngredient = pendingPickedIngredient,
                 onPickedIngredientConsumed = { pendingPickedIngredient = null },
                 onNavigateToIngredient = { productId ->
@@ -679,4 +734,14 @@ fun AppNavHost(
             )
         }
     }
+}
+
+/** План из аргументов маршрута; null, если блюдо выбирают для дневника или просто смотрят. */
+private fun planPlacement(args: Bundle, meal: MealType?): MealPlanPlacement? {
+    val planId = args.getString("plan")?.takeIf { it.isNotBlank() }?.let(Uri::decode) ?: return null
+    return MealPlanPlacement(
+        plans = setOf(MealPlanTemplateId(planId)),
+        meal = meal ?: return null,
+        dayNumber = args.getInt("day", 1),
+    )
 }

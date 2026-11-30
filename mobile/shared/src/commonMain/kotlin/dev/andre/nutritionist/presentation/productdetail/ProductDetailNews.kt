@@ -6,6 +6,7 @@ import dev.andre.nutritionist.domain.model.ProductId
 sealed interface ProductDetailNews {
     data class ShowSnackbar(val message: String) : ProductDetailNews
     data class DiaryEntryAdded(val record: MealRecord) : ProductDetailNews
+    data object AddedToPlans : ProductDetailNews
     data class DiaryEntryUpdated(val record: MealRecord) : ProductDetailNews
     data class SavedAndUpdated(val productId: ProductId) : ProductDetailNews
 }

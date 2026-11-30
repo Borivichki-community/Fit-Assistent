@@ -246,7 +246,7 @@ class CoachingScreensTest {
                 MealPlansEvent.Ui.EditClicked,
                 MealPlansEvent.Ui.DeleteClicked(planId),
                 MealPlansEvent.Ui.NewPlanClicked,
-                MealPlansEvent.Ui.AddDishClicked(MealType.BREAKFAST),
+                MealPlansEvent.Ui.SlotAddClicked(MealType.BREAKFAST),
             ),
             planEvents,
         )

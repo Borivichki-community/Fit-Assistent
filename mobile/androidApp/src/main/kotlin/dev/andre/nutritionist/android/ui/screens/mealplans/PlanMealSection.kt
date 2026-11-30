@@ -44,7 +44,7 @@ fun PlanMealSection(
     ) {
         MealSectionCard(
             meal = meal,
-            onAddMealClick = { onEvent(MealPlansEvent.Ui.AddDishClicked(it)) },
+            onAddMealClick = { onEvent(MealPlansEvent.Ui.SlotAddClicked(it)) },
             onScaleMeal = { id, delta -> onEvent(MealPlansEvent.Ui.ItemScaled(MealPlanItemId(id.raw), delta)) },
             onToggleExpand = { onEvent(MealPlansEvent.Ui.SlotToggled(it)) },
             onMealItemClick = { id -> meal.entries.firstOrNull { it.id == id }?.let(onOpenItem) },
@@ -59,7 +59,7 @@ fun PlanMealSection(
         if (canEdit && meal.isExpanded) {
             AddDishRow(
                 label = section.addLabel,
-                onClick = { onEvent(MealPlansEvent.Ui.AddDishClicked(meal.type)) },
+                onClick = { onEvent(MealPlansEvent.Ui.SlotAddClicked(meal.type)) },
                 modifier = Modifier.testTag("plan_add_${meal.type.name}"),
             )
         }

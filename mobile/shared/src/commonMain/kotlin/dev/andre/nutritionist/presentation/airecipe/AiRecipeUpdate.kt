@@ -43,7 +43,14 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
                 state { copy(content = Content.Generating("Подготавливаем запрос…", 0f), excludedTitles = previous) }
             }
             Ui.AddRecipeToDiaryClicked -> if (current is Content.Success && !current.isSaving) {
-                commands(AiRecipeCommand.AddRecipeToDiary(current.recipe, state.prompt.mealType, state.dateEpochMs))
+                val planTarget = state.planTarget
+                commands(
+                    if (planTarget == null) {
+                        AiRecipeCommand.AddRecipeToDiary(current.recipe, state.prompt.mealType, state.dateEpochMs)
+                    } else {
+                        AiRecipeCommand.AddRecipeToPlan(current.recipe, planTarget)
+                    },
+                )
                 state { copy(content = current.copy(isSaving = true)) }
             }
             Ui.CancelClicked, Ui.BackClicked -> {
@@ -87,9 +94,15 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
                 state { copy(content = Content.Error(message)) }
             }
             is Internal.RecipeAddedToDiary -> news(AiRecipeNews.RecipeAddedSuccess)
+            Internal.RecipeAddedToPlan -> news(AiRecipeNews.RecipeAddedSuccess)
             is Internal.SaveFailed -> if (current is Content.Success) {
                 state { copy(content = current.copy(isSaving = false)) }
-                news(AiRecipeNews.ShowSnackbar(event.error.message ?: "Не удалось сохранить блюдо"))
+                val message = if (event.error is dev.andre.nutritionist.domain.error.DomainError.NetworkUnavailable) {
+                    "Нет связи с сервером. Повторите, когда появится сеть"
+                } else {
+                    event.error.message ?: "Не удалось сохранить блюдо"
+                }
+                news(AiRecipeNews.ShowSnackbar(message))
             }
         }
     }

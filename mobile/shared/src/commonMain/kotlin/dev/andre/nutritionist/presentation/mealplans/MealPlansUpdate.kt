@@ -11,6 +11,8 @@ import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.findItem
 import dev.andre.nutritionist.domain.model.withItem
 import dev.andre.nutritionist.domain.model.withoutItem
+import dev.andre.nutritionist.domain.model.calorieTarget
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 
 /** Тренерские рационы длятся от 1 до 30 дней: больший срок сервер не примет. */
 private const val MAX_PLAN_DAYS = 30
@@ -163,6 +165,32 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 if (ownSelectedPlan() == null) return
                 state { copy(sheet = MealPlansSheet.AddDish(event.slot)) }
             }
+
+            is MealPlansEvent.Ui.SlotAddClicked -> {
+                if (ownSelectedPlan() == null) return
+                // Из кабинета тренера каталог недоступен: там остаётся поиск рецептов внутри экрана.
+                val sheet = if (state.clientPlansOnly) {
+                    MealPlansSheet.AddDish(event.slot)
+                } else {
+                    MealPlansSheet.AddOptions(event.slot)
+                }
+                state { copy(sheet = sheet) }
+            }
+
+            is MealPlansEvent.Ui.AddFromCatalogClicked -> {
+                val placement = pendingPlacement() ?: return
+                state { copy(sheet = null, collapsedSlots = collapsedSlots - placement.meal) }
+                news(MealPlansNews.NavigateToCatalog(placement, event.tab))
+            }
+
+            MealPlansEvent.Ui.AddWithAiClicked -> {
+                val placement = pendingPlacement() ?: return
+                val calories = placement.meal.calorieTarget(state.targets.calories)
+                state { copy(sheet = null, collapsedSlots = collapsedSlots - placement.meal) }
+                news(MealPlansNews.NavigateToAiGenerator(placement, calories))
+            }
+
+            MealPlansEvent.Ui.Refresh -> if (state.content == MealPlansState.Content.Loaded) commands(loadAll())
 
             is MealPlansEvent.Ui.DishPicked -> {
                 val plan = ownSelectedPlan() ?: return
@@ -420,6 +448,12 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
     private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.ownSelectedPlan(): MealPlanTemplate? =
         state.selectedPlan?.takeIf { state.isOwn(it) }
+
+    private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.pendingPlacement(): MealPlanPlacement? {
+        val slot = (state.sheet as? MealPlansSheet.AddOptions)?.slot ?: return null
+        val plan = ownSelectedPlan() ?: return null
+        return MealPlanPlacement(plans = setOf(plan.id), meal = slot, dayNumber = state.selectedDay)
+    }
 
     private fun NextBuilder<MealPlansState, MealPlansCommand, MealPlansNews>.priceMinor(): Long? {
         if (state.accessMode != AccessMode.PAID) return 0L

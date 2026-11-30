@@ -98,6 +98,7 @@ fun CatalogScreen(
     val screenTitle = when (uiState.mode) {
         CatalogLaunchMode.Browse -> stringResource(R.string.catalog_title)
         is CatalogLaunchMode.PickForDiary -> stringResource(R.string.catalog_pick_diary_title)
+        is CatalogLaunchMode.PickForPlan -> stringResource(R.string.add_to_plan_confirm)
         CatalogLaunchMode.PickIngredient -> stringResource(R.string.catalog_pick_ingredient_title)
     }
 

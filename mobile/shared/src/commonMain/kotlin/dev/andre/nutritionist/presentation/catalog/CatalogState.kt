@@ -44,6 +44,9 @@ sealed interface CatalogLaunchMode {
         val dateEpochMs: Long,
     ) : CatalogLaunchMode
 
+    /** Выбор блюда для слота плана: карточка откроется с кнопкой «Добавить в план». */
+    data class PickForPlan(val mealType: MealType) : CatalogLaunchMode
+
     data object PickIngredient : CatalogLaunchMode
 }
 

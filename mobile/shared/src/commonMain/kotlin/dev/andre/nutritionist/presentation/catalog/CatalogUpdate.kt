@@ -6,6 +6,7 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.model.MealType
 
 class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, CatalogNews>() {
 
@@ -16,6 +17,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     CatalogLaunchMode.PickIngredient -> CatalogFilterType.PRODUCTS
                     CatalogLaunchMode.Browse,
                     is CatalogLaunchMode.PickForDiary,
+                    is CatalogLaunchMode.PickForPlan,
                     -> CatalogFilterType.ALL
                 }
                 val initialContent = when (event.initialTab) {
@@ -501,34 +503,48 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 }
             }
 
-            is CatalogLaunchMode.PickForDiary -> {
-                when (kind) {
-                    CatalogItemKind.PRODUCT -> {
-                        val product = findProduct(ProductId(id)) ?: return
-                        news(CatalogNews.NavigateToProductDetail(
-                            productId = product.id,
-                            isEditable = false,
-                            mealType = launchMode.mealType,
-                            dateEpochMs = launchMode.dateEpochMs,
-                        ))
-                    }
-                    CatalogItemKind.RECIPE -> {
-                        val recipe = findRecipe(RecipeId(id)) ?: return
-                        news(CatalogNews.NavigateToRecipeDetail(
-                            recipeId = recipe.id,
-                            isEditable = false,
-                            mealType = launchMode.mealType,
-                            dateEpochMs = launchMode.dateEpochMs,
-                        ))
-                    }
-                }
-            }
+            is CatalogLaunchMode.PickForDiary ->
+                openForPick(id, kind, launchMode.mealType, launchMode.dateEpochMs)
+
+            is CatalogLaunchMode.PickForPlan -> openForPick(id, kind, launchMode.mealType, dateEpochMs = 0L)
 
             CatalogLaunchMode.PickIngredient -> {
                 if (kind == CatalogItemKind.PRODUCT) {
                     val product = findProduct(ProductId(id)) ?: return
                     news(CatalogNews.IngredientPicked(product))
                 }
+            }
+        }
+    }
+
+    private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.openForPick(
+        id: String,
+        kind: CatalogItemKind,
+        mealType: MealType,
+        dateEpochMs: Long,
+    ) {
+        when (kind) {
+            CatalogItemKind.PRODUCT -> {
+                val product = findProduct(ProductId(id)) ?: return
+                news(
+                    CatalogNews.NavigateToProductDetail(
+                        productId = product.id,
+                        isEditable = false,
+                        mealType = mealType,
+                        dateEpochMs = dateEpochMs,
+                    ),
+                )
+            }
+            CatalogItemKind.RECIPE -> {
+                val recipe = findRecipe(RecipeId(id)) ?: return
+                news(
+                    CatalogNews.NavigateToRecipeDetail(
+                        recipeId = recipe.id,
+                        isEditable = false,
+                        mealType = mealType,
+                        dateEpochMs = dateEpochMs,
+                    ),
+                )
             }
         }
     }

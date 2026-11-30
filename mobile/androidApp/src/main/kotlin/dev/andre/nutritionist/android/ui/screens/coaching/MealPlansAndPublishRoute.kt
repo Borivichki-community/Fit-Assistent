@@ -19,6 +19,10 @@ import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
 import dev.andre.nutritionist.presentation.mealplans.MealPlansNews
 import dev.andre.nutritionist.presentation.mealplans.MealPlansViewModel
 import org.koin.androidx.compose.koinViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
 
 @Composable
 fun MealPlansAndPublishRoute(
@@ -32,6 +36,8 @@ fun MealPlansAndPublishRoute(
     onOpenProduct: (ProductId) -> Unit = {},
     viewModel: MealPlansViewModel = koinViewModel(),
     clientPlansOnly: Boolean = false,
+    onAddFromCatalog: (MealPlanPlacement, CatalogTab) -> Unit = { _, _ -> },
+    onAddWithAi: (MealPlanPlacement, Int) -> Unit = { _, _ -> },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -47,10 +53,16 @@ fun MealPlansAndPublishRoute(
         )
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.dispatch(MealPlansEvent.Ui.Refresh)
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.news.collect { news ->
             when (news) {
                 is MealPlansNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
+                is MealPlansNews.NavigateToCatalog -> onAddFromCatalog(news.placement, news.tab)
+                is MealPlansNews.NavigateToAiGenerator -> onAddWithAi(news.placement, news.targetCalories)
                 is MealPlansNews.ShowUndoRemove -> {
                     val result = snackbarHostState.showSnackbar(
                         message = news.message,

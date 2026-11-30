@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.airecipe
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 
 enum class AiPlanPeriod(val days: Int) { DAY(1), WEEK(7) }
 enum class AiNutritionField(val label: String) {
@@ -55,7 +56,14 @@ data class AiRecipePrompt(
     }
 }
 
-data class AiRecipeState(val prompt: AiRecipePrompt, val dateEpochMs: Long, val content: Content = Content.Configuring, val excludedTitles: List<String> = emptyList()) {
+data class AiRecipeState(
+    val prompt: AiRecipePrompt,
+    val dateEpochMs: Long,
+    val content: Content = Content.Configuring,
+    val excludedTitles: List<String> = emptyList(),
+    /** Не null, когда блюдо генерируется для слота плана, а не для дневника. */
+    val planTarget: MealPlanPlacement? = null,
+) {
     sealed interface Content {
         data object Configuring : Content
         data class Generating(val phaseText: String, val progress: Float) : Content

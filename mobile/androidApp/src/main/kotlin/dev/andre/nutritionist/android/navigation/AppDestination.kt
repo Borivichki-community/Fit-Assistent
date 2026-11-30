@@ -12,10 +12,19 @@ sealed class AppDestination(val route: String) {
     data object PostAuth : AppDestination("post_auth")
     data object RoleSelection : AppDestination("role_selection")
     data object Registration : AppDestination("registration")
-    data class AiRecipe(val mealType: MealType, val dateEpochMs: Long, val targetCalories: Int, val isPlan: Boolean = false) :
-        AppDestination("ai-recipe/${if (isPlan) PLAN_SLOT else mealType.name}/$dateEpochMs/$targetCalories") {
+    data class AiRecipe(
+        val mealType: MealType,
+        val dateEpochMs: Long,
+        val targetCalories: Int,
+        val isPlan: Boolean = false,
+        val planId: MealPlanTemplateId? = null,
+        val dayNumber: Int = 1,
+    ) : AppDestination(
+        "ai-recipe/${if (isPlan) PLAN_SLOT else mealType.name}/$dateEpochMs/$targetCalories" +
+            planQuery(planId, dayNumber, first = true),
+    ) {
         companion object {
-            const val pattern = "ai-recipe/{slot}/{date}/{calories}"
+            const val pattern = "ai-recipe/{slot}/{date}/{calories}?plan={plan}&day={day}"
             const val PLAN_SLOT = "plan"
         }
     }
@@ -46,14 +55,18 @@ sealed class AppDestination(val route: String) {
         val tab: CatalogTab = CatalogTab.ALL_DISHES,
         val mealType: MealType? = null,
         val dateEpochMs: Long = 0L,
+        val planId: MealPlanTemplateId? = null,
+        val dayNumber: Int = 1,
     ) : AppDestination(
-        "catalog?mode=${Uri.encode(mode)}&tab=${tab.name}&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs",
+        "catalog?mode=${Uri.encode(mode)}&tab=${tab.name}&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs" +
+            planQuery(planId, dayNumber),
     ) {
         companion object {
             const val MODE_BROWSE = "browse"
             const val MODE_PICK_DIARY = "pick_diary"
+            const val MODE_PICK_PLAN = "pick_plan"
             const val MODE_PICK_INGREDIENT = "pick_ingredient"
-            const val pattern = "catalog?mode={mode}&tab={tab}&mealType={mealType}&date={date}"
+            const val pattern = "catalog?mode={mode}&tab={tab}&mealType={mealType}&date={date}&plan={plan}&day={day}"
         }
     }
 
@@ -64,12 +77,16 @@ sealed class AppDestination(val route: String) {
         val weightGrams: Double = 100.0,
         val mealType: MealType? = null,
         val dateEpochMs: Long = 0L,
+        val planId: MealPlanTemplateId? = null,
+        val dayNumber: Int = 1,
     ) : AppDestination(
-        "product_detail?id=${Uri.encode(productId.orEmpty())}&editable=$isEditable&mealId=${Uri.encode(mealRecordId.orEmpty())}&weight=$weightGrams&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs",
+        "product_detail?id=${Uri.encode(productId.orEmpty())}&editable=$isEditable&mealId=${Uri.encode(mealRecordId.orEmpty())}&weight=$weightGrams&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs" +
+            planQuery(planId, dayNumber),
     ) {
         companion object {
             const val pattern =
-                "product_detail?id={id}&editable={editable}&mealId={mealId}&weight={weight}&mealType={mealType}&date={date}"
+                "product_detail?id={id}&editable={editable}&mealId={mealId}&weight={weight}&mealType={mealType}&date={date}" +
+                    "&plan={plan}&day={day}"
         }
     }
 
@@ -80,12 +97,16 @@ sealed class AppDestination(val route: String) {
         val weightGrams: Double? = null,
         val mealType: MealType? = null,
         val dateEpochMs: Long = 0L,
+        val planId: MealPlanTemplateId? = null,
+        val dayNumber: Int = 1,
     ) : AppDestination(
-        "recipe_detail?id=${Uri.encode(recipeId.orEmpty())}&editable=$isEditable&mealId=${Uri.encode(mealRecordId.orEmpty())}&weight=${weightGrams?.toString().orEmpty()}&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs",
+        "recipe_detail?id=${Uri.encode(recipeId.orEmpty())}&editable=$isEditable&mealId=${Uri.encode(mealRecordId.orEmpty())}&weight=${weightGrams?.toString().orEmpty()}&mealType=${mealType?.name.orEmpty()}&date=$dateEpochMs" +
+            planQuery(planId, dayNumber),
     ) {
         companion object {
             const val pattern =
-                "recipe_detail?id={id}&editable={editable}&mealId={mealId}&weight={weight}&mealType={mealType}&date={date}"
+                "recipe_detail?id={id}&editable={editable}&mealId={mealId}&weight={weight}&mealType={mealType}&date={date}" +
+                    "&plan={plan}&day={day}"
         }
     }
 
@@ -109,3 +130,7 @@ sealed class AppDestination(val route: String) {
         }
     }
 }
+
+/** Хвост маршрута с планом, в который выбирают блюдо; пустые значения означают «в дневник». */
+private fun planQuery(planId: MealPlanTemplateId?, dayNumber: Int, first: Boolean = false): String =
+    "${if (first) "?" else "&"}plan=${Uri.encode(planId?.raw.orEmpty())}&day=$dayNumber"

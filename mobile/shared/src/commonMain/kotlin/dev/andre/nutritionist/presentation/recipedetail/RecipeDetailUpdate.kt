@@ -20,6 +20,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+import dev.andre.nutritionist.domain.error.DomainError
 
 class RecipeDetailUpdate :
     DslUpdate<RecipeDetailState, RecipeDetailEvent, RecipeDetailCommand, RecipeDetailNews>() {
@@ -315,7 +316,8 @@ class RecipeDetailUpdate :
 
             RecipeDetailEvent.Internal.AddedToPlans -> {
                 state { copy(planPicker = DetailPlanPicker.Closed, content = RecipeDetailState.Content.Ready()) }
-                news(RecipeDetailNews.ShowSnackbar("Добавлено в мои планы"))
+                // Сначала переход: показ сообщения задержал бы возврат к плану.
+                news(RecipeDetailNews.AddedToPlans, RecipeDetailNews.ShowSnackbar("Добавлено в мои планы"))
             }
 
             is RecipeDetailEvent.Internal.Loaded -> {
@@ -543,8 +545,12 @@ class RecipeDetailUpdate :
             }
 
             is RecipeDetailEvent.Internal.ActionFailed -> {
-                val message = event.error.message?.takeIf { it.isNotBlank() }
-                    ?: "Не удалось выполнить операцию"
+                val message = if (event.error is DomainError.NetworkUnavailable) {
+                    "Нет связи с сервером. Повторите, когда появится сеть"
+                } else {
+                    event.error.message?.takeIf { it.isNotBlank() }
+                        ?: "Не удалось выполнить операцию"
+                }
                 state {
                     copy(
                         content = if (content is RecipeDetailState.Content.Ready) {

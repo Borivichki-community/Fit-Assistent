@@ -300,31 +300,33 @@ private fun RecipeSettingsPanel(
                         tint = CyanAccent,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(
-                        text = "Вписать в остаток",
-                        color = MintAccent,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    val fitRemaining = state.prompt.fitRemaining
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 20.dp)
-                            .clip(CircleShape)
-                            .background(if (fitRemaining) MintAccent else AiPalette.track)
-                            .toggleable(fitRemaining, role = Role.Switch) { onEvent(Ui.FitRemainingChanged(it)) }
-                            .semantics { contentDescription = "Вписать в остаток" }
-                            .padding(2.dp),
-                        contentAlignment = if (fitRemaining) Alignment.CenterEnd else Alignment.CenterStart,
-                    ) {
+                    if (state.canFitRemaining) {
+                        Text(
+                            text = "Вписать в остаток",
+                            color = MintAccent,
+                            fontSize = 10.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        val fitRemaining = state.prompt.fitRemaining
                         Box(
                             modifier = Modifier
-                                .size(16.dp)
-                                .shadow(2.dp, CircleShape)
-                                .background(AiPalette.onAccent, CircleShape),
-                        )
+                                .size(width = 36.dp, height = 20.dp)
+                                .clip(CircleShape)
+                                .background(if (fitRemaining) MintAccent else AiPalette.track)
+                                .toggleable(fitRemaining, role = Role.Switch) { onEvent(Ui.FitRemainingChanged(it)) }
+                                .semantics { contentDescription = "Вписать в остаток" }
+                                .padding(2.dp),
+                            contentAlignment = if (fitRemaining) Alignment.CenterEnd else Alignment.CenterStart,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .shadow(2.dp, CircleShape)
+                                    .background(AiPalette.onAccent, CircleShape),
+                            )
+                        }
                     }
                 }
                 Row(

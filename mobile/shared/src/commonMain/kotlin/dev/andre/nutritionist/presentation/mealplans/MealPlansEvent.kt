@@ -8,6 +8,7 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
 
 /** Данные, загружаемые при открытии экрана и повторном поиске. */
 data class MealPlansSnapshot(
@@ -53,6 +54,12 @@ sealed interface MealPlansEvent {
         data object CreatePlanClicked : Ui
 
         data class AddDishClicked(val slot: MealType) : Ui
+        /** «+» в слоте плана. */
+        data class SlotAddClicked(val slot: MealType) : Ui
+        data class AddFromCatalogClicked(val tab: CatalogTab) : Ui
+        data object AddWithAiClicked : Ui
+        /** Экран снова на виду: блюдо могли добавить из каталога или генератора. */
+        data object Refresh : Ui
         data class DishPicked(val recipeId: RecipeId) : Ui
         data class ItemRemoveClicked(val itemId: MealPlanItemId) : Ui
         data object UndoRemoveClicked : Ui

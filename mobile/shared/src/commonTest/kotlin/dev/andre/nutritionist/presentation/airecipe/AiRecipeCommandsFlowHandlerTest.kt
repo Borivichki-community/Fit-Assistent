@@ -7,8 +7,44 @@ import dev.andre.nutritionist.domain.usecase.*
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import dev.andre.nutritionist.domain.auth.UserIdProvider
 
 class AiRecipeCommandsFlowHandlerTest {
+    @Test
+    fun `recipe generated for a plan is saved and placed into the chosen slot`() = runTest {
+        val dispatchers = TestCoroutineDispatchers()
+        val me = UserId("me")
+        val planId = MealPlanTemplateId("plan")
+        val plans = FakeMealPlanRepository().apply {
+            plans.add(MealPlanTemplate(planId, me, title = "Неделя", durationDays = 3))
+        }
+        val saved = FakeRecipeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(FakeRecipeRepository(), FakeCatalogRepository(), dispatchers),
+            FakeCatalogRepository(),
+            LogRecipeToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+            userIdProvider = object : UserIdProvider {
+                override fun getUserId(): UserId = me
+            },
+            recipeCatalog = saved,
+            mealPlans = plans,
+        )
+        val recipe = Recipe(
+            id = RecipeId("generated"),
+            title = "Омлет",
+            totalWeightGrams = 200.0,
+            nutrition = NutritionFacts(150.0, 10.0, 11.0, 2.0),
+        )
+        val placement = MealPlanPlacement(setOf(planId), MealType.DINNER, dayNumber = 2)
+
+        val event = handler.handle(flowOf(AiRecipeCommand.AddRecipeToPlan(recipe, placement))).toList().single()
+
+        assertEquals(AiRecipeEvent.Internal.RecipeAddedToPlan, event)
+        val item = plans.plans.single().days.single { it.dayNumber == 2 }.items.single()
+        assertEquals(MealType.DINNER, item.mealSlot)
+        assertEquals(300.0, item.nutrition.calories)
+    }
+
     @Test
     fun weeklyPlanGeneratesSevenDays() = runTest {
         val dispatchers = TestCoroutineDispatchers()
