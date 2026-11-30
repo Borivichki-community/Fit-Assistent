@@ -284,6 +284,7 @@ fun AppNavHost(
             arguments = listOf(
                 navArgument("plan") { type = NavType.StringType; defaultValue = "" },
                 navArgument("day") { type = NavType.IntType; defaultValue = 1 },
+                navArgument("days") { type = NavType.IntType; defaultValue = 0 },
             ),
             dialogProperties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) { entry ->
@@ -292,7 +293,15 @@ fun AppNavHost(
             val isPlan = slot == AppDestination.AiRecipe.PLAN_SLOT
             val planTarget = planPlacement(args, MealType.entries.firstOrNull { it.name == slot })
             // Остаток дня берётся из дневника, из которого открыли генератор; для плана он не нужен.
-            val remaining = if (planTarget == null) {
+            val planId = args.getString("plan")?.takeIf { it.isNotBlank() }?.let(Uri::decode)
+            val planDays = planId?.takeIf { isPlan && args.getInt("days", 0) > 0 }?.let {
+                dev.andre.nutritionist.presentation.airecipe.PlanDaysTarget(
+                    planId = MealPlanTemplateId(it),
+                    startDay = args.getInt("day", 1),
+                    durationDays = args.getInt("days", 1),
+                )
+            }
+            val remaining = if (planTarget == null && planDays == null) {
                 val diaryEntry = remember(entry) { requireNotNull(navController.previousBackStackEntry) }
                 val diary: DiaryViewModel = koinViewModel(viewModelStoreOwner = diaryEntry)
                 val diaryState by diary.state.collectAsStateWithLifecycle()
@@ -309,6 +318,7 @@ fun AppNavHost(
                 remainingNutrition = remaining,
                 isPlan = isPlan,
                 planTarget = planTarget,
+                planDays = planDays,
             )
         }
         composable(AppDestination.Registration.route) {
@@ -544,6 +554,19 @@ fun AppNavHost(
                             mealType = placement.meal,
                             planId = placement.plans.first(),
                             dayNumber = placement.dayNumber,
+                        ).route,
+                    )
+                },
+                onGenerateDays = { request ->
+                    navController.navigate(
+                        AppDestination.AiRecipe(
+                            mealType = MealType.LUNCH,
+                            dateEpochMs = Clock.System.now().toEpochMilliseconds(),
+                            targetCalories = request.targetCalories,
+                            isPlan = true,
+                            planId = request.planId,
+                            dayNumber = request.dayNumber,
+                            planDurationDays = request.durationDays,
                         ).route,
                     )
                 },

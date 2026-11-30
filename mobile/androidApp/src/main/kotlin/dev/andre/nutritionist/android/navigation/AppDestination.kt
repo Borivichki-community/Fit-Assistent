@@ -19,12 +19,15 @@ sealed class AppDestination(val route: String) {
         val isPlan: Boolean = false,
         val planId: MealPlanTemplateId? = null,
         val dayNumber: Int = 1,
+        /** Больше нуля — меню составляется на дни этого плана. */
+        val planDurationDays: Int = 0,
     ) : AppDestination(
         "ai-recipe/${if (isPlan) PLAN_SLOT else mealType.name}/$dateEpochMs/$targetCalories" +
-            planQuery(planId, dayNumber, first = true),
+            planQuery(planId, dayNumber, first = true) +
+            (if (planId != null && planDurationDays > 0) "&days=$planDurationDays" else ""),
     ) {
         companion object {
-            const val pattern = "ai-recipe/{slot}/{date}/{calories}?plan={plan}&day={day}"
+            const val pattern = "ai-recipe/{slot}/{date}/{calories}?plan={plan}&day={day}&days={days}"
             const val PLAN_SLOT = "plan"
         }
     }

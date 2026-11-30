@@ -99,13 +99,14 @@ class AiRecipeUpdate(
                 keep(current.copy(days = days))
             }
             Ui.Opened -> if (
-                current == Content.Configuring && state.prompt.planPeriod != null && state.planTarget == null
+                current == Content.Configuring && state.prompt.planPeriod != null && state.planTarget == null &&
+                    state.planDays == null
             ) {
                 commands(AiRecipeCommand.LoadDraft)
             }
             is Internal.DraftLoaded -> if (current == Content.Configuring) restore(event.draft)
             Ui.NewMenuClicked -> if (current is Content.PlanSuccess && !current.isBusy) {
-                commands(AiRecipeCommand.SaveDraft(null))
+                if (state.planDays == null) commands(AiRecipeCommand.SaveDraft(null))
                 state {
                     copy(
                         content = Content.Configuring,
@@ -137,7 +138,18 @@ class AiRecipeUpdate(
             Ui.AddPlanToDiaryClicked -> if (current is Content.PlanSuccess && !current.isBusy) {
                 val planned = current.dates.zip(current.days) { date, meals -> PlannedDay(date, meals) }
                 if (planned.any { it.meals.isNotEmpty() }) {
-                    commands(AiRecipeCommand.AddPlanToDiary(planned))
+                    val plan = state.planDays
+                    commands(
+                        if (plan == null) {
+                            AiRecipeCommand.AddPlanToDiary(planned)
+                        } else {
+                            AiRecipeCommand.AddMenuToPlan(
+                                days = planned,
+                                dayNumbers = planned.map { state.dayNumberOf(it.date, timeZone) },
+                                planId = plan.planId,
+                            )
+                        },
+                    )
                     state { copy(content = current.copy(isSaving = true)) }
                 }
             }
@@ -214,7 +226,8 @@ class AiRecipeUpdate(
     /** Показывает меню и запоминает его на случай закрытия окна. */
     private fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.keep(menu: Content.PlanSuccess) {
         state { copy(content = menu) }
-        if (menu.dates.size != menu.days.size) return
+        // Черновик хранится только у меню дневника: меню плана не должно его заменять.
+        if (state.planDays != null || menu.dates.size != menu.days.size) return
         val prompt = state.prompt
         val draft = MenuDraft(
             days = menu.dates.zip(menu.days) { date, meals -> MenuDraftDay(date, meals) },

@@ -9,6 +9,7 @@ import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.model.ActivePlanChipUiModel
 import dev.andre.nutritionist.domain.model.datesNeeded
+import dev.andre.nutritionist.domain.model.isRepeatable
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlin.time.Clock
@@ -111,7 +112,8 @@ class DiaryUiStateMapper(
 
     private fun calendar(calendar: DiaryState.PlanCalendar): PlanCalendarUiModel {
         val required = calendar.plan.datesNeeded
-        val isFull = calendar.selected.size >= required
+        val isRepeatable = calendar.plan.isRepeatable
+        val isFull = !isRepeatable && calendar.selected.size >= required
         val days = DateFormatter.monthGrid(
             displayMonthAnchorEpochMs = calendar.monthEpochMs,
             selectedDateEpochMs = calendar.monthEpochMs,
@@ -129,10 +131,14 @@ class DiaryUiStateMapper(
         val month = Instant.fromEpochMilliseconds(calendar.monthEpochMs).toLocalDateTime(timeZone).date
         return PlanCalendarUiModel(
             title = calendar.plan.title,
-            counterLabel = "Выбрано дат: ${calendar.selected.size} из $required",
+            counterLabel = if (isRepeatable) {
+                "Выбрано дат: ${calendar.selected.size}"
+            } else {
+                "Выбрано дат: ${calendar.selected.size} из $required"
+            },
             monthLabel = DateFormatter.formatMonthTitle(month),
             weeks = days.chunked(DAYS_IN_WEEK),
-            canConfirm = calendar.selected.size == required,
+            canConfirm = if (isRepeatable) calendar.selected.isNotEmpty() else calendar.selected.size == required,
         )
     }
 }

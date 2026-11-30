@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealPlanItemId
@@ -218,6 +219,23 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 val placement = pendingPlacement() ?: return
                 state { copy(sheet = null, collapsedSlots = collapsedSlots - placement.meal) }
                 news(MealPlansNews.NavigateToCatalog(placement, event.tab))
+            }
+
+            MealPlansEvent.Ui.GenerateDaysClicked -> {
+                val plan = ownSelectedPlan() ?: return
+                // В кабинете тренера генератора нет: там «+» добавляет рецепт, как раньше.
+                if (state.clientPlansOnly) {
+                    state { copy(sheet = MealPlansSheet.AddDish(MealType.BREAKFAST)) }
+                    return
+                }
+                news(
+                    MealPlansNews.NavigateToPlanGenerator(
+                        planId = plan.id,
+                        dayNumber = state.selectedDay.coerceIn(1, plan.durationDays.coerceAtLeast(1)),
+                        durationDays = plan.durationDays.coerceAtLeast(1),
+                        targetCalories = state.targets.calories,
+                    ),
+                )
             }
 
             MealPlansEvent.Ui.AddWithAiClicked -> {

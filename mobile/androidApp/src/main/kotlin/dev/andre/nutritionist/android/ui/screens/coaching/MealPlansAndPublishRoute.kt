@@ -38,6 +38,7 @@ fun MealPlansAndPublishRoute(
     clientPlansOnly: Boolean = false,
     onAddFromCatalog: (MealPlanPlacement, CatalogTab) -> Unit = { _, _ -> },
     onAddWithAi: (MealPlanPlacement, Int) -> Unit = { _, _ -> },
+    onGenerateDays: (MealPlansNews.NavigateToPlanGenerator) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -63,6 +64,7 @@ fun MealPlansAndPublishRoute(
                 is MealPlansNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
                 is MealPlansNews.NavigateToCatalog -> onAddFromCatalog(news.placement, news.tab)
                 is MealPlansNews.NavigateToAiGenerator -> onAddWithAi(news.placement, news.targetCalories)
+                is MealPlansNews.NavigateToPlanGenerator -> onGenerateDays(news)
                 is MealPlansNews.ShowUndoRemove -> {
                     val result = snackbarHostState.showSnackbar(
                         message = news.message,

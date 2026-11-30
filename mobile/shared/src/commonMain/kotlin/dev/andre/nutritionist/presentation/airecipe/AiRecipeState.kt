@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.airecipe
 
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import kotlinx.datetime.daysUntil
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
@@ -76,6 +78,13 @@ data class OwnDishPicker(
     val dishes: List<Recipe>? = null,
 )
 
+/** План, дни которого заполняет генератор. */
+data class PlanDaysTarget(
+    val planId: MealPlanTemplateId,
+    val startDay: Int,
+    val durationDays: Int,
+)
+
 data class AiRecipeState(
     val prompt: AiRecipePrompt,
     val dateEpochMs: Long,
@@ -85,6 +94,8 @@ data class AiRecipeState(
     val planTarget: MealPlanPlacement? = null,
     /** Свои блюда, которые вернутся в меню после перегенерации всех дней. */
     val keptDishes: Map<LocalDate, List<Recipe>> = emptyMap(),
+    /** Не null, когда меню составляется для дней плана, а не для дат дневника. */
+    val planDays: PlanDaysTarget? = null,
 ) {
     fun startDate(timeZone: TimeZone): LocalDate =
         Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
@@ -92,10 +103,21 @@ data class AiRecipeState(
     /** Даты, для которых будет составлено меню; пусто вне генерации меню. */
     fun planDates(timeZone: TimeZone): List<LocalDate> {
         val period = prompt.planPeriod ?: return emptyList()
-        return prompt.planDates.ifEmpty {
-            List(period.days) { startDate(timeZone).plus(it, DateTimeUnit.DAY) }
-        }
+        return prompt.planDates.ifEmpty { periodDates(period, timeZone) }
     }
+
+    /** Даты периода по умолчанию; у плана — начиная с выбранного дня и не дальше последнего. */
+    fun periodDates(period: AiPlanPeriod, timeZone: TimeZone): List<LocalDate> {
+        val plan = planDays ?: return List(period.days) { startDate(timeZone).plus(it, DateTimeUnit.DAY) }
+        val last = minOf(plan.startDay + period.days - 1, plan.durationDays)
+        return (plan.startDay..last).map { dateOfDay(it, timeZone) }
+    }
+
+    /** Дни плана внутри генератора считаются датами от сегодняшней: первый день — она сама. */
+    fun dateOfDay(dayNumber: Int, timeZone: TimeZone): LocalDate =
+        startDate(timeZone).plus(dayNumber - 1, DateTimeUnit.DAY)
+
+    fun dayNumberOf(date: LocalDate, timeZone: TimeZone): Int = startDate(timeZone).daysUntil(date) + 1
 
     sealed interface Content {
         data object Configuring : Content

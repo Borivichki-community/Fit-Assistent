@@ -11,9 +11,17 @@ import dev.andre.nutritionist.presentation.mappers.MealRecordUiMapper.toUiModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlinx.datetime.TimeZone
 import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.datesNeeded
+import dev.andre.nutritionist.domain.model.isMultiDay
+import dev.andre.nutritionist.domain.model.isRepeatable
 import kotlin.time.Instant
 import kotlinx.datetime.toLocalDateTime
+
+private const val MAX_REPEAT_DATES = 31
+
+private val MealPlanTemplate.dateLimit: Int
+    get() = if (isRepeatable) MAX_REPEAT_DATES else datesNeeded
 
 class DiaryUpdate(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
@@ -83,6 +91,13 @@ class DiaryUpdate(
             is DiaryEvent.Ui.PlanShown -> {
                 state { copy(isPlanPickerOpen = false) }
                 commands(DiaryCommand.SetPlanShown(event.planId, isShown = true))
+                // Выбранный план на несколько дней сразу спрашивает, на какие даты его добавить.
+                val chosen = state.hiddenPlans.firstOrNull { it.id == event.planId && it.isMultiDay }
+                if (chosen != null && !state.isApplyingPlan && state.selectedDateEpochMs > 0L) {
+                    val epochMs = state.selectedDateEpochMs
+                    val day = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(timeZone).date
+                    state { copy(planCalendar = DiaryState.PlanCalendar(chosen, setOf(day), epochMs)) }
+                }
             }
 
             is DiaryEvent.Ui.PlanHidden -> commands(DiaryCommand.SetPlanShown(event.planId, isShown = false))
@@ -93,7 +108,7 @@ class DiaryUpdate(
                 val plan = state.shownPlans.firstOrNull { it.id == event.planId } ?: return
                 if (state.isApplyingPlan || state.selectedDateEpochMs <= 0L) return
                 val day = Instant.fromEpochMilliseconds(state.selectedDateEpochMs).toLocalDateTime(timeZone).date
-                if (plan.datesNeeded <= 1) {
+                if (!plan.isMultiDay) {
                     state { copy(isApplyingPlan = true) }
                     commands(DiaryCommand.ApplyPlan(plan, listOf(day)))
                 } else {
@@ -106,7 +121,7 @@ class DiaryUpdate(
                 val calendar = state.planCalendar ?: return
                 val selected = when {
                     event.date in calendar.selected -> calendar.selected - event.date
-                    calendar.selected.size < calendar.plan.datesNeeded -> calendar.selected + event.date
+                    calendar.selected.size < calendar.plan.dateLimit -> calendar.selected + event.date
                     // Дат не больше, чем дней в плане: лишнюю сначала нужно снять.
                     else -> return
                 }
@@ -121,7 +136,12 @@ class DiaryUpdate(
 
             DiaryEvent.Ui.PlanDatesConfirmed -> {
                 val calendar = state.planCalendar ?: return
-                if (calendar.selected.size != calendar.plan.datesNeeded || state.isApplyingPlan) return
+                val isComplete = if (calendar.plan.isRepeatable) {
+                    calendar.selected.isNotEmpty()
+                } else {
+                    calendar.selected.size == calendar.plan.datesNeeded
+                }
+                if (!isComplete || state.isApplyingPlan) return
                 state { copy(planCalendar = null, isApplyingPlan = true) }
                 commands(DiaryCommand.ApplyPlan(calendar.plan, calendar.selected.sorted()))
             }

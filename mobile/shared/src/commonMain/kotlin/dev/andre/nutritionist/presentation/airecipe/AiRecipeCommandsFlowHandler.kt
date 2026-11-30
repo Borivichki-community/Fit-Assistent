@@ -53,6 +53,28 @@ class AiRecipeCommandsFlowHandler(
     private val savedRecipes: RecipeRepository? = null,
 ) : CommandsFlowHandler<AiRecipeCommand, AiRecipeEvent> {
     /** Сначала рецепт сохраняется: на несуществующий блюдо плана ссылаться не может. */
+    /** Блюда добавляются по одному: при сбое возвращаются только недобавленные. */
+    private suspend fun addMenuToPlan(command: AiRecipeCommand.AddMenuToPlan): AiRecipeEvent {
+        // mutable by design: dishes that are not in the plan yet
+        val remaining = command.days.map { it.meals.toMutableList() }
+        return try {
+            command.days.forEachIndexed { index, day ->
+                for (meal in day.meals) {
+                    addToPlan(
+                        meal,
+                        MealPlanPlacement(setOf(command.planId), meal.mealType, command.dayNumbers[index]),
+                    )
+                    remaining[index].remove(meal)
+                }
+            }
+            AiRecipeEvent.Internal.PlanAddedToDiary
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AiRecipeEvent.Internal.PlanSaveFailed(remaining.map { it.toList() }, failure)
+        }
+    }
+
     private suspend fun addToPlan(recipe: Recipe, placement: MealPlanPlacement) {
         val userId = requireNotNull(userIdProvider?.getUserId()) { "Войдите в аккаунт, чтобы менять планы" }
         val catalogOfRecipes = requireNotNull(recipeCatalog) { "Сохранение рецептов недоступно" }
@@ -132,6 +154,7 @@ class AiRecipeCommandsFlowHandler(
                     }
                     emit(result)
                 }
+                is AiRecipeCommand.AddMenuToPlan -> emit(addMenuToPlan(command))
                 is AiRecipeCommand.AddRecipeToPlan -> {
                     val event = try {
                         addToPlan(command.recipe, command.placement)
