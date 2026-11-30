@@ -45,12 +45,12 @@ import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
+import dev.andre.nutritionist.presentation.publications.AuthorBadgeUiState
 
 @Composable
 internal fun DetailTopBar(
     title: String,
     isFavorite: Boolean = false,
-    showMiniAvatarBadge: Boolean,
     favoriteButtonTag: String = "",
     onBackClick: () -> Unit,
     onShareClick: () -> Unit,
@@ -58,6 +58,9 @@ internal fun DetailTopBar(
     /** Не null в карточке из поиска: вместо «Поделиться» показана галочка добавления. */
     onQuickAddClick: (() -> Unit)? = null,
     quickAddDescription: Int = R.string.add_to_diary_confirm,
+    /** Не null в карточке чужого автора. */
+    author: AuthorBadgeUiState.Badge? = null,
+    onAuthorClick: () -> Unit = {},
 ) {
     val extendedColors = FitThemeTokens.colors
     Surface(
@@ -118,25 +121,7 @@ internal fun DetailTopBar(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                if (showMiniAvatarBadge) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.4f)),
-                        modifier = Modifier
-                            .padding(end = 6.dp)
-                            .size(32.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = FitIcons.Bowl,
-                                contentDescription = null,
-                                tint = extendedColors.emeraldAccent,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                }
+                if (author != null) AuthorAvatarButton(badge = author, onClick = onAuthorClick)
             }
         }
     }

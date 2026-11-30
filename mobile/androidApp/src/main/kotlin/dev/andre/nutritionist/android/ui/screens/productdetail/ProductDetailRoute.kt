@@ -19,6 +19,8 @@ import dev.andre.nutritionist.presentation.productdetail.ProductDetailNews
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailViewModel
 import org.koin.androidx.compose.koinViewModel
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.android.ui.components.rememberAuthorBadge
+import dev.andre.nutritionist.domain.model.UserId
 
 @Composable
 fun ProductDetailRoute(
@@ -31,6 +33,7 @@ fun ProductDetailRoute(
     isDiaryPreview: Boolean = false,
     planTarget: MealPlanPlacement? = null,
     onAddedToPlan: () -> Unit = {},
+    onNavigateToAuthor: (UserId) -> Unit = {},
     onBackClick: () -> Unit = {},
     onCompletedAndReturn: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -74,7 +77,14 @@ fun ProductDetailRoute(
         onMessage = { snackbarHostState.showSnackbar(it) },
     )
 
+    val authorBadge = rememberAuthorBadge(
+        authorId = uiState.foreignAuthorId,
+        onOpenAuthor = onNavigateToAuthor,
+    )
+
     ProductDetailScreen(
+        author = authorBadge.badge,
+        onAuthorClick = authorBadge.open,
         isPhotoBusy = photoEditor.isBusy,
         onPickPhoto = photoEditor.pick,
         onRemovePhoto = photoEditor.remove,

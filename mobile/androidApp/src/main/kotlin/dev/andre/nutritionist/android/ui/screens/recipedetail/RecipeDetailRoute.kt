@@ -26,6 +26,8 @@ import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailNews
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailViewModel
 import org.koin.androidx.compose.koinViewModel
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.android.ui.components.rememberAuthorBadge
+import dev.andre.nutritionist.domain.model.UserId
 
 @Composable
 fun RecipeDetailRoute(
@@ -42,6 +44,7 @@ fun RecipeDetailRoute(
     onPickedIngredientConsumed: () -> Unit = {},
     onNavigateToIngredient: (ProductId) -> Unit = {},
     onNavigateToPickIngredient: () -> Unit = {},
+    onNavigateToAuthor: (UserId) -> Unit = {},
     onBackClick: () -> Unit = {},
     onCompletedAndReturn: () -> Unit = {},
     onDiaryRecordDeleted: (MealRecord?) -> Unit = {},
@@ -110,7 +113,14 @@ fun RecipeDetailRoute(
         onMessage = { snackbarHostState.showSnackbar(it) },
     )
 
+    val authorBadge = rememberAuthorBadge(
+        authorId = uiState.foreignAuthorId,
+        onOpenAuthor = onNavigateToAuthor,
+    )
+
     RecipeDetailScreen(
+        author = authorBadge.badge,
+        onAuthorClick = authorBadge.open,
         isPhotoBusy = photoEditor.isBusy,
         onPickPhoto = photoEditor.pick,
         onRemovePhoto = photoEditor.remove,

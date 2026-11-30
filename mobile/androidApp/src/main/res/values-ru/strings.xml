@@ -402,6 +402,7 @@
     <string name="add_to_diary_tomorrow">Завтра</string>
     <string name="add_to_diary_pick_date">Выбрать дату…</string>
     <string name="add_to_diary_confirm">Добавить в дневник</string>
+    <string name="detail_author_profile">Профиль автора: %1$s</string>
     <string name="add_to_plan_confirm">Добавить в план</string>
     <string name="detail_price_unit_label">Единица цены</string>
     <string name="detail_price_unit_100g">за 100 г</string>

@@ -112,6 +112,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             nutritionMatrix = matrix,
             tags = tags,
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
+            foreignAuthorId = state.authorId?.takeIf { it.raw.isNotBlank() && it != state.currentUserId },
             photo = state.imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
             photoTarget = state.productId
                 ?.takeIf { state.isEditable && state.isOwnedByCurrentUser }

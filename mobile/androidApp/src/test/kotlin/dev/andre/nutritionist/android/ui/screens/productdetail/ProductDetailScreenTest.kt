@@ -12,7 +12,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailEvent
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiState
+import dev.andre.nutritionist.presentation.publications.AuthorBadgeUiState
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -81,6 +83,28 @@ class ProductDetailScreenTest {
 
         composeTestRule.onNodeWithTag("detail_quick_add").assertIsDisplayed().performClick()
         assertTrue(captured.contains(ProductDetailEvent.Ui.AddToDiaryClicked))
+    }
+
+    @Test
+    fun `card of another author opens the profile next to the check mark`() {
+        var opened = 0
+
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = false) {
+                ProductDetailScreen(
+                    uiState = ProductDetailUiState(title = "Йогурт", content = ProductDetailUiState.Content.Ready()),
+                    isDiaryPreview = true,
+                    author = AuthorBadgeUiState.Badge(name = "Анна", initial = "А", avatar = null),
+                    onAuthorClick = { opened++ },
+                    onEvent = {},
+                    onBackClick = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("detail_quick_add").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("detail_author").assertIsDisplayed().performClick()
+        assertEquals(1, opened)
     }
 
     @Test

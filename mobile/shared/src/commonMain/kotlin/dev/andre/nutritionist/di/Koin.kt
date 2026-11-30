@@ -112,6 +112,10 @@ import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
+import dev.andre.nutritionist.presentation.publications.AuthorBadgeUpdate
+import dev.andre.nutritionist.presentation.publications.AuthorBadgeCommandsFlowHandler
+import dev.andre.nutritionist.presentation.publications.AuthorBadgeUiStateMapper
+import dev.andre.nutritionist.presentation.publications.AuthorBadgeViewModel
 
 val domainModule: Module = module {
     factory {
@@ -360,6 +364,11 @@ val presentationModule: Module = module {
     }
     factory { AuthorPageUiStateMapper() }
     factory { AuthorPageViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
+    factory { AuthorBadgeUpdate() }
+    factory { AuthorBadgeCommandsFlowHandler(socialRepository = get()) }
+    factory { AuthorBadgeUiStateMapper() }
+    factory { AuthorBadgeViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
 
     factory { ProfileUpdate() }
     factory { ProfileCommandsFlowHandler(profileRepository = get(), dispatchers = get()) }
