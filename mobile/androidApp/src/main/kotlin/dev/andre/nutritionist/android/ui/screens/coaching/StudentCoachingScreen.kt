@@ -216,6 +216,7 @@ private fun RequestSection(
         ) {
             Text(stringResource(R.string.student_coaching_send_request))
         }
+        FoundPeople(state.found) { onEvent(StudentCoachingEvent.Ui.PersonPicked(it)) }
     }
 }
 

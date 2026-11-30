@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.coaching
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
+import dev.andre.nutritionist.domain.model.PeopleQuery
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
@@ -25,7 +26,7 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
             }
 
             is CoachStudentsEvent.Ui.StudentIdChanged -> {
-                state { copy(studentIdInput = event.value) }
+                state { copy(studentIdInput = event.value, found = emptyList()) }
             }
 
             is CoachStudentsEvent.Ui.SearchChanged -> state { copy(searchQuery = event.value) }
@@ -75,18 +76,41 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
             CoachStudentsEvent.Ui.InviteClicked -> {
                 val target = state.studentIdInput.trim()
                 if (target.isEmpty()) {
-                    news(CoachStudentsNews.ShowSnackbar("Введите ID или логин ученика"))
+                    news(CoachStudentsNews.ShowSnackbar("Введите имя пользователя, почту или ID клиента"))
                     return
                 }
                 if (state.isInviting) return
-                state { copy(isInviting = true) }
+                state { copy(isInviting = true, found = emptyList()) }
+                commands(
+                    if (PeopleQuery.isSearch(target)) {
+                        CoachStudentsCommand.SearchPeople(target)
+                    } else {
+                        CoachStudentsCommand.InviteStudent(
+                            coachUserId = state.currentUserId,
+                            studentId = UserId(target),
+                            canViewDiary = state.canViewDiary,
+                        )
+                    },
+                )
+            }
+
+            is CoachStudentsEvent.Ui.PersonPicked -> {
+                if (state.isInviting) return
+                state { copy(isInviting = true, found = emptyList()) }
                 commands(
                     CoachStudentsCommand.InviteStudent(
                         coachUserId = state.currentUserId,
-                        studentId = UserId(target),
+                        studentId = event.userId,
                         canViewDiary = state.canViewDiary,
                     ),
                 )
+            }
+
+            is CoachStudentsEvent.Internal.PeopleFound -> {
+                state { copy(isInviting = false, found = event.people) }
+                if (event.people.isEmpty()) {
+                    news(CoachStudentsNews.ShowSnackbar("Никого не нашли. Проверьте имя пользователя или почту"))
+                }
             }
 
             is CoachStudentsEvent.Ui.OpenDiaryClicked -> {

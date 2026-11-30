@@ -18,6 +18,7 @@ sealed interface SettingsDialogUiModel {
     data class Language(val options: List<SettingsOptionUiModel<AppLanguage>>) : SettingsDialogUiModel
     data class Theme(val options: List<SettingsOptionUiModel<ThemeMode>>) : SettingsDialogUiModel
     data class Export(val options: List<SettingsOptionUiModel<ReportPeriod>>) : SettingsDialogUiModel
+    data class Username(val input: String) : SettingsDialogUiModel
     data object ClearCache : SettingsDialogUiModel
 }
 
@@ -37,6 +38,8 @@ data class SettingsUiState(
         data class Ready(
             val displayName: String,
             val email: String?,
+            /** Пустая строка — имя не выбрано или неизвестно без связи. */
+            val username: String = "",
             val visibility: VisibilityUiModel,
             val regionLabel: String,
             val unitsLabel: String,

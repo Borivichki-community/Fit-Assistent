@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
 
 sealed interface StudentCoachingEvent {
@@ -11,6 +12,7 @@ sealed interface StudentCoachingEvent {
         data class CoachIdChanged(val value: String) : Ui
         data class RequestDiaryChanged(val canViewDiary: Boolean) : Ui
         data object SendRequestClicked : Ui
+        data class PersonPicked(val userId: UserId) : Ui
         data class DiaryConsentChanged(val linkId: CoachLinkId, val canViewDiary: Boolean) : Ui
         data class AcceptInviteClicked(val linkId: CoachLinkId) : Ui
         data class DeclineInviteClicked(val linkId: CoachLinkId) : Ui
@@ -30,5 +32,7 @@ sealed interface StudentCoachingEvent {
         data class LinkFailed(val linkId: CoachLinkId, val error: Throwable) : Internal
         data class RequestSent(val link: CoachStudentLink) : Internal
         data class RequestFailed(val error: Throwable) : Internal
+        data class PeopleFound(val people: List<PublicProfile>) : Internal
+        data class SearchFailed(val error: Throwable) : Internal
     }
 }

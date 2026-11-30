@@ -3,6 +3,7 @@ package dev.andre.nutritionist.data.remote.grpc
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
 import com.budgetntr.proto.profile.v1.PublicProfileProto
+import com.budgetntr.proto.profile.v1.SearchPeopleRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 import com.google.protobuf.CodedInputStream
@@ -41,6 +42,15 @@ class AndroidSocialGrpcServiceClient(
     }
 
     override suspend fun setFollow(request: SetFollowRequest): PublicProfileProto = call(setFollowMethod, request)
+
+    /** Ответ SearchPeopleResponse устроен так же, как список профилей по идентификаторам. */
+    override suspend fun searchPeople(request: SearchPeopleRequest): GetPublicProfilesResponse = try {
+        call(searchPeopleMethod, request)
+    } catch (e: StatusException) {
+        throw GrpcErrorMapper.map(e)
+    } catch (e: StatusRuntimeException) {
+        throw GrpcErrorMapper.map(e)
+    }
 
     private suspend fun <Req, Resp> call(
         method: MethodDescriptor<Req, Resp>,
@@ -97,24 +107,42 @@ class AndroidSocialGrpcServiceClient(
             ),
         )
 
+        val searchPeopleMethod = unary(
+            "SearchPeople",
+            marshaller<SearchPeopleRequest>(
+                write = { value -> if (value.query.isNotEmpty()) writeString(1, value.query) },
+                read = { input ->
+                    var query = ""
+                    input.forEachField { tag ->
+                        if (tag == (1 shl 3 or 2)) query = input.readString() else input.skipField(tag)
+                    }
+                    SearchPeopleRequest(query)
+                },
+            ),
+            getPublicProfilesMethod.responseMarshaller,
+        )
+
         val updatePublicProfileMethod = unary(
             "UpdatePublicProfile",
             marshaller<UpdatePublicProfileRequest>(
                 write = { value ->
                     value.displayName?.let { writeString(1, it) }
                     value.isOpen?.let { writeBool(2, it) }
+                    value.username?.let { writeString(3, it) }
                 },
                 read = { input ->
                     var name: String? = null
                     var open: Boolean? = null
+                    var username: String? = null
                     input.forEachField { tag ->
                         when (tag) {
                             (1 shl 3 or 2) -> name = input.readString()
                             (2 shl 3 or 0) -> open = input.readBool()
+                            (3 shl 3 or 2) -> username = input.readString()
                             else -> input.skipField(tag)
                         }
                     }
-                    UpdatePublicProfileRequest(name, open)
+                    UpdatePublicProfileRequest(name, open, username)
                 },
             ),
             ProfileMarshaller,
@@ -189,6 +217,7 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
         if (value.followersCount != 0L) output.writeInt64(4, value.followersCount)
         if (value.followedByCaller) output.writeBool(5, true)
         if (value.avatarImageId.isNotEmpty()) output.writeString(6, value.avatarImageId)
+        if (value.username.isNotEmpty()) output.writeString(7, value.username)
         output.flush()
         return buffer.toByteArray()
     }
@@ -203,6 +232,7 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
         var followers = 0L
         var followed = false
         var avatarImageId = ""
+        var username = ""
         input.forEachField { tag ->
             when (tag) {
                 (1 shl 3 or 2) -> userId = input.readString()
@@ -211,9 +241,10 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
                 (4 shl 3 or 0) -> followers = input.readInt64()
                 (5 shl 3 or 0) -> followed = input.readBool()
                 (6 shl 3 or 2) -> avatarImageId = input.readString()
+                (7 shl 3 or 2) -> username = input.readString()
                 else -> input.skipField(tag)
             }
         }
-        return PublicProfileProto(userId, displayName, isOpen, followers, followed, avatarImageId)
+        return PublicProfileProto(userId, displayName, isOpen, followers, followed, avatarImageId, username)
     }
 }

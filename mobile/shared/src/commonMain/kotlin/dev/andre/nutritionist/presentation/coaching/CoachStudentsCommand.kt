@@ -14,6 +14,7 @@ sealed interface CoachStudentsCommand {
     ) : CoachStudentsCommand
     data class RespondRequest(val linkId: CoachLinkId, val accept: Boolean) : CoachStudentsCommand
     data class EndLink(val linkId: CoachLinkId) : CoachStudentsCommand
+    data class SearchPeople(val query: String) : CoachStudentsCommand
     data class InviteStudent(
         val coachUserId: UserId,
         val studentId: UserId,

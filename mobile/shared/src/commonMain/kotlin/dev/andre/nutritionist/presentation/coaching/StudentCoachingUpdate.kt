@@ -6,6 +6,7 @@ import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.PeopleQuery
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
@@ -25,7 +26,30 @@ class StudentCoachingUpdate : DslUpdate<StudentCoachingState, StudentCoachingEve
                 commands(StudentCoachingCommand.LoadData(state.currentUserId))
             }
 
-            is StudentCoachingEvent.Ui.CoachIdChanged -> state { copy(coachIdInput = event.value) }
+            is StudentCoachingEvent.Ui.CoachIdChanged ->
+                state { copy(coachIdInput = event.value, found = emptyList()) }
+
+            is StudentCoachingEvent.Ui.PersonPicked -> {
+                if (state.isRequesting) return
+                state { copy(isRequesting = true, found = emptyList()) }
+                commands(StudentCoachingCommand.RequestCoach(event.userId, state.requestCanViewDiary))
+            }
+
+            is StudentCoachingEvent.Internal.PeopleFound -> {
+                state { copy(isRequesting = false, found = event.people) }
+                if (event.people.isEmpty()) {
+                    news(StudentCoachingNews.ShowSnackbar("Никого не нашли. Проверьте имя пользователя или почту"))
+                }
+            }
+
+            is StudentCoachingEvent.Internal.SearchFailed -> {
+                state { copy(isRequesting = false) }
+                news(
+                    StudentCoachingNews.ShowSnackbar(
+                        ErrorMessageFormatter.format(event.error, "Не удалось найти тренера"),
+                    ),
+                )
+            }
 
             is StudentCoachingEvent.Ui.RequestDiaryChanged -> state { copy(requestCanViewDiary = event.canViewDiary) }
 
@@ -33,11 +57,17 @@ class StudentCoachingUpdate : DslUpdate<StudentCoachingState, StudentCoachingEve
                 val coachId = state.coachIdInput.trim()
                 if (state.isRequesting) return
                 if (coachId.isEmpty() || coachId == state.currentUserId.raw) {
-                    news(StudentCoachingNews.ShowSnackbar("Введите ID тренера, а не свой"))
+                    news(StudentCoachingNews.ShowSnackbar("Введите имя пользователя, почту или ID тренера, не свой"))
                     return
                 }
-                state { copy(isRequesting = true) }
-                commands(StudentCoachingCommand.RequestCoach(UserId(coachId), state.requestCanViewDiary))
+                state { copy(isRequesting = true, found = emptyList()) }
+                commands(
+                    if (PeopleQuery.isSearch(coachId)) {
+                        StudentCoachingCommand.SearchPeople(coachId)
+                    } else {
+                        StudentCoachingCommand.RequestCoach(UserId(coachId), state.requestCanViewDiary)
+                    },
+                )
             }
 
             is StudentCoachingEvent.Ui.DiaryConsentChanged -> {

@@ -2,6 +2,7 @@ package dev.andre.nutritionist.data.repository
 
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.PublicProfileProto
+import com.budgetntr.proto.profile.v1.SearchPeopleRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 import dev.andre.nutritionist.data.remote.grpc.SocialGrpcServiceClient
@@ -32,6 +33,14 @@ class SocialRepositoryImpl(
             client.getPublicProfiles(GetPublicProfilesRequest(batch)).profiles.map { it.toDomain() }
         }
     }
+
+    override suspend fun searchPeople(query: String): Result<List<PublicProfile>> = call {
+        client.searchPeople(SearchPeopleRequest(query.trim())).profiles.map { it.toDomain() }
+    }
+
+    override suspend fun setUsername(username: String): Result<PublicProfile> = call {
+        client.updatePublicProfile(UpdatePublicProfileRequest(username = username)).toDomain()
+    }.onSuccess { remember(it) }
 
     /** Без связи отдаёт запомненную видимость, а её изменение ставит в очередь. */
     override suspend fun updateMyPublicProfile(displayName: String?, isOpen: Boolean?): Result<PublicProfile> {
@@ -99,6 +108,7 @@ class SocialRepositoryImpl(
         followersCount = followersCount,
         followedByMe = followedByCaller,
         avatarImageId = avatarImageId.takeIf { it.isNotBlank() }?.let(::ImageId),
+        username = username.takeIf { it.isNotBlank() },
     )
 
     private companion object {

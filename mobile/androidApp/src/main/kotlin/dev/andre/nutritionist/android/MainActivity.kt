@@ -32,6 +32,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.navigation.compose.rememberNavController
 import dev.andre.nutritionist.android.auth.AuthEvent
 import dev.andre.nutritionist.android.links.PendingCardLinks
+import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.navigation.AppDestination
@@ -47,6 +48,8 @@ class MainActivity : ComponentActivity() {
     private val settingsRepository: AppSettingsRepository by inject()
     private val photoLoader: PhotoLoader by inject()
     private val pendingCardLinks: PendingCardLinks by inject()
+    private val socialRepository: SocialRepository by inject()
+    private var contactsRegistered = false // mutable by design: один раз за запуск экрана
     private var openNotificationsRequested by mutableStateOf(false)
     private var openInboxRequested by mutableStateOf(false)
     private val notificationPermission =
@@ -106,7 +109,10 @@ class MainActivity : ComponentActivity() {
                         onNotificationsOpened = { openNotificationsRequested = false },
                         openInboxRequested = openInboxRequested,
                         onInboxOpened = { openInboxRequested = false },
-                        onMainScreenShown = ::askForNotificationsOnce,
+                        onMainScreenShown = {
+                            askForNotificationsOnce()
+                            registerContactsOnce()
+                        },
                         cardLink = cardLink,
                         onCardLinkOpened = pendingCardLinks::consume,
                     )
@@ -133,6 +139,15 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             settingsRepository.update { it.copy(notificationPermissionAsked = true) }
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    /** Сервер узнаёт имя и адрес из токена, чтобы человека можно было найти по почте. */
+    private fun registerContactsOnce() {
+        if (contactsRegistered) return
+        contactsRegistered = true
+        lifecycleScope.launch {
+            socialRepository.updateMyPublicProfile(displayName = authRepository.getUserDisplayName())
         }
     }
 

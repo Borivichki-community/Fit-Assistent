@@ -2,11 +2,13 @@ package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
 
 data class StudentCoachingState(
     val currentUserId: UserId = UserId(""),
     val coachIdInput: String = "",
+    val found: List<PublicProfile> = emptyList(),
     val requestCanViewDiary: Boolean = true,
     val isRequesting: Boolean = false,
     /** Выбор клиента в ещё не отвеченном приглашении. */

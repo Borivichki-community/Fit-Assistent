@@ -10,6 +10,7 @@ import dev.andre.nutritionist.domain.settings.AppSettings
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.domain.usecase.BuildDiaryReportUseCase
 import dev.andre.nutritionist.presentation.export.DiaryReportFormatter
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -81,6 +82,16 @@ class SettingsCommandsFlowHandler(
                 }
             },
             onFailure = { SettingsEvent.Internal.ExportFailed },
+        )
+
+        is SettingsCommand.SetUsername -> socialRepository.setUsername(command.username).fold(
+            onSuccess = { SettingsEvent.Internal.UsernameSaved(it) },
+            onFailure = {
+                if (it is CancellationException) throw it
+                SettingsEvent.Internal.UsernameFailed(
+                    ErrorMessageFormatter.format(it, "Не удалось сохранить имя. Проверьте подключение"),
+                )
+            },
         )
 
         is SettingsCommand.ClearCache ->

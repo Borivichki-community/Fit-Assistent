@@ -278,7 +278,7 @@
     <string name="coach_workspace_subscription_description">Manage your coaching subscription here when plans become available.</string>
     <string name="coaching_mode_plans_title">Meal plans &amp; public recipes</string>
 
-    <string name="coach_students_invite_placeholder">Student ID, login, or email</string>
+    <string name="coach_students_invite_placeholder">Username, e-mail or client ID</string>
     <string name="coach_students_allow_diary">Ask for diary access</string>
     <string name="coach_students_invite_btn">Invite student</string>
     <string name="coach_students_open_diary">Open diary</string>
@@ -295,7 +295,7 @@
     <string name="student_coaching_revoke">Unlink coach</string>
     <string name="student_coaching_allow_diary_checkbox">Allow diary view</string>
     <string name="student_coaching_request_header">Apply to a coach</string>
-    <string name="student_coaching_coach_id_label">Coach ID</string>
+    <string name="student_coaching_coach_id_label">Username, e-mail or coach ID</string>
     <string name="student_coaching_send_request">Send request</string>
     <string name="student_coaching_sent_header">My requests</string>
     <string name="student_coaching_sent_waiting">Waiting for the coach to answer</string>
@@ -509,6 +509,9 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_note">Some labels are still shown in Russian</string>
     <string name="settings_theme">Theme</string>
+    <string name="settings_username">Username</string>
+    <string name="settings_username_hint">Needed so that coaches and clients can find you</string>
+    <string name="settings_username_rule">3–30 Latin letters, digits, _ and .; starts with a letter</string>
     <string name="settings_export">Export data</string>
     <string name="settings_export_desc">Diary, nutrition, spending and statistics as PDF</string>
     <string name="settings_export_note">A PDF report: what you ate and when, nutrition, prices and statistics.</string>

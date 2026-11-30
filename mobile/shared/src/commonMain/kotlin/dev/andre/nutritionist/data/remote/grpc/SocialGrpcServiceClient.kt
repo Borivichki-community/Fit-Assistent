@@ -3,6 +3,7 @@ package dev.andre.nutritionist.data.remote.grpc
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
 import com.budgetntr.proto.profile.v1.PublicProfileProto
+import com.budgetntr.proto.profile.v1.SearchPeopleRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 
@@ -13,4 +14,7 @@ interface SocialGrpcServiceClient {
     suspend fun updatePublicProfile(request: UpdatePublicProfileRequest): PublicProfileProto
 
     suspend fun setFollow(request: SetFollowRequest): PublicProfileProto
+
+    suspend fun searchPeople(request: SearchPeopleRequest): GetPublicProfilesResponse =
+        GetPublicProfilesResponse()
 }
