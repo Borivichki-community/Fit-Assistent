@@ -35,6 +35,8 @@ data class RecipeDetailUiState(
     val canPlanDiaryEntry: Boolean = false,
     /** Чужой автор карточки: по нему показывается аватар с переходом в профиль. */
     val foreignAuthorId: UserId? = null,
+    /** Пометка о значениях, не прошедших проверку. */
+    val nutritionWarning: String? = null,
     /** Рецепт из справочника приложения. */
     val isSystem: Boolean = false,
     /** Null, пока карточка не загружена или без названия. */

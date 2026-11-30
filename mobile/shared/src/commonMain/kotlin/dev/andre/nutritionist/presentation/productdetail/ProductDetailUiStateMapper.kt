@@ -14,6 +14,7 @@ import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import dev.andre.nutritionist.presentation.formatters.DishShareFormatter
+import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
 
 class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDetailUiState> {
 
@@ -112,6 +113,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             per100gSummaryLabel = "${cal100.toInt()} ккал / 100 г",
             nutritionMatrix = matrix,
             tags = tags,
+            nutritionWarning = NutritionWarningFormatter.full(per100g, state.category),
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
             foreignAuthorId = state.authorId?.takeIf { it.raw.isNotBlank() && it != state.currentUserId },
             share = state.name.takeIf { it.isNotBlank() && state.content is ProductDetailState.Content.Ready }?.let {

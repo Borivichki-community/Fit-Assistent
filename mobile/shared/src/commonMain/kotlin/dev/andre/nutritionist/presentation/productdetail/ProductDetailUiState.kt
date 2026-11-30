@@ -63,6 +63,8 @@ data class ProductDetailUiState(
     val canPlanDiaryEntry: Boolean = false,
     /** Чужой автор карточки: по нему показывается аватар с переходом в профиль. */
     val foreignAuthorId: UserId? = null,
+    /** Пометка о значениях, не прошедших проверку. */
+    val nutritionWarning: String? = null,
     /** Null, пока карточка не загружена или без названия. */
     val share: DishShare? = null,
     val content: Content = Content.Loading,

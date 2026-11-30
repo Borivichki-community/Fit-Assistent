@@ -40,6 +40,7 @@ import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.presentation.catalog.CatalogCardUiModel
 import dev.andre.nutritionist.presentation.catalog.CatalogItemKind
+import dev.andre.nutritionist.android.ui.components.NutritionWarning
 
 @Composable
 internal fun CatalogItemCard(
@@ -250,6 +251,8 @@ internal fun CatalogItemCard(
                     }
                 }
             }
+
+            item.warningLabel?.let { NutritionWarning(it, Modifier.padding(top = 4.dp)) }
 
             item.authorLabel?.let { author ->
                 Text(

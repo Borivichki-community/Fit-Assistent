@@ -517,7 +517,7 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
         }
 
     @Test
-    fun `publication is refused for inconsistent cards and limited per day`() =
+    fun `empty cards are refused and publications are limited per day`() =
         runTest {
             val author = stubWithAuth("usr_publisher", "ROLE_USER")
 
@@ -532,11 +532,17 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
                 .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(calories).setCarbsPer100G(12.0))
                 .build()
 
-            val refused = assertThrowsSuspend<StatusException> { author.createProduct(draft("Сироп", 500.0)) }
+            val empty =
+                CreateProductRequest
+                    .newBuilder()
+                    .setName("Пустышка")
+                    .setVisibility("PUBLIC")
+                    .setNutrition(NutritionFacts.getDefaultInstance())
+                    .build()
+            val refused = assertThrowsSuspend<StatusException> { author.createProduct(empty) }
             assertEquals(Status.Code.INVALID_ARGUMENT, refused.status.code)
-            assertTrue(requireNotNull(refused.status.description).contains("не сходится"))
-            // The same card stays available to its author.
-            val private = author.createProduct(draft("Сироп", 500.0, visibility = "PRIVATE")).product
+            // The same card stays available to its author and cannot be published later either.
+            val private = author.createProduct(empty.toBuilder().setVisibility("PRIVATE").build()).product
             val publish =
                 PublishProductRequest
                     .newBuilder()
