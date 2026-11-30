@@ -11,6 +11,8 @@ import io.grpc.MethodDescriptor
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import io.grpc.StatusException
+import io.grpc.StatusRuntimeException
 
 /**
  * Методы фотографий. Запросы устроены одинаково: идентификатор в первом поле и содержимое во втором,
@@ -20,7 +22,16 @@ class AndroidPhotoGrpcServiceClient(
     private val channel: Channel,
 ) : PhotoGrpcServiceClient {
 
-    override suspend fun upload(target: PhotoTarget, content: ByteArray): String = when (target) {
+    /** Ошибка приходит доменной, чтобы отсутствие связи отличалось от отказа сервера. */
+    override suspend fun upload(target: PhotoTarget, content: ByteArray): String = try {
+        send(target, content)
+    } catch (e: StatusException) {
+        throw GrpcErrorMapper.map(e)
+    } catch (e: StatusRuntimeException) {
+        throw GrpcErrorMapper.map(e)
+    }
+
+    private suspend fun send(target: PhotoTarget, content: ByteArray): String = when (target) {
         is PhotoTarget.OfProduct -> {
             val response = channel.unaryCall(setProductImage, PhotoWire.uploadRequest(target.id.raw, content))
             ProductItemMarshallerHelper.fromByteArray(PhotoWire.bytesField(response, 1)).imageId

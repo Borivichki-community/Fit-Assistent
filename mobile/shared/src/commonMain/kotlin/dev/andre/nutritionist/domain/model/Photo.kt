@@ -13,6 +13,14 @@ data class PhotoRef(
     val id: ImageId,
 )
 
+private const val PENDING_PHOTO_PREFIX = "pending-"
+
+/** Идентификатор фото, которое пока есть только на устройстве. */
+fun pendingImageId(content: ByteArray): ImageId =
+    ImageId(PENDING_PHOTO_PREFIX + content.contentHashCode().toUInt())
+
+val ImageId.isPendingUpload: Boolean get() = raw.startsWith(PENDING_PHOTO_PREFIX)
+
 /** Карточка, фото которой меняет пользователь. */
 sealed interface PhotoTarget {
     val kind: PhotoKind

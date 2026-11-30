@@ -35,17 +35,23 @@ class PhotoCommandsFlowHandler(
         }
     }
 
-    private suspend fun loadAvatar(command: PhotoCommand.LoadAvatar): PhotoEvent =
-        socialRepository.getPublicProfiles(listOf(command.userId)).fold(
+    private suspend fun loadAvatar(command: PhotoCommand.LoadAvatar): PhotoEvent {
+        val saved = photoRepository.savedAvatar(command.userId)
+        // Неотправленный выбор новее того, что пока хранит сервер.
+        if (saved?.isPending == true) return PhotoEvent.Internal.AvatarLoaded(command.userId, saved.imageId)
+        return socialRepository.getPublicProfiles(listOf(command.userId)).fold(
             onSuccess = {
-                PhotoEvent.Internal.AvatarLoaded(command.userId, it.firstOrNull()?.avatarImageId)
+                val imageId = it.firstOrNull()?.avatarImageId
+                photoRepository.rememberAvatar(command.userId, imageId)
+                PhotoEvent.Internal.AvatarLoaded(command.userId, imageId)
             },
             onFailure = {
                 if (it is CancellationException) throw it
-                // Профиль без фото остаётся рабочим: сообщение здесь не нужно.
-                PhotoEvent.Internal.AvatarLoaded(command.userId, null)
+                // Без связи показывается запомненное фото; сообщение здесь не нужно.
+                PhotoEvent.Internal.AvatarLoaded(command.userId, saved?.imageId)
             },
         )
+    }
 
     private suspend fun upload(target: PhotoTarget, content: ByteArray): PhotoEvent =
         photoRepository.upload(target, content).fold(

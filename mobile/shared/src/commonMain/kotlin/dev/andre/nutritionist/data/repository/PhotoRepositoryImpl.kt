@@ -12,6 +12,13 @@ import dev.andre.nutritionist.domain.repository.PhotoCache
 import dev.andre.nutritionist.domain.repository.PhotoRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.model.pendingImageId
+import dev.andre.nutritionist.domain.repository.AvatarStore
+import dev.andre.nutritionist.domain.repository.SavedAvatar
+import dev.andre.nutritionist.domain.repository.StoredAvatar
+import dev.andre.nutritionist.domain.sync.SyncScheduler
 
 class PhotoRepositoryImpl(
     private val client: PhotoGrpcServiceClient,
@@ -20,6 +27,8 @@ class PhotoRepositoryImpl(
     private val localRecipeDao: LocalRecipeDao,
     private val savedRecipeDao: SavedRecipeDao,
     private val dispatchers: CoroutineDispatchers,
+    private val avatars: AvatarStore,
+    private val syncScheduler: SyncScheduler? = null,
 ) : PhotoRepository {
 
     override suspend fun load(ref: PhotoRef): Result<ByteArray> = guarded {
@@ -30,9 +39,54 @@ class PhotoRepositoryImpl(
     }
 
     override suspend fun upload(target: PhotoTarget, content: ByteArray): Result<ImageId?> = guarded {
-        val imageId = client.upload(target, content).takeIf { it.isNotBlank() }?.let(::ImageId)
-        rememberLocally(target, imageId)
-        imageId
+        if (target is PhotoTarget.OfUser) {
+            uploadAvatar(target, content)
+        } else {
+            send(target, content).also { rememberLocally(target, it) }
+        }
+    }
+
+    override suspend fun savedAvatar(userId: UserId): SavedAvatar? = withContext(dispatchers.io) {
+        val stored = avatars.read(userId) ?: return@withContext null
+        val pending = stored.pending
+        if (pending == null) {
+            SavedAvatar(stored.imageId, isPending = false)
+        } else {
+            SavedAvatar(showable(pending), isPending = true)
+        }
+    }
+
+    override suspend fun rememberAvatar(userId: UserId, imageId: ImageId?) = withContext(dispatchers.io) {
+        if (avatars.read(userId)?.pending == null) avatars.write(userId, StoredAvatar(imageId))
+    }
+
+    override suspend fun syncPendingAvatar(userId: UserId): Result<Unit> = guarded {
+        val content = avatars.read(userId)?.pending ?: return@guarded
+        val sent = try {
+            StoredAvatar(send(PhotoTarget.OfUser(userId), content))
+        } catch (_: DomainError.ValidationError) {
+            // Отвергнутое сервером фото повторять бессмысленно: остаётся прежнее.
+            StoredAvatar(avatars.read(userId)?.imageId)
+        }
+        // Пока шла отправка, пользователь мог выбрать другое фото: оно остаётся в очереди.
+        if (avatars.read(userId)?.pending?.contentEquals(content) == true) avatars.write(userId, sent)
+    }
+
+    private suspend fun send(target: PhotoTarget, content: ByteArray): ImageId? =
+        client.upload(target, content).takeIf { it.isNotBlank() }?.let(::ImageId)
+
+    /** Без связи фото профиля остаётся на устройстве и уходит фоновой синхронизацией. */
+    private suspend fun uploadAvatar(target: PhotoTarget.OfUser, content: ByteArray): ImageId? = try {
+        send(target, content).also { avatars.write(target.id, StoredAvatar(it)) }
+    } catch (_: DomainError.NetworkUnavailable) {
+        avatars.write(target.id, StoredAvatar(avatars.read(target.id)?.imageId, pending = content))
+        syncScheduler?.scheduleDiarySync()
+        showable(content)
+    }
+
+    private suspend fun showable(pending: ByteArray): ImageId? {
+        if (pending.isEmpty()) return null
+        return pendingImageId(pending).also { cache.write(it, pending) }
     }
 
     /** Обновляет локальные копии карточки, чтобы «Избранное» сразу показывало новое фото. */

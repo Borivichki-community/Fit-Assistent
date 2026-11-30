@@ -251,6 +251,8 @@ val dataModule: Module = module {
             localRecipeDao = get(),
             savedRecipeDao = get(),
             dispatchers = get(),
+            avatars = get(),
+            syncScheduler = getOrNull(),
         )
     }
     single<LocalCacheRepository> {
