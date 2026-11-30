@@ -28,12 +28,11 @@ class RecipePublicationRulesTest {
         )
 
     @Test
-    fun `public recipe needs a clean title and possible nutrition`() {
+    fun `public recipe needs a clean title and something to tell`() {
         assertDoesNotThrow { RecipePublicationRules.requirePublishable(recipe()) }
         assertEquals("Каша с ягодами", RecipePublicationRules.cleanTitle(" Каша\n с​ ягодами "))
         assertTrue(refusal(recipe(title = "Смотри http://spam")).contains("ссылки"))
         assertTrue(refusal(recipe(calories = 0, carbs = 0)).contains("ингредиенты"))
-        assertTrue(refusal(recipe(calories = 950)).contains("КБЖУ"))
-        assertTrue(refusal(recipe(carbs = 130)).contains("КБЖУ"))
+        assertDoesNotThrow { RecipePublicationRules.requirePublishable(recipe(calories = 950, carbs = 130)) }
     }
 }

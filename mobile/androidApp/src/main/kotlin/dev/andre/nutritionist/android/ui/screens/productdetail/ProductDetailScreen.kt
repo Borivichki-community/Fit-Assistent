@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import dev.andre.nutritionist.presentation.publications.AuthorBadgeUiState
 import dev.andre.nutritionist.android.ui.dialogs.ShareDishDialog
+import dev.andre.nutritionist.android.ui.components.NutritionWarning
 
 @Composable
 fun ProductDetailScreen(
@@ -165,6 +166,8 @@ fun ProductDetailScreen(
                             ProductTitleEditorCard(uiState = uiState, onEvent = onEvent)
                         },
                     )
+
+                    uiState.nutritionWarning?.let { NutritionWarning(it) }
 
                     // 3. Компактный степпер порции + отдельная правка цены / единицы
                     ProductBasisCard(

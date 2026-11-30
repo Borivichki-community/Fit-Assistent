@@ -15,6 +15,7 @@ import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import kotlin.math.roundToInt
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.presentation.formatters.DishShareFormatter
+import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
 
 class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailUiState> {
 
@@ -108,6 +109,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             instructions = state.instructions,
             cookingSteps = steps,
             tags = tags,
+            nutritionWarning = NutritionWarningFormatter.full(draft.nutrition),
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
             foreignAuthorId = state.authorId?.takeIf {
                 state.authorType != RecipeAuthorType.SYSTEM && it.raw.isNotBlank() && it != state.currentUserId

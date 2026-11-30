@@ -24,6 +24,7 @@ data class CatalogCardUiModel(
     /** Автор чужой позиции; для своих и системных позиций пусто. */
     val authorId: UserId? = null,
     val authorLabel: String? = null,
+    val warningLabel: String? = null,
 )
 
 data class CatalogUiState(

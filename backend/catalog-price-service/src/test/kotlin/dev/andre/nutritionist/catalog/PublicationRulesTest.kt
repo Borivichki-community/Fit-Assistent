@@ -33,28 +33,10 @@ class PublicationRulesTest {
     }
 
     @Test
-    fun `energy must agree with macronutrients`() {
-        assertTrue(refusal { check(calories = 10) }.contains("около 121 ккал"))
-        assertTrue(refusal { check(calories = 600) }.contains("не сходится"))
-        assertTrue(refusal { check(proteins = 60, fats = 30, carbs = 30, calories = 630) }.contains("100 г"))
-        assertTrue(refusal { check(calories = 950, proteins = 0, fats = 100, carbs = 0) }.contains("900"))
-    }
-
-    @Test
-    fun `alcohol may hold energy beyond macronutrients only in its category`() {
-        fun vodka(category: String) =
-            PublicationRules.requirePublishable(
-                "Водка",
-                BigDecimal(231),
-                BigDecimal.ZERO,
-                BigDecimal.ZERO,
-                BigDecimal.ZERO,
-                category,
-            )
-
-        assertTrue(refusal { vodka("OTHER") }.contains("Алкоголь"))
-        assertDoesNotThrow { vodka("Алкоголь") }
-        assertDoesNotThrow { vodka("ALCOHOL") }
+    fun `doubtful nutrition is published but an empty card is not`() {
+        assertDoesNotThrow { check(calories = 600) }
+        assertDoesNotThrow { check(name = "Водка", calories = 231, proteins = 0, fats = 0, carbs = 0) }
+        assertTrue(refusal { check(calories = 0, proteins = 0, fats = 0, carbs = 0) }.contains("БЖУ"))
     }
 
     @Test

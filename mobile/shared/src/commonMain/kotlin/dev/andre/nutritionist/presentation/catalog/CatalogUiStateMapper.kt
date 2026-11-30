@@ -15,6 +15,7 @@ import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
+import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
 
 class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
 
@@ -118,6 +119,7 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             isFavorite = id in state.favoriteRecipeIds,
             authorId = foreignAuthor(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
             authorLabel = authorLabel(authorId.takeIf { authorType != RecipeAuthorType.SYSTEM }, state),
+            warningLabel = NutritionWarningFormatter.short(nutrition),
         )
     }
 
@@ -160,6 +162,7 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             isFavorite = id in state.favoriteProductIds,
             authorId = foreignAuthor(authorId, state),
             authorLabel = authorLabel(authorId, state),
+            warningLabel = NutritionWarningFormatter.short(nutritionPer100g, category),
         )
     }
 
