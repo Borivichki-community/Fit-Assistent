@@ -1,9 +1,12 @@
 package dev.andre.nutritionist.presentation.mealplans
 
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealPlanItem
 import dev.andre.nutritionist.domain.model.MealPlanItemId
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
@@ -25,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class MealPlansFlowTest {
 
@@ -51,6 +55,48 @@ class MealPlansFlowTest {
         assertEquals(7, cmd.durationDays)
         assertEquals(120_000L, cmd.priceMinor)
         assertEquals(AccessMode.PAID, cmd.accessMode)
+    }
+
+    @Test
+    fun `without network saved own and public plans are shown`() = runTest {
+        val dispatchers = TestCoroutineDispatchers()
+        val me = UserId("me")
+        val own = MealPlanTemplate(MealPlanTemplateId("own"), me, title = "Мой план", durationDays = 1)
+        val shared = own.copy(
+            id = MealPlanTemplateId("shared"),
+            authorId = UserId("coach"),
+            title = "Общий план",
+            visibility = ContentVisibility.PUBLIC,
+        )
+        // Чужой личный план остался от другой учётной записи на этом устройстве.
+        val foreign = shared.copy(id = MealPlanTemplateId("foreign"), visibility = ContentVisibility.PRIVATE)
+        val planRepo = FakeMealPlanRepository().apply {
+            errorToThrow = DomainError.NetworkUnavailable("offline")
+            cachedPlans.addAll(listOf(own, shared, foreign))
+        }
+        val diaryRepo = FakeDiaryRepository()
+        val handler = MealPlansCommandsFlowHandler(
+            mealPlanRepository = planRepo,
+            recipeCatalogRepository = FakeRecipeCatalogRepository(),
+            coachingRepository = FakeCoachingRepository(),
+            logRecipeToDiaryUseCase = LogRecipeToDiaryUseCase(diaryRepo, dispatchers),
+            applyMealPlanDayToDiaryUseCase = ApplyMealPlanDayToDiaryUseCase(diaryRepo, dispatchers),
+            dispatchers = dispatchers,
+        )
+
+        val loaded = assertIs<MealPlansEvent.Internal.DataLoaded>(
+            handler.handle(flowOf(MealPlansCommand.LoadAll(me, "", null))).toList().single(),
+        )
+
+        assertEquals(listOf(own, shared), loaded.snapshot.plans)
+        assertTrue(loaded.snapshot.isFromCache)
+        val next = MealPlansUpdate().update(MealPlansState(currentUserId = me), loaded)
+        assertTrue(next.news.any { it is MealPlansNews.ShowSnackbar })
+
+        // Когда сохранять нечего, остаётся обычная ошибка загрузки.
+        planRepo.cachedPlans.clear()
+        val coachOnly = MealPlansCommand.LoadAll(me, "", null, clientPlansOnly = true)
+        assertIs<MealPlansEvent.Internal.LoadFailed>(handler.handle(flowOf(coachOnly)).toList().single())
     }
 
     @Test

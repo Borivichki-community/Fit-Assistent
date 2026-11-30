@@ -13,6 +13,7 @@ import dev.andre.nutritionist.domain.model.withoutItem
 
 /** Тренерские рационы длятся от 1 до 30 дней: больший срок сервер не примет. */
 private const val MAX_PLAN_DAYS = 30
+private const val OFFLINE_MESSAGE = "Нет сети: показаны сохранённые планы"
 
 class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansCommand, MealPlansNews>() {
 
@@ -261,6 +262,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
         when (event) {
             is MealPlansEvent.Internal.DataLoaded -> {
                 val snapshot = event.snapshot
+                if (snapshot.isFromCache) news(MealPlansNews.ShowSnackbar(OFFLINE_MESSAGE))
                 val initial = snapshot.initialPlan
                 val loadedPlans = if (initial == null) snapshot.plans else snapshot.plans.replaceOrAppend(initial)
                 val plans = if (state.clientPlansOnly) {

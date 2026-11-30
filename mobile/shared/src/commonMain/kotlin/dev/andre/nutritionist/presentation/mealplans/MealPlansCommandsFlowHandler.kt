@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
@@ -29,6 +30,8 @@ import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import dev.andre.nutritionist.domain.usecase.PlaceFoodInMealPlansUseCase
 import dev.andre.nutritionist.domain.usecase.PlannedFood
 import dev.andre.nutritionist.domain.usecase.PlannedFoodSource
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -36,8 +39,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
 class MealPlansCommandsFlowHandler(
@@ -57,6 +58,25 @@ class MealPlansCommandsFlowHandler(
     private val favoriteToggler = MealPlanFavoriteToggler(recipeCatalogRepository, recipeRepository, catalogRepository)
     private val placeFood = PlaceFoodInMealPlansUseCase(mealPlanRepository)
 
+    private data class LoadedPlans(val result: Result<List<MealPlanTemplate>>, val isFromCache: Boolean = false)
+
+    /** Без сети отдаёт сохранённые планы: свои, а вне кабинета тренера — ещё и общедоступные. */
+    private suspend fun loadPlans(command: MealPlansCommand.LoadAll): LoadedPlans {
+        val remote = if (command.clientPlansOnly) {
+            placeFood.ownedPlans(command.userId, command.query)
+        } else {
+            mealPlanRepository.searchMealPlans(
+                MealPlanSearchCriteria(query = command.query, pageSize = 30),
+            ).map { it.items }
+        }
+        if (remote.exceptionOrNull() !is DomainError.NetworkUnavailable) return LoadedPlans(remote)
+        val cached = mealPlanRepository.getCachedMealPlans(command.query).getOrNull().orEmpty().filter {
+            it.authorId == command.userId ||
+                !command.clientPlansOnly && it.visibility == ContentVisibility.PUBLIC
+        }
+        return if (cached.isEmpty()) LoadedPlans(remote) else LoadedPlans(Result.success(cached), isFromCache = true)
+    }
+
     override fun handle(commands: Flow<MealPlansCommand>): Flow<MealPlansEvent> = flow {
         // mutable by design: region of the current user, refreshed on every full load.
         var regionId: RegionId? = null
@@ -65,15 +85,7 @@ class MealPlansCommandsFlowHandler(
                 is MealPlansCommand.LoadAll -> {
                     val event = try {
                         coroutineScope {
-                            val plansDeferred = async(dispatchers.io) {
-                                if (command.clientPlansOnly) {
-                                    placeFood.ownedPlans(command.userId, command.query)
-                                } else {
-                                    mealPlanRepository.searchMealPlans(
-                                        MealPlanSearchCriteria(query = command.query, pageSize = 30),
-                                    ).map { it.items }
-                                }
-                            }
+                            val plansDeferred = async(dispatchers.io) { loadPlans(command) }
                             val publicRecipesDeferred = async(dispatchers.io) {
                                 recipeCatalogRepository.searchPublicRecipes(
                                     RecipeSearchCriteria(query = command.query, pageSize = 30),
@@ -86,7 +98,8 @@ class MealPlansCommandsFlowHandler(
                                 async(dispatchers.io) { mealPlanRepository.getMealPlanById(id) }
                             }
 
-                            val plansResult = plansDeferred.await()
+                            val loadedPlans = plansDeferred.await()
+                            val plansResult = loadedPlans.result
                             val recipesResult = publicRecipesDeferred.await()
                             val localRecipes = localRecipesDeferred.await()
                             val selectedPlan = selectedDeferred?.await()?.getOrNull()
@@ -122,6 +135,7 @@ class MealPlansCommandsFlowHandler(
                                                 ?.let { Money.fromRubles(it / DAYS_IN_WEEK) },
                                         ),
                                         favoriteIds = favorites,
+                                        isFromCache = loadedPlans.isFromCache,
                                     ),
                                 )
                             }
