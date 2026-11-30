@@ -73,6 +73,11 @@ fun ProductDetailScreen(
                 title = stringResource(R.string.product_detail_screen_title),
                 showMiniAvatarBadge = false,
                 onBackClick = onBackClick,
+                onQuickAddClick = if (isDiaryPreview) {
+                    { onEvent(ProductDetailEvent.Ui.AddToDiaryClicked) }
+                } else {
+                    null
+                },
                 onShareClick = {
                     coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
                 },

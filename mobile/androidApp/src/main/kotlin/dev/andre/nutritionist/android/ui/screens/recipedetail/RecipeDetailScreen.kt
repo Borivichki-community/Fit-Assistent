@@ -73,6 +73,11 @@ fun RecipeDetailScreen(
                 title = stringResource(R.string.recipe_detail_screen_title),
                 showMiniAvatarBadge = true,
                 onBackClick = onBackClick,
+                onQuickAddClick = if (isDiaryPreview) {
+                    { onEvent(RecipeDetailEvent.Ui.AddToDiaryClicked) }
+                } else {
+                    null
+                },
                 onShareClick = {
                     coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
                 },
