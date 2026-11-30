@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 data class AveragePriceResult(
@@ -23,6 +24,8 @@ data class AveragePriceResult(
     val regionCount: Int,
     val unit: String = "KG",
 )
+
+private const val PUBLIC = "PUBLIC"
 
 @Service
 class CatalogService(
@@ -105,7 +108,7 @@ class CatalogService(
         val product =
             ProductEntity(
                 id = UUID.randomUUID(),
-                name = name.trim(),
+                name = PublicationRules.cleanName(name),
                 barcode = normalizedBarcode,
                 category = category.trim().ifEmpty { "OTHER" },
                 caloriesPer100g = caloriesPer100g,
@@ -123,6 +126,7 @@ class CatalogService(
                 createdAt = Instant.now(),
                 tags = tags.toMutableSet(),
             )
+        applyPublicationRules(product, wasPublic = false, isAdmin = false)
         val saved = productRepository.saveAndFlush(product)
         upsertOptionalPrice(
             product = saved,
@@ -162,7 +166,8 @@ class CatalogService(
         if (!isAdmin && product.authorId != callerUserId) {
             throw SecurityException("Only the product author or admin can update product $productId")
         }
-        product.name = name.trim()
+        val wasPublic = product.visibility == PUBLIC
+        product.name = PublicationRules.cleanName(name)
         product.barcode = barcode?.trim()?.takeIf { it.isNotEmpty() }
         product.category = category.trim().ifEmpty { "OTHER" }
         product.caloriesPer100g = caloriesPer100g
@@ -182,6 +187,7 @@ class CatalogService(
             product.tags.addAll(tags)
         }
 
+        applyPublicationRules(product, wasPublic, isAdmin)
         productRepository.saveAndFlush(product)
         upsertOptionalPrice(
             product = product,
@@ -204,9 +210,37 @@ class CatalogService(
         if (!isAdmin && product.authorId != callerUserId) {
             throw SecurityException("Only the product author or admin can publish product $productId")
         }
+        val wasPublic = product.visibility == PUBLIC
         product.visibility = visibility
+        applyPublicationRules(product, wasPublic, isAdmin)
         productRepository.saveAndFlush(product)
         return getProductWithPrices(productId)
+    }
+
+    /** Curators are trusted; private cards are the author's own business. */
+    private fun applyPublicationRules(
+        product: ProductEntity,
+        wasPublic: Boolean,
+        isAdmin: Boolean,
+    ) {
+        if (isAdmin || product.visibility != PUBLIC) return
+        PublicationRules.requirePublishable(
+            name = product.name,
+            calories = product.caloriesPer100g,
+            proteins = product.proteinsPer100g,
+            fats = product.fatsPer100g,
+            carbs = product.carbsPer100g,
+        )
+        if (wasPublic) return
+        val author = product.authorId ?: return
+        val now = Instant.now()
+        val recent = productRepository.countByAuthorIdAndPublishedAtAfter(author, now.minus(1, ChronoUnit.DAYS))
+        if (recent >= PublicationRules.DAILY_LIMIT) {
+            throw PublicationLimitException(
+                "За сутки можно опубликовать не больше ${PublicationRules.DAILY_LIMIT} продуктов. Попробуйте позже",
+            )
+        }
+        product.publishedAt = now
     }
 
     private fun upsertOptionalPrice(

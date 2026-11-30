@@ -16,7 +16,9 @@ class ErrorMessageFormatterTest {
         assertEquals("Продукт не найден", text(NoSuchElementException(" Продукт не найден ")))
         assertEquals("«Каша» уже в плане", text(IllegalStateException("«Каша» уже в плане")))
         assertEquals("Не вышло", text(RuntimeException("UNAVAILABLE: End of stream or IOException")))
-        assertEquals("Не вышло", text(DomainError.ValidationError("name", "Слишком длинное")))
+        assertEquals("Слишком длинное", text(DomainError.ValidationError("name", "Слишком длинное")))
+        assertEquals("Не вышло", text(DomainError.ValidationError("name", "must not be blank")))
+        assertEquals("За сутки не больше 20", text(RuntimeException("RESOURCE_EXHAUSTED: За сутки не больше 20")))
         assertEquals("Не вышло", text(RuntimeException()))
         assertEquals(ErrorMessageFormatter.OFFLINE, text(DomainError.NetworkUnavailable("timeout")))
     }

@@ -21,6 +21,7 @@ import dev.andre.nutritionist.catalog.persistence.entity.RegionEntity
 import dev.andre.nutritionist.catalog.persistence.repository.ProductJpaRepository
 import dev.andre.nutritionist.catalog.persistence.repository.RegionJpaRepository
 import dev.andre.nutritionist.catalog.persistence.repository.RegionalPriceJpaRepository
+import dev.andre.nutritionist.catalog.service.PublicationRules
 import io.grpc.ManagedChannel
 import io.grpc.Metadata
 import io.grpc.Server
@@ -474,7 +475,7 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
                         CreateProductRequest
                             .newBuilder()
                             .setName("Продукт с фото")
-                            .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(50.0))
+                            .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(50.0).setCarbsPer100G(12.0))
                             .build(),
                     ).product
             val upload =
@@ -513,6 +514,43 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
 
             val removed = author.setProductImage(upload.toBuilder().clearContent().build()).product
             assertEquals("", removed.imageId)
+        }
+
+    @Test
+    fun `publication is refused for inconsistent cards and limited per day`() =
+        runTest {
+            val author = stubWithAuth("usr_publisher", "ROLE_USER")
+
+            fun draft(
+                name: String,
+                calories: Double,
+                visibility: String = "PUBLIC",
+            ) = CreateProductRequest
+                .newBuilder()
+                .setName(name)
+                .setVisibility(visibility)
+                .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(calories).setCarbsPer100G(12.0))
+                .build()
+
+            val refused = assertThrowsSuspend<StatusException> { author.createProduct(draft("Сироп", 500.0)) }
+            assertEquals(Status.Code.INVALID_ARGUMENT, refused.status.code)
+            assertTrue(requireNotNull(refused.status.description).contains("не сходится"))
+            // The same card stays available to its author.
+            val private = author.createProduct(draft("Сироп", 500.0, visibility = "PRIVATE")).product
+            val publish =
+                PublishProductRequest
+                    .newBuilder()
+                    .setProductId(private.id)
+                    .setVisibility("PUBLIC")
+                    .build()
+            assertEquals(
+                Status.Code.INVALID_ARGUMENT,
+                assertThrowsSuspend<StatusException> { author.publishProduct(publish) }.status.code,
+            )
+
+            repeat(PublicationRules.DAILY_LIMIT) { author.createProduct(draft("Компот $it", 48.0)) }
+            val limited = assertThrowsSuspend<StatusException> { author.createProduct(draft("Лишний компот", 48.0)) }
+            assertEquals(Status.Code.RESOURCE_EXHAUSTED, limited.status.code)
         }
 
     private fun samplePhoto(width: Int = 40): ByteString {

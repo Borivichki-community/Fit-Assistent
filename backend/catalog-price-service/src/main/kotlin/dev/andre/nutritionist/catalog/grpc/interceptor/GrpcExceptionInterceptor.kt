@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.catalog.grpc.interceptor
 
+import dev.andre.nutritionist.catalog.service.PublicationLimitException
 import io.grpc.ForwardingServerCall
 import io.grpc.ForwardingServerCallListener
 import io.grpc.Metadata
@@ -184,6 +185,11 @@ class GrpcExceptionInterceptor : ServerInterceptor {
                 Status.INVALID_ARGUMENT.withDescription(root.message ?: "Invalid argument") to Metadata()
             }
 
+            is PublicationLimitException -> {
+                logger.warn("Publication limit for user [{}]", userId)
+                Status.RESOURCE_EXHAUSTED.withDescription(root.message) to Metadata()
+            }
+
             is DataIntegrityViolationException -> {
                 logger.warn("Data integrity violation for user [{}]: {}", userId, root.message)
                 Status.ALREADY_EXISTS.withDescription("Resource conflict or unique constraint violation") to Metadata()
@@ -223,6 +229,7 @@ class GrpcExceptionInterceptor : ServerInterceptor {
             t !is IllegalArgumentException &&
             t !is IllegalStateException &&
             t !is DataIntegrityViolationException &&
+            t !is PublicationLimitException &&
             t !is OptimisticLockException &&
             t !is OptimisticLockingFailureException &&
             t.cause != null
