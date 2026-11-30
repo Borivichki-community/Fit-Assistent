@@ -3,6 +3,7 @@ package dev.andre.nutritionist.recipe.persistence.repository
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanEntity
 import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.CriteriaBuilder
+import jakarta.persistence.criteria.Expression
 import jakarta.persistence.criteria.Path
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
@@ -58,23 +59,34 @@ class MealPlanSearchRepositoryImpl(
             predicates.add(cb.like(cb.lower(root.get("title")), pattern))
         }
 
+        // Копия весит вдвое больше отметки «нравится»: ею пользуются.
+        val popularity: Expression<Int> =
+            cb.sum(root.get<Int>("likesCount"), cb.prod(root.get<Int>("copiesCount"), 2))
+
         val cursor = KeysetCursor.fromPageToken(criteria.pageToken)
         if (cursor != null) {
             val idPath: Path<UUID> = root.get("id")
             val colPath: Path<String> = root.get("title")
+            val position = PopularityCursor.parse(cursor.sortValue)
             val keysetPredicate =
                 cb.or(
-                    cb.greaterThan(colPath, cursor.sortValue),
+                    cb.greaterThan(colPath, position.title),
                     cb.and(
-                        cb.equal(colPath, cursor.sortValue),
+                        cb.equal(colPath, position.title),
                         cb.greaterThan(idPath, cursor.lastId),
                     ),
                 )
-            predicates.add(keysetPredicate)
+            predicates.add(
+                cb.or(
+                    cb.lessThan(popularity, position.popularity),
+                    cb.and(cb.equal(popularity, position.popularity), keysetPredicate),
+                ),
+            )
         }
 
         cq.where(*predicates.toTypedArray())
         cq.orderBy(
+            cb.desc(popularity),
             cb.asc(root.get<String>("title")),
             cb.asc(root.get<UUID>("id")),
         )
@@ -90,7 +102,8 @@ class MealPlanSearchRepositoryImpl(
         val nextToken =
             if (hasMore && pageItems.isNotEmpty()) {
                 val lastItem = pageItems.last()
-                KeysetCursor(sortValue = lastItem.title, lastId = lastItem.id).toPageToken()
+                val position = PopularityCursor(lastItem.likesCount + 2 * lastItem.copiesCount, lastItem.title)
+                KeysetCursor(sortValue = position.encode(), lastId = lastItem.id).toPageToken()
             } else {
                 ""
             }

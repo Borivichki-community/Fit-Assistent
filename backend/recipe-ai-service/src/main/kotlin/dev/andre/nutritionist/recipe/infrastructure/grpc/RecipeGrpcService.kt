@@ -7,6 +7,7 @@ import com.budgetntr.proto.recipe.v1.AssignMealPlanResponse
 import com.budgetntr.proto.recipe.v1.AuthorStatusResponse
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentResponse
+import com.budgetntr.proto.recipe.v1.CardMarkKind
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessResponse
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
@@ -64,8 +65,12 @@ import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
 import com.budgetntr.proto.recipe.v1.SearchMealPlansResponse
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
 import com.budgetntr.proto.recipe.v1.SearchRecipesResponse
+import com.budgetntr.proto.recipe.v1.SetMealPlanMarkRequest
+import com.budgetntr.proto.recipe.v1.SetMealPlanMarkResponse
 import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.SetRecipeImageResponse
+import com.budgetntr.proto.recipe.v1.SetRecipeMarkRequest
+import com.budgetntr.proto.recipe.v1.SetRecipeMarkResponse
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkResponse
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanRequest
@@ -81,6 +86,9 @@ import dev.andre.nutritionist.recipe.domain.model.RequestContext
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.service.AuthorStatus
 import dev.andre.nutritionist.recipe.domain.service.AuthorStatusService
+import dev.andre.nutritionist.recipe.domain.service.CardMark
+import dev.andre.nutritionist.recipe.domain.service.CardMarkCounts
+import dev.andre.nutritionist.recipe.domain.service.CardMarkService
 import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
 import dev.andre.nutritionist.recipe.domain.service.CoachLinkService
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
@@ -88,6 +96,7 @@ import dev.andre.nutritionist.recipe.domain.service.CoachingEventService
 import dev.andre.nutritionist.recipe.domain.service.CoachingStateException
 import dev.andre.nutritionist.recipe.domain.service.DietaryTags
 import dev.andre.nutritionist.recipe.domain.service.EntitlementService
+import dev.andre.nutritionist.recipe.domain.service.MarkedCard
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
 import dev.andre.nutritionist.recipe.domain.service.PlanAssignmentService
 import dev.andre.nutritionist.recipe.domain.service.PublicationLimitException
@@ -152,6 +161,7 @@ class RecipeGrpcService(
     private val coachFeedback: CoachFeedbackService? = null,
     private val coachingEvents: CoachingEventService? = null,
     private val authorStatus: AuthorStatusService? = null,
+    private val cardMarks: CardMarkService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -416,6 +426,58 @@ class RecipeGrpcService(
                         authContext = auth,
                     )
                 ForkRecipeResponse.newBuilder().setRecipe(forked.toProto()).build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    override suspend fun setRecipeMark(request: SetRecipeMarkRequest): SetRecipeMarkResponse {
+        val counts = setCardMark(MarkedCard.RECIPE, request.recipeId, request.kind, request.active)
+        redisStore?.evictCachedRecipe("recipe:public:${request.recipeId}")
+        return SetRecipeMarkResponse
+            .newBuilder()
+            .setLikesCount(counts.likes)
+            .setCopiesCount(counts.copies)
+            .build()
+    }
+
+    override suspend fun setMealPlanMark(request: SetMealPlanMarkRequest): SetMealPlanMarkResponse {
+        val counts = setCardMark(MarkedCard.MEAL_PLAN, request.mealPlanId, request.kind, request.active)
+        return SetMealPlanMarkResponse
+            .newBuilder()
+            .setLikesCount(counts.likes)
+            .setCopiesCount(counts.copies)
+            .build()
+    }
+
+    private suspend fun setCardMark(
+        card: MarkedCard,
+        rawId: String,
+        kind: CardMarkKind,
+        active: Boolean,
+    ): CardMarkCounts {
+        val auth = currentAuthContext()
+        val userId =
+            auth.userId?.takeIf { it.isNotBlank() }
+                ?: throw Status.UNAUTHENTICATED.withDescription("Authentication required").asException()
+        val id =
+            runCatching { UUID.fromString(rawId) }
+                .getOrElse { throw Status.INVALID_ARGUMENT.withDescription("Invalid card id format").asException() }
+        val mark =
+            when (kind) {
+                CardMarkKind.CARD_MARK_KIND_LIKE -> CardMark.LIKE
+
+                CardMarkKind.CARD_MARK_KIND_COPY -> CardMark.COPY
+
+                CardMarkKind.CARD_MARK_KIND_UNSPECIFIED,
+                CardMarkKind.UNRECOGNIZED,
+                -> throw Status.INVALID_ARGUMENT.withDescription("Mark kind is required").asException()
+            }
+        val service = cardMarks ?: throw Status.UNIMPLEMENTED.withDescription("Marks are not available").asException()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            try {
+                service.setMark(card, id, userId, mark, active)
             } catch (failure: Exception) {
                 throw mapFailure(failure).asException()
             }

@@ -72,6 +72,11 @@ class ProductEntity(
     var imageId: UUID? = null, // mutable by design: JPA managed entity
     @Column(name = "published_at")
     var publishedAt: Instant? = null, // mutable by design: JPA managed entity
+    // Счётчики меняет только CardMarkService: сохранение карточки не должно затирать их старым значением.
+    @Column(name = "likes_count", nullable = false, insertable = false, updatable = false)
+    val likesCount: Int = 0,
+    @Column(name = "copies_count", nullable = false, insertable = false, updatable = false)
+    val copiesCount: Int = 0,
     @org.hibernate.annotations.BatchSize(size = 50)
     @OneToMany(
         mappedBy = "product",

@@ -51,6 +51,11 @@ class MealPlanEntity(
     var createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant = Instant.now(),
+    // Счётчики меняет только CardMarkService: сохранение карточки не должно затирать их старым значением.
+    @Column(name = "likes_count", nullable = false, insertable = false, updatable = false)
+    val likesCount: Int = 0,
+    @Column(name = "copies_count", nullable = false, insertable = false, updatable = false)
+    val copiesCount: Int = 0,
     @OneToMany(
         mappedBy = "plan",
         cascade = [CascadeType.ALL],

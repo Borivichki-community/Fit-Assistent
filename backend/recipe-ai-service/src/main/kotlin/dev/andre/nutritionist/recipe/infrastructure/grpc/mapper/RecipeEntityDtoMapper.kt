@@ -78,6 +78,8 @@ fun RecipeEntity.toProto(includeIngredients: Boolean = true): RecipeProto {
             .setCarbsPer100G(carbsPer100g.toDouble())
             .setVersion(version)
             .setImageId(imageId?.toString().orEmpty())
+            .setLikesCount(likesCount)
+            .setCopiesCount(copiesCount)
             .setCreatedAt(createdAt.toProtoTimestamp())
             .setUpdatedAt(updatedAt.toProtoTimestamp())
 
@@ -138,6 +140,8 @@ fun MealPlanEntity.toProto(includeItems: Boolean = true): MealPlanTemplateProto 
             .setVersion(version)
             .setCreatedAt(createdAt.toProtoTimestamp())
             .setUpdatedAt(updatedAt.toProtoTimestamp())
+            .setLikesCount(likesCount)
+            .setCopiesCount(copiesCount)
 
     if (includeItems) {
         builder.addAllItems(items.map { it.toProto() })

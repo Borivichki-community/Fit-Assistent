@@ -37,6 +37,12 @@ service RecipeAiService {
   // ForkRecipe creates a personal copy of a public or coach recipe for customization.
   rpc ForkRecipe(ForkRecipeRequest) returns (ForkRecipeResponse);
 
+  // SetRecipeMark counts a like or a copy of a published recipe; repeating it changes nothing.
+  rpc SetRecipeMark(SetRecipeMarkRequest) returns (SetRecipeMarkResponse);
+
+  // SetMealPlanMark counts a like or a copy of a published meal plan.
+  rpc SetMealPlanMark(SetMealPlanMarkRequest) returns (SetMealPlanMarkResponse);
+
   // PublishRecipe changes recipe visibility (e.g. to PUBLIC or LINK_ONLY).
   rpc PublishRecipe(PublishRecipeRequest) returns (PublishRecipeResponse);
 
@@ -368,6 +374,40 @@ message RecipeProto {
   repeated string tags = 19;
   // Photo identifier, empty without a photo. The content of one identifier never changes.
   string image_id = 20;
+  // Readers who liked and copied the recipe; they raise it in search results.
+  int32 likes_count = 21;
+  int32 copies_count = 22;
+}
+
+// What a reader did with a published card. Only one mark of a kind is counted per user,
+// marks of the author are ignored.
+enum CardMarkKind {
+  CARD_MARK_KIND_UNSPECIFIED = 0;
+  CARD_MARK_KIND_LIKE = 1;
+  CARD_MARK_KIND_COPY = 2;
+}
+
+message SetRecipeMarkRequest {
+  string recipe_id = 1;
+  CardMarkKind kind = 2;
+  // false removes the mark.
+  bool active = 3;
+}
+
+message SetRecipeMarkResponse {
+  int32 likes_count = 1;
+  int32 copies_count = 2;
+}
+
+message SetMealPlanMarkRequest {
+  string meal_plan_id = 1;
+  CardMarkKind kind = 2;
+  bool active = 3;
+}
+
+message SetMealPlanMarkResponse {
+  int32 likes_count = 1;
+  int32 copies_count = 2;
 }
 
 // SetRecipeImageRequest carries a JPEG or PNG up to 2 MB; empty content removes the photo.
@@ -433,6 +473,9 @@ message MealPlanTemplateProto {
   google.protobuf.Timestamp created_at = 16;
   google.protobuf.Timestamp updated_at = 17;
   repeated MealPlanItemProto items = 18;
+  // Readers who liked and copied the plan; they raise it in search results.
+  int32 likes_count = 19;
+  int32 copies_count = 20;
 }
 
 // CoachStudentLinkProto represents relationship between coach and student.

@@ -33,6 +33,7 @@ class RecipeCatalogService(
     private val redisStore: RedisMenuStore,
     private val recipeImages: RecipeImageRepository,
     private val trustedAuthors: TrustedAuthorRepository,
+    private val cardMarks: CardMarkService,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -291,6 +292,7 @@ class RecipeCatalogService(
         }
 
         val saved = recipeRepository.save(forked)
+        cardMarks.countCopy(MarkedCard.RECIPE, origin.id, currentUserId)
         recipeImages.findById(origin.id).ifPresent { photo ->
             storeImage(saved.id, photo.content)
             saved.imageId = origin.imageId

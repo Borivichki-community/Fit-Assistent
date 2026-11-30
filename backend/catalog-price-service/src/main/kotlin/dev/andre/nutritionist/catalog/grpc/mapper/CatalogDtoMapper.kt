@@ -56,6 +56,8 @@ fun ProductEntity.toProto(regionFilterId: UUID? = null): ProductItem {
             .setStorageConditions(storageConditions ?: "")
             .setIsVerified(isVerified)
             .setImageId(imageId?.toString().orEmpty())
+            .setLikesCount(likesCount)
+            .setCopiesCount(copiesCount)
 
     val filteredPrices =
         if (org.hibernate.Hibernate.isInitialized(prices)) {
