@@ -45,6 +45,9 @@ data class MealPlanTemplate(
     val description: String? = null,
     val durationDays: Int = 1,
     val visibility: ContentVisibility = ContentVisibility.PRIVATE,
+    /** Отметки читателей; известны только у плана, пришедшего с сервера. */
+    val likesCount: Int = 0,
+    val copiesCount: Int = 0,
     val accessMode: AccessMode = AccessMode.FREE,
     val price: Money = Money.ZERO,
     val currency: String = Money.CURRENCY_RUB,

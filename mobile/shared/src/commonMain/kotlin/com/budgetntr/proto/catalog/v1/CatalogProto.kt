@@ -39,6 +39,8 @@ data class ProductItemProto(
     val isVerified: Boolean = false,
     val tags: List<String> = emptyList(),
     val imageId: String = "",
+    val likesCount: Int = 0,
+    val copiesCount: Int = 0,
 )
 
 data class SearchProductsRequest(

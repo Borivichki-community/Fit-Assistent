@@ -6,6 +6,9 @@ import dev.andre.nutritionist.domain.calculator.NutritionCalculator
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.CardLink
+import dev.andre.nutritionist.domain.repository.CardMarkKind
+import dev.andre.nutritionist.domain.repository.CardMarkRepository
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealRecord
@@ -47,6 +50,7 @@ class ProductDetailCommandsFlowHandler(
     private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val placeFoodInMealPlans: PlaceFoodInMealPlansUseCase? = null,
+    private val cardMarks: CardMarkRepository? = null,
 ) : CommandsFlowHandler<ProductDetailCommand, ProductDetailEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -304,7 +308,9 @@ class ProductDetailCommandsFlowHandler(
             priceRubles = primaryPrice?.amount?.let { it.amountMinor / 100.0 },
             unit = primaryPrice?.unit ?: "100G",
             regionId = regionId,
-        ).getOrElse { err ->
+        ).onSuccess {
+            cardMarks?.mark(CardLink.OfProduct(product.id), CardMarkKind.COPY, active = true)
+        }.getOrElse { err ->
             if (err is CancellationException) throw err
             product.copy(authorId = currentUserId, visibility = ContentVisibility.PRIVATE)
         }

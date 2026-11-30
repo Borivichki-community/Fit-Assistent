@@ -12,6 +12,7 @@ import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.formatters.PopularityFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import kotlin.math.roundToInt
@@ -117,7 +118,11 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             description = state.description,
             instructions = state.instructions,
             cookingSteps = steps,
-            tags = tags,
+            tags = PopularityFormatter.labels(
+                state.visibility,
+                state.originalRecipe?.likesCount ?: 0,
+                state.originalRecipe?.copiesCount ?: 0,
+            ) + tags,
             nutritionWarning = NutritionWarningFormatter.full(draft.nutrition),
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
             tagEditor = if (state.isEditable) {

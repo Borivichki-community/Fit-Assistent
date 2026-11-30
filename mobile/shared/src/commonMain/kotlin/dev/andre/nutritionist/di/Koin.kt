@@ -120,6 +120,8 @@ import dev.andre.nutritionist.data.repository.AuthorStatusRepositoryImpl
 import dev.andre.nutritionist.domain.repository.AuthorStatusRepository
 import dev.andre.nutritionist.domain.repository.ErrorReportRepository
 import dev.andre.nutritionist.data.repository.ErrorReportRepositoryImpl
+import dev.andre.nutritionist.data.repository.CardMarkRepositoryImpl
+import dev.andre.nutritionist.domain.repository.CardMarkRepository
 import dev.andre.nutritionist.presentation.report.ReportProblemUpdate
 import dev.andre.nutritionist.presentation.report.ReportProblemCommandsFlowHandler
 import dev.andre.nutritionist.presentation.report.ReportProblemViewModel
@@ -148,6 +150,7 @@ val domainModule: Module = module {
             recipeRepository = get(),
             catalogRepository = get(),
             dispatchers = get(),
+            cardMarks = getOrNull(),
         )
     }
     factory { LogRecipeToDiaryUseCase(diaryRepository = get(), dispatchers = get()) }
@@ -221,6 +224,7 @@ val dataModule: Module = module {
             remoteDataSource = get(),
             favoriteProductDao = get(),
             dispatchers = get(),
+            cardMarks = getOrNull(),
         )
     }
     single<RecipeRepository> {
@@ -228,6 +232,7 @@ val dataModule: Module = module {
             remoteDataSource = get(),
             savedRecipeDao = get(),
             dispatchers = get(),
+            cardMarks = getOrNull(),
         )
     }
     single<RecipeCatalogRepository> {
@@ -236,6 +241,10 @@ val dataModule: Module = module {
             remoteDataSource = get(),
             dispatchers = get(),
         )
+    }
+    // Появляется там, где платформа даёт очередь и клиента отметок.
+    single<CardMarkRepository> {
+        CardMarkRepositoryImpl(outbox = get(), client = get(), dispatchers = get(), syncScheduler = getOrNull())
     }
     single<MealPlanRepository> {
         MealPlanRepositoryImpl(
@@ -501,6 +510,7 @@ val presentationModule: Module = module {
             userIdProvider = getOrNull() ?: UserIdProvider { null },
             dispatchers = get(),
             placeFoodInMealPlans = get(),
+            cardMarks = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.productdetail.ProductDetailUiStateMapper() }
@@ -621,6 +631,7 @@ val presentationModule: Module = module {
             catalogRepository = getOrNull(),
             recipeRepository = getOrNull(),
             settingsRepository = getOrNull(),
+            cardMarks = getOrNull(),
         )
     }
     factory { MealPlansUiStateMapper() }

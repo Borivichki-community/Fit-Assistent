@@ -53,4 +53,7 @@ data class Recipe(
     val tags: Set<DietTag> = emptySet(),
     val extraTags: ExtraTags = ExtraTags.NONE,
     val imageId: ImageId? = null,
+    /** Отметки читателей; известны только у карточки, пришедшей с сервера. */
+    val likesCount: Int = 0,
+    val copiesCount: Int = 0,
 )

@@ -106,6 +106,8 @@ object RecipeCatalogDtoMapper {
         updatedAt = updatedAt?.toInstantOrNull(),
         tags = DietTag.fromCodes(tags),
         extraTags = ExtraTags.fromCodes(tags),
+        likesCount = likesCount,
+        copiesCount = copiesCount,
         imageId = imageId.takeIf { it.isNotBlank() }?.let(::ImageId),
     )
 
@@ -195,6 +197,8 @@ object RecipeCatalogDtoMapper {
             description = description.takeIf { it.isNotBlank() },
             durationDays = durationDays.coerceAtLeast(1),
             visibility = visibility.toDomain(),
+            likesCount = likesCount,
+            copiesCount = copiesCount,
             accessMode = accessMode.toDomain(),
             price = Money.fromMinor(priceAmountMinor),
             currency = currency.ifBlank { Money.CURRENCY_RUB },

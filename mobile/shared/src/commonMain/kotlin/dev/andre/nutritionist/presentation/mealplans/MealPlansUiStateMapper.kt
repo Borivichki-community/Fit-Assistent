@@ -21,6 +21,7 @@ import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.model.itemsOfDay
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
+import dev.andre.nutritionist.presentation.formatters.PopularityFormatter
 import dev.andre.nutritionist.presentation.mappers.MealRecordUiMapper.toUiModel
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
 import kotlin.math.roundToInt
@@ -79,7 +80,8 @@ class MealPlansUiStateMapper(
                             accessLabel(plan.accessMode, plan.price),
                             plan.avgDailyNutrition.calories.takeIf { it > 0.0 }
                                 ?.let { "${NutritionFormatter.formatCalories(it)} в день" },
-                        ).joinToString(" · "),
+                        ).plus(PopularityFormatter.labels(plan.visibility, plan.likesCount, plan.copiesCount))
+                            .joinToString(" · "),
                         canCopy = !state.isOwn(plan) && !state.clientPlansOnly && plan.isFreeToCopy,
                         canSubscribe = !state.isOwn(plan) && !plan.isFreeToCopy,
                     )
