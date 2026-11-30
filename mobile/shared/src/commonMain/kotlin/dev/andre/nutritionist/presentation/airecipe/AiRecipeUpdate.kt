@@ -16,7 +16,10 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
                 state { copy(prompt = prompt.copy(planPeriod = event.period)) }
             }
             is Ui.QueryChanged -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(query = event.query)) }
-            is Ui.CaloriesChanged -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(targetCalories = event.calories)) }
+            // Калории, выбранные вручную, важнее расчёта «вписать в остаток».
+            is Ui.CaloriesChanged -> if (current == Content.Configuring) {
+                state { copy(prompt = prompt.copy(targetCalories = event.calories, fitRemaining = false)) }
+            }
             is Ui.FitRemainingChanged -> if (current == Content.Configuring) {
                 state { copy(prompt = prompt.copy(fitRemaining = event.enabled)) }
             }

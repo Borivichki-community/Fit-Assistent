@@ -22,8 +22,8 @@ data class AiRecipePrompt(
 ) {
     private val automaticNutrition: NutritionFacts
         get() = if (fitRemaining && remainingNutrition.calories > 0) {
-            val fraction = (targetCalories / remainingNutrition.calories).coerceIn(0.0, 1.0)
-            remainingNutrition * fraction
+            // Остаток дня делится на четыре приёма пищи, одно блюдо получает четверть.
+            remainingNutrition * REMAINDER_SHARE_PER_SLOT
         } else {
             NutritionFacts(calories = targetCalories.toDouble())
         }
@@ -51,6 +51,7 @@ data class AiRecipePrompt(
         /** Совпадает с ограничением `excluded_titles` в recipe-ai-service. */
         const val MAX_EXCLUDED_TITLES = 50
         const val MAX_SUPPORTED_BUDGET_RUB = 10_000_000
+        private const val REMAINDER_SHARE_PER_SLOT = 0.25
     }
 }
 
