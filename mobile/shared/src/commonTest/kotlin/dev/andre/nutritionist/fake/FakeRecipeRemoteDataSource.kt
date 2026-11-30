@@ -37,6 +37,9 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
     var searchMealPlansHandler: (() -> Result<PagedResult<MealPlanTemplate>>)? = null
     var updateMealPlanHandler: ((MealPlanTemplate) -> Result<MealPlanTemplate>)? = null
     val updatedMealPlanKeys = mutableListOf<String?>()
+    var createMealPlanHandler: ((MealPlanTemplate) -> Result<MealPlanTemplate>)? = null
+    var deleteMealPlanHandler: (() -> Result<Unit>)? = null
+    val deletedMealPlans = mutableListOf<MealPlanTemplateId>()
     var searchRecipesResult: PagedResult<Recipe> = PagedResult(emptyList(), null, 0)
     var recipeByIdMap: MutableMap<RecipeId, Recipe> = mutableMapOf()
     var createRecipeHandler: ((Recipe, String?) -> Recipe)? = null
@@ -135,7 +138,7 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
         Result.failure(UnsupportedOperationException("Not configured"))
 
     override suspend fun createMealPlan(plan: MealPlanTemplate, idempotencyKey: String?): Result<MealPlanTemplate> =
-        Result.failure(UnsupportedOperationException("Not configured"))
+        createMealPlanHandler?.invoke(plan) ?: Result.failure(UnsupportedOperationException("Not configured"))
 
     override suspend fun updateMealPlan(plan: MealPlanTemplate, idempotencyKey: String?): Result<MealPlanTemplate> {
         updatedMealPlanKeys.add(idempotencyKey)
@@ -143,8 +146,10 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
             ?: Result.failure(UnsupportedOperationException("Not configured"))
     }
 
-    override suspend fun deleteMealPlan(id: MealPlanTemplateId, idempotencyKey: String?): Result<Unit> =
-        Result.failure(UnsupportedOperationException("Not configured"))
+    override suspend fun deleteMealPlan(id: MealPlanTemplateId, idempotencyKey: String?): Result<Unit> {
+        deletedMealPlans.add(id)
+        return deleteMealPlanHandler?.invoke() ?: Result.failure(UnsupportedOperationException("Not configured"))
+    }
 
     override suspend fun listCoachLinks(statusFilter: CoachLinkStatus?): Result<List<CoachStudentLink>> =
         Result.failure(UnsupportedOperationException("Not configured"))

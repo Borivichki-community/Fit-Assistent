@@ -66,6 +66,48 @@ class MealPlanOfflineSyncTest {
     }
 
     @Test
+    fun `plan created without network gets the server id later and keeps later edits`() = runTest {
+        remote.createMealPlanHandler = { Result.failure(offline) }
+        val draft = MealPlanTemplate(MealPlanTemplateId("draft"), me, title = "Черновик")
+
+        val created = repository.saveMealPlan(draft).getOrThrow()
+        assertTrue(created.isPendingSync)
+        repository.updateMealPlan(created.copy(title = "Черновик 2")).getOrThrow()
+        assertEquals(listOf("Черновик 2"), repository.getCachedMealPlans().getOrThrow().map { it.title })
+        assertTrue(remote.updatedMealPlanKeys.isEmpty())
+        assertTrue(repository.syncPendingMealPlans(me).isFailure)
+
+        remote.createMealPlanHandler = { Result.success(it.copy(id = MealPlanTemplateId("server"), version = 1L)) }
+        remote.updateMealPlanHandler = { Result.success(it.copy(version = 2L)) }
+        assertTrue(repository.syncPendingMealPlans(me).isSuccess)
+
+        val saved = repository.getCachedMealPlans().getOrThrow().single()
+        assertEquals("server" to "Черновик 2", saved.id.raw to saved.title)
+        assertFalse(saved.isPendingSync)
+    }
+
+    @Test
+    fun `plan deleted without network disappears and is deleted on the server later`() = runTest {
+        remote.updateMealPlanHandler = { Result.success(it) }
+        repository.updateMealPlan(original).getOrThrow()
+        remote.deleteMealPlanHandler = { Result.failure(offline) }
+
+        assertTrue(repository.deleteMealPlan(original.id).isSuccess)
+
+        assertTrue(repository.getCachedMealPlans().getOrThrow().isEmpty())
+        remote.searchMealPlansHandler = { Result.success(PagedResult(listOf(original), null, 1)) }
+        assertTrue(repository.searchMealPlans().getOrThrow().items.isEmpty())
+        assertTrue(repository.syncPendingMealPlans(me).isFailure)
+
+        remote.deleteMealPlanHandler = { Result.success(Unit) }
+        assertTrue(repository.syncPendingMealPlans(me).isSuccess)
+        assertTrue(repository.getCachedMealPlans().getOrThrow().isEmpty())
+        val calls = remote.deletedMealPlans
+        assertTrue(repository.syncPendingMealPlans(me).isSuccess)
+        assertEquals(calls, remote.deletedMealPlans)
+    }
+
+    @Test
     fun `rejected edit leaves the queue`() = runTest {
         remote.updateMealPlanHandler = { Result.failure(offline) }
         repository.updateMealPlan(original).getOrThrow()
