@@ -254,6 +254,7 @@
     <string name="add_meal_search_placeholder">Search products or recipes</string>
     <string name="add_meal_action_ai">Generate with AI</string>
     <string name="add_meal_action_photo">Take photo</string>
+    <string name="add_meal_locked">Not available yet</string>
     <string name="add_meal_action_assistant">Smart assistant</string>
     <string name="add_meal_saved_food_title">My saved food</string>
     <string name="add_meal_saved_food_subtitle">Cookbook, Saved Food</string>

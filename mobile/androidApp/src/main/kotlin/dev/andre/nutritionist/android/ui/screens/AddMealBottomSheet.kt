@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -254,6 +256,7 @@ internal fun AddMealBottomSheetContent(
                 textColor = MaterialTheme.colorScheme.onSurface,
                 isBold = false,
                 onClick = { onEvent(AddMealEvent.Ui.TakePhotoClicked) },
+                isLocked = true,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -280,6 +283,7 @@ internal fun AddMealBottomSheetContent(
                 },
                 isBold = true,
                 onClick = { onEvent(AddMealEvent.Ui.VoiceAssistantClicked) },
+                isLocked = true,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -375,6 +379,8 @@ private fun QuickActionTile(
     isBold: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Функция ещё не готова: на плитке показывается замок. */
+    isLocked: Boolean = false,
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -419,6 +425,14 @@ private fun QuickActionTile(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (isLocked) {
+                val lockedDescription = stringResource(R.string.add_meal_locked)
+                Text(
+                    text = "🔒",
+                    fontSize = 12.sp,
+                    modifier = Modifier.semantics { contentDescription = lockedDescription },
+                )
+            }
         }
     }
 }

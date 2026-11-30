@@ -254,6 +254,7 @@
     <string name="add_meal_search_placeholder">Поиск продуктов или рецептов</string>
     <string name="add_meal_action_ai">Сгенерировать с ИИ</string>
     <string name="add_meal_action_photo">Сделать фото</string>
+    <string name="add_meal_locked">Пока недоступно</string>
     <string name="add_meal_action_assistant">Умный ассистент</string>
     <string name="add_meal_saved_food_title">Моя сохранённая еда</string>
     <string name="add_meal_saved_food_subtitle">Кулинарная Книга, Сохраненная Еда</string>
