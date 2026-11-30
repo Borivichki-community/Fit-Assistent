@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "database": {
-    "version": 1,
-    "identityHash": "dee507cce7362da6eb96607fe425bc39",
+    "version": 2,
+    "identityHash": "4b73dc1b53095664fa326d642a2c8817",
     "entities": [
       {
         "tableName": "profiles",
@@ -1507,11 +1507,68 @@
             "id"
           ]
         }
+      },
+      {
+        "tableName": "progress_entries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`user_id` TEXT NOT NULL, `day` TEXT NOT NULL, `weight_kg` REAL, `waist_cm` REAL, `hips_cm` REAL, `chest_cm` REAL, `comment` TEXT NOT NULL, `sync_status` TEXT NOT NULL, PRIMARY KEY(`user_id`, `day`))",
+        "fields": [
+          {
+            "fieldPath": "userId",
+            "columnName": "user_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "day",
+            "columnName": "day",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "weightKg",
+            "columnName": "weight_kg",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "waistCm",
+            "columnName": "waist_cm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "hipsCm",
+            "columnName": "hips_cm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "chestCm",
+            "columnName": "chest_cm",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "comment",
+            "columnName": "comment",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "sync_status",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "user_id",
+            "day"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'dee507cce7362da6eb96607fe425bc39')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4b73dc1b53095664fa326d642a2c8817')"
     ]
   }
 }

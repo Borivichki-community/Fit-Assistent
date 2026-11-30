@@ -70,6 +70,9 @@ fun androidRemoteDataModule(host: String) = module {
     single<AuthorStatusGrpcServiceClient> { AndroidAuthorStatusGrpcServiceClient(channel = get()) }
     single<ErrorReportGrpcServiceClient> { AndroidErrorReportGrpcServiceClient(channel = get()) }
     single<CardMarkGrpcServiceClient> { AndroidCardMarkGrpcServiceClient(channel = get()) }
+    single<dev.andre.nutritionist.data.remote.grpc.ProgressGrpcServiceClient> {
+        dev.andre.nutritionist.data.remote.grpc.AndroidProgressGrpcServiceClient(channel = get())
+    }
     single<PhotoGrpcServiceClient> { AndroidPhotoGrpcServiceClient(channel = get()) }
     single { ProfileGrpcRemoteDataSource(client = get(), dispatchers = get()) } bind ProfileRemoteDataSource::class
 

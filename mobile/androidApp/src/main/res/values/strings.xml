@@ -268,7 +268,6 @@
 
     <!-- Coach <-> Student MVP -->
     <string name="coaching_role_coach">Coach</string>
-    <string name="coaching_role_client">Client</string>
     <string name="coaching_switch_role">Switch role</string>
     <string name="coaching_mode_coach_title">Clients</string>
     <string name="coaching_mode_student_title">My coach</string>
@@ -606,4 +605,15 @@
         <item>Sa</item>
         <item>Su</item>
     </string-array>
+    <string name="progress_tab">My progress</string>
+    <string name="progress_title">My progress</string>
+    <string name="progress_add">Log today</string>
+    <string name="progress_history">By day</string>
+    <string name="progress_refresh">Refresh</string>
+    <string name="progress_editor_title">Measurements</string>
+    <string name="progress_date">Date: %1$s</string>
+    <string name="progress_comment">Comment</string>
+    <string name="progress_save">Save</string>
+    <string name="progress_delete">Delete this day</string>
+    <string name="progress_client_title">Client measurements</string>
 </resources>

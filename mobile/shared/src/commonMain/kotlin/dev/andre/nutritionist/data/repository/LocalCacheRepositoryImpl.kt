@@ -5,6 +5,7 @@ import dev.andre.nutritionist.data.local.dao.CatalogSearchHistoryDao
 import dev.andre.nutritionist.data.local.dao.DeviceProductDao
 import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
 import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
+import dev.andre.nutritionist.data.local.dao.ProgressDao
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.LocalCacheRepository
@@ -20,6 +21,7 @@ class LocalCacheRepositoryImpl(
     private val dispatchers: CoroutineDispatchers,
     private val platformCache: PlatformCache? = null,
     private val deviceProductDao: DeviceProductDao? = null,
+    private val progressDao: ProgressDao? = null,
 ) : LocalCacheRepository {
 
     override suspend fun clear(userId: UserId): Result<Unit> = withContext(dispatchers.io) {
@@ -29,6 +31,7 @@ class LocalCacheRepositoryImpl(
             localMealPlanDao.deleteSyncedOfOthers(userId.raw)
             assignedPlanDao.deleteOfOthers(userId.raw)
             deviceProductDao?.deleteSyncedOfOthers(userId.raw)
+            progressDao?.deleteSyncedOfOthers(userId.raw)
             platformCache?.clear()
             Unit
         }.onFailure { if (it is CancellationException) throw it }

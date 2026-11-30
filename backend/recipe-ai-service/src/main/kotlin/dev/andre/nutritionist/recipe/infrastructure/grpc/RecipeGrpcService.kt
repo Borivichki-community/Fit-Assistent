@@ -48,6 +48,9 @@ import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsRequest
 import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsResponse
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsRequest
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsResponse
+import com.budgetntr.proto.recipe.v1.ListProgressRequest
+import com.budgetntr.proto.recipe.v1.ListProgressResponse
+import com.budgetntr.proto.recipe.v1.ProgressEntry
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
@@ -64,6 +67,8 @@ import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.RevokeAccessRequest
 import com.budgetntr.proto.recipe.v1.RevokeAccessResponse
+import com.budgetntr.proto.recipe.v1.SaveProgressEntryRequest
+import com.budgetntr.proto.recipe.v1.SaveProgressEntryResponse
 import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
 import com.budgetntr.proto.recipe.v1.SearchMealPlansResponse
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
@@ -97,11 +102,13 @@ import dev.andre.nutritionist.recipe.domain.service.CoachLinkService
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
 import dev.andre.nutritionist.recipe.domain.service.CoachingEventService
 import dev.andre.nutritionist.recipe.domain.service.CoachingStateException
+import dev.andre.nutritionist.recipe.domain.service.DayMeasurements
 import dev.andre.nutritionist.recipe.domain.service.DietaryTags
 import dev.andre.nutritionist.recipe.domain.service.EntitlementService
 import dev.andre.nutritionist.recipe.domain.service.MarkedCard
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
 import dev.andre.nutritionist.recipe.domain.service.PlanAssignmentService
+import dev.andre.nutritionist.recipe.domain.service.ProgressService
 import dev.andre.nutritionist.recipe.domain.service.PublicationLimitException
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
@@ -166,6 +173,7 @@ class RecipeGrpcService(
     private val coachingEvents: CoachingEventService? = null,
     private val authorStatus: AuthorStatusService? = null,
     private val cardMarks: CardMarkService? = null,
+    private val progress: ProgressService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -802,6 +810,59 @@ class RecipeGrpcService(
                 throw mapFailure(failure).asException()
             }
         }
+    }
+
+    override suspend fun saveProgressEntry(request: SaveProgressEntryRequest): SaveProgressEntryResponse {
+        val userId = currentAuthContext().userId ?: throw Status.UNAUTHENTICATED.asException()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            try {
+                val entry = request.entry
+                val saved =
+                    requireProgress().save(
+                        userId,
+                        DayMeasurements(
+                            day = parseDay(entry.day),
+                            weightKg = if (entry.hasWeightKg()) BigDecimal.valueOf(entry.weightKg) else null,
+                            waistCm = if (entry.hasWaistCm()) BigDecimal.valueOf(entry.waistCm) else null,
+                            hipsCm = if (entry.hasHipsCm()) BigDecimal.valueOf(entry.hipsCm) else null,
+                            chestCm = if (entry.hasChestCm()) BigDecimal.valueOf(entry.chestCm) else null,
+                            comment = entry.comment,
+                        ),
+                    )
+                SaveProgressEntryResponse.newBuilder().setEntry(saved.toProgressProto()).build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    override suspend fun listProgress(request: ListProgressRequest): ListProgressResponse {
+        val userId = currentAuthContext().userId ?: throw Status.UNAUTHENTICATED.asException()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            try {
+                val entries =
+                    requireProgress().list(
+                        requesterId = userId,
+                        ownerId = request.userId.ifBlank { userId },
+                        from = parseDay(request.from),
+                        to = parseDay(request.to),
+                    )
+                ListProgressResponse.newBuilder().addAllEntries(entries.map { it.toProgressProto() }).build()
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    private fun requireProgress(): ProgressService = checkNotNull(progress) { "ProgressService is not configured" }
+
+    private fun DayMeasurements.toProgressProto(): ProgressEntry {
+        val builder = ProgressEntry.newBuilder().setDay(day.toString()).setComment(comment)
+        weightKg?.let { builder.setWeightKg(it.toDouble()) }
+        waistCm?.let { builder.setWaistCm(it.toDouble()) }
+        hipsCm?.let { builder.setHipsCm(it.toDouble()) }
+        chestCm?.let { builder.setChestCm(it.toDouble()) }
+        return builder.build()
     }
 
     private fun parseDay(raw: String): LocalDate =

@@ -203,6 +203,7 @@ val localDataModule: Module = module {
     single<FavoriteProductDao> { get<AppDatabase>().favoriteProductDao() }
     single<dev.andre.nutritionist.data.local.dao.DeviceProductDao> { get<AppDatabase>().deviceProductDao() }
     single<SavedRecipeDao> { get<AppDatabase>().savedRecipeDao() }
+    single<dev.andre.nutritionist.data.local.dao.ProgressDao> { get<AppDatabase>().progressDao() }
     single<DiaryInitialSeeder> {
         RoomDiaryInitialSeeder(mealRecordDao = get(), dispatchers = get(), userIdProvider = get())
     }
@@ -259,6 +260,14 @@ val dataModule: Module = module {
     single<CardMarkRepository> {
         CardMarkRepositoryImpl(outbox = get(), client = get(), dispatchers = get(), syncScheduler = getOrNull())
     }
+    single<dev.andre.nutritionist.domain.repository.ProgressRepository> {
+        dev.andre.nutritionist.data.repository.ProgressRepositoryImpl(
+            dao = get(),
+            client = get(),
+            dispatchers = get(),
+            syncScheduler = getOrNull(),
+        )
+    }
     single<MealPlanRepository> {
         MealPlanRepositoryImpl(
             localMealPlanDao = get(),
@@ -296,6 +305,7 @@ val dataModule: Module = module {
         val database = get<AppDatabase>()
         LocalCacheRepositoryImpl(
             searchHistoryDao = database.catalogSearchHistoryDao(),
+            progressDao = database.progressDao(),
             localRecipeDao = database.localRecipeDao(),
             localMealPlanDao = database.localMealPlanDao(),
             assignedPlanDao = database.assignedPlanDao(),
@@ -632,6 +642,17 @@ val presentationModule: Module = module {
     factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUiStateMapper() }
     factory {
         dev.andre.nutritionist.presentation.coaching.ClientDiaryViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+
+    factory { dev.andre.nutritionist.presentation.progress.ProgressUpdate() }
+    factory { dev.andre.nutritionist.presentation.progress.ProgressCommandsFlowHandler(repository = get()) }
+    factory { dev.andre.nutritionist.presentation.progress.ProgressUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.progress.ProgressViewModel(
             update = get(),
             commandsFlowHandler = get(),
             uiStateMapper = get(),

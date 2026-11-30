@@ -463,8 +463,6 @@ fun AppNavHost(
             val currentUserId = authRepository.getUserId() ?: return@composable
             StudentWorkspaceRoute(
                 studentUserId = currentUserId,
-                displayName = authRepository.getUserDisplayName(),
-                email = authRepository.getUserEmail(),
                 onSwitchRole = { switchRole(UserRole.COACH) },
                 onBackClick = navController.rememberBack(),
                 onNavigateToMealPlan = { planId ->
@@ -477,8 +475,6 @@ fun AppNavHost(
             StudentWorkspaceRoute(
                 startWithPlans = true,
                 studentUserId = currentUserId,
-                displayName = authRepository.getUserDisplayName(),
-                email = authRepository.getUserEmail(),
                 onSwitchRole = { switchRole(UserRole.COACH) },
                 onBackClick = navController.rememberBack(),
                 onNavigateToMealPlan = { planId ->

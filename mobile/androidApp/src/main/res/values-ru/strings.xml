@@ -268,7 +268,6 @@
 
     <!-- Тренер <-> Клиент MVP -->
     <string name="coaching_role_coach">Тренер</string>
-    <string name="coaching_role_client">Клиент</string>
     <string name="coaching_switch_role">Переключить роль</string>
     <string name="coaching_mode_coach_title">Клиенты</string>
     <string name="coaching_mode_student_title">Мой тренер</string>
@@ -606,4 +605,15 @@
         <item>Сб</item>
         <item>Вс</item>
     </string-array>
+    <string name="progress_tab">Мой прогресс</string>
+    <string name="progress_title">Мой прогресс</string>
+    <string name="progress_add">Отметить сегодня</string>
+    <string name="progress_history">По дням</string>
+    <string name="progress_refresh">Обновить</string>
+    <string name="progress_editor_title">Замеры</string>
+    <string name="progress_date">Дата: %1$s</string>
+    <string name="progress_comment">Комментарий</string>
+    <string name="progress_save">Сохранить</string>
+    <string name="progress_delete">Удалить этот день</string>
+    <string name="progress_client_title">Замеры клиента</string>
 </resources>
