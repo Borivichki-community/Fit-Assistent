@@ -4,7 +4,7 @@ param(
     [string]$Realm = 'FitAssistant'
 )
 
-# Configures mail (SMTP), e-mail verification and Google login in the running Keycloak realm.
+# Configures mail (SMTP), e-mail verification, Google and Telegram login in the running Keycloak realm.
 # Values are typed here (secrets hidden) and are not stored in the repository or shell history.
 # The script text goes to the pod over stdin, so secrets are not visible in the process list.
 # ASCII only: Windows PowerShell 5.1 reads scripts without a BOM as ANSI.
@@ -37,6 +37,18 @@ function ConvertTo-ShellArgument([string]$Value) { "'" + $Value.Replace("'", "'\
 
 function Set-Setting([string]$Name, [string]$Value) { '-s ' + (ConvertTo-ShellArgument "$Name=$Value") }
 
+# Creates the provider or updates it. On the first login through any provider Keycloak shows the profile
+# page, where the person chooses a username and gives an address if the provider has none.
+function Save-IdentityProvider([string]$Alias, [string[]]$Settings) {
+    $joined = $Settings -join ' '
+    $review = "k get 'authentication/flows/first%20broker%20login/executions' -r $Realm --fields providerId,authenticationConfig --format csv --noquotes"
+    Invoke-Kcadm @(
+        "if k get identity-provider/instances/$Alias -r $Realm >/dev/null 2>&1; then k update identity-provider/instances/$Alias -r $Realm $joined; else k create identity-provider/instances -r $Realm $joined; fi"
+        "id=`$($review | grep '^idp-review-profile,' | cut -d, -f2)"
+        "if [ -n `"`$id`" ]; then k update `"authentication/config/`$id`" -r $Realm -s 'config.`"update.profile.on.first.login`"=on'; else echo 'Review profile step was not found'; fi"
+    )
+}
+
 function Invoke-Kcadm([string[]]$Commands) {
     $kcadm = '/opt/keycloak/bin/kcadm.sh'
     $script = @(
@@ -59,6 +71,7 @@ function Invoke-Kcadm([string[]]$Commands) {
 Write-Host 'm = mail server (SMTP)'
 Write-Host 'v = require e-mail confirmation (after the mail server works)'
 Write-Host 'g = Google login'
+Write-Host 't = Telegram login'
 $choice = (Read-Host -Prompt 'What to configure (empty to exit)').Trim().ToLowerInvariant()
 
 switch ($choice) {
@@ -102,17 +115,41 @@ switch ($choice) {
             (Set-Setting 'trustEmail' 'true')
             (Set-Setting 'config.clientId' $clientId)
             (Set-Setting 'config.clientSecret' $secret)
-        ) -join ' '
-        # On the first Google login Keycloak shows the profile page, where the person chooses a username.
-        $review = "k get 'authentication/flows/first%20broker%20login/executions' -r $Realm --fields providerId,authenticationConfig --format csv --noquotes"
-        Invoke-Kcadm @(
-            "if k get identity-provider/instances/google -r $Realm >/dev/null 2>&1; then k update identity-provider/instances/google -r $Realm $settings; else k create identity-provider/instances -r $Realm $settings; fi"
-            "id=`$($review | grep '^idp-review-profile,' | cut -d, -f2)"
-            "if [ -n `"`$id`" ]; then k update `"authentication/config/`$id`" -r $Realm -s 'config.`"update.profile.on.first.login`"=on'; else echo 'Review profile step was not found'; fi"
         )
+        Save-IdentityProvider 'google' $settings
         Write-Host 'Google login is saved. In Google Cloud Console add this redirect address to the same client:'
         Write-Host "  https://<your keycloak address>/realms/$Realm/broker/google/endpoint"
         Write-Host 'Google accepts only https addresses with a domain name (and http://localhost for tests).'
+    }
+    't' {
+        $clientId = Read-Value 'Telegram client id (BotFather, Login Widget)' '[A-Za-z0-9._-]+'
+        $secret = Read-Secret 'Telegram client secret'
+        # Addresses from https://oauth.telegram.org/.well-known/openid-configuration.
+        # Telegram has no user info address and gives no e-mail: the person types it on the profile page.
+        $telegram = 'https://oauth.telegram.org'
+        $settings = @(
+            (Set-Setting 'alias' 'telegram')
+            (Set-Setting 'providerId' 'oidc')
+            (Set-Setting 'displayName' 'Telegram')
+            (Set-Setting 'enabled' 'true')
+            (Set-Setting 'trustEmail' 'false')
+            (Set-Setting 'config.clientId' $clientId)
+            (Set-Setting 'config.clientSecret' $secret)
+            (Set-Setting 'config.clientAuthMethod' 'client_secret_basic')
+            (Set-Setting 'config.issuer' $telegram)
+            (Set-Setting 'config.authorizationUrl' "$telegram/auth")
+            (Set-Setting 'config.tokenUrl' "$telegram/token")
+            (Set-Setting 'config.jwksUrl' "$telegram/.well-known/jwks.json")
+            (Set-Setting 'config.useJwksUrl' 'true')
+            (Set-Setting 'config.validateSignature' 'true')
+            (Set-Setting 'config.defaultScope' 'openid profile')
+            (Set-Setting 'config.disableUserInfo' 'true')
+            (Set-Setting 'config.pkceEnabled' 'true')
+            (Set-Setting 'config.pkceMethod' 'S256')
+        )
+        Save-IdentityProvider 'telegram' $settings
+        Write-Host 'Telegram login is saved. In BotFather add this address to the Allowed URLs of the bot:'
+        Write-Host "  https://<your keycloak address>/realms/$Realm/broker/telegram/endpoint"
     }
     default { throw 'Unknown choice. Nothing was changed.' }
 }
