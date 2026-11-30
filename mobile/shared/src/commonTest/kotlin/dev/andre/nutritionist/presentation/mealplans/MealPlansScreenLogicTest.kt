@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.mealplans
 
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.MealPlanDay
 import dev.andre.nutritionist.domain.model.MealPlanItem
@@ -22,14 +23,14 @@ import dev.andre.nutritionist.fake.FakeDiaryRepository
 import dev.andre.nutritionist.fake.FakeMealPlanRepository
 import dev.andre.nutritionist.fake.FakeRecipeCatalogRepository
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
 
 class MealPlansScreenLogicTest {
 
@@ -110,6 +111,23 @@ class MealPlansScreenLogicTest {
         assertEquals(MealPlansCommand.SetActivePlan(null), deactivate.commands.single())
         val summary = requireNotNull(assertIs<MealPlansUiState.Content.Success>(mapper.map(state).content).plan).summary
         assertTrue(summary.canActivate && summary.isActive)
+    }
+
+    @Test
+    fun unsavedRemovalIsRolledBackWithoutNetwork() {
+        val removed = requireNotNull(update.update(state, MealPlansEvent.Ui.ItemRemoveClicked(porridge.id)).state)
+        val failed = update.update(
+            removed,
+            MealPlansEvent.Internal.ActionFailed(DomainError.NetworkUnavailable("offline")),
+        )
+        val restored = requireNotNull(failed.state)
+
+        assertEquals(porridge, restored.selectedPlan?.findItem(porridge.id))
+        assertNull(restored.removedItem)
+        assertEquals(
+            MealPlansNews.ShowSnackbar("Нет сети: изменение не сохранено"),
+            failed.news.single(),
+        )
     }
 
     @Test

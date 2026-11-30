@@ -35,6 +35,11 @@ sealed interface MealPlansSheet {
     data class ConfirmDelete(val planId: MealPlanTemplateId) : MealPlansSheet
 }
 
+data class PlanEditBackup(
+    val plan: MealPlanTemplate,
+    val itemExtras: Map<MealPlanItemId, PlanItemExtras>,
+)
+
 data class MealPlansState(
     val currentUserId: UserId = UserId(""),
     val isCoach: Boolean = false,
@@ -57,6 +62,8 @@ data class MealPlansState(
     val favoriteIds: Set<String> = emptySet(),
     val targets: PlanTargets = PlanTargets(),
     val removedItem: MealPlanItem? = null,
+    /** Как план выглядел до изменения, которое ещё не подтверждено сохранением. */
+    val unsavedEdit: PlanEditBackup? = null,
     val sheet: MealPlansSheet? = null,
     val isSubmitting: Boolean = false,
     val content: Content = Content.Loading,
