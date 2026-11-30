@@ -7,6 +7,7 @@ import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.UserId
 
@@ -68,6 +69,8 @@ sealed interface CatalogEvent {
         data class FavoritesUpdated(
             val products: List<Product>,
             val recipes: List<Recipe>,
+            val copiedProductIds: Set<ProductId> = emptySet(),
+            val copiedRecipeIds: Set<RecipeId> = emptySet(),
         ) : Internal
 
         data class ActionFailed(val error: Throwable) : Internal

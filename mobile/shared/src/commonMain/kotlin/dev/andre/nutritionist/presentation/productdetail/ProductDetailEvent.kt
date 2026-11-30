@@ -51,6 +51,7 @@ sealed interface ProductDetailEvent {
             val additionalDatesEpochMs: List<Long> = emptyList(),
         ) : Ui
         data object CloneToMineClicked : Ui
+        data object OpenOwnCopyClicked : Ui
         data object OpenPlans : Ui
         data object ClosePlans : Ui
         data class AddToPlansConfirmed(val placement: MealPlanPlacement) : Ui
@@ -77,6 +78,8 @@ sealed interface ProductDetailEvent {
             val isFavorite: Boolean,
             val dailyTargetCalories: Int,
             val dailyGoal: NutritionGoal? = null,
+            val copyId: ProductId? = null,
+            val ownCopyId: ProductId? = null,
         ) : Internal
 
         data class LoadFailed(val error: Throwable) : Internal
@@ -84,6 +87,8 @@ sealed interface ProductDetailEvent {
         data class Saved(
             val product: Product,
             val updatedMealRecord: MealRecord?,
+            /** Карточка, вместо которой сохранена копия. */
+            val copiedFrom: ProductId? = null,
         ) : Internal
 
         data class Published(val product: Product) : Internal

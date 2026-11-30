@@ -9,4 +9,6 @@ sealed interface ProductDetailNews {
     data object AddedToPlans : ProductDetailNews
     data class DiaryEntryUpdated(val record: MealRecord) : ProductDetailNews
     data class SavedAndUpdated(val productId: ProductId) : ProductDetailNews
+
+    data class OpenProduct(val productId: ProductId) : ProductDetailNews
 }

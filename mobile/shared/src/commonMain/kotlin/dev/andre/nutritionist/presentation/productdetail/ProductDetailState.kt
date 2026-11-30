@@ -50,9 +50,17 @@ data class ProductDetailState(
     val extraTags: ExtraTags = ExtraTags.NONE,
     val tagInput: String = "",
     val imageId: ImageId? = null,
+    /** Идентификатор, который получит копия чужой карточки при первом изменении. */
+    val copyId: ProductId? = null,
+    /** Копия открытой карточки, уже сделанная пользователем. */
+    val ownCopyId: ProductId? = null,
 ) {
     val isOwnedByCurrentUser: Boolean
         get() = productId == null || (currentUserId != null && authorId == currentUserId)
+
+    /** Чужая карточка, открытая из дневника, планов или избранного: изменение создаёт копию. */
+    val isCopiedOnChange: Boolean
+        get() = isEditable && originalProduct != null && !isOwnedByCurrentUser
 
     sealed interface Content {
         data object Loading : Content

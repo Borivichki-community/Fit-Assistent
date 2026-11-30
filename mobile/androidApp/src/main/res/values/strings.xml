@@ -380,6 +380,8 @@
     <string name="detail_save_changes">Save changes</string>
     <string name="detail_publish">Publish</string>
     <string name="detail_unpublish">Unpublish</string>
+    <string name="detail_open_own_copy">Open my version</string>
+    <string name="detail_make_own_copy">Make it mine</string>
     <string name="detail_published_badge">Published</string>
     <string name="product_detail_name_label">Product name</string>
     <string name="product_detail_category_label">Category</string>

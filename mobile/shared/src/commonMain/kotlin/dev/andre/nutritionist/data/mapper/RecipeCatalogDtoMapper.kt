@@ -132,6 +132,8 @@ object RecipeCatalogDtoMapper {
         servingsCount = servingsCount,
         ingredients = ingredients.map { it.toProto(id.raw) },
         tags = DietTag.codes(tags, extraTags),
+        recipeId = id.raw,
+        originRecipeId = originRecipeId?.raw.orEmpty(),
     )
 
     fun Recipe.toUpdateRequest(): UpdateRecipeRequest = UpdateRecipeRequest(

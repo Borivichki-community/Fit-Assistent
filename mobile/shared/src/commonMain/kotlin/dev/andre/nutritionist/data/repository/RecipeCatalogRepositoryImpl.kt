@@ -13,6 +13,7 @@ import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RecipeSearchCriteria
 import dev.andre.nutritionist.domain.model.SyncStatus
+import dev.andre.nutritionist.domain.model.hasSameContentAs
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -79,15 +80,23 @@ class RecipeCatalogRepositoryImpl(
 
     override suspend fun saveRecipe(recipe: Recipe, create: Boolean): Result<Recipe> =
         withContext(dispatchers.io) {
+            val identified = if (recipe.id.raw.isBlank()) recipe.copy(id = RecipeId.generate()) else recipe
             val now = Clock.System.now()
             val effectiveUpdatedAt = now
-            val existing = localRecipeDao.getRecipeWithIngredients(recipe.id.raw)
+            val existing = localRecipeDao.getRecipeWithIngredients(identified.id.raw)
             val pending = existing?.takeIf { it.recipe.syncStatus == SyncStatus.PENDING.name }?.toDomain()
-            val retryingSameSave = pending?.copy(updatedAt = null) == recipe.copy(updatedAt = null)
+            val retryingSameSave = pending?.copy(updatedAt = null) == identified.copy(updatedAt = null)
             val idempotencyKey = existing?.recipe?.idempotencyKey?.takeIf { retryingSameSave }
                 ?: IdempotencyKey.generate().raw
 
-            val pendingRecipe = recipe.copy(updatedAt = effectiveUpdatedAt)
+            // Изменённый рецепт снимается с публикации; на сервере действует то же правило.
+            val before = existing?.toDomain()
+            val isChangedPublication = !create && before?.visibility == ContentVisibility.PUBLIC &&
+                !before.hasSameContentAs(identified)
+            val pendingRecipe = identified.copy(
+                updatedAt = effectiveUpdatedAt,
+                visibility = if (isChangedPublication) ContentVisibility.PRIVATE else identified.visibility,
+            )
             localRecipeDao.upsertRecipeWithIngredients(
                 recipe = pendingRecipe.toEntity(
                     syncStatus = SyncStatus.PENDING,

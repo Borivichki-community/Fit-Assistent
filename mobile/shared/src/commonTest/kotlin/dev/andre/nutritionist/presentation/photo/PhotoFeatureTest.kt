@@ -230,7 +230,7 @@ class PhotoFeatureTest {
     }
 
     @Test
-    fun `only the owner of a saved card may change its photo`() {
+    fun `photo changes own card, and a copy for a foreign card opened as mine`() {
         val own = ProductDetailState(
             productId = ProductId("p-1"),
             isEditable = true,
@@ -243,7 +243,15 @@ class PhotoFeatureTest {
         assertEquals(product, detail.map(own).photoTarget)
         assertNull(detail.map(own.copy(authorId = UserId("other"))).photoTarget)
         assertEquals(product, detail.map(own.copy(isEditable = false)).photoTarget)
-        assertNull(detail.map(own.copy(mealRecordId = MealRecordId("record"))).photoTarget)
+        assertEquals(product, detail.map(own.copy(mealRecordId = MealRecordId("record"))).photoTarget)
+        // Чужая карточка из дневника, планов или избранного: фото достаётся будущей копии.
+        val foreign = own.copy(
+            authorId = UserId("other"),
+            originalProduct = Product(ProductId("p-1"), "Йогурт", category = "DAIRY", nutritionPer100g = NutritionFacts.ZERO),
+            copyId = ProductId("copy-1"),
+        )
+        assertEquals(PhotoTarget.OfProduct(ProductId("copy-1")), detail.map(foreign).photoTarget)
+        assertNull(detail.map(foreign.copy(isEditable = false)).photoTarget)
         assertEquals(ImageId("img"), detail.map(own.copy(isEditable = false)).photo?.id)
         val draft = PhotoTarget.OfProduct(ProductId(DRAFT_CARD_ID))
         assertEquals(draft, detail.map(ProductDetailState(isEditable = true)).photoTarget)

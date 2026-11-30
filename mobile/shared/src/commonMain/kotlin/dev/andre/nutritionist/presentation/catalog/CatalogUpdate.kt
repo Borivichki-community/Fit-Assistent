@@ -420,6 +420,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         favoriteProducts = event.products,
                         favoriteRecipes = event.recipes,
                         favoriteProductIds = favProdIds,
+                        copiedProductIds = event.copiedProductIds,
+                        copiedRecipeIds = event.copiedRecipeIds,
                         favoriteRecipeIds = favRecIds,
                         content = nextContent,
                     )

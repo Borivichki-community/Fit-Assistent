@@ -17,7 +17,12 @@ sealed interface RecipeDetailCommand {
 
     data class ResolveIngredientPrice(val productId: ProductId) : RecipeDetailCommand
     data class ToggleFavorite(val recipe: Recipe) : RecipeDetailCommand
-    data class ForkToMine(val originId: RecipeId, val newTitle: String?) : RecipeDetailCommand
+    /** @param localCopy копия на случай, если связи нет. */
+    data class ForkToMine(
+        val originId: RecipeId,
+        val newTitle: String?,
+        val localCopy: Recipe? = null,
+    ) : RecipeDetailCommand
 
     data object LoadPlans : RecipeDetailCommand
 
@@ -31,6 +36,8 @@ sealed interface RecipeDetailCommand {
         val isFavorite: Boolean,
         val placement: MealPlanPlacement? = null,
         val persistDraft: Boolean = true,
+        /** Сохраняется копия этого чужого рецепта. */
+        val copiedFrom: RecipeId? = null,
     ) : RecipeDetailCommand
 
     data class Unpublish(val recipeId: RecipeId) : RecipeDetailCommand

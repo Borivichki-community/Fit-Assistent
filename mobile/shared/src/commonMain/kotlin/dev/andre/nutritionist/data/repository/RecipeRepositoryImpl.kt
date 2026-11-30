@@ -112,6 +112,15 @@ class RecipeRepositoryImpl(
             }
         }
 
+    override suspend fun replaceSavedRecipeWithCopy(originId: RecipeId, copy: Recipe) {
+        withContext(dispatchers.io) {
+            val origin = savedRecipeDao.getById(originId.raw) ?: return@withContext
+            // Копия занимает место оригинала в списке.
+            savedRecipeDao.upsert(copy.toSavedEntity().copy(savedAt = origin.savedAt))
+            savedRecipeDao.deleteById(originId.raw)
+        }
+    }
+
     override suspend fun getSavedRecipeById(id: RecipeId): Recipe? =
         withContext(dispatchers.io) {
             savedRecipeDao.getById(id.raw)?.toDomain()

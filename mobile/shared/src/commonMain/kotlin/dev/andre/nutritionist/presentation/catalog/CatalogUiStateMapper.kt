@@ -115,7 +115,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             macrosLabel = "Б: ${p}г • Ж: ${f}г • У: ${cb}г",
             dailyShareLabel = shareText,
             dailySharePercentLabel = shareText,
-            tags = PopularityFormatter.labels(visibility, likesCount, copiesCount) +
+            tags = listOfNotNull("Есть ваша версия".takeIf { id in state.copiedRecipeIds }) +
+                PopularityFormatter.labels(visibility, likesCount, copiesCount) +
                 TagFormatter.labels(tags, nutrition, cookingTimeMinutes, extraTags),
             photo = imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
             isFavorite = id in state.favoriteRecipeIds,
@@ -159,7 +160,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             macrosLabel = "Б: ${p}г • Ж: ${f}г • У: ${cb}г",
             dailyShareLabel = shareText,
             dailySharePercentLabel = shareText,
-            tags = PopularityFormatter.labels(visibility, likesCount, copiesCount) +
+            tags = listOfNotNull("Есть ваша версия".takeIf { id in state.copiedProductIds }) +
+                PopularityFormatter.labels(visibility, likesCount, copiesCount) +
                 TagFormatter.labels(tags, nutritionPer100g, extra = extraTags),
             photo = imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
             isFavorite = id in state.favoriteProductIds,

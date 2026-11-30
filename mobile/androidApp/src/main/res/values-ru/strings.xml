@@ -380,6 +380,8 @@
     <string name="detail_save_changes">Сохранить изменения</string>
     <string name="detail_publish">Опубликовать</string>
     <string name="detail_unpublish">Скрыть</string>
+    <string name="detail_open_own_copy">Открыть мою версию</string>
+    <string name="detail_make_own_copy">Сделать своей</string>
     <string name="detail_published_badge">Опубликовано</string>
     <string name="product_detail_name_label">Название продукта</string>
     <string name="product_detail_category_label">Категория</string>

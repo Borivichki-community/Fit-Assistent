@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
@@ -94,8 +95,11 @@ class CatalogCommandsFlowHandler(
                     combine(
                         catalogRepository.observeFavoriteProducts(),
                         recipeRepository.observeSavedRecipes(),
-                    ) { products, recipes ->
-                        CatalogEvent.Internal.FavoritesUpdated(products = products, recipes = recipes)
+                        catalogRepository.observeCopiedProductIds(),
+                        recipeCatalogRepository.observeMyRecipes()
+                            .map { mine -> mine.mapNotNullTo(mutableSetOf()) { it.originRecipeId } },
+                    ) { products, recipes, copiedProducts, copiedRecipes ->
+                        CatalogEvent.Internal.FavoritesUpdated(products, recipes, copiedProducts, copiedRecipes)
                     }
                 }
                 .collect { send(it) }

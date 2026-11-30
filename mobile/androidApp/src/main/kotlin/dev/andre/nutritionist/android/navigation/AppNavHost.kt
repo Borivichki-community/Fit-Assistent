@@ -527,10 +527,14 @@ fun AppNavHost(
                 onDestinationSelected = navigateTab.takeIf { rawPlanId == null },
                 onBackClick = { navController.popBackStack() },
                 onOpenRecipe = { recipeId ->
-                    navController.navigate(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
+                    navController.navigate(
+                        AppDestination.RecipeDetail(recipeId = recipeId.raw, isEditable = true).route,
+                    )
                 },
                 onOpenProduct = { productId ->
-                    navController.navigate(AppDestination.ProductDetail(productId = productId.raw).route)
+                    navController.navigate(
+                        AppDestination.ProductDetail(productId = productId.raw, isEditable = true).route,
+                    )
                 },
                 onAddFromCatalog = { placement, tab ->
                     navController.navigate(
@@ -683,6 +687,11 @@ fun AppNavHost(
                 planTarget = planPlacement(args, mealType),
                 onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
                 onNavigateToAuthor = openAuthor,
+                onOpenProduct = { productId ->
+                    navController.navigate(
+                        AppDestination.ProductDetail(productId = productId.raw, isEditable = true).route,
+                    )
+                },
                 onBackClick = { navController.popBackStack() },
                 onCompletedAndReturn = {
                     if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
@@ -722,6 +731,11 @@ fun AppNavHost(
                 isDiaryPreview = diaryPreview,
                 planTarget = planPlacement(args, mealType),
                 onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
+                onOpenRecipe = { recipeId ->
+                    navController.navigate(
+                        AppDestination.RecipeDetail(recipeId = recipeId.raw, isEditable = true).route,
+                    )
+                },
                 pickedIngredient = pendingPickedIngredient,
                 onPickedIngredientConsumed = { pendingPickedIngredient = null },
                 onNavigateToIngredient = { productId ->

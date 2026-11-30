@@ -1,6 +1,6 @@
 package dev.andre.nutritionist.data.local
 
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -21,7 +21,8 @@ class AppDatabaseResetTest {
         val context = RuntimeEnvironment.getApplication()
         val name = "reset_test.db"
         val file = context.getDatabasePath(name).apply { parentFile?.mkdirs() }
-        val old = BundledSQLiteDriver().open(file.absolutePath)
+        val driver = AndroidSQLiteDriver()
+        val old = driver.open(file.absolutePath)
         try {
             old.execSQL("CREATE TABLE `profiles` (`userId` TEXT NOT NULL, PRIMARY KEY(`userId`))")
             old.execSQL("INSERT INTO `profiles` VALUES ('old-user')")
@@ -30,7 +31,7 @@ class AppDatabaseResetTest {
             old.close()
         }
 
-        val database = AndroidDatabaseBuilder(context, name).build()
+        val database = AndroidDatabaseBuilder(context, name, driver).build()
         try {
             assertNull(database.profileDao().observeProfile("old-user").first())
         } finally {

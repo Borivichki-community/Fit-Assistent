@@ -687,6 +687,8 @@ internal object CreateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Crea
         if (value.servingsCount != 0) cos.writeInt32(5, value.servingsCount)
         for (ing in value.ingredients) cos.writeByteArray(6, RecipeCatalogWireCodec.ingredientToBytes(ing))
         value.tags.forEach { cos.writeString(7, it) }
+        if (value.recipeId.isNotEmpty()) cos.writeString(8, value.recipeId)
+        if (value.originRecipeId.isNotEmpty()) cos.writeString(9, value.originRecipeId)
     }
 
     override fun parse(stream: InputStream): CreateRecipeRequest {
@@ -698,6 +700,8 @@ internal object CreateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Crea
         var servingsCount = 1
         val ingredients = mutableListOf<RecipeIngredientDtoProto>()
         val tags = mutableListOf<String>()
+        var recipeId = ""
+        var originRecipeId = ""
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -709,10 +713,14 @@ internal object CreateRecipeRequestMarshaller : MethodDescriptor.Marshaller<Crea
                 (5 shl 3) or 0 -> servingsCount = cis.readInt32()
                 (6 shl 3) or 2 -> ingredients.add(RecipeCatalogWireCodec.ingredientFromBytes(cis.readByteArray()))
                 (7 shl 3) or 2 -> tags.add(cis.readString())
+                (8 shl 3) or 2 -> recipeId = cis.readString()
+                (9 shl 3) or 2 -> originRecipeId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
-        return CreateRecipeRequest(title, description, instructions, visibility, servingsCount, ingredients, tags)
+        return CreateRecipeRequest(
+            title, description, instructions, visibility, servingsCount, ingredients, tags, recipeId, originRecipeId,
+        )
     }
 }
 

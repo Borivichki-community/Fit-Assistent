@@ -41,6 +41,7 @@ data class ProductItemProto(
     val imageId: String = "",
     val likesCount: Int = 0,
     val copiesCount: Int = 0,
+    val originProductId: String = "",
 )
 
 data class SearchProductsRequest(
@@ -110,6 +111,8 @@ data class CreateProductRequest(
     val unit: String = "100G",
     val regionId: String = "",
     val tags: List<String> = emptyList(),
+    val productId: String = "",
+    val originProductId: String = "",
 )
 
 data class CreateProductResponse(

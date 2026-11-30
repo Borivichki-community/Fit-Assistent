@@ -149,14 +149,19 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
                 )
             },
             photo = state.imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
-            // Автору фото доступно из любого просмотра своей карточки, кроме записи дневника.
-            // Своей карточке фото доступно из любого просмотра, новой — ещё до сохранения.
+            ownershipNotice = ownershipNotice(state),
+            canMakeOwnCopy = !state.isEditable && state.originalRecipe != null &&
+                !state.isOwnedByCurrentUser && state.ownCopyId == null && state.mealRecordId == null,
+            hasOwnCopy = state.ownCopyId != null && !state.isOwnedByCurrentUser,
+            canPublish = !state.isCopiedOnChange,
+            // Свой рецепт можно снабдить фото из любого просмотра, новый — ещё до сохранения.
+            // Фото чужого рецепта из дневника, планов и избранного достаётся его копии.
             photoTarget = when {
-                state.mealRecordId != null -> null
                 state.recipeId == null ->
-                    PhotoTarget.OfRecipe(RecipeId(DRAFT_CARD_ID)).takeIf { state.isEditable }
-                state.isOwnedByCurrentUser ->
-                    state.recipeId?.let { PhotoTarget.OfRecipe(it) }
+                    PhotoTarget.OfRecipe(RecipeId(DRAFT_CARD_ID))
+                        .takeIf { state.isEditable && state.mealRecordId == null }
+                state.isCopiedOnChange -> state.copyId?.let { PhotoTarget.OfRecipe(it) }
+                state.isOwnedByCurrentUser -> PhotoTarget.OfRecipe(state.recipeId)
                 else -> null
             },
             isPhotoAvailableAfterSave = false,
@@ -195,6 +200,16 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             ingredientsCountLabel = formatIngredientCount(ingredientUiModels.size),
             content = uiContent,
         )
+    }
+
+    private fun ownershipNotice(state: RecipeDetailState): String? = when {
+        state.content !is RecipeDetailState.Content.Ready || state.recipeId == null -> null
+        state.ownCopyId != null && !state.isOwnedByCurrentUser -> "Есть ваша версия этого рецепта"
+        state.isCopiedOnChange ->
+            "Рецепт не ваш: при первом изменении сохранится ваша копия, оригинал не изменится"
+        state.isEditable && state.isOwnedByCurrentUser && state.visibility == ContentVisibility.PUBLIC ->
+            "Рецепт опубликован: после изменения он снимется с публикации"
+        else -> null
     }
 
     private fun formatIngredientCount(count: Int): String = when {

@@ -71,6 +71,9 @@ data class CatalogState(
     val favoriteProducts: List<Product> = emptyList(),
     val favoriteRecipes: List<Recipe> = emptyList(),
     val favoriteProductIds: Set<ProductId> = emptySet(),
+    /** Карточки, у которых уже есть копия пользователя. */
+    val copiedProductIds: Set<ProductId> = emptySet(),
+    val copiedRecipeIds: Set<RecipeId> = emptySet(),
     val favoriteRecipeIds: Set<RecipeId> = emptySet(),
     /** Имена авторов найденных позиций, чтобы показать их в выдаче. */
     val authorNames: Map<UserId, String> = emptyMap(),

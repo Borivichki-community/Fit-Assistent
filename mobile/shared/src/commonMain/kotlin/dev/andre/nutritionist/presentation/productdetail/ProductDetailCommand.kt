@@ -12,6 +12,8 @@ sealed interface ProductDetailCommand {
     data class Load(
         val productId: ProductId?,
         val mealRecordId: MealRecordId?,
+        /** Карточка из дневника, планов или избранного: она должна открываться и без связи. */
+        val isMine: Boolean = false,
     ) : ProductDetailCommand
 
     data class ToggleFavorite(val product: Product) : ProductDetailCommand
@@ -30,6 +32,8 @@ sealed interface ProductDetailCommand {
         val isFavorite: Boolean,
         val placement: MealPlanPlacement? = null,
         val persistDraft: Boolean = true,
+        /** Сохраняется копия этой чужой карточки. */
+        val copiedFrom: ProductId? = null,
     ) : ProductDetailCommand
 
     data class Unpublish(val productId: ProductId) : ProductDetailCommand
@@ -43,7 +47,8 @@ sealed interface ProductDetailCommand {
         val isFavorite: Boolean,
     ) : ProductDetailCommand
 
-    data class CloneToMine(val product: Product) : ProductDetailCommand
+    /** @param product копия с новым идентификатором и ссылкой на оригинал. */
+    data class CloneToMine(val product: Product, val originId: ProductId) : ProductDetailCommand
 
     data class AddToDiary(
         val product: Product,

@@ -12,6 +12,7 @@ import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 interface CatalogRepository {
     suspend fun searchProducts(
@@ -46,6 +47,10 @@ interface CatalogRepository {
 
     suspend fun listRegions(): Result<List<Region>> = Result.success(DefaultRegions.ALL)
 
+    /**
+     * Карточка сначала сохраняется на устройстве и без связи уходит на сервер позже.
+     * Непустой идентификатор сохраняется, пустой выбирается устройством.
+     */
     suspend fun createProduct(
         product: Product,
         priceRubles: Double? = null,
@@ -72,4 +77,19 @@ interface CatalogRepository {
     suspend fun saveFavoriteProductSnapshot(product: Product): Result<Unit>
 
     fun observeFavoriteProducts(): Flow<List<Product>>
+
+    /** Сохраняет снимок карточки, чтобы дневник и планы открывали её без связи. */
+    suspend fun keepProductOnDevice(product: Product) = Unit
+
+    /** Копия этой карточки, сделанная пользователем. */
+    suspend fun findOwnCopy(originId: ProductId): Product? = null
+
+    /** Карточки, у которых есть копия пользователя: для пометки в поиске. */
+    fun observeCopiedProductIds(): Flow<Set<ProductId>> = flowOf(emptySet())
+
+    /** Копия занимает место оригинала в избранном; отметка «нравится» остаётся у оригинала. */
+    suspend fun replaceFavoriteWithCopy(originId: ProductId, copy: Product) = Unit
+
+    /** Отправляет карточки, сохранённые без связи. Ошибка означает «повторить позже». */
+    suspend fun syncPendingProducts(userId: UserId): Result<Unit> = Result.success(Unit)
 }

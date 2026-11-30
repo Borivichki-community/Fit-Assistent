@@ -460,6 +460,9 @@ internal object ProductItemMarshallerHelper {
         if (value.isVerified) cos.writeBool(16, value.isVerified)
         value.tags.forEach { cos.writeString(17, it) }
         if (value.imageId.isNotEmpty()) cos.writeString(18, value.imageId)
+        if (value.likesCount != 0) cos.writeInt32(19, value.likesCount)
+        if (value.copiesCount != 0) cos.writeInt32(20, value.copiesCount)
+        if (value.originProductId.isNotEmpty()) cos.writeString(21, value.originProductId)
 
         cos.flush()
         return baos.toByteArray()
@@ -518,6 +521,7 @@ internal object ProductItemMarshallerHelper {
         var imageId = ""
         var likesCount = 0
         var copiesCount = 0
+        var originProductId = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -593,6 +597,7 @@ internal object ProductItemMarshallerHelper {
                 (18 shl 3) or 2 -> imageId = cis.readString()
                 (19 shl 3) or 0 -> likesCount = cis.readInt32()
                 (20 shl 3) or 0 -> copiesCount = cis.readInt32()
+                (21 shl 3) or 2 -> originProductId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -617,6 +622,7 @@ internal object ProductItemMarshallerHelper {
             imageId = imageId,
             likesCount = likesCount,
             copiesCount = copiesCount,
+            originProductId = originProductId,
         )
     }
 
@@ -663,6 +669,8 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
         if (value.unit.isNotEmpty()) cos.writeString(13, value.unit)
         if (value.regionId.isNotEmpty()) cos.writeString(14, value.regionId)
         value.tags.forEach { cos.writeString(15, it) }
+        if (value.productId.isNotEmpty()) cos.writeString(16, value.productId)
+        if (value.originProductId.isNotEmpty()) cos.writeString(17, value.originProductId)
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -684,6 +692,8 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
         var unit = "100G"
         var regionId = ""
         val tags = mutableListOf<String>()
+        var productId = ""
+        var originProductId = ""
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -703,6 +713,8 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
                 (13 shl 3) or 2 -> unit = cis.readString()
                 (14 shl 3) or 2 -> regionId = cis.readString()
                 (15 shl 3) or 2 -> tags.add(cis.readString())
+                (16 shl 3) or 2 -> productId = cis.readString()
+                (17 shl 3) or 2 -> originProductId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -722,6 +734,8 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
             unit = unit,
             regionId = regionId,
             tags = tags,
+            productId = productId,
+            originProductId = originProductId,
         )
     }
 }

@@ -130,6 +130,11 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
                 null
             },
             foreignAuthorId = state.authorId?.takeIf { it.raw.isNotBlank() && it != state.currentUserId },
+            ownershipNotice = ownershipNotice(state),
+            canMakeOwnCopy = !state.isEditable && state.originalProduct != null &&
+                !state.isOwnedByCurrentUser && state.ownCopyId == null && state.mealRecordId == null,
+            hasOwnCopy = state.ownCopyId != null && !state.isOwnedByCurrentUser,
+            canPublish = !state.isCopiedOnChange,
             share = state.name.takeIf { it.isNotBlank() && state.content is ProductDetailState.Content.Ready }?.let {
                 DishShareFormatter.product(
                     name = it,
@@ -146,14 +151,14 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
                 )
             },
             photo = state.imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
-            // Автору фото доступно из любого просмотра своей карточки, кроме записи дневника.
-            // Своей карточке фото доступно из любого просмотра, новой — ещё до сохранения.
+            // Свою карточку можно снабдить фото из любого просмотра, новую — ещё до сохранения.
+            // Фото чужой карточки из дневника, планов и избранного достаётся её копии.
             photoTarget = when {
-                state.mealRecordId != null -> null
                 state.productId == null ->
-                    PhotoTarget.OfProduct(ProductId(DRAFT_CARD_ID)).takeIf { state.isEditable }
-                state.isOwnedByCurrentUser ->
-                    state.productId?.let { PhotoTarget.OfProduct(it) }
+                    PhotoTarget.OfProduct(ProductId(DRAFT_CARD_ID))
+                        .takeIf { state.isEditable && state.mealRecordId == null }
+                state.isCopiedOnChange -> state.copyId?.let { PhotoTarget.OfProduct(it) }
+                state.isOwnedByCurrentUser -> PhotoTarget.OfProduct(state.productId)
                 else -> null
             },
             isPhotoAvailableAfterSave = false,
@@ -163,5 +168,15 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             canPlanDiaryEntry = state.mealRecordId != null && state.productId != null,
             content = uiContent,
         )
+    }
+
+    private fun ownershipNotice(state: ProductDetailState): String? = when {
+        state.content !is ProductDetailState.Content.Ready || state.productId == null -> null
+        state.ownCopyId != null && !state.isOwnedByCurrentUser -> "Есть ваша версия этой карточки"
+        state.isCopiedOnChange ->
+            "Карточка не ваша: при первом изменении сохранится ваша копия, оригинал не изменится"
+        state.isEditable && state.isOwnedByCurrentUser && state.visibility == ContentVisibility.PUBLIC ->
+            "Карточка опубликована: после изменения она снимется с публикации"
+        else -> null
     }
 }

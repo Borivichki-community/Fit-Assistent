@@ -66,6 +66,14 @@ data class ProductDetailUiState(
     val canPlanDiaryEntry: Boolean = false,
     /** Чужой автор карточки: по нему показывается аватар с переходом в профиль. */
     val foreignAuthorId: UserId? = null,
+    /** Что произойдёт с карточкой при изменении; null, если пояснять нечего. */
+    val ownershipNotice: String? = null,
+    /** Чужую карточку из поиска можно скопировать себе кнопкой. */
+    val canMakeOwnCopy: Boolean = false,
+    /** У открытой чужой карточки уже есть копия пользователя. */
+    val hasOwnCopy: Boolean = false,
+    /** Чужую карточку публиковать нечего. */
+    val canPublish: Boolean = true,
     /** Пометка о значениях, не прошедших проверку. */
     val nutritionWarning: String? = null,
     /** Null, пока карточка не загружена или без названия. */

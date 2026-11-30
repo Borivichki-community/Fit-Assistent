@@ -12,7 +12,13 @@ import kotlin.uuid.Uuid
 value class UserId(val raw: String)
 
 @JvmInline
-value class RecipeId(val raw: String)
+value class RecipeId(val raw: String) {
+    companion object {
+        /** Идентификатор выбирает устройство: рецепт создаётся без сети и не переименовывается сервером. */
+        @OptIn(ExperimentalUuidApi::class)
+        fun generate(): RecipeId = RecipeId(Uuid.random().toString())
+    }
+}
 
 @JvmInline
 value class DiaryEntryId(val raw: String)
@@ -26,7 +32,13 @@ value class MealRecordId(val raw: String) {
 }
 
 @JvmInline
-value class ProductId(val raw: String)
+value class ProductId(val raw: String) {
+    companion object {
+        /** Идентификатор выбирает устройство: карточка создаётся без сети и не переименовывается сервером. */
+        @OptIn(ExperimentalUuidApi::class)
+        fun generate(): ProductId = ProductId(Uuid.random().toString())
+    }
+}
 
 @JvmInline
 value class RegionId(val raw: String)

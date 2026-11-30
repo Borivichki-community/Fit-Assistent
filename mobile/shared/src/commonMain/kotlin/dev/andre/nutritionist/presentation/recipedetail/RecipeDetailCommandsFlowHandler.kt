@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.Money
@@ -14,6 +15,7 @@ import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.DiaryRepository
+import dev.andre.nutritionist.domain.repository.PhotoRepository
 import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.repository.RecipeRepository
@@ -37,6 +39,7 @@ import kotlin.time.Instant
 import dev.andre.nutritionist.domain.usecase.PlaceFoodInMealPlansUseCase
 import dev.andre.nutritionist.domain.usecase.PlannedFood
 import dev.andre.nutritionist.domain.usecase.PlannedFoodSource
+import dev.andre.nutritionist.domain.usecase.ReplaceWithOwnCopyUseCase
 import dev.andre.nutritionist.presentation.model.loadDetailPlanPicker
 
 class RecipeDetailCommandsFlowHandler(
@@ -51,6 +54,8 @@ class RecipeDetailCommandsFlowHandler(
     private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val placeFoodInMealPlans: PlaceFoodInMealPlansUseCase? = null,
+    private val replaceWithOwnCopy: ReplaceWithOwnCopyUseCase? = null,
+    private val photoRepository: PhotoRepository? = null,
 ) : CommandsFlowHandler<RecipeDetailCommand, RecipeDetailEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -72,7 +77,7 @@ class RecipeDetailCommandsFlowHandler(
                         }
                         is RecipeDetailCommand.ResolveIngredientPrice -> executeResolvePrice(cmd.productId)
                         is RecipeDetailCommand.ToggleFavorite -> executeToggleFavorite(cmd.recipe)
-                        is RecipeDetailCommand.ForkToMine -> executeForkToMine(cmd.originId, cmd.newTitle)
+                        is RecipeDetailCommand.ForkToMine -> executeForkToMine(cmd)
                         is RecipeDetailCommand.Save -> executeSave(cmd)
                         is RecipeDetailCommand.Publish -> executePublish(cmd)
                         is RecipeDetailCommand.Unpublish -> executeUnpublish(cmd)
@@ -93,13 +98,15 @@ class RecipeDetailCommandsFlowHandler(
         val mealRecord = cmd.mealRecordId?.let { diaryRepository.getEntryById(it) }
 
         val requestedId = cmd.recipeId
-        val personalCopy = if (cmd.isEditable && requestedId != null && currentUserId != null) {
+        val myCopy = if (requestedId != null && currentUserId != null) {
             recipeCatalogRepository.observeMyRecipes().firstOrNull()?.firstOrNull {
                 it.authorId == currentUserId && it.originRecipeId == requestedId
             }
         } else {
             null
         }
+        // Из планов и избранного открывается своя версия; запись дневника показывает то, что в ней лежит.
+        val personalCopy = myCopy?.takeIf { cmd.isEditable && cmd.mealRecordId == null }
         val targetId = personalCopy?.id ?: requestedId
         if (targetId == null) {
             emit(
@@ -174,6 +181,8 @@ class RecipeDetailCommandsFlowHandler(
                 dailyTargetCalories = dailyTarget,
                 dailyGoal = profileGoal,
                 ingredientPrices = priceItemMap,
+                copyId = RecipeId.generate(),
+                ownCopyId = myCopy?.id?.takeIf { it != targetId },
             ),
         )
     }
@@ -205,43 +214,37 @@ class RecipeDetailCommandsFlowHandler(
             }
     }
 
-    private fun executeForkToMine(originId: RecipeId, newTitle: String?): Flow<RecipeDetailEvent> = flow {
-        recipeCatalogRepository.forkRecipe(originId, newTitle)
-            .onSuccess { forked ->
-                recipeRepository.saveRecipe(forked)
-                emit(RecipeDetailEvent.Internal.Forked(forked))
-            }
-            .onFailure { err ->
-                if (err is CancellationException) throw err
-                emit(RecipeDetailEvent.Internal.ActionFailed(err))
-            }
+    private fun executeForkToMine(cmd: RecipeDetailCommand.ForkToMine): Flow<RecipeDetailEvent> = flow {
+        val forked = recipeCatalogRepository.forkRecipe(cmd.originId, cmd.newTitle).recoverCatching { err ->
+            val copy = cmd.localCopy
+            if (err !is DomainError.NetworkUnavailable || copy == null) throw err
+            // Без связи копия создаётся на устройстве и уйдёт на сервер позже.
+            recipeCatalogRepository.saveRecipe(copy, create = true).getOrThrow()
+        }.getOrElse { err ->
+            if (err is CancellationException) throw err
+            emit(RecipeDetailEvent.Internal.ActionFailed(err))
+            return@flow
+        }
+        replaceOrigin(cmd.originId, forked)?.let { emit(RecipeDetailEvent.Internal.ActionFailed(it)) }
+        recipeRepository.saveRecipe(forked)
+        emit(RecipeDetailEvent.Internal.Forked(forked))
+    }
+
+    /** Возвращает ошибку замены; сама копия к этому моменту уже сохранена. */
+    private suspend fun replaceOrigin(originId: RecipeId, copy: Recipe): Throwable? {
+        val user = userIdProvider.getUserId() ?: return null
+        return replaceWithOwnCopy?.recipe(originId, copy, user)?.exceptionOrNull()
     }
 
     private fun executeSave(cmd: RecipeDetailCommand.Save): Flow<RecipeDetailEvent> = flow {
-        val targetToSave: Recipe = if (cmd.persistDraft && !cmd.isCreateMode && !cmd.isOwnedByUser && cmd.recipe.id.raw.isNotBlank()) {
-            val forked = recipeCatalogRepository.forkRecipe(
-                originId = cmd.recipe.id,
-                newTitle = cmd.recipe.title,
-            ).getOrElse { err ->
-                if (err is CancellationException) throw err
-                emit(RecipeDetailEvent.Internal.ActionFailed(err))
-                return@flow
-            }
-            cmd.recipe.copy(
-                id = forked.id,
-                authorId = forked.authorId,
-                authorType = forked.authorType,
-                originRecipeId = forked.originRecipeId,
-                visibility = ContentVisibility.PRIVATE,
-                version = forked.version,
-            )
-        } else if (cmd.isCreateMode) {
+        val isCreated = cmd.persistDraft && (cmd.isCreateMode || cmd.copiedFrom != null)
+        val targetToSave: Recipe = if (cmd.isCreateMode) {
             cmd.recipe.copy(id = RecipeId(""), version = 0L, visibility = ContentVisibility.PRIVATE)
         } else {
             cmd.recipe
         }
 
-        val result = if (cmd.persistDraft) recipeCatalogRepository.saveRecipe(targetToSave, create = cmd.isCreateMode)
+        val result = if (cmd.persistDraft) recipeCatalogRepository.saveRecipe(targetToSave, create = isCreated)
         else Result.success(targetToSave)
         val saved = result
             .getOrElse { err ->
@@ -259,9 +262,17 @@ class RecipeDetailCommandsFlowHandler(
                 },
             )
 
-        if (cmd.isFavorite) {
+        if (cmd.copiedFrom != null) {
+            replaceOrigin(cmd.copiedFrom, saved)?.let { emit(RecipeDetailEvent.Internal.ActionFailed(it)) }
+        }
+        // Свой новый рецепт должен находиться и без связи, поэтому попадает в «Избранное».
+        val isNewCard = isCreated && cmd.copiedFrom == null && cmd.placement == null &&
+            cmd.originalMealRecord == null
+        if (cmd.isFavorite || isNewCard) {
             recipeRepository.saveRecipe(saved)
         }
+        // Фото, выбранное до появления рецепта на сервере, уходит сразу после него.
+        if (isCreated) photoRepository?.syncPendingCardPhotos()
 
         var updatedRecord: MealRecord? = null
         if (cmd.originalMealRecord != null) {
@@ -320,14 +331,14 @@ class RecipeDetailCommandsFlowHandler(
                 Result.failure(IllegalStateException("Meal plans are unavailable"))
             }
             if (cmd.persistDraft) {
-            emit(RecipeDetailEvent.Internal.Saved(recipe = saved, updatedMealRecord = updatedRecord))
+                emit(RecipeDetailEvent.Internal.Saved(saved, updatedRecord, cmd.copiedFrom))
             }
             result.fold(
                 onSuccess = { emit(RecipeDetailEvent.Internal.AddedToPlans) },
                 onFailure = { emit(RecipeDetailEvent.Internal.ActionFailed(it)) },
             )
         } else {
-            emit(RecipeDetailEvent.Internal.Saved(recipe = saved, updatedMealRecord = updatedRecord))
+            emit(RecipeDetailEvent.Internal.Saved(saved, updatedRecord, cmd.copiedFrom))
         }
     }
 
@@ -358,6 +369,8 @@ class RecipeDetailCommandsFlowHandler(
                 return@flow
             }
 
+        // Фото, отправленное после публикации, сняло бы рецепт с неё.
+        photoRepository?.syncPendingCardPhotos()
         val published = recipeCatalogRepository.publishRecipe(saved.id, ContentVisibility.PUBLIC)
             .getOrElse { err ->
                 if (err is CancellationException) throw err
