@@ -251,6 +251,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                                 enabled = !c.isBusy,
                                 onRegenerate = { onEvent(Ui.PlanDayRegenerateClicked(index)) },
                                 onRemove = { meal -> onEvent(Ui.PlanMealRemoved(index, meal)) },
+                                onAddOwn = { onEvent(Ui.OwnDishClicked(index)) },
                             )
                         }
                     }
@@ -277,6 +278,14 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         Spacer(Modifier.width(8.dp))
                         Text("Перегенерировать всё", color = ResultMint, fontWeight = FontWeight.Bold)
                     }
+                    TextButton(
+                        onClick = { onEvent(Ui.NewMenuClicked) },
+                        enabled = !c.isBusy,
+                        modifier = Modifier.fillMaxWidth().testTag("ai_plan_new"),
+                    ) {
+                        Text("Новое меню", color = AiPalette.muted)
+                    }
+                    c.picker?.let { AiOwnDishDialog(it, onEvent) }
                 }
                 is Content.Error -> {
                     Column(
@@ -337,6 +346,7 @@ private fun AiPlanDayCard(
     enabled: Boolean,
     onRegenerate: () -> Unit,
     onRemove: (Int) -> Unit,
+    onAddOwn: () -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -385,6 +395,13 @@ private fun AiPlanDayCard(
                     )
                 }
             }
+        }
+        TextButton(
+            onClick = onAddOwn,
+            enabled = enabled,
+            modifier = Modifier.testTag("ai_plan_own_$index"),
+        ) {
+            Text("+ Своё блюдо", color = ResultMint, fontSize = 12.sp)
         }
     }
 }

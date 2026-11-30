@@ -30,6 +30,7 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
             val addLabel: String = "",
             val canAdd: Boolean = false,
             val isBusy: Boolean = false,
+            val picker: OwnDishes? = null,
         ) : Content
         data class Error(val message: String) : Content
     }
@@ -37,6 +38,19 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
     data class DateOption(val date: LocalDate, val label: String, val selected: Boolean)
 
     data class PlanDay(val label: String, val meals: List<String>, val isRegenerating: Boolean)
+
+    data class MealOption(val type: MealType, val label: String, val selected: Boolean)
+
+    data class DishOption(val id: RecipeId, val title: String, val details: String)
+
+    /** Выбор своего блюда; [hint] объясняет пустой список. */
+    data class OwnDishes(
+        val title: String,
+        val query: String,
+        val meals: List<MealOption>,
+        val dishes: List<DishOption>,
+        val hint: String? = null,
+    )
 }
 
 class AiRecipeUiStateMapper(
@@ -101,6 +115,7 @@ class AiRecipeUiStateMapper(
                     addLabel = if (current.isSaving) "Добавляем…" else "Добавить в дневник ($count)",
                     canAdd = count > 0 && current.dates.size == current.days.size && !current.isBusy,
                     isBusy = current.isBusy,
+                    picker = current.picker?.let { ownDishes(it, labels.getOrNull(it.day).orEmpty()) },
                 )
             }
             is AiRecipeState.Content.Error -> AiRecipeUiState.Content.Error(current.message)
@@ -121,6 +136,30 @@ class AiRecipeUiStateMapper(
             }
         }
         return AiRecipeUiState(slot,content)
+    }
+
+    private fun ownDishes(picker: OwnDishPicker, day: String): AiRecipeUiState.OwnDishes {
+        val query = picker.query.trim()
+        val found = picker.dishes.orEmpty().filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
+        return AiRecipeUiState.OwnDishes(
+            title = "Своё блюдо · $day",
+            query = picker.query,
+            meals = MealType.entries.map { AiRecipeUiState.MealOption(it, slots.getValue(it), it == picker.meal) },
+            dishes = found.map { AiRecipeUiState.DishOption(it.id, it.title, portionLabel(it)) },
+            hint = when {
+                picker.dishes == null -> "Читаем рецепты…"
+                picker.dishes.isEmpty() -> "Своих и избранных рецептов пока нет"
+                found.isEmpty() -> "Ничего не найдено"
+                else -> null
+            },
+        )
+    }
+
+    private fun portionLabel(recipe: Recipe): String {
+        val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
+        val portionGrams = weight / recipe.servingsCount.coerceAtLeast(1)
+        val portion = recipe.nutrition * (portionGrams / 100)
+        return listOf(N.formatGram(portionGrams), N.formatCalories(portion.calories)).joinToString(" · ")
     }
 
     private fun matchingPeriod(state: AiRecipeState): AiPlanPeriod? {

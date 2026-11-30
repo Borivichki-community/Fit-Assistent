@@ -19,6 +19,7 @@ fun AiRecipeRoute(mealType: MealType, dateEpochMs: Long, targetCalories: Int, on
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     BackHandler { vm.dispatch(AiRecipeEvent.Ui.BackClicked) }
+    LaunchedEffect(vm) { vm.dispatch(AiRecipeEvent.Ui.Opened) }
     LaunchedEffect(vm) {
         vm.news.collect {
             when (it) {

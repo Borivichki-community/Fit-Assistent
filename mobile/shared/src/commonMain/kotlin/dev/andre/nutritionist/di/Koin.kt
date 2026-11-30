@@ -450,6 +450,8 @@ val presentationModule: Module = module {
             userIdProvider = getOrNull(),
             recipeCatalog = getOrNull(),
             mealPlans = getOrNull(),
+            drafts = getOrNull(),
+            savedRecipes = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUiStateMapper() }

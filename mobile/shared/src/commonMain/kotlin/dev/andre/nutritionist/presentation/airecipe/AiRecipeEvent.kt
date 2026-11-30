@@ -2,6 +2,8 @@ package dev.andre.nutritionist.presentation.airecipe
 
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.MealRecord
+import dev.andre.nutritionist.domain.model.MenuDraft
+import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.Recipe
 import kotlinx.datetime.LocalDate
 
@@ -13,6 +15,14 @@ sealed interface AiRecipeEvent {
         data class PlanDayRegenerateClicked(val day: Int) : Ui
         data class PlanMealRemoved(val day: Int, val meal: Int) : Ui
         data object AddPlanToDiaryClicked : Ui
+        /** Окно открыто: пора вернуть незаконченное меню, если оно есть. */
+        data object Opened : Ui
+        data object NewMenuClicked : Ui
+        data class OwnDishClicked(val day: Int) : Ui
+        data class OwnDishQueryChanged(val query: String) : Ui
+        data class OwnDishMealSelected(val mealType: MealType) : Ui
+        data class OwnDishPicked(val recipeId: RecipeId) : Ui
+        data object OwnDishDismissed : Ui
         data class QueryChanged(val query: String) : Ui
         data class CaloriesChanged(val calories: Int) : Ui {
             companion object {
@@ -40,6 +50,8 @@ sealed interface AiRecipeEvent {
         data class DayRegenerated(val day: Int, val meals: List<Recipe>, val isTemplate: Boolean) : Internal
         data class DayRegenerationFailed(val error: Throwable) : Internal
         data object PlanAddedToDiary : Internal
+        data class DraftLoaded(val draft: MenuDraft) : Internal
+        data class OwnDishesLoaded(val dishes: List<Recipe>) : Internal
         /** [remaining] — блюда по дням, которые добавить не удалось. */
         data class PlanSaveFailed(val remaining: List<List<Recipe>>, val error: Throwable) : Internal
         data class SaveFailed(val error: Throwable) : Internal

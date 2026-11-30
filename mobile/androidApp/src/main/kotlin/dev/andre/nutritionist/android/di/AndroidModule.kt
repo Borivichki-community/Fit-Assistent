@@ -13,6 +13,8 @@ import dev.andre.nutritionist.android.settings.AndroidFileCache
 import dev.andre.nutritionist.android.notifications.SystemNotifier
 import dev.andre.nutritionist.android.settings.SharedPreferencesAppSettingsRepository
 import dev.andre.nutritionist.android.links.PendingCardLinks
+import dev.andre.nutritionist.android.menu.FileMenuDraftStore
+import dev.andre.nutritionist.domain.repository.MenuDraftStore
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.android.auth.AppAuthIntentProvider
 import dev.andre.nutritionist.android.auth.AppAuthTokenExchanger
@@ -119,6 +121,9 @@ val settingsModule = module {
         SharedPreferencesAppSettingsRepository(context = get(), dispatchers = get())
     }
     single<PlatformCache> { AndroidFileCache(context = get(), dispatchers = get()) }
+    single<MenuDraftStore> {
+        FileMenuDraftStore(File(get<Context>().filesDir, "menu_drafts"), dispatchers = get())
+    }
     single<PhotoCache> { AndroidPhotoCache(context = get(), dispatchers = get()) }
     single<AvatarStore> { AndroidAvatarStore(context = get(), dispatchers = get()) }
     single<PendingPhotoStore> { AndroidPendingPhotoStore(context = get(), dispatchers = get()) }

@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.airecipe
 
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import kotlinx.datetime.DateTimeUnit
@@ -67,6 +68,14 @@ data class AiRecipePrompt(
     }
 }
 
+/** [dishes] равен null, пока свои и избранные рецепты читаются. */
+data class OwnDishPicker(
+    val day: Int,
+    val meal: MealType = MealType.LUNCH,
+    val query: String = "",
+    val dishes: List<Recipe>? = null,
+)
+
 data class AiRecipeState(
     val prompt: AiRecipePrompt,
     val dateEpochMs: Long,
@@ -74,6 +83,8 @@ data class AiRecipeState(
     val excludedTitles: List<String> = emptyList(),
     /** Не null, когда блюдо генерируется для слота плана, а не для дневника. */
     val planTarget: MealPlanPlacement? = null,
+    /** Свои блюда, которые вернутся в меню после перегенерации всех дней. */
+    val keptDishes: Map<LocalDate, List<Recipe>> = emptyMap(),
 ) {
     fun startDate(timeZone: TimeZone): LocalDate =
         Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
@@ -99,6 +110,9 @@ data class AiRecipeState(
             val dates: List<LocalDate> = emptyList(),
             val regeneratingDay: Int? = null,
             val isSaving: Boolean = false,
+            val ownDishIds: Set<RecipeId> = emptySet(),
+            /** Не null, пока открыт выбор своего блюда. */
+            val picker: OwnDishPicker? = null,
         ) : Content {
             val isBusy: Boolean get() = regeneratingDay != null || isSaving
         }
