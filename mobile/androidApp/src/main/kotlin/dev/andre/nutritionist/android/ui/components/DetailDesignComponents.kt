@@ -55,6 +55,8 @@ internal fun DetailTopBar(
     onBackClick: () -> Unit,
     onShareClick: () -> Unit,
     onToggleFavorite: () -> Unit = {},
+    /** Не null в карточке из поиска: вместо «Поделиться» показана галочка добавления. */
+    onQuickAddClick: (() -> Unit)? = null,
 ) {
     val extendedColors = FitThemeTokens.colors
     Surface(
@@ -98,11 +100,20 @@ internal fun DetailTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                IconButton(onClick = onShareClick) {
+                IconButton(
+                    onClick = onQuickAddClick ?: onShareClick,
+                    modifier = Modifier.testTag(if (onQuickAddClick != null) "detail_quick_add" else "detail_share"),
+                ) {
                     Icon(
-                        imageVector = FitIcons.Share,
-                        contentDescription = stringResource(R.string.detail_share),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        imageVector = if (onQuickAddClick != null) FitIcons.Check else FitIcons.Share,
+                        contentDescription = stringResource(
+                            if (onQuickAddClick != null) R.string.add_to_diary_confirm else R.string.detail_share,
+                        ),
+                        tint = if (onQuickAddClick != null) {
+                            extendedColors.emeraldAccent
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         modifier = Modifier.size(20.dp),
                     )
                 }

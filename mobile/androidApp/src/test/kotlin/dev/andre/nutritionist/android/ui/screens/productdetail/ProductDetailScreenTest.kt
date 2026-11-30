@@ -65,6 +65,25 @@ class ProductDetailScreenTest {
     }
 
     @Test
+    fun `card from search adds to diary from the top bar`() {
+        val captured = mutableListOf<ProductDetailEvent.Ui>()
+
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = false) {
+                ProductDetailScreen(
+                    uiState = ProductDetailUiState(title = "Йогурт", content = ProductDetailUiState.Content.Ready()),
+                    isDiaryPreview = true,
+                    onEvent = { captured.add(it) },
+                    onBackClick = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("detail_quick_add").assertIsDisplayed().performClick()
+        assertTrue(captured.contains(ProductDetailEvent.Ui.AddToDiaryClicked))
+    }
+
+    @Test
     fun `editable product displays save and publish controls`() {
         val captured = mutableListOf<ProductDetailEvent.Ui>()
 
