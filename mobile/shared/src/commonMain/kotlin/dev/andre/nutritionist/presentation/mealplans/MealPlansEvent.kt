@@ -64,6 +64,8 @@ sealed interface MealPlansEvent {
         data class SlotAddClicked(val slot: MealType) : Ui
         data class AddFromCatalogClicked(val tab: CatalogTab) : Ui
         data object AddWithAiClicked : Ui
+        /** «+» в сводке: составить меню на несколько дней плана. */
+        data object GenerateDaysClicked : Ui
         /** Экран снова на виду: блюдо могли добавить из каталога или генератора. */
         data object Refresh : Ui
         data class DishPicked(val recipeId: RecipeId) : Ui

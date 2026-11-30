@@ -12,6 +12,12 @@ sealed interface AiRecipeCommand {
     data class AddRecipeToPlan(val recipe: Recipe, val placement: MealPlanPlacement) : AiRecipeCommand
     data class RegenerateDay(val prompt: AiRecipePrompt, val day: Int, val excludedTitles: List<String>) : AiRecipeCommand
     data class AddPlanToDiary(val days: List<PlannedDay>) : AiRecipeCommand
+    /** [dayNumbers] — номер дня плана для каждого элемента [days]. */
+    data class AddMenuToPlan(
+        val days: List<PlannedDay>,
+        val dayNumbers: List<Int>,
+        val planId: dev.andre.nutritionist.domain.model.MealPlanTemplateId,
+    ) : AiRecipeCommand
     data object Cancel : AiRecipeCommand
     data object LoadDraft : AiRecipeCommand
     /** null — меню опустело, черновик больше не нужен. */

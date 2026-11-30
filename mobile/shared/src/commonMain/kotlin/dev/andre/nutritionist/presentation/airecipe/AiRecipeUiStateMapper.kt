@@ -112,7 +112,11 @@ class AiRecipeUiStateMapper(
                         )
                     },
                     notice = planNotice(current),
-                    addLabel = if (current.isSaving) "Добавляем…" else "Добавить в дневник ($count)",
+                    addLabel = when {
+                        current.isSaving -> "Добавляем…"
+                        state.planDays != null -> "Добавить в план ($count)"
+                        else -> "Добавить в дневник ($count)"
+                    },
                     canAdd = count > 0 && current.dates.size == current.days.size && !current.isBusy,
                     isBusy = current.isBusy,
                     picker = current.picker?.let { ownDishes(it, labels.getOrNull(it.day).orEmpty()) },
@@ -164,18 +168,23 @@ class AiRecipeUiStateMapper(
 
     private fun matchingPeriod(state: AiRecipeState): AiPlanPeriod? {
         val selected = state.planDates(timeZone)
-        val start = state.startDate(timeZone)
-        return AiPlanPeriod.entries.firstOrNull { period ->
-            selected == List(period.days) { start.plus(it, DateTimeUnit.DAY) }
-        }
+        return AiPlanPeriod.entries.firstOrNull { selected == state.periodDates(it, timeZone) }
     }
 
     private fun dateOptions(state: AiRecipeState): List<AiRecipeUiState.DateOption> {
         val selected = state.planDates(timeZone)
         if (selected.isEmpty()) return emptyList()
         val start = state.startDate(timeZone)
-        val offered = (List(DATES_AHEAD) { start.plus(it, DateTimeUnit.DAY) } + selected).distinct().sorted()
-        return offered.map { AiRecipeUiState.DateOption(it, DateFormatter.formatDayChip(it), it in selected) }
+        val count = state.planDays?.durationDays ?: DATES_AHEAD
+        val offered = (List(count) { start.plus(it, DateTimeUnit.DAY) } + selected).distinct().sorted()
+        return offered.map { date ->
+            val label = if (state.planDays == null) {
+                DateFormatter.formatDayChip(date)
+            } else {
+                "День ${state.dayNumberOf(date, timeZone)}"
+            }
+            AiRecipeUiState.DateOption(date, label, date in selected)
+        }
     }
 
     private fun planMealLabel(recipe: Recipe): String {

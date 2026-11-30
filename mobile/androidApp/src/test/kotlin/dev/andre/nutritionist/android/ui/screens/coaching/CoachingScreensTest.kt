@@ -271,7 +271,7 @@ class CoachingScreensTest {
         composeRule.onNodeWithTag("add_meal_BREAKFAST").performClick()
         assertEquals(
             listOf(
-                MealPlansEvent.Ui.AddDishClicked(MealType.BREAKFAST),
+                MealPlansEvent.Ui.GenerateDaysClicked,
                 MealPlansEvent.Ui.SetActiveClicked(planId),
                 MealPlansEvent.Ui.MenuClicked,
                 MealPlansEvent.Ui.EditClicked,

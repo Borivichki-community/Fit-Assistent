@@ -8,4 +8,10 @@ sealed interface MealPlansNews {
     data class ShowUndoRemove(val message: String, val actionLabel: String) : MealPlansNews
     data class NavigateToCatalog(val placement: MealPlanPlacement, val tab: CatalogTab) : MealPlansNews
     data class NavigateToAiGenerator(val placement: MealPlanPlacement, val targetCalories: Int) : MealPlansNews
+    data class NavigateToPlanGenerator(
+        val planId: dev.andre.nutritionist.domain.model.MealPlanTemplateId,
+        val dayNumber: Int,
+        val durationDays: Int,
+        val targetCalories: Int,
+    ) : MealPlansNews
 }

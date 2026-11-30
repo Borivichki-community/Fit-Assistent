@@ -95,14 +95,22 @@ class DiaryPlanApplyTest {
     }
 
     @Test
-    fun `long plan with a single filled day needs no calendar`() {
+    fun `long plan with a single filled day asks for dates and repeats the day`() {
         val sparse = plan(1).copy(durationDays = 7)
         val clicked = update.update(
             state(1).copy(shownPlans = listOf(sparse)),
             DiaryEvent.Ui.PlanChipClicked(sparse.id),
         )
 
-        assertEquals(listOf<DiaryCommand>(DiaryCommand.ApplyPlan(sparse, listOf(monday))), clicked.commands)
+        val opened = requireNotNull(clicked.state)
+        assertEquals(setOf(monday), opened.planCalendar?.selected)
+        val two = requireNotNull(update.update(opened, DiaryEvent.Ui.PlanDateToggled(friday)).state)
+        val confirmed = update.update(two, DiaryEvent.Ui.PlanDatesConfirmed)
+        assertEquals(
+            listOf<DiaryCommand>(DiaryCommand.ApplyPlan(sparse, listOf(monday, friday))),
+            confirmed.commands,
+        )
+        assertEquals(listOf(monday, friday), sparse.scheduleOn(listOf(monday, friday)).map { it.first })
     }
 
     @Test

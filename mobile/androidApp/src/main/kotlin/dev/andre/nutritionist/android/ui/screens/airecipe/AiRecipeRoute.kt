@@ -14,8 +14,8 @@ import org.koin.core.parameter.parametersOf
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 
 @Composable
-fun AiRecipeRoute(mealType: MealType, dateEpochMs: Long, targetCalories: Int, onBackClick: () -> Unit, onRecipeAdded: () -> Unit, remainingNutrition: NutritionFacts, isPlan: Boolean = false, planTarget: MealPlanPlacement? = null) {
-    val vm: AiRecipeViewModel = koinViewModel { parametersOf(AiRecipeState(AiRecipePrompt(mealType, targetCalories, remainingNutrition = remainingNutrition, fitRemaining = !isPlan && planTarget == null, planPeriod = AiPlanPeriod.DAY.takeIf { isPlan }),dateEpochMs, planTarget = planTarget)) }
+fun AiRecipeRoute(mealType: MealType, dateEpochMs: Long, targetCalories: Int, onBackClick: () -> Unit, onRecipeAdded: () -> Unit, remainingNutrition: NutritionFacts, isPlan: Boolean = false, planTarget: MealPlanPlacement? = null, planDays: PlanDaysTarget? = null) {
+    val vm: AiRecipeViewModel = koinViewModel { parametersOf(AiRecipeState(AiRecipePrompt(mealType, targetCalories, remainingNutrition = remainingNutrition, fitRemaining = !isPlan && planTarget == null, planPeriod = AiPlanPeriod.DAY.takeIf { isPlan }),dateEpochMs, planTarget = planTarget, planDays = planDays)) }
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     BackHandler { vm.dispatch(AiRecipeEvent.Ui.BackClicked) }

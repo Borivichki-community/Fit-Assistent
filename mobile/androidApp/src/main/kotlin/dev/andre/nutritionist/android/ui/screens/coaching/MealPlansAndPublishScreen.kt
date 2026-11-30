@@ -133,9 +133,7 @@ private fun MealPlanContent(
             item(key = "summary") {
                 PlanSummaryCard(
                     summary = plan.summary,
-                    onAddDishClick = {
-                        plan.sections.firstOrNull()?.let { onEvent(MealPlansEvent.Ui.AddDishClicked(it.section.type)) }
-                    },
+                    onAddDishClick = { onEvent(MealPlansEvent.Ui.GenerateDaysClicked) },
                     onActivateClick = { onEvent(MealPlansEvent.Ui.SetActiveClicked(plan.id)) },
                     onActionsClick = { onEvent(MealPlansEvent.Ui.MenuClicked) },
                 )
