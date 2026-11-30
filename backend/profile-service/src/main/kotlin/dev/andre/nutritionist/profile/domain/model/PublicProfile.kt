@@ -10,4 +10,5 @@ data class PublicProfile(
     val followersCount: Long,
     val followedByCaller: Boolean,
     val avatarImageId: UUID? = null,
+    val username: String? = null,
 )

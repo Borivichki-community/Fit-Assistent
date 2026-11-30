@@ -27,6 +27,9 @@ spec:
           # Проброс ролей пользователя в заголовок x-user-roles
           - claim: realm_access.roles
             header: x-user-roles
+          # Адрес нужен профилю для поиска человека по почте
+          - claim: email
+            header: x-user-email
       - name: keycloak-emulator
         issuer: "http://10.0.2.2:8080/realms/FitAssistant"
         remoteJWKS:
@@ -36,3 +39,6 @@ spec:
             header: x-user-id
           - claim: realm_access.roles
             header: x-user-roles
+          # Адрес нужен профилю для поиска человека по почте
+          - claim: email
+            header: x-user-email

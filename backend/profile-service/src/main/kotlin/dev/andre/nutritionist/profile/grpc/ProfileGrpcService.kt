@@ -1,7 +1,5 @@
 package dev.andre.nutritionist.profile.grpc
 
-import com.budgetntr.proto.profile.v1.ReportClientErrorRequest
-import com.budgetntr.proto.profile.v1.ReportClientErrorResponse
 import com.budgetntr.proto.profile.v1.GetAvatarRequest
 import com.budgetntr.proto.profile.v1.GetAvatarResponse
 import com.budgetntr.proto.profile.v1.GetClientTargetsRequest
@@ -12,6 +10,10 @@ import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
 import com.budgetntr.proto.profile.v1.ProfileProto
 import com.budgetntr.proto.profile.v1.ProfileServiceGrpcKt
 import com.budgetntr.proto.profile.v1.PublicProfileProto
+import com.budgetntr.proto.profile.v1.ReportClientErrorRequest
+import com.budgetntr.proto.profile.v1.ReportClientErrorResponse
+import com.budgetntr.proto.profile.v1.SearchPeopleRequest
+import com.budgetntr.proto.profile.v1.SearchPeopleResponse
 import com.budgetntr.proto.profile.v1.SetAvatarRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdateProfileRequest
@@ -32,6 +34,7 @@ import dev.andre.nutritionist.profile.service.ClientErrorService
 import dev.andre.nutritionist.profile.service.ClosedProfileException
 import dev.andre.nutritionist.profile.service.ProfileService
 import dev.andre.nutritionist.profile.service.PublicProfileService
+import dev.andre.nutritionist.profile.service.UsernameTakenException
 import io.grpc.Status
 import io.grpc.kotlin.GrpcContextElement
 import kotlinx.coroutines.slf4j.MDCContext
@@ -110,9 +113,32 @@ class ProfileGrpcService(
         val caller = requireCaller()
         val displayName = if (request.hasDisplayName()) request.displayName else null
         val isOpen = if (request.hasIsOpen()) request.isOpen else null
+        val username = if (request.hasUsername()) request.username else null
+        // Адрес берётся только из проверенного токена, а не из запроса.
+        val email = currentAuthContext().email
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
             logger.info("updatePublicProfile called: visibilityChange={}", isOpen)
-            publicProfileService.update(caller, displayName, isOpen).toProto()
+            try {
+                publicProfileService.update(caller, displayName, isOpen, username, email).toProto()
+            } catch (taken: UsernameTakenException) {
+                throw Status.ALREADY_EXISTS.withDescription(taken.message).asException()
+            } catch (invalid: IllegalArgumentException) {
+                throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+            }
+        }
+    }
+
+    override suspend fun searchPeople(request: SearchPeopleRequest): SearchPeopleResponse {
+        val caller = requireCaller()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            // Запрос не пишется в журнал: в нём бывает чужая почта.
+            val found =
+                try {
+                    publicProfileService.search(request.query, caller)
+                } catch (invalid: IllegalArgumentException) {
+                    throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+                }
+            SearchPeopleResponse.newBuilder().addAllProfiles(found.map { it.toProto() }).build()
         }
     }
 
@@ -243,6 +269,7 @@ class ProfileGrpcService(
             .setFollowersCount(followersCount)
             .setFollowedByCaller(followedByCaller)
             .setAvatarImageId(avatarImageId?.toString().orEmpty())
+            .setUsername(username.orEmpty())
             .build()
 
     /**

@@ -19,6 +19,10 @@ class PublicProfileEntity(
     val isOpen: Boolean,
     @Column(name = "updated_at", nullable = false)
     val updatedAt: Instant,
+    @Column(name = "username", length = 30)
+    val username: String? = null,
+    @Column(name = "email", length = 255)
+    val email: String? = null,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
