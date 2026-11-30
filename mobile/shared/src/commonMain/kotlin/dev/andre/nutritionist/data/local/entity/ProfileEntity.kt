@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -20,4 +21,5 @@ data class ProfileEntity(
     val weeklyBudget: Double,
     val updatedAtEpochMs: Long,
     val regionId: String? = null,
+    @ColumnInfo(defaultValue = "0") val pendingSync: Boolean = false,
 )

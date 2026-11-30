@@ -302,4 +302,11 @@ object DatabaseMigrations {
             )
         }
     }
+
+    /** Отметка о профиле, изменённом без связи и ещё не отправленном на сервер. */
+    val MIGRATION_13_14: Migration = object : Migration(13, 14) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `profiles` ADD COLUMN `pendingSync` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
 }

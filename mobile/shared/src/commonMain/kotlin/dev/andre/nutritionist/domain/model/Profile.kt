@@ -14,4 +14,6 @@ data class Profile(
     val weeklyBudget: Double,
     val updatedAt: Instant,
     val regionId: RegionId? = null,
+    /** Изменения сохранены на устройстве и ещё не отправлены на сервер. */
+    val isPendingSync: Boolean = false,
 )

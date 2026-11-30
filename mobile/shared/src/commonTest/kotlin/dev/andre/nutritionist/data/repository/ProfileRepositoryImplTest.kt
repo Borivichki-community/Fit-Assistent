@@ -6,6 +6,7 @@ import dev.andre.nutritionist.data.local.entity.ProfileEntity
 import dev.andre.nutritionist.data.mapper.ProfileEntityMapper.toEntity
 import dev.andre.nutritionist.data.remote.ProfileRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.ActivityLevel
 import dev.andre.nutritionist.domain.model.Gender
 import dev.andre.nutritionist.domain.model.GoalType
@@ -113,6 +114,28 @@ class ProfileRepositoryImplTest {
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `profile changed without a connection is kept and sent later`() = runTest(testDispatcher) {
+        fakeDao.insertOrReplace(testProfile.toEntity())
+        val changed = testProfile.copy(weightKg = 72.0)
+        fakeRemoteDataSource.errorToThrow = DomainError.NetworkUnavailable("offline")
+
+        val saved = repository.updateProfile(changed).getOrThrow()
+
+        assertTrue(saved.isPendingSync)
+        assertEquals(72.0, repository.getProfile(testUserId)?.weightKg)
+        // Обновление с сервера не стирает неотправленное изменение.
+        assertTrue(repository.refreshProfile(testUserId).isFailure)
+        assertEquals(72.0, repository.getProfile(testUserId)?.weightKg)
+
+        fakeRemoteDataSource.errorToThrow = null
+        fakeRemoteDataSource.profileToReturn = changed
+        assertTrue(repository.syncPendingProfile(testUserId).isSuccess)
+
+        assertEquals(changed, fakeRemoteDataSource.lastUpdatedProfile)
+        assertEquals(changed, repository.getProfile(testUserId))
     }
 
     @Test

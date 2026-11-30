@@ -189,10 +189,8 @@ class ProfileRedesignTest {
         composeTestRule.onNodeWithText("70 г").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("250 г").performScrollTo().assertIsDisplayed()
 
-        composeTestRule.onNodeWithText(context.getString(R.string.profile_menu_meal_plan))
-            .performScrollTo()
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Похудение • 2 200 ккал").performScrollTo().assertIsDisplayed()
+        // Отдельного пункта «План питания» в меню профиля больше нет.
+        composeTestRule.onNodeWithText(context.getString(R.string.profile_menu_meal_plan)).assertDoesNotExist()
         composeTestRule.onNodeWithText(context.getString(R.string.publications_title))
             .performScrollTo()
             .assertIsDisplayed()

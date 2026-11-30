@@ -220,6 +220,26 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
+    fun `records received from the server stay available without a connection`() = runTest {
+        val fromServer = createRecord(id = "rec-other-device", timestampMs = 1700010000000L)
+        val editedHere = createRecord(id = "rec-edited", timestampMs = 1700012000000L)
+        remoteDataSource.shouldFail = DomainError.NetworkUnavailable("Offline")
+        repository.addEntry(editedHere.copy(weightGrams = 300.0))
+        remoteDataSource.shouldFail = null
+        // Сервер знает старую версию изменённой записи и запись с другого устройства.
+        remoteDataSource.sentRecords.addAll(listOf(fromServer, editedHere))
+
+        repository.getRange("2023-11-14", "2023-11-16", targetUserId = null, timeZone = "UTC")
+        remoteDataSource.shouldFail = DomainError.NetworkUnavailable("Offline")
+        val offline = repository.getRange("2023-11-14", "2023-11-16", targetUserId = null, timeZone = "UTC")
+
+        val records = offline.getOrThrow()
+        assertEquals(listOf("rec-other-device", "rec-edited"), records.map { it.id.raw })
+        assertEquals(300.0, records.last().weightGrams)
+        assertEquals(listOf("rec-edited"), repository.getPendingRecords().map { it.id.raw })
+    }
+
+    @Test
     fun `getRange with targetUserId queries remote for coach student and does not fall back to own Room`() = runTest {
         val ownRecord = createRecord(id = "rec-own", timestampMs = 1700010000000L)
         repository.addEntry(ownRecord)
