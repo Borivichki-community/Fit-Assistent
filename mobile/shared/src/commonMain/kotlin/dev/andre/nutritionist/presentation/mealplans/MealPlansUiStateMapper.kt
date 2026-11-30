@@ -97,7 +97,7 @@ class MealPlansUiStateMapper(
         }
         return PlanHeaderUiModel(
             title = plan.title,
-            subtitle = subtitle,
+            subtitle = if (plan.isPendingSync) "$subtitle · не отправлено" else subtitle,
             planId = plan.id,
             isActive = plan.id in state.activePlanIds,
             canEdit = state.isOwn(plan),

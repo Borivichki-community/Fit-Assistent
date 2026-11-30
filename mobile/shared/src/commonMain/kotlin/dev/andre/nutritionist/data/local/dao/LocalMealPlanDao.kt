@@ -21,6 +21,10 @@ interface LocalMealPlanDao {
     @Query("SELECT * FROM local_meal_plans WHERE id = :id LIMIT 1")
     suspend fun getPlanWithItems(id: String): LocalMealPlanWithItems?
 
+    @Transaction
+    @Query("SELECT * FROM local_meal_plans WHERE sync_status = 'PENDING' AND author_id = :userId")
+    suspend fun getPendingPlans(userId: String): List<LocalMealPlanWithItems>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPlan(plan: LocalMealPlanEntity)
 

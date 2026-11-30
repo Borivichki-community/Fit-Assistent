@@ -34,6 +34,9 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
 
     // mutable by design: test control and call capture
     var shouldFail: Throwable? = null
+    var searchMealPlansHandler: (() -> Result<PagedResult<MealPlanTemplate>>)? = null
+    var updateMealPlanHandler: ((MealPlanTemplate) -> Result<MealPlanTemplate>)? = null
+    val updatedMealPlanKeys = mutableListOf<String?>()
     var searchRecipesResult: PagedResult<Recipe> = PagedResult(emptyList(), null, 0)
     var recipeByIdMap: MutableMap<RecipeId, Recipe> = mutableMapOf()
     var createRecipeHandler: ((Recipe, String?) -> Recipe)? = null
@@ -126,7 +129,7 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
     }
 
     override suspend fun searchMealPlans(criteria: MealPlanSearchCriteria): Result<PagedResult<MealPlanTemplate>> =
-        Result.failure(UnsupportedOperationException("Not configured"))
+        searchMealPlansHandler?.invoke() ?: Result.failure(UnsupportedOperationException("Not configured"))
 
     override suspend fun getMealPlan(id: MealPlanTemplateId): Result<MealPlanTemplate> =
         Result.failure(UnsupportedOperationException("Not configured"))
@@ -134,8 +137,11 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
     override suspend fun createMealPlan(plan: MealPlanTemplate, idempotencyKey: String?): Result<MealPlanTemplate> =
         Result.failure(UnsupportedOperationException("Not configured"))
 
-    override suspend fun updateMealPlan(plan: MealPlanTemplate, idempotencyKey: String?): Result<MealPlanTemplate> =
-        Result.failure(UnsupportedOperationException("Not configured"))
+    override suspend fun updateMealPlan(plan: MealPlanTemplate, idempotencyKey: String?): Result<MealPlanTemplate> {
+        updatedMealPlanKeys.add(idempotencyKey)
+        return updateMealPlanHandler?.invoke(plan)
+            ?: Result.failure(UnsupportedOperationException("Not configured"))
+    }
 
     override suspend fun deleteMealPlan(id: MealPlanTemplateId, idempotencyKey: String?): Result<Unit> =
         Result.failure(UnsupportedOperationException("Not configured"))

@@ -50,6 +50,8 @@ data class MealPlanTemplate(
     val currency: String = Money.CURRENCY_RUB,
     val avgDailyNutrition: NutritionFacts = NutritionFacts.ZERO,
     val days: List<MealPlanDay> = emptyList(),
+    /** Изменение лежит на устройстве и ещё не дошло до сервера. */
+    val isPendingSync: Boolean = false,
     val estimatedDailyCost: Money? = null,
     val version: Long = 0L,
     val createdAt: Instant? = null,

@@ -18,11 +18,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.sync.SyncScheduler
 
 class MealPlanRepositoryImpl(
     private val localMealPlanDao: LocalMealPlanDao,
     private val remoteDataSource: RecipeRemoteDataSource,
     private val dispatchers: CoroutineDispatchers,
+    private val syncScheduler: SyncScheduler? = null,
 ) : MealPlanRepository {
 
     override suspend fun searchMealPlans(
@@ -30,11 +34,7 @@ class MealPlanRepositoryImpl(
     ): Result<PagedResult<MealPlanTemplate>> =
         withContext(dispatchers.io) {
             remoteDataSource.searchMealPlans(criteria)
-                .onSuccess { page ->
-                    page.items.forEach { plan ->
-                        cachePlan(plan)
-                    }
-                }
+                .map { page -> page.copy(items = page.items.map { keepPendingOrCache(it) }) }
                 .onFailure { error ->
                     if (error is CancellationException) throw error
                 }
@@ -53,6 +53,10 @@ class MealPlanRepositoryImpl(
 
     override suspend fun getMealPlanById(id: MealPlanTemplateId): Result<MealPlanTemplate> =
         withContext(dispatchers.io) {
+            // Неотправленное изменение новее того, что лежит на сервере.
+            localMealPlanDao.getPlanWithItems(id.raw)
+                ?.takeIf { it.plan.syncStatus == SyncStatus.PENDING.name }
+                ?.let { return@withContext Result.success(it.toDomain()) }
             remoteDataSource.getMealPlan(id)
                 .onSuccess { plan ->
                     cachePlan(plan)
@@ -91,9 +95,36 @@ class MealPlanRepositoryImpl(
 
     override suspend fun updateMealPlan(plan: MealPlanTemplate): Result<MealPlanTemplate> =
         withContext(dispatchers.io) {
-            remoteDataSource.updateMealPlan(plan, idempotencyKey = IdempotencyKey.generate().raw)
+            val key = IdempotencyKey.generate().raw
+            remoteDataSource.updateMealPlan(plan, idempotencyKey = key)
                 .onSuccess { cachePlan(it) }
-                .onFailure { if (it is CancellationException) throw it }
+                .recoverCatching { error ->
+                    if (error is CancellationException) throw error
+                    if (error !is DomainError.NetworkUnavailable) throw error
+                    keepForLater(plan, key)
+                }
+        }
+
+    override suspend fun syncPendingMealPlans(userId: UserId): Result<Unit> =
+        withContext(dispatchers.io) {
+            for (cached in localMealPlanDao.getPendingPlans(userId.raw)) {
+                val key = cached.plan.pendingKey ?: IdempotencyKey.generate().raw
+                val sent = remoteDataSource.updateMealPlan(cached.toDomain(), idempotencyKey = key)
+                val error = sent.exceptionOrNull()
+                if (error is CancellationException) throw error
+                if (error is DomainError.NetworkUnavailable) return@withContext Result.failure(error)
+                // Пока шла отправка, план могли изменить ещё раз: новое изменение остаётся в очереди.
+                val current = localMealPlanDao.getPlanWithItems(cached.plan.id)
+                if (current?.plan?.pendingKey != cached.plan.pendingKey) continue
+                val saved = sent.getOrNull()
+                if (saved != null) {
+                    cachePlan(saved)
+                } else {
+                    // Сервер отверг изменение: повторять нечего, дальше действует его версия.
+                    localMealPlanDao.updateSyncStatus(cached.plan.id, SyncStatus.FAILED.name)
+                }
+            }
+            Result.success(Unit)
         }
 
     override suspend fun deleteMealPlan(id: MealPlanTemplateId): Result<Unit> =
@@ -107,6 +138,22 @@ class MealPlanRepositoryImpl(
                     if (error is CancellationException) throw error
                 }
         }
+
+    private suspend fun keepPendingOrCache(remote: MealPlanTemplate): MealPlanTemplate {
+        val local = localMealPlanDao.getPlanWithItems(remote.id.raw)
+        if (local?.plan?.syncStatus == SyncStatus.PENDING.name) return local.toDomain()
+        cachePlan(remote)
+        return remote
+    }
+
+    private suspend fun keepForLater(plan: MealPlanTemplate, key: String): MealPlanTemplate {
+        localMealPlanDao.upsertPlanWithItems(
+            plan = plan.toEntity(syncStatus = SyncStatus.PENDING).copy(pendingKey = key),
+            items = plan.toItemEntities(),
+        )
+        syncScheduler?.scheduleDiarySync()
+        return plan.copy(isPendingSync = true)
+    }
 
     private suspend fun cachePlan(plan: MealPlanTemplate) {
         localMealPlanDao.upsertPlanWithItems(

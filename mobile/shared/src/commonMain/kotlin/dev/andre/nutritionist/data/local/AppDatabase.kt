@@ -41,7 +41,7 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         AssignedPlanItemEntity::class,
         InboxEventEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

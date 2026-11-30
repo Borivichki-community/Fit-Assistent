@@ -54,6 +54,7 @@ object MealPlanEntityMapper {
             ),
             days = days,
             updatedAt = Instant.fromEpochMilliseconds(plan.updatedAtEpochMs),
+            isPendingSync = plan.syncStatus == SyncStatus.PENDING.name,
         )
     }
 

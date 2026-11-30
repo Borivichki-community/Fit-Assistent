@@ -26,6 +26,8 @@ data class LocalMealPlanEntity(
     @ColumnInfo(name = "avg_daily_carbs") val avgDailyCarbs: Double = 0.0,
     @ColumnInfo(name = "sync_status") val syncStatus: String = "SYNCED",
     @ColumnInfo(name = "updated_at") val updatedAtEpochMs: Long = 0L,
+    /** Ключ идемпотентности неотправленного изменения: повтор идёт с ним же. */
+    @ColumnInfo(name = "pending_key") val pendingKey: String? = null,
 )
 
 @Entity(
