@@ -3,6 +3,7 @@ package dev.andre.nutritionist.data.repository
 import dev.andre.nutritionist.data.remote.CoachingRemoteDataSource
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.PlanAssignment
 import dev.andre.nutritionist.domain.model.Entitlement
@@ -13,6 +14,7 @@ import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.PlanAssignmentId
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.repository.CoachDayNoteCache
 import dev.andre.nutritionist.domain.repository.CoachLinkCache
 import dev.andre.nutritionist.fake.FakeRecipeRemoteDataSource
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
@@ -34,12 +36,20 @@ class CoachLinksOfflineTest {
             saved[userId] = links
         }
     }
+    private val noteCache = object : CoachDayNoteCache {
+        var saved: List<CoachDayNote>? = null
+        override suspend fun read(linkId: CoachLinkId) = saved
+        override suspend fun write(linkId: CoachLinkId, from: LocalDate, to: LocalDate, notes: List<CoachDayNote>) {
+            saved = notes
+        }
+    }
     private val repository = CoachingRepositoryImpl(
         remoteDataSource = remote,
         coaching = UnusedCoaching,
         dispatchers = TestCoroutineDispatchers(),
         linkCache = cache,
         userIdProvider = UserIdProvider { me },
+        dayNoteCache = noteCache,
     )
     private val active = CoachStudentLink(CoachLinkId("a"), UserId("coach"), me, CoachLinkStatus.ACTIVE)
     private val pending = active.copy(id = CoachLinkId("p"), status = CoachLinkStatus.PENDING)
@@ -63,6 +73,22 @@ class CoachLinksOfflineTest {
         cache.write(me, listOf(active))
         remote.coachLinks = Result.failure(DomainError.Forbidden("closed"))
         assertTrue(repository.getCoachLinks().isFailure)
+    }
+
+    @Test
+    fun `saved day notes of the asked days are shown without network`() = runTest {
+        val monday = LocalDate(2026, 11, 23)
+        val sunday = LocalDate(2026, 11, 29)
+        val note = CoachDayNote(monday, "Мало белка")
+        remote.dayNotes = Result.failure(DomainError.NetworkUnavailable("offline"))
+        assertTrue(repository.getDayNotes(active.id, monday, sunday).isFailure)
+
+        remote.dayNotes = Result.success(listOf(note))
+        repository.getDayNotes(active.id, monday, sunday).getOrThrow()
+        remote.dayNotes = Result.failure(DomainError.NetworkUnavailable("offline"))
+
+        assertEquals(listOf(note), repository.getDayNotes(active.id, monday, sunday).getOrThrow())
+        assertEquals(emptyList(), repository.getDayNotes(active.id, sunday, sunday).getOrThrow())
     }
 
     private object UnusedCoaching : CoachingRemoteDataSource {

@@ -4,6 +4,7 @@ import dev.andre.nutritionist.domain.model.CoachingEvent
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
 import dev.andre.nutritionist.domain.model.ClientTargets
+import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.Entitlement
 import dev.andre.nutritionist.domain.model.CoachLinkId
@@ -15,6 +16,7 @@ import dev.andre.nutritionist.domain.model.GrantTargetType
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.CoachingRepository
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
 
 class FakeCoachingRepository : CoachingRepository {
     override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
@@ -23,6 +25,12 @@ class FakeCoachingRepository : CoachingRepository {
     val grants = mutableListOf<AccessGrant>()
     var errorToThrow: Throwable? = null
     var lastInvitedCoachId: UserId = UserId("coach-1")
+    val dayNotes = mutableMapOf<CoachLinkId, List<CoachDayNote>>()
+
+    override suspend fun getDayNotes(linkId: CoachLinkId, from: LocalDate, to: LocalDate): Result<List<CoachDayNote>> {
+        errorToThrow?.let { return Result.failure(it) }
+        return Result.success(dayNotes[linkId].orEmpty().filter { it.date in from..to })
+    }
 
     override suspend fun getCoachLinks(statusFilter: CoachLinkStatus?): Result<List<CoachStudentLink>> {
         errorToThrow?.let { return Result.failure(it) }

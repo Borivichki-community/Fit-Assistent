@@ -106,6 +106,8 @@ fun MainScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
     currentDestination: AppDestination = AppDestination.Dashboard,
+    /** Замечания тренера о выбранном дне; у них своё состояние. */
+    coachNotes: @Composable () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     val extendedColors = FitThemeTokens.colors
@@ -251,6 +253,8 @@ fun MainScreen(
             )
 
             Spacer(modifier = Modifier.height(14.dp))
+
+            coachNotes()
 
             // 4. Секции приёмов пищи (Завтрак, Обед, Ужин, Перекус & Другое)
             Column(
