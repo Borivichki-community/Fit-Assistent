@@ -40,6 +40,9 @@ sealed interface MealPlansEvent {
         data class PriceRubChanged(val value: String) : Ui
         data class SearchQueryChanged(val value: String) : Ui
         data object SearchClicked : Ui
+        /** Значок поиска в шапке: открыть или закрыть строку поиска планов. */
+        data object SearchToggled : Ui
+        data class CopyPlanClicked(val planId: MealPlanTemplateId) : Ui
 
         data class PlanSelected(val planId: MealPlanTemplateId) : Ui
         data class DaySelected(val day: Int) : Ui

@@ -65,6 +65,8 @@ data class MealPlanCardUiModel(
     val id: MealPlanTemplateId,
     val title: String,
     val metaLabel: String,
+    val canCopy: Boolean = false,
+    val canSubscribe: Boolean = false,
 )
 
 data class PlanRecipeOptionUiModel(
@@ -107,6 +109,7 @@ sealed interface PlanSheetUiModel {
         val isPublic: Boolean,
         val canSetActive: Boolean,
         val canApply: Boolean,
+        val canCopy: Boolean = false,
     ) : PlanSheetUiModel
 
     data class Settings(
@@ -148,7 +151,9 @@ data class MealPlansUiState(
             val header: PlanHeaderUiModel,
             val tabs: List<PlanTabUiModel> = emptyList(),
             val plan: SelectedPlanUiModel? = null,
+            /** Результаты поиска планов. */
             val community: List<MealPlanCardUiModel> = emptyList(),
+            val isSearchOpen: Boolean = false,
         ) : Content
 
         data class Error(val message: String) : Content

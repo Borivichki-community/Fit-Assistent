@@ -17,6 +17,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
+import dev.andre.nutritionist.domain.model.isFreeToCopy
 
 /** Тренерские рационы длятся от 1 до 30 дней: больший срок сервер не примет. */
 private const val MAX_PLAN_DAYS = 30
@@ -72,10 +73,38 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
             is MealPlansEvent.Ui.SearchQueryChanged -> state { copy(searchQuery = event.value) }
 
+            MealPlansEvent.Ui.SearchToggled -> {
+                val isClosing = state.isSearchOpen
+                val hadQuery = state.searchQuery.isNotBlank()
+                state { copy(isSearchOpen = !isSearchOpen, searchQuery = "") }
+                if (isClosing && hadQuery) commands(loadAll())
+            }
+
+            is MealPlansEvent.Ui.CopyPlanClicked -> {
+                val plan = state.plans.firstOrNull { it.id == event.planId } ?: return
+                if (state.isSubmitting || state.isOwn(plan) || !plan.isFreeToCopy) return
+                val hadQuery = state.searchQuery.isNotBlank()
+                state { copy(isSubmitting = true, sheet = null, isSearchOpen = false, searchQuery = "") }
+                commands(MealPlansCommand.CopyPlan(state.currentUserId, state.isCoach, plan.id))
+                if (hadQuery) commands(loadAll())
+            }
+
             is MealPlansEvent.Ui.PlanSelected -> {
                 if (state.plans.none { it.id == event.planId }) return
-                state { copy(selectedPlanId = event.planId, selectedDay = 1, sheet = null, removedItem = null) }
+                val hadQuery = state.searchQuery.isNotBlank()
+                state {
+                    copy(
+                        selectedPlanId = event.planId,
+                        selectedDay = 1,
+                        sheet = null,
+                        removedItem = null,
+                        isSearchOpen = false,
+                        searchQuery = "",
+                    )
+                }
                 commands(MealPlansCommand.LoadPlanDetails(event.planId))
+                // Список был отфильтрован запросом: после выбора он снова нужен целиком.
+                if (hadQuery) commands(loadAll())
             }
 
             is MealPlansEvent.Ui.DaySelected -> {

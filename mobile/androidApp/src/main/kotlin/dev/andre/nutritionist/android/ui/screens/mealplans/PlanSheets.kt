@@ -384,6 +384,10 @@ private fun PlanMenuSheet(sheet: PlanSheetUiModel.Menu, onEvent: (MealPlansEvent
                 destructive = true,
                 onClick = { onEvent(MealPlansEvent.Ui.DeleteClicked(sheet.planId)) },
             )
+        } else if (sheet.canCopy) {
+            PrimaryAction(stringResource(R.string.plans_copy), enabled = true) {
+                onEvent(MealPlansEvent.Ui.CopyPlanClicked(sheet.planId))
+            }
         } else {
             SecondaryAction(
                 label = stringResource(R.string.plans_subscribe),

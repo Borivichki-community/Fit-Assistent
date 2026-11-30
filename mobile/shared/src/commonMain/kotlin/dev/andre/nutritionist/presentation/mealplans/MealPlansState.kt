@@ -68,6 +68,7 @@ data class MealPlansState(
     val favoriteIds: Set<String> = emptySet(),
     val targets: PlanTargets = PlanTargets(),
     val removedItem: MealPlanItem? = null,
+    val isSearchOpen: Boolean = false,
     /** Как план выглядел до изменения, которое ещё не подтверждено сохранением. */
     val unsavedEdit: PlanEditBackup? = null,
     val sheet: MealPlansSheet? = null,

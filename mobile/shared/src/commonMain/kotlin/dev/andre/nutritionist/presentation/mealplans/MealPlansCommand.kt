@@ -45,6 +45,7 @@ sealed interface MealPlansCommand {
     data class ToggleFavorite(val item: MealPlanItem) : MealPlansCommand
     data class SubscribeToPlan(val userId: UserId, val planId: MealPlanTemplateId) : MealPlansCommand
     data class ApplyPlanToDates(val plan: MealPlanTemplate, val dates: List<LocalDate>) : MealPlansCommand
+    data class CopyPlan(val userId: UserId, val isCoach: Boolean, val planId: MealPlanTemplateId) : MealPlansCommand
     data class PublishRecipe(val recipeId: RecipeId) : MealPlansCommand
     data class ForkRecipe(val recipeId: RecipeId) : MealPlansCommand
     data class LogRecipeToDiary(val recipe: Recipe) : MealPlansCommand

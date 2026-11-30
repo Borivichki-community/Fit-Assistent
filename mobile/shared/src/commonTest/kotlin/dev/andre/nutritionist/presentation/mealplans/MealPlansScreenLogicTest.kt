@@ -35,6 +35,9 @@ import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
 import dev.andre.nutritionist.domain.model.scheduleFrom
 import kotlinx.datetime.LocalDate
+import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.RecipeAuthorType
+import dev.andre.nutritionist.domain.model.copyFor
 
 class MealPlansScreenLogicTest {
 
@@ -192,6 +195,32 @@ class MealPlansScreenLogicTest {
 
         val command = update.update(chosen, MealPlansEvent.Ui.ApplyDatesConfirmed).commands.single()
         assertEquals(dates, assertIs<MealPlansCommand.ApplyPlanToDates>(command).dates)
+    }
+
+    @Test
+    fun searchOpensFromHeaderAndOffersCopyOnlyForFreePublicPlans() {
+        val free = plan.copy(id = MealPlanTemplateId("free"), authorId = UserId("coach"), title = "Открытый",
+            visibility = ContentVisibility.PUBLIC)
+        val paid = free.copy(id = MealPlanTemplateId("paid"), title = "Открытый платный", accessMode = AccessMode.PAID)
+        val loaded = state.copy(plans = listOf(plan, free, paid))
+        val opened = requireNotNull(update.update(loaded, MealPlansEvent.Ui.SearchToggled).state)
+        val typed = requireNotNull(update.update(opened, MealPlansEvent.Ui.SearchQueryChanged("открыт")).state)
+
+        val success = assertIs<MealPlansUiState.Content.Success>(mapper.map(typed).content)
+        assertTrue(success.isSearchOpen)
+        assertEquals(listOf(free.id, paid.id), success.community.map { it.id })
+        assertEquals(listOf(true, false), success.community.map { it.canCopy })
+        assertEquals(listOf(false, true), success.community.map { it.canSubscribe })
+
+        val copy = update.update(typed, MealPlansEvent.Ui.CopyPlanClicked(free.id))
+        assertEquals(MealPlansCommand.CopyPlan(owner, false, free.id), copy.commands.first())
+        assertEquals(false, copy.state?.isSearchOpen)
+        assertTrue(update.update(typed, MealPlansEvent.Ui.CopyPlanClicked(paid.id)).commands.isEmpty())
+
+        val mine = free.copyFor(owner, RecipeAuthorType.USER, MealPlanTemplateId("mine"))
+        assertEquals(owner, mine.authorId)
+        assertEquals(ContentVisibility.PRIVATE, mine.visibility)
+        assertTrue(mine.days.flatMap { it.items }.all { it.planId == mine.id && it.id != porridge.id })
     }
 
     @Test

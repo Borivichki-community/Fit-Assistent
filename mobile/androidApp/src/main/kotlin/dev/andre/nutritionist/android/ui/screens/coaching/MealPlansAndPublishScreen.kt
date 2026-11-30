@@ -34,7 +34,7 @@ import dev.andre.nutritionist.android.ui.components.FitChoiceChip
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.components.Spacing
-import dev.andre.nutritionist.android.ui.screens.mealplans.PlanCommunitySection
+import dev.andre.nutritionist.android.ui.screens.mealplans.PlanSearchPanel
 import dev.andre.nutritionist.android.ui.screens.mealplans.PlanHeader
 import dev.andre.nutritionist.android.ui.screens.mealplans.PlanMealSection
 import dev.andre.nutritionist.android.ui.screens.mealplans.PlanSheets
@@ -43,6 +43,7 @@ import dev.andre.nutritionist.android.ui.screens.mealplans.PlanTabsRow
 import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
 import dev.andre.nutritionist.presentation.mealplans.MealPlansUiState
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
+import androidx.compose.animation.AnimatedVisibility
 
 @Composable
 fun MealPlansAndPublishScreen(
@@ -79,25 +80,31 @@ fun MealPlansAndPublishScreen(
                         header = content.header,
                         onBackClick = onBackClick,
                         onEditClick = { onEvent(MealPlansEvent.Ui.EditClicked) },
+                        onSearchClick = { onEvent(MealPlansEvent.Ui.SearchToggled) },
                     )
-                    PlanTabsRow(
-                        tabs = content.tabs,
-                        onSelect = { onEvent(MealPlansEvent.Ui.PlanSelected(it)) },
-                        onDelete = { onEvent(MealPlansEvent.Ui.DeleteClicked(it)) },
-                        onNewClick = { onEvent(MealPlansEvent.Ui.NewPlanClicked) },
-                    )
-                    if (state.isSubmitting) {
-                        LinearProgressIndicator(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium),
+                    AnimatedVisibility(visible = content.isSearchOpen, modifier = Modifier.weight(1f, fill = false)) {
+                        PlanSearchPanel(query = state.searchQuery, plans = content.community, onEvent = onEvent)
+                    }
+                    if (!content.isSearchOpen) {
+                        PlanTabsRow(
+                            tabs = content.tabs,
+                            onSelect = { onEvent(MealPlansEvent.Ui.PlanSelected(it)) },
+                            onDelete = { onEvent(MealPlansEvent.Ui.DeleteClicked(it)) },
+                            onNewClick = { onEvent(MealPlansEvent.Ui.NewPlanClicked) },
+                        )
+                        if (state.isSubmitting) {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium),
+                            )
+                        }
+                        MealPlanContent(
+                            state = state,
+                            content = content,
+                            onEvent = onEvent,
+                            onOpenItem = onOpenItem,
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    MealPlanContent(
-                        state = state,
-                        content = content,
-                        onEvent = onEvent,
-                        onOpenItem = onOpenItem,
-                        modifier = Modifier.weight(1f),
-                    )
                 }
             }
         }
@@ -158,9 +165,6 @@ private fun MealPlanContent(
                     onOpenItem = onOpenItem,
                 )
             }
-        }
-        item(key = "community") {
-            PlanCommunitySection(query = state.searchQuery, plans = content.community, onEvent = onEvent)
         }
     }
 }
