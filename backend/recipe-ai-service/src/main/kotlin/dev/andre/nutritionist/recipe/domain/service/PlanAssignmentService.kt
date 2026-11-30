@@ -43,6 +43,7 @@ class PlanAssignmentService(
         note: String,
         suggestedStartDate: String,
         auth: AuthContext,
+        dayOffsets: List<Int> = emptyList(),
     ): AssignmentView {
         val coachId = auth.requireUserId()
         val link = links.findById(linkId).orElseThrow { NoSuchElementException("Coach link with id $linkId not found") }
@@ -55,6 +56,7 @@ class PlanAssignmentService(
         require(plan.items.isNotEmpty()) { "An empty plan cannot be assigned" }
         require(note.length <= MAX_NOTE_LENGTH) { "note is longer than $MAX_NOTE_LENGTH characters" }
         val startDate = suggestedStartDate.takeIf { it.isNotBlank() }?.let(::parseDate)
+        requireValidDays(dayOffsets, plan.durationDays, startDate)
 
         val open =
             assignments
@@ -69,6 +71,7 @@ class PlanAssignmentService(
             )
         assignment.note = note.trim().ifBlank { null }
         assignment.startDate = startDate
+        assignment.dayOffsets = dayOffsets.takeIf { it.isNotEmpty() }?.joinToString(",")
         assignment.updatedAt = Instant.now()
         if (grants.findByUserIdAndTargetTypeAndTargetId(link.studentId, EntitlementService.MEAL_PLAN, planId) == null) {
             grants.save(
@@ -234,6 +237,21 @@ class PlanAssignmentService(
     private fun planWithItems(planId: UUID): MealPlanEntity =
         mealPlans.findWithItemsById(planId) ?: throw NoSuchElementException("Meal plan with id $planId not found")
 
+    /** Выбранные тренером дни: по одному на день рациона, от даты старта и по возрастанию. */
+    private fun requireValidDays(
+        offsets: List<Int>,
+        durationDays: Int,
+        startDate: LocalDate?,
+    ) {
+        if (offsets.isEmpty()) return
+        require(startDate != null) { "Chosen days need a start date" }
+        require(offsets.size == durationDays) { "One date is expected for every day of the plan" }
+        require(offsets.first() == 0 && offsets.zipWithNext().all { (earlier, later) -> earlier < later }) {
+            "Days must begin on the start date and increase"
+        }
+        require(offsets.last() <= MAX_DAY_OFFSET) { "Days must fit into one year" }
+    }
+
     private fun parseDate(value: String): LocalDate =
         try {
             LocalDate.parse(value)
@@ -243,5 +261,6 @@ class PlanAssignmentService(
 
     private companion object {
         const val MAX_NOTE_LENGTH = 500
+        const val MAX_DAY_OFFSET = 365
     }
 }

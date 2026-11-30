@@ -213,7 +213,12 @@ fun AssignmentView.toProto(): PlanAssignmentProto =
         .setStudentId(assignment.studentId)
         .setStatus(PlanAssignmentStatus.valueOf("PLAN_ASSIGNMENT_STATUS_${assignment.status.name}"))
         .setStartDate(assignment.startDate?.toString().orEmpty())
-        .setNote(assignment.note.orEmpty())
+        .addAllDayOffsets(
+            assignment.dayOffsets
+                ?.split(",")
+                ?.map { it.toInt() }
+                .orEmpty(),
+        ).setNote(assignment.note.orEmpty())
         .setCreatedAt(assignment.createdAt.toProtoTimestamp())
         .setUpdatedAt(assignment.updatedAt.toProtoTimestamp())
         .setMealPlan(plan.toProto(includeItems = showItems))

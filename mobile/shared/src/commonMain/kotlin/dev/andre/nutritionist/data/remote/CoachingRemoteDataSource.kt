@@ -29,6 +29,7 @@ interface CoachingRemoteDataSource {
         planId: MealPlanTemplateId,
         note: String,
         suggestedStartDate: LocalDate?,
+        dayOffsets: List<Int> = emptyList(),
     ): Result<PlanAssignment>
 
     suspend fun respond(

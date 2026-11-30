@@ -9,6 +9,8 @@ import dev.andre.nutritionist.domain.model.PlanAssignment
 import dev.andre.nutritionist.domain.model.PlanAssignmentId
 import dev.andre.nutritionist.domain.model.PlanAssignmentStatus
 import dev.andre.nutritionist.presentation.formatters.DateFormatter
+import dev.andre.nutritionist.presentation.dashboard.PlanCalendarDayUiModel
+import dev.andre.nutritionist.presentation.dashboard.PlanCalendarUiModel
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.mappers.MealRecordUiMapper.toUiModel
 import dev.andre.nutritionist.presentation.model.DayOfWeekUiModel
@@ -55,6 +57,9 @@ data class AssignSheetUi(
     val note: String,
     val accessTerms: List<AccessTermUi>,
     val canSend: Boolean,
+    /** Для плана на несколько дней даты можно выбрать по отдельности. */
+    val canPickDates: Boolean = false,
+    val calendar: PlanCalendarUiModel? = null,
 )
 
 data class ClientDiaryUiState(
@@ -192,14 +197,19 @@ class ClientDiaryUiStateMapper(
     }
 
     private fun assignment(assignment: PlanAssignment): ClientAssignmentUi {
-        val start = assignment.startDate?.let { DateFormatter.formatDayMonth(it) }
+        val startDate = assignment.startDate
+        val start = startDate?.let { DateFormatter.formatDayMonth(it) }
+        // Дни, выбранные в календаре, перечисляются вместо одной даты старта.
+        val days = startDate?.takeIf { assignment.dayOffsets.isNotEmpty() }?.let { first ->
+            DateFormatter.formatDayList((1..assignment.plan.durationDays).map { assignment.dateOfDay(first, it) })
+        }?.let { ", дни: $it" }
         return ClientAssignmentUi(
             id = assignment.id,
             title = assignment.plan.title,
             statusLabel = when (assignment.status) {
                 PlanAssignmentStatus.PROPOSED ->
-                    "Предложен" + start?.let { ", старт с $it" }.orEmpty()
-                PlanAssignmentStatus.ACCEPTED -> "Принят" + start?.let { ", старт $it" }.orEmpty()
+                    "Предложен" + (days ?: start?.let { ", старт с $it" }.orEmpty())
+                PlanAssignmentStatus.ACCEPTED -> "Принят" + (days ?: start?.let { ", старт $it" }.orEmpty())
                 PlanAssignmentStatus.DECLINED -> "Отклонён клиентом"
                 PlanAssignmentStatus.CANCELLED -> "Отозван"
             },
@@ -220,14 +230,52 @@ class ClientDiaryUiStateMapper(
                 isSelected = plan.id == sheet.selectedPlanId,
             )
         },
-        startDateLabel = "Старт: ${DateFormatter.formatDayMonth(sheet.startDate)}",
+        startDateLabel = if (sheet.dates.isEmpty()) {
+            "Старт: ${DateFormatter.formatDayMonth(sheet.startDate)}"
+        } else {
+            "Дни: ${DateFormatter.formatDayList(sheet.dates)}"
+        },
         startDateUtcMillis = sheet.startDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
         note = sheet.note,
         accessTerms = listOf(null, MONTH_DAYS, QUARTER_DAYS).map { days ->
             AccessTermUi(days, days?.let { "$it дней" } ?: "Без срока", days == sheet.accessDays)
         },
         canSend = sheet.selectedPlanId != null && !sheet.isSending,
+        canPickDates = state.planDays(sheet.selectedPlanId) > 1,
+        calendar = sheet.calendar?.let { calendar(state, sheet.selectedPlanId, it) },
     )
+
+    private fun calendar(
+        state: ClientDiaryState,
+        planId: MealPlanTemplateId?,
+        choice: ClientDiaryState.DateChoice,
+    ): PlanCalendarUiModel {
+        val zone = timeZone()
+        val required = state.planDays(planId)
+        val isFull = choice.selected.size >= required
+        val month = noon(choice.month, zone)
+        val days = DateFormatter.monthGrid(
+            displayMonthAnchorEpochMs = month,
+            selectedDateEpochMs = month,
+            nowEpochMs = noon(state.today, zone),
+            timeZone = zone,
+        ).map { day ->
+            PlanCalendarDayUiModel(
+                date = day.date,
+                label = day.dayNumberLabel,
+                isCurrentMonth = day.isCurrentMonth,
+                isSelected = day.date in choice.selected,
+                isEnabled = day.date in choice.selected || (!isFull && day.date >= state.today),
+            )
+        }
+        return PlanCalendarUiModel(
+            title = state.client.plans.firstOrNull { it.id == planId }?.title.orEmpty(),
+            counterLabel = "Выбрано дат: ${choice.selected.size} из $required",
+            monthLabel = DateFormatter.formatMonthTitle(choice.month),
+            weeks = days.chunked(DAYS_IN_WEEK),
+            canConfirm = required > 0 && choice.selected.size == required,
+        )
+    }
 
     private fun slotTitle(type: MealType): String = when (type) {
         MealType.BREAKFAST -> "Завтрак"
@@ -243,6 +291,7 @@ class ClientDiaryUiStateMapper(
 
     private companion object {
         const val NOON_HOUR = 12
+        const val DAYS_IN_WEEK = 7
         const val MONTH_DAYS = 30
         const val QUARTER_DAYS = 90
     }

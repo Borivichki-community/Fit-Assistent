@@ -521,6 +521,8 @@ message PlanAssignmentProto {
   bool has_access = 11;
   // Absent when the access has no term.
   google.protobuf.Timestamp access_expires_at = 12;
+  // Days after start_date for every plan day, when the coach picked them in a calendar. Empty: consecutive days.
+  repeated int32 day_offsets = 13;
 }
 
 // EntitlementProto is a grant together with the title of what it opens.
@@ -896,6 +898,8 @@ message AssignMealPlanRequest {
   string note = 3;
   // Optional ISO date suggested by the coach.
   string suggested_start_date = 4;
+  // Optional: one entry per plan day, counted from suggested_start_date, starting with 0 and increasing.
+  repeated int32 day_offsets = 5;
 }
 
 // AssignMealPlanResponse returns the proposal.

@@ -477,6 +477,37 @@ class CoachingLifecycleIntegrationTest : AbstractPostgresIntegrationTest() {
         }
 
     @Test
+    fun `a coach assigns the plan to days picked in the calendar`() =
+        runTest {
+            val linkId = activeLinkId()
+            val plan = coach.createMealPlan(planRequest(days = 3)).mealPlan
+
+            fun onDays(
+                vararg offsets: Int,
+                start: String = "2026-12-01",
+            ): AssignMealPlanRequest =
+                assign(linkId, plan.id)
+                    .toBuilder()
+                    .setSuggestedStartDate(start)
+                    .addAllDayOffsets(offsets.toList())
+                    .build()
+
+            val wrong =
+                listOf(onDays(0, 2), onDays(0, 2, 2), onDays(1, 2, 3), onDays(0, 2, 400), onDays(0, 2, 5, start = ""))
+            wrong.forEach { request ->
+                assertEquals(Status.Code.INVALID_ARGUMENT, code { coach.assignMealPlan(request) })
+            }
+
+            val sent = coach.assignMealPlan(onDays(0, 2, 5)).assignment
+            assertEquals(listOf(0, 2, 5), sent.dayOffsetsList)
+            // Клиент переносит старт — промежутки между днями остаются.
+            val accepted =
+                client.respondMealPlanAssignment(answer(sent.id, accept = true, startDate = "2026-12-03")).assignment
+            assertEquals("2026-12-03", accepted.startDate)
+            assertEquals(listOf(0, 2, 5), assignments().single().dayOffsetsList)
+        }
+
+    @Test
     fun `only an active coach assigns own plans of one to thirty days`() =
         runTest {
             assertEquals(Status.Code.INVALID_ARGUMENT, code { coach.createMealPlan(planRequest(days = 31)) })

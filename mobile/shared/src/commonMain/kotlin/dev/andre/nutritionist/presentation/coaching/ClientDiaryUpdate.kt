@@ -5,12 +5,16 @@ import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.PlanAssignmentStatus
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.presentation.formatters.DateFormatter
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -62,7 +66,13 @@ class ClientDiaryUpdate(
                 if (state.assignSheet?.isSending != true) state { copy(assignSheet = null) }
             }
 
-            is ClientDiaryEvent.Ui.AssignPlanSelected -> editSheet { it.copy(selectedPlanId = event.planId) }
+            is ClientDiaryEvent.Ui.AssignPlanSelected -> {
+                val days = state.planDays(event.planId)
+                // Даты, выбранные под план другой длины, к новому не подходят.
+                editSheet { sheet ->
+                    sheet.copy(selectedPlanId = event.planId, dates = sheet.dates.takeIf { it.size == days }.orEmpty())
+                }
+            }
 
             is ClientDiaryEvent.Ui.AssignStartPicked -> {
                 val date = Instant.fromEpochMilliseconds(event.utcDateMillis).toLocalDateTime(TimeZone.UTC).date
@@ -70,8 +80,45 @@ class ClientDiaryUpdate(
                     news(ClientDiaryNews.ShowSnackbar("Дата старта не может быть в прошлом"))
                     return
                 }
-                editSheet { it.copy(startDate = date) }
+                editSheet { it.copy(startDate = date, dates = emptyList()) }
             }
+
+            ClientDiaryEvent.Ui.OpenAssignCalendar -> {
+                val sheet = state.assignSheet ?: return
+                if (state.planDays(sheet.selectedPlanId) == 0) {
+                    news(ClientDiaryNews.ShowSnackbar("Сначала выберите план"))
+                    return
+                }
+                val month = sheet.dates.firstOrNull() ?: sheet.startDate
+                editSheet { it.copy(calendar = ClientDiaryState.DateChoice(it.dates.toSet(), month)) }
+            }
+
+            is ClientDiaryEvent.Ui.AssignDateToggled -> {
+                val sheet = state.assignSheet ?: return
+                val calendar = sheet.calendar ?: return
+                val selected = when {
+                    event.date in calendar.selected -> calendar.selected - event.date
+                    // Дат ровно столько, сколько дней в плане, и не в прошлом.
+                    event.date >= state.today && calendar.selected.size < state.planDays(sheet.selectedPlanId) ->
+                        calendar.selected + event.date
+                    else -> return
+                }
+                editSheet { it.copy(calendar = calendar.copy(selected = selected)) }
+            }
+
+            is ClientDiaryEvent.Ui.AssignMonthShifted -> editSheet {
+                val calendar = it.calendar
+                it.copy(calendar = calendar?.copy(month = calendar.month.plus(event.months, DateTimeUnit.MONTH)))
+            }
+
+            ClientDiaryEvent.Ui.AssignDatesConfirmed -> {
+                val sheet = state.assignSheet ?: return
+                val dates = sheet.calendar?.selected?.sorted() ?: return
+                if (dates.isEmpty() || dates.size != state.planDays(sheet.selectedPlanId)) return
+                editSheet { it.copy(dates = dates, startDate = dates.first(), calendar = null) }
+            }
+
+            ClientDiaryEvent.Ui.CloseAssignCalendar -> editSheet { it.copy(calendar = null) }
 
             is ClientDiaryEvent.Ui.AssignNoteChanged -> editSheet { it.copy(note = event.text.take(MAX_NOTE)) }
 
@@ -96,6 +143,7 @@ class ClientDiaryUpdate(
                         sheet.startDate,
                         sheet.accessDays,
                         isShared,
+                        sheet.dates.map { sheet.startDate.daysUntil(it) },
                     ),
                 )
             }
@@ -274,6 +322,10 @@ class ClientDiaryUpdate(
         const val MAX_FEEDBACK = 1000
     }
 }
+
+/** Сколько дней в плане, который можно назначить; 0 — план не выбран. */
+internal fun ClientDiaryState.planDays(id: MealPlanTemplateId?): Int =
+    client.plans.firstOrNull { it.id == id }?.durationDays ?: 0
 
 /** Записи выбранного дня; пусто, пока неделя не загружена или недоступна. */
 internal fun ClientDiaryState.dayMeals(): List<DatedMeal> =

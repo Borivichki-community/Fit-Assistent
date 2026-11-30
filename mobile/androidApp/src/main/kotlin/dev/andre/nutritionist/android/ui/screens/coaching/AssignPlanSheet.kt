@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.FitChoiceChip
 import dev.andre.nutritionist.android.ui.components.Spacing
+import dev.andre.nutritionist.android.ui.screens.PlanCalendarDialog
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.coaching.AssignSheetUi
 import dev.andre.nutritionist.presentation.coaching.ClientDiaryEvent
@@ -104,6 +105,14 @@ internal fun AssignPlanSheet(
                     Text(stringResource(R.string.assigned_pick_date))
                 }
             }
+            if (sheet.canPickDates) {
+                OutlinedButton(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.OpenAssignCalendar) },
+                    modifier = Modifier.fillMaxWidth().testTag("assign_pick_days"),
+                ) {
+                    Text(stringResource(R.string.coach_assign_pick_days))
+                }
+            }
             OutlinedTextField(
                 value = sheet.note,
                 onValueChange = { onEvent(ClientDiaryEvent.Ui.AssignNoteChanged(it)) },
@@ -128,6 +137,16 @@ internal fun AssignPlanSheet(
                 Text(stringResource(R.string.coach_assign_send))
             }
         }
+    }
+    sheet.calendar?.let { calendar ->
+        PlanCalendarDialog(
+            calendar = calendar,
+            onDateToggled = { onEvent(ClientDiaryEvent.Ui.AssignDateToggled(it)) },
+            onMonthShifted = { onEvent(ClientDiaryEvent.Ui.AssignMonthShifted(it)) },
+            onConfirm = { onEvent(ClientDiaryEvent.Ui.AssignDatesConfirmed) },
+            onDismiss = { onEvent(ClientDiaryEvent.Ui.CloseAssignCalendar) },
+            confirmLabel = stringResource(R.string.coach_assign_dates_done),
+        )
     }
     if (isPickingDate) {
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = sheet.startDateUtcMillis)

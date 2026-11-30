@@ -111,6 +111,7 @@ internal object CoachingWire {
         output.writeText(2, request.planId)
         output.writeText(3, request.note)
         output.writeText(4, request.suggestedStartDate)
+        request.dayOffsets.forEach { output.writeInt32(5, it) }
     }
 
     fun encode(request: RespondMealPlanAssignmentRequest): ByteArray = write { output ->
@@ -173,6 +174,7 @@ internal object CoachingWire {
                 10 -> value.copy(mealPlan = RecipeCatalogWireCodec.mealPlanTemplateFromBytes(input.readByteArray()))
                 11 -> value.copy(hasAccess = input.readBool())
                 12 -> value.copy(accessExpiresAt = RecipeCatalogWireCodec.readTimestamp(input.readByteArray()))
+                13 -> value.copy(dayOffsets = value.dayOffsets + input.readNumbers(tag))
                 else -> value.also { input.skipField(tag) }
             }
         }
@@ -208,6 +210,18 @@ internal object CoachingWire {
         }
         return value
     }
+
+    /** Повторяющееся число приходит одним упакованным полем или по одному. */
+    private fun CodedInputStream.readNumbers(tag: Int): List<Int> {
+        if (tag and WIRE_TYPE_MASK != LENGTH_DELIMITED) return listOf(readInt32())
+        val limit = pushLimit(readRawVarint32())
+        val numbers = buildList { while (bytesUntilLimit > 0) add(readInt32()) }
+        popLimit(limit)
+        return numbers
+    }
+
+    private const val WIRE_TYPE_MASK = 7
+    private const val LENGTH_DELIMITED = 2
 
     private fun repeated(bytes: ByteArray, number: Int): List<ByteArray> = buildList {
         read(bytes) { input, field, tag ->

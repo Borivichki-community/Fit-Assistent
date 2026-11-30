@@ -42,7 +42,10 @@ class CoachPlanRepositoryImpl(
         planId: MealPlanTemplateId,
         note: String,
         suggestedStartDate: LocalDate?,
-    ): Result<PlanAssignment> = withContext(dispatchers.io) { remote.assign(linkId, planId, note, suggestedStartDate) }
+        dayOffsets: List<Int>,
+    ): Result<PlanAssignment> = withContext(dispatchers.io) {
+        remote.assign(linkId, planId, note, suggestedStartDate, dayOffsets)
+    }
 
     override suspend fun respond(
         assignmentId: PlanAssignmentId,

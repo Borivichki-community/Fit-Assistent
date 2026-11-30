@@ -47,6 +47,7 @@ data class PlanAssignmentDtoProto(
     val mealPlan: MealPlanTemplateDtoProto = MealPlanTemplateDtoProto(),
     val hasAccess: Boolean = false,
     val accessExpiresAt: TimestampProto? = null,
+    val dayOffsets: List<Int> = emptyList(),
 )
 
 data class AssignMealPlanRequest(
@@ -54,6 +55,7 @@ data class AssignMealPlanRequest(
     val planId: String = "",
     val note: String = "",
     val suggestedStartDate: String = "",
+    val dayOffsets: List<Int> = emptyList(),
 )
 
 data class RespondMealPlanAssignmentRequest(

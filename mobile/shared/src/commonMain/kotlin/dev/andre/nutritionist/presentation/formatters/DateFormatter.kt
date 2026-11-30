@@ -227,6 +227,13 @@ object DateFormatter {
     fun formatDayMonthShort(date: LocalDate): String =
         "${date.day} ${monthGenitive(date.month).take(SHORT_MONTH_LENGTH)}"
 
+    /** «1 дек, 3 дек, 8 дек»; длинный список сокращается до первой и последней даты. */
+    fun formatDayList(dates: List<LocalDate>): String = if (dates.size <= MAX_LISTED_DATES) {
+        dates.joinToString(", ") { formatDayMonthShort(it) }
+    } else {
+        "с ${formatDayMonthShort(dates.first())} по ${formatDayMonthShort(dates.last())}, дней: ${dates.size}"
+    }
+
     /** Понедельник недели, в которую входит дата. */
     fun mondayOf(date: LocalDate): LocalDate = date.minus(dayOffsetFromMonday(date.dayOfWeek), DateTimeUnit.DAY)
 
@@ -240,6 +247,7 @@ object DateFormatter {
 
     fun monthShort(date: LocalDate): String = monthNominative(date.month).take(SHORT_MONTH_LENGTH).lowercase()
 
+    private const val MAX_LISTED_DATES = 7
     private const val SHORT_MONTH_LENGTH = 3
 
     private fun dayOffsetFromMonday(dayOfWeek: DayOfWeek): Int = when (dayOfWeek) {

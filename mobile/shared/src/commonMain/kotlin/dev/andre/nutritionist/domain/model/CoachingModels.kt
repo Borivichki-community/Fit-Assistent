@@ -1,8 +1,10 @@
 package dev.andre.nutritionist.domain.model
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 
 /** Кто отправил приглашение или заявку: отвечает всегда другая сторона. */
 enum class CoachLinkInitiator { COACH, STUDENT }
@@ -68,6 +70,8 @@ data class PlanAssignment(
     val createdAt: Instant? = null,
     /** Дни, уже перенесённые в дневник на этом устройстве. */
     val appliedDays: Set<Int> = emptySet(),
+    /** Сколько дней от старта до каждого дня рациона, если тренер выбрал их в календаре; пусто — дни подряд. */
+    val dayOffsets: List<Int> = emptyList(),
 ) {
     /** Блюда можно переносить в дневник: рацион принят и доступ ещё действует. */
     fun isUsable(now: Instant): Boolean {
@@ -75,11 +79,22 @@ data class PlanAssignment(
         return status == PlanAssignmentStatus.ACCEPTED && hasAccess && (expiresAt == null || expiresAt > now)
     }
 
-    /** Номер дня рациона, приходящийся на дату, или null, если рацион её не охватывает. */
+    /** Дата дня рациона при старте [start]. */
+    fun dateOfDay(
+        start: LocalDate,
+        dayNumber: Int,
+    ): LocalDate = start.plus(offsetOf(dayNumber), DateTimeUnit.DAY)
+
+    /** Номер дня рациона, приходящийся на дату, или null, если в этот день рациона нет. */
     fun dayNumberOn(date: LocalDate): Int? {
         val start = startDate ?: return null
-        return (start.daysUntil(date) + 1).takeIf { it in 1..plan.durationDays }
+        val offset = start.daysUntil(date)
+        return (1..plan.durationDays).firstOrNull { offsetOf(it) == offset }
     }
+
+    /** Дни, добавленные в план уже после назначения, идут подряд за последним выбранным. */
+    private fun offsetOf(dayNumber: Int): Int =
+        dayOffsets.getOrNull(dayNumber - 1) ?: ((dayOffsets.lastOrNull() ?: -1) + dayNumber - dayOffsets.size)
 }
 
 /** Доступ пользователя к закрытому или платному материалу. */

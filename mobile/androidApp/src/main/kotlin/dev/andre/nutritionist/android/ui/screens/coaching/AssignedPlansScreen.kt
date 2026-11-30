@@ -149,6 +149,7 @@ private fun ProposalCard(
                 Text(stringResource(R.string.assigned_pick_date))
             }
         }
+        proposal.datesLabel?.let { Line(it) }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.small),
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),

@@ -184,7 +184,8 @@ class ClientDiaryCommandsFlowHandler(
                 copy,
             )
         }
-        val assignment = coachPlans.assign(command.link.id, planId, command.note, command.startDate)
+        val assignment = coachPlans
+            .assign(command.link.id, planId, command.note, command.startDate, command.dayOffsets)
             .getOrElse {
                 it.rethrowCancellation()
                 return ClientDiaryEvent.Internal.AssignFailed(

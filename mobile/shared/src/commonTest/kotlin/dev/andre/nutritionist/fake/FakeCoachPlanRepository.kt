@@ -37,13 +37,14 @@ class FakeCoachPlanRepository : CoachPlanRepository {
         planId: MealPlanTemplateId,
         note: String,
         suggestedStartDate: LocalDate?,
+        dayOffsets: List<Int>,
     ): Result<PlanAssignment> {
         errorToReturn?.let { return Result.failure(it) }
         val created = planAssignment(
             id = "assignment-${stored.value.size + 1}",
             status = PlanAssignmentStatus.PROPOSED,
             startDate = suggestedStartDate,
-        ).let { it.copy(linkId = linkId, note = note, plan = it.plan.copy(id = planId)) }
+        ).let { it.copy(linkId = linkId, note = note, plan = it.plan.copy(id = planId), dayOffsets = dayOffsets) }
         stored.value = stored.value + created
         return Result.success(created)
     }

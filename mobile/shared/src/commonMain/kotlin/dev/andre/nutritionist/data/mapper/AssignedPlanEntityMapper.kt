@@ -63,6 +63,7 @@ object AssignedPlanEntityMapper {
             accessExpiresAt = assignment.accessExpiresAtEpochMs?.let { Instant.fromEpochMilliseconds(it) },
             createdAt = Instant.fromEpochMilliseconds(assignment.createdAtEpochMs),
             appliedDays = assignment.appliedDays.split(",").mapNotNull { it.toIntOrNull() }.toSet(),
+            dayOffsets = assignment.dayOffsets.split(",").mapNotNull { it.toIntOrNull() },
         )
     }
 
@@ -85,6 +86,7 @@ object AssignedPlanEntityMapper {
         planAvgProteins = plan.avgDailyNutrition.proteins,
         planAvgFats = plan.avgDailyNutrition.fats,
         planAvgCarbs = plan.avgDailyNutrition.carbs,
+        dayOffsets = dayOffsets.joinToString(","),
     )
 
     /** Без доступа блюда на устройстве не хранятся. */

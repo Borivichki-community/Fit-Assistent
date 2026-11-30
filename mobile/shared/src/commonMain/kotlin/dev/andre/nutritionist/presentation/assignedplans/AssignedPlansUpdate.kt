@@ -4,7 +4,6 @@ import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.PlanAssignment
 import dev.andre.nutritionist.domain.model.PlanAssignmentId
 import dev.andre.nutritionist.domain.model.PlanAssignmentStatus
-import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -66,7 +65,7 @@ class AssignedPlansUpdate :
                     return
                 }
                 state { copy(busy = busy + event.id) }
-                commands(AssignedPlansCommand.Apply(assignment, state.dateOfDay(start, day), day))
+                commands(AssignedPlansCommand.Apply(assignment, assignment.dateOfDay(start, day), day))
             }
 
             is AssignedPlansEvent.Internal.Observed -> state {
@@ -121,9 +120,6 @@ class AssignedPlansUpdate :
     }
 
     private fun AssignedPlansState.find(id: PlanAssignmentId): PlanAssignment? = assignments.firstOrNull { it.id == id }
-
-    private fun AssignedPlansState.dateOfDay(start: LocalDate, day: Int): LocalDate =
-        DateFormatter.addDays(start, day - 1)
 }
 
 /** Дата старта предложения: выбранная клиентом, иначе пожелание тренера, но не раньше сегодняшнего дня. */

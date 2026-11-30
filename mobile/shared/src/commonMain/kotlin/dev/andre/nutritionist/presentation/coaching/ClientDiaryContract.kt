@@ -48,6 +48,16 @@ data class ClientDiaryState(
         /** null — доступ без срока. */
         val accessDays: Int? = null,
         val isSending: Boolean = false,
+        /** Выбранные в календаре даты дней плана; пусто — дни идут подряд от старта. */
+        val dates: List<LocalDate> = emptyList(),
+        /** Открытый календарь выбора дат. */
+        val calendar: DateChoice? = null,
+    )
+
+    data class DateChoice(
+        val selected: Set<LocalDate>,
+        /** Любой день показанного месяца. */
+        val month: LocalDate,
     )
 
     data class NoteEditor(val text: String = "", val isSending: Boolean = false, val key: IdempotencyKey? = null)
@@ -74,6 +84,11 @@ sealed interface ClientDiaryEvent {
 
         /** Полночь выбранной даты по UTC, как отдаёт календарь. */
         data class AssignStartPicked(val utcDateMillis: Long) : Ui
+        data object OpenAssignCalendar : Ui
+        data class AssignDateToggled(val date: LocalDate) : Ui
+        data class AssignMonthShifted(val months: Int) : Ui
+        data object AssignDatesConfirmed : Ui
+        data object CloseAssignCalendar : Ui
         data class AssignNoteChanged(val text: String) : Ui
         data class AssignAccessSelected(val days: Int?) : Ui
         data object SendAssignment : Ui
@@ -121,6 +136,8 @@ sealed interface ClientDiaryCommand {
         val accessDays: Int?,
         /** Выбран общий план: клиенту сначала делается его копия. */
         val isShared: Boolean = false,
+        /** Сдвиги дней плана от даты старта; пусто — дни подряд. */
+        val dayOffsets: List<Int> = emptyList(),
     ) : ClientDiaryCommand
     data class Cancel(val id: PlanAssignmentId) : ClientDiaryCommand
     data class SendFeedback(

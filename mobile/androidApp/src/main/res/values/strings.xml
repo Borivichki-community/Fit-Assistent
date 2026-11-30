@@ -307,6 +307,8 @@
     <string name="assigned_empty">Your coach has not assigned a plan yet</string>
     <string name="assigned_accept">Accept plan</string>
     <string name="assigned_pick_date">Change date</string>
+    <string name="coach_assign_pick_days">Pick days in the calendar</string>
+    <string name="coach_assign_dates_done">Done</string>
     <string name="assigned_browse">All available menus</string>
     <string name="assigned_refresh">Refresh</string>
     <string name="assigned_expand">Show by days</string>
