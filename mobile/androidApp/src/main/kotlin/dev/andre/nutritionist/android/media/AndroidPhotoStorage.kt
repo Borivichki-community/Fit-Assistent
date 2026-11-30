@@ -18,6 +18,10 @@ import kotlinx.coroutines.withContext
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.AvatarStore
 import dev.andre.nutritionist.domain.repository.StoredAvatar
+import dev.andre.nutritionist.domain.model.PhotoTarget
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.repository.PendingPhotoStore
 
 private const val MAX_SIDE = 1600
 private const val MAX_BYTES = 2 * 1024 * 1024
@@ -86,6 +90,61 @@ class AndroidAvatarStore(
     private fun file(userId: UserId, extension: String): File {
         val name = userId.raw.encodeToByteArray().joinToString("") { "%02x".format(it) }
         return File(File(context.filesDir, "avatars"), "$name.$extension")
+    }
+}
+
+/** Фото своих карточек, выбранные без связи: по файлу на карточку, пустой файл означает удаление. */
+class AndroidPendingPhotoStore(
+    private val context: Context,
+    private val dispatchers: CoroutineDispatchers,
+) : PendingPhotoStore {
+
+    override suspend fun read(target: PhotoTarget): ByteArray? = withContext(dispatchers.io) {
+        file(target)?.takeIf { it.isFile }?.readBytes()
+    }
+
+    override suspend fun write(target: PhotoTarget, content: ByteArray?) {
+        withContext(dispatchers.io) {
+            val queued = file(target) ?: return@withContext
+            if (content == null) {
+                queued.delete()
+            } else {
+                queued.parentFile?.mkdirs()
+                queued.writeBytes(content)
+            }
+        }
+    }
+
+    override suspend fun targets(): List<PhotoTarget> = withContext(dispatchers.io) {
+        directory().listFiles().orEmpty().mapNotNull { file ->
+            val id = file.name.substringAfter('-').removeSuffix(".jpg").decodeId() ?: return@mapNotNull null
+            when (file.name.substringBefore('-')) {
+                PRODUCT -> PhotoTarget.OfProduct(ProductId(id))
+                RECIPE -> PhotoTarget.OfRecipe(RecipeId(id))
+                else -> null
+            }
+        }
+    }
+
+    private fun directory() = File(context.filesDir, "pending_photos")
+
+    /** Фото профиля хранит [AndroidAvatarStore]. */
+    private fun file(target: PhotoTarget): File? = when (target) {
+        is PhotoTarget.OfProduct -> File(directory(), "$PRODUCT-${target.id.raw.encodeId()}.jpg")
+        is PhotoTarget.OfRecipe -> File(directory(), "$RECIPE-${target.id.raw.encodeId()}.jpg")
+        is PhotoTarget.OfUser -> null
+    }
+
+    /** Имя файла строится из байтов идентификатора, поэтому в нём не бывает разделителей пути. */
+    private fun String.encodeId(): String = encodeToByteArray().joinToString("") { "%02x".format(it) }
+
+    private fun String.decodeId(): String? = runCatching {
+        chunked(2).map { it.toInt(16).toByte() }.toByteArray().decodeToString()
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
+    private companion object {
+        const val PRODUCT = "product"
+        const val RECIPE = "recipe"
     }
 }
 

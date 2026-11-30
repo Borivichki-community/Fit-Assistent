@@ -36,6 +36,7 @@ sealed interface PhotoEvent {
 
     sealed interface Internal : PhotoEvent {
         data class AvatarLoaded(val userId: UserId, val imageId: ImageId?) : Internal
+        data class PendingFound(val target: PhotoTarget, val imageId: ImageId?) : Internal
         data class Uploaded(val target: PhotoTarget, val imageId: ImageId?) : Internal
         data class Failed(val target: PhotoTarget, val message: String) : Internal
     }
@@ -43,6 +44,7 @@ sealed interface PhotoEvent {
 
 sealed interface PhotoCommand {
     data class LoadAvatar(val userId: UserId) : PhotoCommand
+    data class LoadPending(val target: PhotoTarget) : PhotoCommand
     data class Upload(val target: PhotoTarget, val sourceUri: String) : PhotoCommand
     data class Remove(val target: PhotoTarget) : PhotoCommand
 }

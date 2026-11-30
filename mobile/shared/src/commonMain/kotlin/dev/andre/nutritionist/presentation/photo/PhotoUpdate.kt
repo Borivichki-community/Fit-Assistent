@@ -24,6 +24,8 @@ class PhotoUpdate : DslUpdate<PhotoState, PhotoEvent, PhotoCommand, PhotoNews>()
                         content = PhotoState.Content.Ready(event.imageId),
                     )
                 }
+                // Неотправленное фото новее того, что прислал сервер вместе с карточкой.
+                if (event.target !is PhotoTarget.OfUser) commands(PhotoCommand.LoadPending(event.target))
             }
 
             is PhotoEvent.Ui.ProfileOpened -> {
@@ -61,6 +63,13 @@ class PhotoUpdate : DslUpdate<PhotoState, PhotoEvent, PhotoCommand, PhotoNews>()
                 if (state.target != PhotoTarget.OfUser(event.userId)) return
                 if (state.content is PhotoState.Content.Uploading) return
                 state { copy(content = PhotoState.Content.Ready(event.imageId)) }
+            }
+
+            is PhotoEvent.Internal.PendingFound -> {
+                if (event.target != state.target || state.content is PhotoState.Content.Uploading) return
+                if (event.imageId == state.currentImageId) return
+                state { copy(content = PhotoState.Content.Ready(event.imageId)) }
+                news(PhotoNews.Changed(event.target, event.imageId))
             }
 
             is PhotoEvent.Internal.Uploaded -> {

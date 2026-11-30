@@ -62,7 +62,8 @@ class SyncDiaryWorker(
         val avatarSent = photoRepository.syncPendingAvatar(userId).isSuccess
         val visibilitySent = socialRepository.syncPendingVisibility().isSuccess
         val reportsSent = errorReports.sendPending().isSuccess
-        val isEverythingSent = profileSent && plansSent && avatarSent && visibilitySent && reportsSent
+        val cardPhotosSent = photoRepository.syncPendingCardPhotos().isSuccess
+        val isEverythingSent = profileSent && plansSent && avatarSent && visibilitySent && reportsSent && cardPhotosSent
         return if (!isEverythingSent && diary == Result.success() && runAttemptCount < MAX_RETRIES) {
             Result.retry()
         } else {

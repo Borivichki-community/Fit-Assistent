@@ -128,8 +128,9 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
                 )
             },
             photo = state.imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
+            // Автору фото доступно из любого просмотра своей карточки, кроме записи дневника.
             photoTarget = state.recipeId
-                ?.takeIf { state.isEditable && state.isOwnedByCurrentUser }
+                ?.takeIf { state.isOwnedByCurrentUser && state.mealRecordId == null }
                 ?.let { PhotoTarget.OfRecipe(it) },
             isPhotoAvailableAfterSave = state.isEditable && state.recipeId == null &&
                 state.mealRecordId == null,

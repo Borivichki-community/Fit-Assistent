@@ -49,6 +49,8 @@ import java.io.File
 import dev.andre.nutritionist.data.local.ErrorReportOutbox
 import dev.andre.nutritionist.data.local.FileErrorReportOutbox
 import dev.andre.nutritionist.domain.repository.DeviceInfo
+import dev.andre.nutritionist.android.media.AndroidPendingPhotoStore
+import dev.andre.nutritionist.domain.repository.PendingPhotoStore
 
 val authModule = module {
     single { AuthConfig.forHost(BuildConfig.DEV_BACKEND_HOST) }
@@ -117,6 +119,7 @@ val settingsModule = module {
     single<PlatformCache> { AndroidFileCache(context = get(), dispatchers = get()) }
     single<PhotoCache> { AndroidPhotoCache(context = get(), dispatchers = get()) }
     single<AvatarStore> { AndroidAvatarStore(context = get(), dispatchers = get()) }
+    single<PendingPhotoStore> { AndroidPendingPhotoStore(context = get(), dispatchers = get()) }
     single<ErrorReportOutbox> {
         FileErrorReportOutbox(File(get<Context>().filesDir, "error_reports"))
     }

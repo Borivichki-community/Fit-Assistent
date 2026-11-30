@@ -20,6 +20,10 @@ class PhotoCommandsFlowHandler(
             when (command) {
                 is PhotoCommand.LoadAvatar -> emit(loadAvatar(command))
 
+                is PhotoCommand.LoadPending -> photoRepository.pendingCardPhoto(command.target)?.let {
+                    emit(PhotoEvent.Internal.PendingFound(command.target, it.imageId))
+                } ?: Unit
+
                 is PhotoCommand.Upload -> emit(
                     photoProcessor.prepareJpeg(command.sourceUri).fold(
                         onSuccess = { upload(command.target, it) },

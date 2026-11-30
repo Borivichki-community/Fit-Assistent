@@ -27,37 +27,51 @@ import io.grpc.MethodDescriptor
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import io.grpc.StatusException
+import io.grpc.StatusRuntimeException
 
 class AndroidCatalogGrpcServiceClient(
     private val channel: Channel,
 ) : CatalogGrpcServiceClient {
 
+    /** Ошибки приходят доменными: так отсутствие связи отличается от отказа сервера. */
+    private suspend fun <Request, Response> call(
+        method: MethodDescriptor<Request, Response>,
+        request: Request,
+    ): Response = try {
+        channel.unaryCall(method, request)
+    } catch (e: StatusException) {
+        throw GrpcErrorMapper.map(e)
+    } catch (e: StatusRuntimeException) {
+        throw GrpcErrorMapper.map(e)
+    }
+
     override suspend fun searchProducts(request: SearchProductsRequest): SearchProductsResponse {
-        return channel.unaryCall(searchProductsMethod, request)
+        return call(searchProductsMethod, request)
     }
 
     override suspend fun getProduct(request: GetProductRequest): GetProductResponse {
-        return channel.unaryCall(getProductMethod, request)
+        return call(getProductMethod, request)
     }
 
     override suspend fun getAveragePrices(request: GetAveragePricesRequest): GetAveragePricesResponse {
-        return channel.unaryCall(getAveragePricesMethod, request)
+        return call(getAveragePricesMethod, request)
     }
 
     override suspend fun createProduct(request: CreateProductRequest): CreateProductResponse {
-        return channel.unaryCall(createProductMethod, request)
+        return call(createProductMethod, request)
     }
 
     override suspend fun updateProduct(request: UpdateProductRequest): UpdateProductResponse {
-        return channel.unaryCall(updateProductMethod, request)
+        return call(updateProductMethod, request)
     }
 
     override suspend fun publishProduct(request: PublishProductRequest): PublishProductResponse {
-        return channel.unaryCall(publishProductMethod, request)
+        return call(publishProductMethod, request)
     }
 
     override suspend fun listRegions(request: ListRegionsRequest): ListRegionsResponse {
-        return channel.unaryCall(listRegionsMethod, request)
+        return call(listRegionsMethod, request)
     }
 
     companion object {

@@ -23,6 +23,24 @@ interface PhotoRepository {
 
     /** Отправляет фото профиля, выбранное без связи. */
     suspend fun syncPendingAvatar(userId: UserId): Result<Unit> = Result.success(Unit)
+
+    /** Фото продукта или рецепта, выбранное без связи; null, если очереди для карточки нет. */
+    suspend fun pendingCardPhoto(target: PhotoTarget): PendingCardPhoto? = null
+
+    /** Отправляет фото карточек, выбранные без связи. */
+    suspend fun syncPendingCardPhotos(): Result<Unit> = Result.success(Unit)
+}
+
+/** [imageId] равен null, когда без связи удалили фото. */
+data class PendingCardPhoto(val imageId: ImageId?)
+
+/** Фото карточек, ждущие отправки; пустое содержимое означает удаление. */
+interface PendingPhotoStore {
+    suspend fun read(target: PhotoTarget): ByteArray?
+
+    suspend fun write(target: PhotoTarget, content: ByteArray?)
+
+    suspend fun targets(): List<PhotoTarget>
 }
 
 /** [imageId] равен null, когда фото нет; [isPending] — выбор ещё не отправлен на сервер. */
