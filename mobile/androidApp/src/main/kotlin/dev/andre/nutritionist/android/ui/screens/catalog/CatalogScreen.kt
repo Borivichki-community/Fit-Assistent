@@ -82,7 +82,8 @@ fun CatalogScreen(
     CatalogNutritionFilterDialog(
         sheet = uiState.filterSheet,
         mealFilter = uiState.mealFilter,
-        showMealFilter = !uiState.isPickIngredientMode,
+        // Каталог пока не получает приём пищи блюд, и этот фильтр всегда давал пустой список.
+        showMealFilter = false,
         onEvent = onEvent,
         filters = {
             CatalogFilterStrip(
@@ -189,7 +190,9 @@ fun CatalogScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = if (uiState.activeTab == CatalogTab.FAVORITES) {
+                                    text = if (uiState.isEmptyWithDietTags) {
+                                        stringResource(R.string.catalog_empty_diet_tags)
+                                    } else if (uiState.activeTab == CatalogTab.FAVORITES) {
                                         stringResource(R.string.catalog_empty_favorites)
                                     } else {
                                         stringResource(R.string.catalog_empty_all)

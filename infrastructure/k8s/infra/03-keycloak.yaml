@@ -204,6 +204,10 @@ spec:
           args:
             - "start-dev"
             - "--import-realm"
+            # start-dev отдаёт стили и скрипты страницы входа без кэша: по Tailscale это 1,7 МБ на каждый показ.
+            - "--spi-theme-cache-themes=true"
+            - "--spi-theme-cache-templates=true"
+            - "--spi-theme-static-max-age=2592000"
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: false

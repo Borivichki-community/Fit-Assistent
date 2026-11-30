@@ -39,6 +39,8 @@ spec:
               bytes_received: "%BYTES_RECEIVED%"
               bytes_sent: "%BYTES_SENT%"
               x_request_id: "%REQ(X-REQUEST-ID)%"
+              # Приложение задаёт traceparent для каждого вызова, а сервисы пишут его traceId в свои логи.
+              traceparent: "%REQ(TRACEPARENT)%"
               user_agent: "%REQ(USER-AGENT)%"
               downstream_remote_address: "%DOWNSTREAM_REMOTE_ADDRESS%"
               upstream_host: "%UPSTREAM_HOST%"

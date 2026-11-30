@@ -18,6 +18,7 @@ import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiStateMap
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailUpdate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -55,6 +56,17 @@ class DietTagsTest {
         assertEquals(listOf("VEGAN", "GLUTEN_FREE"), product.toUpdateProductRequest().tagSelection)
         assertEquals(product.tags, product.toFavoriteEntity().toDomain().tags)
         assertEquals(setOf(DietTag.HALAL), DietTag.fromCodes(listOf("halal", "UNKNOWN_CODE", "")))
+    }
+
+    @Test
+    fun `empty result with diet tags is explained apart from an ordinary empty search`() {
+        val mapper = CatalogUiStateMapper()
+        val empty = CatalogState(content = CatalogState.Content.Empty)
+
+        assertTrue(
+            mapper.map(empty.copy(nutritionFilter = CatalogNutritionFilter(tags = setOf(DietTag.VEGAN)))).isEmptyWithDietTags,
+        )
+        assertFalse(mapper.map(empty).isEmptyWithDietTags)
     }
 
     @Test

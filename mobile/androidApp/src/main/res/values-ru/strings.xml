@@ -330,6 +330,7 @@
     <string name="catalog_offline_subtitle">Поиск по общему каталогу доступен только онлайн. Ваши сохранённые блюда работают офлайн.</string>
     <string name="catalog_offline_switch_favorites">Перейти к Избранному</string>
     <string name="catalog_empty_all">Ничего не найдено в каталоге</string>
+    <string name="catalog_empty_diet_tags">С выбранными отметками ничего не найдено. У большинства блюд и продуктов отметки пока не заполнены — снимите их.</string>
     <string name="catalog_empty_favorites">В «Избранном» пока ничего нет</string>
     <string name="catalog_add_custom_dish">+ Рецепт</string>
     <string name="catalog_add_product">+ Продукт</string>

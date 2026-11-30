@@ -1,4 +1,4 @@
-param([ValidateSet('Start','Stop','Update','Status','Render')][string]$Action='Start')
+param([ValidateSet('Start','Stop','Update','Status','Render')][string]$Action='Start',[switch]$NoForward)
 $ErrorActionPreference = 'Stop'
 $env:Path += ';' + [Environment]::GetEnvironmentVariable('Path','User')
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -173,4 +173,5 @@ try {
     if ($locked) { $lock.ReleaseMutex() }
     $lock.Dispose()
 }
-& "$root/scripts/start-tailscale-dev.ps1"
+# The forwarding loop never returns, so an unattended update leaves it to the window that is already open.
+if (!$NoForward) { & "$root/scripts/start-tailscale-dev.ps1" }

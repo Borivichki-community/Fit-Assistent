@@ -55,7 +55,7 @@ function Start-Forward($forward) {
         }
         if ($forward.Port -eq 9090 -and $owner.LocalAddress -eq '0.0.0.0') {
             $mapping = & docker port fitassistant-cluster-control-plane 9090/tcp
-            if ($LASTEXITCODE -eq 0 -and $mapping -contains '0.0.0.0:9090') { return }
+            if ($LASTEXITCODE -eq 0 -and $mapping -contains '0.0.0.0:9090') { $forward.External = $true; return }
         }
         throw "Port $($forward.Port) for $($forward.Service) is in use by PID $($owner.OwningProcess) ($($process.Name))."
     }
@@ -103,42 +103,47 @@ try {
     & $kubectl --context $context -n envoy-gateway-system wait pod -l $selector --for=condition=Ready --timeout=10m
     if ($LASTEXITCODE) { throw 'Envoy is not ready; check its pods before retrying.' }
     $forwards = @(
-        [pscustomobject]@{Namespace=$ns; Service='keycloak'; Port=8080; Process=$null; OwnsProcess=$false; Attempts=0; StdOut=$null; StdErr=$null}
-        [pscustomobject]@{Namespace='envoy-gateway-system'; Service=$envoys[0].metadata.name; Port=9090; Process=$null; OwnsProcess=$false; Attempts=0; StdOut=$null; StdErr=$null}
+        [pscustomobject]@{Namespace=$ns; Service='keycloak'; Port=8080; Process=$null; OwnsProcess=$false; External=$false; Attempts=0; NextTry=$null; StdOut=$null; StdErr=$null}
+        [pscustomobject]@{Namespace='envoy-gateway-system'; Service=$envoys[0].metadata.name; Port=9090; Process=$null; OwnsProcess=$false; External=$false; Attempts=0; NextTry=$null; StdOut=$null; StdErr=$null}
     )
     foreach ($forward in $forwards) { Start-Forward $forward }
 
     Write-Host "Open on phone: $url"
     $readySince = $null
-    $deadline = (Get-Date).AddSeconds(60)
+    $everReady = $false
+    $deadline = (Get-Date).AddSeconds(180)
     while ($true) {
         foreach ($forward in $forwards) {
-            if (!$forward.Process -or !$forward.Process.HasExited) { continue }
-            $forward.Process.WaitForExit()
-            if ($readySince -and ((Get-Date) - $readySince).TotalSeconds -ge 30) {
-                foreach ($entry in $forwards) { $entry.Attempts = 0 }
+            if ($forward.External -or ($forward.Process -and !$forward.Process.HasExited)) { continue }
+            if ($forward.Process) {
+                $forward.Process.WaitForExit()
+                if ($readySince -and ((Get-Date) - $readySince).TotalSeconds -ge 30) {
+                    foreach ($entry in $forwards) { $entry.Attempts = 0; $entry.NextTry = $null }
+                }
+                $detail = if ($forward.StdErr) { (Get-Content -LiteralPath $forward.StdErr -Tail 12) -join ' ' }
+                $why = "$($forward.Service) on port $($forward.Port) stopped"
+                if ($null -ne $forward.Process.ExitCode) { $why += " (exit code $($forward.Process.ExitCode))" }
+                $why += '.'
+                if ($detail) { $why += " $detail" }
+                Write-Warning $why
+                $forward.Process.Dispose()
+                $forward.Process = $null
+                $forward.OwnsProcess = $false
             }
             $readySince = $null
-            $detail = if ($forward.StdErr) { (Get-Content -LiteralPath $forward.StdErr -Tail 12) -join ' ' }
-            $why = "$($forward.Service) on port $($forward.Port) stopped"
-            if ($null -ne $forward.Process.ExitCode) { $why += " (exit code $($forward.Process.ExitCode))" }
-            $why += '.'
-            if ($detail) { $why += " $detail" }
-            if ($forward.Attempts -ge 3) { throw $why }
+            # An update replaces pods, so a forward can fail for minutes. It is retried until the window is closed.
+            if ($forward.NextTry -and (Get-Date) -lt $forward.NextTry) { continue }
             $forward.Attempts++
-            Write-Warning "$why Reconnecting ($($forward.Attempts)/3)."
-            $forward.Process.Dispose()
-            $forward.Process = $null
-            $forward.OwnsProcess = $false
-            Start-Sleep 2
-            Start-Forward $forward
-            $deadline = (Get-Date).AddSeconds(60)
+            $forward.NextTry = (Get-Date).AddSeconds([Math]::Min(30, 2 * $forward.Attempts))
+            Write-Host "Reconnecting $($forward.Service) on port $($forward.Port), attempt $($forward.Attempts)."
+            try { Start-Forward $forward } catch { Write-Warning $_.Exception.Message }
         }
         if (!$readySince -and (Test-ForwardEndpoints)) {
             $readySince = Get-Date
+            $everReady = $true
             Write-Host 'Keycloak discovery OK / Envoy TCP OK. Keep this window open. Ctrl+C closes these forwards.'
         }
-        if (!$readySince -and (Get-Date) -gt $deadline) {
+        if (!$everReady -and (Get-Date) -gt $deadline) {
             foreach ($forward in $forwards) {
                 if ($forward.StdErr) { Get-Content -LiteralPath $forward.StdErr -Tail 12 | Write-Host }
             }

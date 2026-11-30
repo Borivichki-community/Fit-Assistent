@@ -330,6 +330,7 @@
     <string name="catalog_offline_subtitle">Global catalog search requires internet. Your saved items are available offline.</string>
     <string name="catalog_offline_switch_favorites">Go to Favorites</string>
     <string name="catalog_empty_all">Nothing found in catalog</string>
+    <string name="catalog_empty_diet_tags">Nothing matches the selected diet tags. Most dishes and products have no tags yet, so clear them.</string>
     <string name="catalog_empty_favorites">No saved favorites yet</string>
     <string name="catalog_add_custom_dish">+ Recipe</string>
     <string name="catalog_add_product">+ Product</string>

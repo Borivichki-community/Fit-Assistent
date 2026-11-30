@@ -5,6 +5,17 @@
 
 Обновлено: 2026-11-30
 
+### Волна 2 — Автообновление сервера и проверка
+
+- Ветка `feature/wave-2-auto-deploy`. Skills `github-ci-diagnose`, `testing-and-verification`.
+- `scripts/start-tailscale-dev.ps1` переподключает проброс портов без ограничения числа попыток.
+- `scripts/windows/auto-update.ps1` (`08-Auto-update.cmd`): задание планировщика разворачивает новый коммит `develop` через `server.ps1 Update -NoForward`, запускает `smoke-test.ps1`, пишет отчёт, по желанию шлёт Telegram и откатывает релиз. Коды smoke: 1 — сломаны сервисы, 2 — не отвечает только ИИ, 3 — закрыты порты.
+- Фильтры каталога: выбор приёма пищи скрыт (сервер не передаёт его), пустой список с диетическими отметками объясняется. Заполнение отметок — волна 10.
+- Keycloak кэширует статику тем (`max-age` 30 дней, проверено на контейнере 26.0). В access-логе шлюза есть `traceparent`.
+- CI прикладывает debug APK; переменная `DEV_BACKEND_HOST` и секрет `DEBUG_KEYSTORE_BASE64` настраиваются в репозитории.
+- Проверки: `:mobile:shared:testAndroidHostTest` и `:mobile:androidApp:testDebugUnitTest` с `assembleDebug`; переподключение портов и логика автообновления проверены на имитациях, формат лога — `envoy --mode validate`. На настоящем сервере и в CI не проверялось; задание планировщика на этом ПК не создавалось.
+- Не сделано из плана волны: NodePort вместо проброса портов (нужен кластер для проверки), номер запроса в тексте ошибок приложения.
+
 ### Волна 1 — «Сервер работает честно» (разбор логов 29.11)
 
 - План всех волн: `docs/planning/2026-11-30-waves.md`. Ветка `feature/wave-1-server-reliability`. Skills `spring-grpc-service`, `android-compose-feature`, `kmp-shared-feature`, `testing-and-verification`.
