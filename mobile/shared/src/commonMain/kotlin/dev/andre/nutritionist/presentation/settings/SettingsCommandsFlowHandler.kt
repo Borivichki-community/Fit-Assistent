@@ -8,7 +8,8 @@ import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.domain.settings.AppSettings
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
-import dev.andre.nutritionist.domain.usecase.ExportUserDataUseCase
+import dev.andre.nutritionist.domain.usecase.BuildDiaryReportUseCase
+import dev.andre.nutritionist.presentation.export.DiaryReportFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -21,8 +22,8 @@ class SettingsCommandsFlowHandler(
     private val catalogRepository: CatalogRepository,
     private val socialRepository: SocialRepository,
     private val localCacheRepository: LocalCacheRepository,
-    private val exportUserData: ExportUserDataUseCase,
-    private val formatter: UserDataJsonFormatter = UserDataJsonFormatter(),
+    private val buildDiaryReport: BuildDiaryReportUseCase,
+    private val formatter: DiaryReportFormatter = DiaryReportFormatter(),
 ) : CommandsFlowHandler<SettingsCommand, SettingsEvent> {
 
     override fun handle(commands: Flow<SettingsCommand>): Flow<SettingsEvent> = channelFlow {
@@ -71,13 +72,13 @@ class SettingsCommandsFlowHandler(
 
         is SettingsCommand.SetTheme -> save { it.copy(themeMode = command.mode) }
 
-        is SettingsCommand.Export -> exportUserData(command.userId).fold(
-            onSuccess = { snapshot ->
-                SettingsEvent.Internal.ExportReady(
-                    fileName = "fitapp-export-${snapshot.exportedAt.toString().take(10)}.json",
-                    content = formatter.format(snapshot),
-                    plansIncluded = snapshot.mealPlansIncluded,
-                )
+        is SettingsCommand.Export -> buildDiaryReport(command.userId, command.period).fold(
+            onSuccess = { report ->
+                if (report == null) {
+                    SettingsEvent.Internal.ExportEmpty
+                } else {
+                    SettingsEvent.Internal.ExportReady(formatter.format(report, command.userName))
+                }
             },
             onFailure = { SettingsEvent.Internal.ExportFailed },
         )

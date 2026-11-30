@@ -2,11 +2,10 @@ package dev.andre.nutritionist.presentation.model
 
 import dev.andre.nutritionist.domain.model.CardLink
 
-/** Карточка блюда, готовая к отправке: ссылкой, читаемым текстом или в JSON. */
+/** Карточка блюда, готовая к отправке: ссылкой или читаемым текстом. */
 data class DishShare(
     val subject: String,
     val text: String,
-    val json: String,
     /** null — карточки ещё нет на сервере, дать на неё ссылку нельзя. */
     val link: CardLink? = null,
     /** Другой человек не откроет ссылку, пока карточка не опубликована. */

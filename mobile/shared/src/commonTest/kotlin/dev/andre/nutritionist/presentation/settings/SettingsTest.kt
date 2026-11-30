@@ -1,19 +1,13 @@
 package dev.andre.nutritionist.presentation.settings
 
-import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.PublicProfile
+import dev.andre.nutritionist.domain.model.ReportPeriod
 import dev.andre.nutritionist.domain.model.UserId
-import dev.andre.nutritionist.domain.model.MealRecord
-import dev.andre.nutritionist.domain.model.MealRecordId
-import dev.andre.nutritionist.domain.model.MealType
-import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.settings.AppLanguage
 import dev.andre.nutritionist.domain.settings.AppSettings
-import dev.andre.nutritionist.domain.usecase.UserDataSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 class SettingsTest {
 
@@ -62,34 +56,16 @@ class SettingsTest {
     }
 
     @Test
-    fun exportEscapesTextAndKeepsTheDiary() {
-        val record = MealRecord(
-            id = MealRecordId("r1"),
-            mealType = MealType.LUNCH,
-            recordedAt = Instant.fromEpochMilliseconds(0),
-            sourceType = EntrySourceType.CUSTOM,
-            nameSnapshot = "Суп \"дня\"\nс гренками",
-            weightGrams = 300.0,
-            nutrition = NutritionFacts(120.0, 4.0, 3.0, 18.0),
+    fun exportAsksForThePeriodAndWarnsWhenThereIsNothingToPrint() {
+        val chosen = update.update(
+            ready.copy(displayName = "Анна", dialog = SettingsDialog.EXPORT),
+            SettingsEvent.Ui.ExportPeriodSelected(ReportPeriod.WEEK),
         )
 
-        val json = UserDataJsonFormatter().format(
-            UserDataSnapshot(
-                userId = me,
-                exportedAt = Instant.fromEpochMilliseconds(0),
-                profile = null,
-                diary = listOf(record),
-                myRecipes = emptyList(),
-                favoriteRecipes = emptyList(),
-                favoriteProducts = emptyList(),
-                mealPlans = emptyList(),
-                mealPlansIncluded = false,
-            ),
-        )
-
-        assertTrue("\"name\": \"Суп \\\"дня\\\"\\nс гренками\"" in json)
-        assertTrue("\"profile\": null" in json)
-        assertTrue("\"myRecipes\": []" in json)
-        assertTrue("\"mealPlansIncluded\": false" in json)
+        assertEquals(SettingsCommand.Export(me, ReportPeriod.WEEK, "Анна"), chosen.commands.single())
+        assertEquals(null, chosen.state?.dialog)
+        val empty = update.update(requireNotNull(chosen.state), SettingsEvent.Internal.ExportEmpty)
+        assertEquals(false, empty.state?.isBusy)
+        assertTrue(empty.news.single() is SettingsNews.ShowMessage)
     }
 }

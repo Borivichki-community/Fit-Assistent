@@ -20,12 +20,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.auth.AuthConfig
 import dev.andre.nutritionist.android.auth.AuthRepository
+import dev.andre.nutritionist.android.export.DiaryReportPdf
 import dev.andre.nutritionist.android.settings.AppLocale
 import dev.andre.nutritionist.android.ui.openLink
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.presentation.export.DiaryReportDocument
 import dev.andre.nutritionist.presentation.settings.SettingsEvent
 import dev.andre.nutritionist.presentation.settings.SettingsNews
 import dev.andre.nutritionist.presentation.settings.SettingsViewModel
+import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
@@ -44,25 +47,27 @@ fun SettingsRoute(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    // Переживает пересоздание экрана, пока открыт системный выбор файла.
+    // Путь к готовому отчёту переживает пересоздание экрана, пока открыт системный выбор файла.
     var pendingExport by rememberSaveable { mutableStateOf<String?>(null) }
     val noBrowserMessage = stringResource(R.string.link_open_failed)
 
     val saveFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
+        ActivityResultContracts.CreateDocument("application/pdf"),
     ) { uri ->
-        val content = pendingExport
+        val report = pendingExport?.let(::File)
         pendingExport = null
-        if (uri != null && content != null) {
+        if (report != null) {
             scope.launch {
                 val saved = withContext(dispatchers.io) {
                     runCatching {
-                        context.contentResolver.openOutputStream(uri, "wt")?.use {
-                            it.write(content.encodeToByteArray())
+                        uri?.let { target ->
+                            context.contentResolver.openOutputStream(target, "wt")?.use { output ->
+                                report.inputStream().use { it.copyTo(output) }
+                            }
                         } != null
-                    }.getOrDefault(false)
+                    }.also { report.delete() }.getOrDefault(false)
                 }
-                viewModel.dispatch(SettingsEvent.Ui.ExportFinished(saved))
+                if (uri != null) viewModel.dispatch(SettingsEvent.Ui.ExportFinished(saved))
             }
         }
     }
@@ -85,8 +90,15 @@ fun SettingsRoute(
             when (news) {
                 is SettingsNews.ShowMessage -> launch { snackbarHostState.showSnackbar(news.message) }
                 is SettingsNews.SaveExportFile -> {
-                    pendingExport = news.content
-                    saveFile.launch(news.fileName)
+                    val report = withContext(dispatchers.io) {
+                        runCatching { context.printReport(news.document) }.getOrNull()
+                    }
+                    if (report == null) {
+                        viewModel.dispatch(SettingsEvent.Ui.ExportFinished(saved = false))
+                    } else {
+                        pendingExport = report.path
+                        saveFile.launch(news.document.fileName)
+                    }
                 }
                 is SettingsNews.ApplyLanguage ->
                     context.findActivity()?.let { AppLocale.apply(it, news.language) }
@@ -106,6 +118,14 @@ fun SettingsRoute(
         onLogoutClick = onLogoutClick,
         snackbarHostState = snackbarHostState,
     )
+}
+
+/** Отчёт сначала печатается во временный файл: выбранное место получит уже готовый PDF. */
+private fun Context.printReport(document: DiaryReportDocument): File {
+    val folder = File(cacheDir, "export").apply { mkdirs() }
+    val file = File(folder, document.fileName)
+    file.outputStream().use { DiaryReportPdf.write(document, it) }
+    return file
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

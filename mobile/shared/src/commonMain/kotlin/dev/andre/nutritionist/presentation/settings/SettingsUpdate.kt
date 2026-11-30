@@ -65,10 +65,10 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
                 commands(SettingsCommand.SetTheme(event.mode))
             }
 
-            SettingsEvent.Ui.ExportClicked -> {
+            is SettingsEvent.Ui.ExportPeriodSelected -> {
                 if (state.isBusy) return
-                state { copy(isBusy = true) }
-                commands(SettingsCommand.Export(state.userId))
+                state { copy(dialog = null, isBusy = true) }
+                commands(SettingsCommand.Export(state.userId, event.period, state.displayName))
             }
 
             is SettingsEvent.Ui.ExportFinished -> news(
@@ -139,15 +139,17 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
 
             is SettingsEvent.Internal.ExportReady -> {
                 state { copy(isBusy = false) }
-                news(SettingsNews.SaveExportFile(event.fileName, event.content))
-                if (!event.plansIncluded) {
-                    news(SettingsNews.ShowMessage("Планы не вошли в выгрузку: нет связи с сервером"))
-                }
+                news(SettingsNews.SaveExportFile(event.document))
+            }
+
+            SettingsEvent.Internal.ExportEmpty -> {
+                state { copy(isBusy = false) }
+                news(SettingsNews.ShowMessage("За этот срок в дневнике нет записей"))
             }
 
             SettingsEvent.Internal.ExportFailed -> {
                 state { copy(isBusy = false) }
-                news(SettingsNews.ShowMessage("Не удалось подготовить выгрузку"))
+                news(SettingsNews.ShowMessage("Не удалось подготовить отчёт"))
             }
 
             is SettingsEvent.Internal.CacheCleared -> {

@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.settings
 
 import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.ReportPeriod
 import dev.andre.nutritionist.domain.settings.AppLanguage
 import dev.andre.nutritionist.domain.settings.ThemeMode
 
@@ -16,6 +17,7 @@ sealed interface SettingsDialogUiModel {
     data class Units(val label: String) : SettingsDialogUiModel
     data class Language(val options: List<SettingsOptionUiModel<AppLanguage>>) : SettingsDialogUiModel
     data class Theme(val options: List<SettingsOptionUiModel<ThemeMode>>) : SettingsDialogUiModel
+    data class Export(val options: List<SettingsOptionUiModel<ReportPeriod>>) : SettingsDialogUiModel
     data object ClearCache : SettingsDialogUiModel
 }
 

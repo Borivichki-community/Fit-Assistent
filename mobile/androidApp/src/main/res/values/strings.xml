@@ -356,14 +356,13 @@
     <string name="publications_trust_title">Request a trusted profile</string>
     <string name="publications_trust_message">About you (optional)</string>
     <string name="publications_trust_send">Send</string>
-    <string name="detail_share_hint">Send a link, readable text or JSON.</string>
+    <string name="detail_share_hint">Send a link or readable text.</string>
     <string name="detail_share_link">As a link</string>
     <string name="detail_share_open">Open in the app: %1$s</string>
     <string name="share_link_private">Only you can open this link until the card is published.</string>
     <string name="card_link_unknown">The link is not recognised</string>
     <string name="profile_share">Share profile</string>
     <string name="detail_share_text">As text</string>
-    <string name="detail_share_json">As JSON</string>
     <string name="detail_delete_from_diary">Remove from diary</string>
     <string name="detail_portion_size_label">Portion size</string>
     <string name="detail_verify_barcode">Verify</string>
@@ -511,7 +510,8 @@
     <string name="settings_language_note">Some labels are still shown in Russian</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_export">Export data</string>
-    <string name="settings_export_desc">Profile, diary, recipes, plans and favorites as JSON</string>
+    <string name="settings_export_desc">Diary, nutrition, spending and statistics as PDF</string>
+    <string name="settings_export_note">A PDF report: what you ate and when, nutrition, prices and statistics.</string>
     <string name="settings_clear_cache">Clear local cache</string>
     <string name="settings_clear_cache_desc">Diary and favorites are kept</string>
     <string name="settings_clear_cache_confirm">Search history, saved copies of other users’ recipes and plans and temporary files will be removed. Your diary, unsent changes, favorites and profile stay.</string>

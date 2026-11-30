@@ -121,7 +121,7 @@ class ProductDetailScreenTest {
                 ProductDetailScreen(
                     uiState = ProductDetailUiState(
                         title = "Йогурт",
-                        share = DishShare(subject = "Йогурт", text = "Йогурт, 65 ккал", json = "{}"),
+                        share = DishShare(subject = "Йогурт", text = "Йогурт, 65 ккал"),
                         content = ProductDetailUiState.Content.Ready(),
                     ),
                     onEvent = {},
@@ -149,7 +149,7 @@ class ProductDetailScreenTest {
                 ProductDetailScreen(
                     uiState = ProductDetailUiState(
                         title = "Йогурт",
-                        share = DishShare("Йогурт", "Йогурт, 65 ккал", "{}", link = link, isLinkPrivate = true),
+                        share = DishShare("Йогурт", "Йогурт, 65 ккал", link = link, isLinkPrivate = true),
                         content = ProductDetailUiState.Content.Ready(),
                     ),
                     onEvent = {},

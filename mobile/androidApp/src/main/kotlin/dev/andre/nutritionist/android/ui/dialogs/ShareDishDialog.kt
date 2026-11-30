@@ -55,7 +55,6 @@ fun ShareDishDialog(
                     ShareOption(R.string.detail_share_link, "share_as_link") { send("${share.subject}\n$url") }
                 }
                 ShareOption(R.string.detail_share_text, "share_as_text") { send(textBody) }
-                ShareOption(R.string.detail_share_json, "share_as_json") { send(share.json) }
             }
         },
         confirmButton = {},

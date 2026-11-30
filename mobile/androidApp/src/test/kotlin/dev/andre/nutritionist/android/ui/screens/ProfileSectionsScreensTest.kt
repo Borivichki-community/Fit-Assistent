@@ -78,7 +78,7 @@ class ProfileSectionsScreensTest {
                 SettingsEvent.Ui.ProfileOpenChanged(false),
                 SettingsEvent.Ui.DialogRequested(SettingsDialog.REGION),
                 SettingsEvent.Ui.DialogRequested(SettingsDialog.THEME),
-                SettingsEvent.Ui.ExportClicked,
+                SettingsEvent.Ui.DialogRequested(SettingsDialog.EXPORT),
             ),
             events,
         )

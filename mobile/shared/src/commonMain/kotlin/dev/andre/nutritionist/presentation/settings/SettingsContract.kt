@@ -4,12 +4,14 @@ import dev.andre.nutritionist.domain.model.Profile
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.Region
 import dev.andre.nutritionist.domain.model.RegionId
+import dev.andre.nutritionist.domain.model.ReportPeriod
+import dev.andre.nutritionist.presentation.export.DiaryReportDocument
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.settings.AppLanguage
 import dev.andre.nutritionist.domain.settings.AppSettings
 import dev.andre.nutritionist.domain.settings.ThemeMode
 
-enum class SettingsDialog { REGION, UNITS, LANGUAGE, THEME, CLEAR_CACHE }
+enum class SettingsDialog { REGION, UNITS, LANGUAGE, THEME, EXPORT, CLEAR_CACHE }
 
 /** Видимость профиля хранится на сервере и может быть временно недоступна. */
 sealed interface VisibilityState {
@@ -47,7 +49,7 @@ sealed interface SettingsEvent {
         data class RegionSelected(val regionId: RegionId?) : Ui
         data class LanguageSelected(val language: AppLanguage) : Ui
         data class ThemeSelected(val mode: ThemeMode) : Ui
-        data object ExportClicked : Ui
+        data class ExportPeriodSelected(val period: ReportPeriod) : Ui
         data class ExportFinished(val saved: Boolean) : Ui
         data object ClearCacheConfirmed : Ui
     }
@@ -59,7 +61,8 @@ sealed interface SettingsEvent {
         data class SettingsChanged(val settings: AppSettings) : Internal
         data class RegionSaved(val profile: Profile) : Internal
         data object RegionFailed : Internal
-        data class ExportReady(val fileName: String, val content: String, val plansIncluded: Boolean) : Internal
+        data class ExportReady(val document: DiaryReportDocument) : Internal
+        data object ExportEmpty : Internal
         data object ExportFailed : Internal
         data class CacheCleared(val success: Boolean) : Internal
     }
@@ -72,12 +75,12 @@ sealed interface SettingsCommand {
     data class SetRegion(val profile: Profile, val regionId: RegionId?) : SettingsCommand
     data class SetLanguage(val language: AppLanguage) : SettingsCommand
     data class SetTheme(val mode: ThemeMode) : SettingsCommand
-    data class Export(val userId: UserId) : SettingsCommand
+    data class Export(val userId: UserId, val period: ReportPeriod, val userName: String?) : SettingsCommand
     data class ClearCache(val userId: UserId) : SettingsCommand
 }
 
 sealed interface SettingsNews {
     data class ShowMessage(val message: String) : SettingsNews
-    data class SaveExportFile(val fileName: String, val content: String) : SettingsNews
+    data class SaveExportFile(val document: DiaryReportDocument) : SettingsNews
     data class ApplyLanguage(val language: AppLanguage) : SettingsNews
 }
