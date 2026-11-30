@@ -12,8 +12,16 @@ object ErrorMessageFormatter {
      */
     fun format(error: Throwable, fallback: String): String {
         if (error is DomainError.NetworkUnavailable) return OFFLINE
-        return error.message?.trim()?.takeIf { it.startsInRussian() } ?: fallback
+        val message = when (error) {
+            is DomainError.ValidationError -> error.reason
+            is DomainError.LimitReached -> error.details
+            else -> error.message
+        }
+        // Отказ сервера приходит как «КОД_СОСТОЯНИЯ: пояснение»; русское пояснение предназначено пользователю.
+        return message?.trim()?.replaceFirst(statusPrefix, "")?.takeIf { it.startsInRussian() } ?: fallback
     }
+
+    private val statusPrefix = Regex("^[A-Z_]+: ")
 
     private fun String.startsInRussian(): Boolean =
         firstOrNull(Char::isLetter)?.let { it in 'А'..'я' || it == 'Ё' || it == 'ё' } == true

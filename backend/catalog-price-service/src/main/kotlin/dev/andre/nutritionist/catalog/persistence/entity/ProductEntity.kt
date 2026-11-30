@@ -70,6 +70,8 @@ class ProductEntity(
     val createdAt: Instant = Instant.now(),
     @Column(name = "image_id")
     var imageId: UUID? = null, // mutable by design: JPA managed entity
+    @Column(name = "published_at")
+    var publishedAt: Instant? = null, // mutable by design: JPA managed entity
     @org.hibernate.annotations.BatchSize(size = 50)
     @OneToMany(
         mappedBy = "product",
