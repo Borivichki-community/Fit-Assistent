@@ -88,7 +88,7 @@ sealed interface MealPlansEvent {
         ) : Internal
 
         data class PlanDeleted(val planId: MealPlanTemplateId) : Internal
-        data class ActivePlanChanged(val planId: MealPlanTemplateId) : Internal
+        data class ActivePlanChanged(val planId: MealPlanTemplateId?) : Internal
         data class FavoriteChanged(val sourceId: String, val isFavorite: Boolean) : Internal
         data class RecipeUpdated(val recipe: Recipe, val message: String) : Internal
         data class ActionSucceeded(val message: String) : Internal

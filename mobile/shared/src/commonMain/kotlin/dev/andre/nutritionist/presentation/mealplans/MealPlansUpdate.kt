@@ -211,7 +211,8 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
             is MealPlansEvent.Ui.SetActiveClicked -> {
                 if (state.clientPlansOnly) return
                 state { copy(sheet = null) }
-                commands(MealPlansCommand.SetActivePlan(event.planId))
+                // Повторное нажатие на активном плане убирает его из дневника.
+                commands(MealPlansCommand.SetActivePlan(event.planId.takeUnless { it == state.activePlanId }))
             }
 
             is MealPlansEvent.Ui.DeleteClicked -> {
@@ -343,7 +344,11 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
             is MealPlansEvent.Internal.ActivePlanChanged -> {
                 state { copy(activePlanId = event.planId) }
-                news(MealPlansNews.ShowSnackbar("План сделан активным"))
+                news(
+                    MealPlansNews.ShowSnackbar(
+                        if (event.planId != null) "План показан в дневнике" else "План убран из дневника",
+                    ),
+                )
             }
 
             is MealPlansEvent.Internal.FavoriteChanged -> {

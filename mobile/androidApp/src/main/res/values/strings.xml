@@ -224,7 +224,6 @@
     <string name="profile_per_day_unit">₽ / day</string>
 
     <!-- Diary Redesign (fitapp_1) -->
-    <string name="diary_active_plans_count">2 active</string>
     <string name="diary_daily_norm_title">DAILY NORM</string>
     <string name="diary_day_label">day</string>
     <string name="diary_total_cost_label">Total meal cost:</string>
@@ -429,6 +428,8 @@
     <string name="catalog_filter_apply">Apply</string>
     <string name="catalog_filter_clear">Clear ranges</string>
     <string name="plans_active">Active</string>
+    <string name="plans_show_in_diary">Show the plan in the diary</string>
+    <string name="plans_hide_from_diary">Remove the plan from the diary</string>
     <string name="plans_new">New</string>
     <string name="plans_summary_title">DAILY PLAN SUMMARY</string>
     <string name="plans_calories">Calories</string>

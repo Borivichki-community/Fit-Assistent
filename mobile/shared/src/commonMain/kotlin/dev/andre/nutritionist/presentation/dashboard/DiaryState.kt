@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.dashboard
 
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.ProductId
@@ -20,6 +21,8 @@ data class DiaryState(
     val favoriteRecipeIds: Set<RecipeId> = emptySet(),
     val lastDeletedRecord: MealRecord? = null,
     val showCompleteProfileBanner: Boolean = false,
+    /** План, отмеченный к показу в дневнике. */
+    val activePlan: MealPlanTemplate? = null,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {

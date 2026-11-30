@@ -4,6 +4,8 @@ import dev.andre.nutritionist.domain.model.MealPlanSearchCriteria
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.PagedResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 interface MealPlanRepository {
     suspend fun searchMealPlans(
@@ -13,6 +15,9 @@ interface MealPlanRepository {
     /** Сохранённые на устройстве планы — то, что можно показать без сети. */
     suspend fun getCachedMealPlans(query: String = ""): Result<List<MealPlanTemplate>> =
         Result.success(emptyList())
+
+    /** Сохранённые планы с обновлениями: нужны там, где план показан постоянно. */
+    fun observeCachedMealPlans(): Flow<List<MealPlanTemplate>> = emptyFlow()
 
     suspend fun getMealPlanById(id: MealPlanTemplateId): Result<MealPlanTemplate>
 

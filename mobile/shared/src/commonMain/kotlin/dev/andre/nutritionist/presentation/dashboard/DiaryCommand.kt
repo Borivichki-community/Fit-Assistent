@@ -12,6 +12,8 @@ sealed interface DiaryCommand {
     ) : DiaryCommand
 
     data object ObserveFavorites : DiaryCommand
+    data class ObserveActivePlan(val userId: UserId?) : DiaryCommand
+    data object DismissActivePlan : DiaryCommand
     data class DeleteRecord(val id: MealRecordId) : DiaryCommand
     data class RestoreRecord(val record: MealRecord) : DiaryCommand
     data class ToggleFavorite(val id: MealRecordId) : DiaryCommand
