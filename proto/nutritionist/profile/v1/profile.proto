@@ -30,6 +30,9 @@ service ProfileService {
   // GetClientTargets returns a client's nutrition targets and budget to the client
   // or to an active coach whom the client allowed to read the diary.
   rpc GetClientTargets(GetClientTargetsRequest) returns (GetClientTargetsResponse);
+
+  // ReportClientError stores a crash or a problem reported by the user. Repeating a report_id is harmless.
+  rpc ReportClientError(ClientErrorReportRequest) returns (ClientErrorReportResponse);
 }
 
 enum GenderProto {
@@ -151,4 +154,25 @@ message GetClientTargetsResponse {
   double target_fats_grams = 5;
   double target_carbs_grams = 6;
   double weekly_budget = 7;
+}
+
+// ClientErrorReportRequest never carries tokens or request bodies.
+message ClientErrorReportRequest {
+  // report_id is generated on the device once, so a retried upload is not stored twice.
+  string report_id = 1;
+  // kind is CRASH or USER_REPORT.
+  string kind = 2;
+  string message = 3;
+  string stack_trace = 4;
+  string comment = 5;
+  // subject names the card the user complained about, for example "recipe <id>".
+  string subject = 6;
+  string app_version = 7;
+  string android_version = 8;
+  string device_model = 9;
+  int64 occurred_at_epoch_ms = 10;
+}
+
+message ClientErrorReportResponse {
+  bool accepted = 1;
 }

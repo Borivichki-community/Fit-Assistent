@@ -351,11 +351,11 @@
     <string name="detail_daily_balance_title">Баланс в дневном рационе</string>
     <string name="detail_share">Поделиться</string>
     <string name="detail_report_issue">Сообщить об ошибке</string>
+    <string name="report_problem_hint">Опишите, что не так. Приложатся версия приложения и модель телефона.</string>
     <string name="detail_system_badge">СИСТЕМНЫЙ</string>
     <string name="publications_trust_title">Заявка на доверенный профиль</string>
     <string name="publications_trust_message">О себе (необязательно)</string>
     <string name="publications_trust_send">Отправить</string>
-    <string name="detail_report_issue_unavailable">Отправка сообщений об ошибках пока не готова</string>
     <string name="detail_share_hint">Отправить блюдо читаемым текстом или в формате JSON.</string>
     <string name="detail_share_text">Текстом</string>
     <string name="detail_share_json">JSON</string>

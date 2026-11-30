@@ -39,6 +39,8 @@ import org.koin.dsl.module
 import android.util.Log
 import dev.andre.nutritionist.data.remote.grpc.AndroidAuthorStatusGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.AuthorStatusGrpcServiceClient
+import dev.andre.nutritionist.data.remote.grpc.AndroidErrorReportGrpcServiceClient
+import dev.andre.nutritionist.data.remote.grpc.ErrorReportGrpcServiceClient
 
 fun androidRemoteDataModule(host: String) = module {
     single<TraceContextHolder> { DefaultTraceContextHolder() }
@@ -64,6 +66,7 @@ fun androidRemoteDataModule(host: String) = module {
     single<ProfileGrpcServiceClient> { AndroidProfileGrpcServiceClient(channel = get()) }
     single<SocialGrpcServiceClient> { AndroidSocialGrpcServiceClient(channel = get()) }
     single<AuthorStatusGrpcServiceClient> { AndroidAuthorStatusGrpcServiceClient(channel = get()) }
+    single<ErrorReportGrpcServiceClient> { AndroidErrorReportGrpcServiceClient(channel = get()) }
     single<PhotoGrpcServiceClient> { AndroidPhotoGrpcServiceClient(channel = get()) }
     single { ProfileGrpcRemoteDataSource(client = get(), dispatchers = get()) } bind ProfileRemoteDataSource::class
 

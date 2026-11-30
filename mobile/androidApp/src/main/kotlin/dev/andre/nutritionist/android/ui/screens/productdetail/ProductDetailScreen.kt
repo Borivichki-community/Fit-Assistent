@@ -61,6 +61,7 @@ fun ProductDetailScreen(
     onRemovePhoto: () -> Unit = {},
     author: AuthorBadgeUiState.Badge? = null,
     onAuthorClick: () -> Unit = {},
+    onReportClick: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
@@ -70,7 +71,6 @@ fun ProductDetailScreen(
     var showAddToDiarySheet by remember { mutableStateOf(false) }
 
     var showShare by remember { mutableStateOf(false) }
-    val reportPlaceholderMsg = stringResource(R.string.detail_report_issue_unavailable)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -263,7 +263,7 @@ fun ProductDetailScreen(
                             footerIsDanger = false,
                             footerIcon = FitIcons.Flag,
                             onFooterClick = {
-                                coroutineScope.launch { snackbarHostState.showSnackbar(reportPlaceholderMsg) }
+                                onReportClick()
                             },
                         )
                     } else {
@@ -297,7 +297,7 @@ fun ProductDetailScreen(
                             footerIsDanger = false,
                             footerIcon = FitIcons.Flag,
                             onFooterClick = {
-                                coroutineScope.launch { snackbarHostState.showSnackbar(reportPlaceholderMsg) }
+                                onReportClick()
                             },
                         )
                     }

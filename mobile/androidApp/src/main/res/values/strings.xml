@@ -351,11 +351,11 @@
     <string name="detail_daily_balance_title">Daily nutrition balance</string>
     <string name="detail_share">Share</string>
     <string name="detail_report_issue">Report issue</string>
+    <string name="report_problem_hint">Describe what is wrong. The app version and device model are attached.</string>
     <string name="detail_system_badge">SYSTEM</string>
     <string name="publications_trust_title">Request a trusted profile</string>
     <string name="publications_trust_message">About you (optional)</string>
     <string name="publications_trust_send">Send</string>
-    <string name="detail_report_issue_unavailable">Error reports are not supported yet</string>
     <string name="detail_share_hint">Send the dish as readable text or as JSON.</string>
     <string name="detail_share_text">As text</string>
     <string name="detail_share_json">As JSON</string>

@@ -21,6 +21,7 @@ import org.koin.androidx.compose.koinViewModel
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import dev.andre.nutritionist.android.ui.components.rememberAuthorBadge
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.android.ui.dialogs.rememberProblemReporter
 
 @Composable
 fun ProductDetailRoute(
@@ -82,7 +83,10 @@ fun ProductDetailRoute(
         onOpenAuthor = onNavigateToAuthor,
     )
 
+    val reportProblem = rememberProblemReporter(onMessage = { snackbarHostState.showSnackbar(it) })
+
     ProductDetailScreen(
+        onReportClick = { reportProblem("product ${productId?.raw.orEmpty()}: ${uiState.title}") },
         author = authorBadge.badge,
         onAuthorClick = authorBadge.open,
         isPhotoBusy = photoEditor.isBusy,

@@ -118,6 +118,11 @@ import dev.andre.nutritionist.presentation.publications.AuthorBadgeUiStateMapper
 import dev.andre.nutritionist.presentation.publications.AuthorBadgeViewModel
 import dev.andre.nutritionist.data.repository.AuthorStatusRepositoryImpl
 import dev.andre.nutritionist.domain.repository.AuthorStatusRepository
+import dev.andre.nutritionist.domain.repository.ErrorReportRepository
+import dev.andre.nutritionist.data.repository.ErrorReportRepositoryImpl
+import dev.andre.nutritionist.presentation.report.ReportProblemUpdate
+import dev.andre.nutritionist.presentation.report.ReportProblemCommandsFlowHandler
+import dev.andre.nutritionist.presentation.report.ReportProblemViewModel
 
 val domainModule: Module = module {
     factory {
@@ -379,6 +384,19 @@ val presentationModule: Module = module {
     }
     factory { AuthorPageUiStateMapper() }
     factory { AuthorPageViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+
+    single<ErrorReportRepository> {
+        ErrorReportRepositoryImpl(
+            outbox = get(),
+            client = get(),
+            device = get(),
+            dispatchers = get(),
+            syncScheduler = getOrNull(),
+        )
+    }
+    factory { ReportProblemUpdate() }
+    factory { ReportProblemCommandsFlowHandler(reports = get()) }
+    factory { ReportProblemViewModel(update = get(), commandsFlowHandler = get()) }
 
     factory { AuthorBadgeUpdate() }
     factory { AuthorBadgeCommandsFlowHandler(socialRepository = get()) }

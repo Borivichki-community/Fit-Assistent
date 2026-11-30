@@ -101,3 +101,19 @@ data class SetFollowRequest(
     val authorId: String = "",
     val follow: Boolean = false,
 )
+
+data class ClientErrorReportRequest(
+    val reportId: String = "",
+    /** CRASH или USER_REPORT. */
+    val kind: String = "",
+    val message: String = "",
+    val stackTrace: String = "",
+    val comment: String = "",
+    val subject: String = "",
+    val appVersion: String = "",
+    val androidVersion: String = "",
+    val deviceModel: String = "",
+    val occurredAtEpochMs: Long = 0L,
+)
+
+data class ClientErrorReportResponse(val accepted: Boolean = false)

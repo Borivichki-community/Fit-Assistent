@@ -11,6 +11,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
+import dev.andre.nutritionist.domain.repository.ErrorReportRepository
+import dev.andre.nutritionist.domain.sync.SyncScheduler
 
 class NutritionistApp : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -27,7 +29,22 @@ class NutritionistApp : Application() {
         appScope.launch {
             runCatching { GlobalContext.getOrNull()?.get<AuthRepository>()?.isAuthenticated() }
         }
+        installCrashReports()
         // WorkManager недоступен в части unit-тестов, а запуск приложения от него не зависит.
         runCatching { NotificationsWorker.schedule(this) }
+    }
+
+    /** Падение сохраняется на устройстве и отправляется при следующем запуске. */
+    private fun installCrashReports() {
+        val koin = GlobalContext.getOrNull() ?: return
+        val reports = runCatching { koin.get<ErrorReportRepository>() }.getOrNull() ?: return
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { reports.recordCrash(error) }
+            previous?.uncaughtException(thread, error)
+        }
+        appScope.launch {
+            runCatching { if (reports.hasPending()) koin.get<SyncScheduler>().scheduleDiarySync() }
+        }
     }
 }
