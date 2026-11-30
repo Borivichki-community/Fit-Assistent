@@ -713,6 +713,8 @@ message CreateMealPlanRequest {
   repeated MealPlanItemProto items = 8;
   // A client of the calling coach; such a plan is closed and assigned by the coach only.
   string client_id = 9;
+  // Chosen on the device: repeating the creation updates the same plan.
+  string plan_id = 10;
 }
 
 // CreateMealPlanResponse returns the newly created meal plan template.

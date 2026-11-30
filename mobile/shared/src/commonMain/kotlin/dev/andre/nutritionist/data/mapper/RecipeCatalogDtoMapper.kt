@@ -245,6 +245,7 @@ object RecipeCatalogDtoMapper {
         priceAmountMinor = price.amountMinor,
         currency = currency,
         clientId = clientId?.raw.orEmpty(),
+        planId = id.raw,
         items = days.flatMap { day -> day.items.map { it.toProto(id.raw) } },
     )
 

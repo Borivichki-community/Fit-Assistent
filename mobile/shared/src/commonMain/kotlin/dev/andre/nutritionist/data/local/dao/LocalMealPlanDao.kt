@@ -22,7 +22,10 @@ interface LocalMealPlanDao {
     suspend fun getPlanWithItems(id: String): LocalMealPlanWithItems?
 
     @Transaction
-    @Query("SELECT * FROM local_meal_plans WHERE sync_status = 'PENDING' AND author_id = :userId")
+    @Query(
+        "SELECT * FROM local_meal_plans WHERE sync_status IN ('PENDING', 'CREATE_PENDING') " +
+            "AND author_id = :userId",
+    )
     suspend fun getPendingPlans(userId: String): List<LocalMealPlanWithItems>
 
     /** Планы пользователя, удалённые без связи и ещё не удалённые на сервере. */

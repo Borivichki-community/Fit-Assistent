@@ -5,6 +5,12 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import dev.andre.nutritionist.data.repository.MealPlanRepositoryImpl
 import dev.andre.nutritionist.domain.coroutines.DefaultCoroutineDispatchers
 import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.MealPlanDay
+import dev.andre.nutritionist.domain.model.MealPlanItem
+import dev.andre.nutritionist.domain.model.MealPlanItemId
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.PlanItemType
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.PagedResult
@@ -66,30 +72,53 @@ class MealPlanOfflineSyncTest {
     }
 
     @Test
-    fun `plan created without network gets the server id later and keeps later edits`() = runTest {
-        remote.createMealPlanHandler = { Result.failure(offline) }
+    fun `new plan is saved at once under its own id and sent later`() = runTest {
+        // Сервер не спрашивают, пока идёт сохранение: план готов сразу.
+        remote.createMealPlanHandler = { error("The server must not be asked while saving") }
         val draft = MealPlanTemplate(MealPlanTemplateId("draft"), me, title = "Черновик")
 
         val created = repository.saveMealPlan(draft).getOrThrow()
-        assertTrue(created.isPendingSync)
+        assertEquals(draft.id, created.id)
         repository.updateMealPlan(created.copy(title = "Черновик 2")).getOrThrow()
         assertEquals(listOf("Черновик 2"), repository.getCachedMealPlans().getOrThrow().map { it.title })
+        assertEquals("Черновик 2", repository.getMealPlanById(draft.id).getOrThrow().title)
         assertTrue(remote.updatedMealPlanKeys.isEmpty())
+        remote.createMealPlanHandler = { Result.failure(offline) }
         assertTrue(repository.syncPendingMealPlans(me).isFailure)
 
-        remote.createMealPlanHandler = { Result.success(it.copy(id = MealPlanTemplateId("server"), version = 1L)) }
-        remote.updateMealPlanHandler = { Result.success(it.copy(version = 2L)) }
+        remote.createMealPlanHandler = { Result.success(it.copy(version = 1L)) }
         assertTrue(repository.syncPendingMealPlans(me).isSuccess)
 
         val saved = repository.getCachedMealPlans().getOrThrow().single()
-        assertEquals("server" to "Черновик 2", saved.id.raw to saved.title)
+        assertEquals("draft" to "Черновик 2", saved.id.raw to saved.title)
         assertFalse(saved.isPendingSync)
+    }
+
+    @Test
+    fun `plan changed while being created is then sent as an edit`() = runTest {
+        val draft = MealPlanTemplate(MealPlanTemplateId("draft"), me, title = "Черновик")
+        repository.saveMealPlan(draft).getOrThrow()
+        val edits = mutableListOf<String>()
+        remote.createMealPlanHandler = { sent ->
+            repository.updateMealPlan(sent.copy(title = "Изменён")).getOrThrow()
+            Result.success(sent.copy(version = 1L))
+        }
+        remote.updateMealPlanHandler = {
+            edits.add(it.title)
+            Result.success(it.copy(version = 2L))
+        }
+
+        assertTrue(repository.syncPendingMealPlans(me).isSuccess)
+
+        assertEquals(listOf("Изменён"), edits)
+        assertFalse(repository.getCachedMealPlans().getOrThrow().single().isPendingSync)
     }
 
     @Test
     fun `plan deleted without network disappears and is deleted on the server later`() = runTest {
         remote.updateMealPlanHandler = { Result.success(it) }
         repository.updateMealPlan(original).getOrThrow()
+        repository.syncPendingMealPlans(me).getOrThrow()
         remote.deleteMealPlanHandler = { Result.failure(offline) }
 
         assertTrue(repository.deleteMealPlan(original.id).isSuccess)
@@ -105,6 +134,24 @@ class MealPlanOfflineSyncTest {
         val calls = remote.deletedMealPlans
         assertTrue(repository.syncPendingMealPlans(me).isSuccess)
         assertEquals(calls, remote.deletedMealPlans)
+    }
+
+    @Test
+    fun `search results without dishes keep the saved dishes`() = runTest {
+        val dish = MealPlanItem(
+            MealPlanItemId("item"), original.id, 1, MealType.BREAKFAST, PlanItemType.RECIPE, "recipe", "Каша",
+            200.0, NutritionFacts(calories = 250.0),
+        )
+        remote.updateMealPlanHandler = { Result.success(it) }
+        repository.updateMealPlan(original.copy(days = listOf(MealPlanDay(1, listOf(dish))))).getOrThrow()
+        repository.syncPendingMealPlans(me).getOrThrow()
+        remote.searchMealPlansHandler = { Result.success(PagedResult(listOf(original.copy(title = "С сервера")), null, 1)) }
+
+        val found = repository.searchMealPlans().getOrThrow().items.single()
+
+        assertEquals("С сервера" to listOf("Каша"), found.title to found.days.single().items.map { it.nameSnapshot })
+        val cached = repository.getCachedMealPlans().getOrThrow().single()
+        assertEquals(1, cached.days.single().items.size)
     }
 
     @Test

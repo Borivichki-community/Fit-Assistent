@@ -172,17 +172,24 @@ class MealPlansCommandsFlowHandler(
         return MealPlansEvent.Internal.PlanSaved(plan = saved, message = "Добавлено в мои планы")
     }
 
+    /** null — цены не успели прийти: прежние остаются на экране, новые покажутся при открытии плана. */
+    private suspend fun extrasSoon(plan: MealPlanTemplate, regionId: RegionId?): MealPlansEvent? =
+        withTimeoutOrNull(EXTRAS_WAIT_MS) { extrasLoader.load(plan, regionId) }
+            ?.let { MealPlansEvent.Internal.ExtrasLoaded(it) }
+
     private suspend fun copyToClient(command: MealPlansCommand.CopyToClient): MealPlansEvent {
-        // Общий план читается целиком: в списке он может быть без блюд.
-        val source = mealPlanRepository.getMealPlanById(command.planId).getOrElse { error ->
+        // Сохранённая копия с блюдами берётся сразу, без ожидания сервера.
+        val saved = mealPlanRepository.getCachedMealPlans().getOrNull().orEmpty()
+            .firstOrNull { plan -> plan.id == command.planId && plan.days.any { it.items.isNotEmpty() } }
+        val source = saved ?: mealPlanRepository.getMealPlanById(command.planId).getOrElse { error ->
             if (error is CancellationException) throw error
             return MealPlansEvent.Internal.ActionFailed(error)
         }
-        val saved = mealPlanRepository.saveMealPlan(source.copyForClient(command.clientId)).getOrElse { error ->
+        val copy = mealPlanRepository.saveMealPlan(source.copyForClient(command.clientId)).getOrElse { error ->
             if (error is CancellationException) throw error
             return MealPlansEvent.Internal.ActionFailed(error)
         }
-        return MealPlansEvent.Internal.PlanSaved(plan = saved, message = "План добавлен клиенту")
+        return MealPlansEvent.Internal.PlanSaved(plan = copy, message = "План добавлен клиенту")
     }
 
     private suspend fun applyToDates(command: MealPlansCommand.ApplyPlanToDates): MealPlansEvent {
@@ -256,13 +263,9 @@ class MealPlansCommandsFlowHandler(
                     val result = withContext(dispatchers.io) { mealPlanRepository.updateMealPlan(command.plan) }
                     result.fold(
                         onSuccess = { saved ->
-                            emit(
-                                MealPlansEvent.Internal.PlanSaved(
-                                    plan = saved,
-                                    message = command.message,
-                                    extras = extrasLoader.load(saved, regionId),
-                                ),
-                            )
+                            // Правка уже на устройстве: подтверждение не ждёт цен из сети.
+                            emit(MealPlansEvent.Internal.PlanSaved(plan = saved, message = command.message))
+                            extrasSoon(saved, regionId)?.let { emit(it) }
                         },
                         onFailure = { error ->
                             if (error is CancellationException) throw error
@@ -310,17 +313,18 @@ class MealPlansCommandsFlowHandler(
                     }
                     placed.fold(
                         onSuccess = {
-                            val details = loadDetails(command.planId, regionId)
-                            if (details != null) {
-                                emit(
-                                    MealPlansEvent.Internal.PlanSaved(
-                                        plan = details.plan,
-                                        message = "Добавлено в план: ${recipe.title}",
-                                        extras = details.extras,
-                                    ),
-                                )
+                            val message = "Добавлено в план: ${recipe.title}"
+                            val plan = withContext(dispatchers.io) {
+                                mealPlanRepository.getMealPlanById(command.planId)
+                            }.getOrElse { error ->
+                                if (error is CancellationException) throw error
+                                null
+                            }
+                            if (plan != null) {
+                                emit(MealPlansEvent.Internal.PlanSaved(plan = plan, message = message))
+                                extrasSoon(plan, regionId)?.let { emit(it) }
                             } else {
-                                emit(MealPlansEvent.Internal.ActionSucceeded("Добавлено в план: ${recipe.title}"))
+                                emit(MealPlansEvent.Internal.ActionSucceeded(message))
                             }
                         },
                         onFailure = { error ->
@@ -490,6 +494,7 @@ class MealPlansCommandsFlowHandler(
     }
 
     private companion object {
+        const val EXTRAS_WAIT_MS = 3_000L
         const val DAYS_IN_WEEK = 7.0
         const val SERVER_WAIT_MS = 6_000L
         const val DEFAULT_RECIPE_WEIGHT_GRAMS = 200.0

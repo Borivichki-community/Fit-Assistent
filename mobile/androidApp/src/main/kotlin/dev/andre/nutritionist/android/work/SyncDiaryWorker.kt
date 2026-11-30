@@ -82,6 +82,8 @@ class SyncDiaryWorker(
             photoRepository.movePendingCardPhoto(PhotoTarget.OfRecipe(from), PhotoTarget.OfRecipe(to))
         }
         val cardPhotosSent = photoRepository.syncPendingCardPhotos().isSuccess && recipes.isSuccess
+        // Планы, изменённые, пока уходило остальное: новую задачу при политике KEEP не поставить.
+        mealPlanRepository.syncPendingMealPlans(userId)
         val isEverythingSent = profileSent && productsSent && plansSent && avatarSent && visibilitySent &&
             reportsSent && cardPhotosSent && progressSent
         return if (!isEverythingSent && diary == Result.success() && runAttemptCount < MAX_RETRIES) {

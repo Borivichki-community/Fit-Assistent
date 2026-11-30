@@ -69,7 +69,10 @@ class PlaceFoodInMealPlansUseCase(private val repository: MealPlanRepository) {
         }
         require(sourceId.isNotBlank() && placement.plans.isNotEmpty() && placement.dayNumber >= 1)
         for (id in placement.plans) {
-            val plan = repository.getMealPlanById(id).getOrThrow()
+            // Сохранённый план берётся с устройства: добавление блюда не ждёт сервера.
+            val saved = repository.getCachedMealPlans().getOrNull().orEmpty()
+                .firstOrNull { it.id == id && it.days.any { day -> day.items.isNotEmpty() } }
+            val plan = saved ?: repository.getMealPlanById(id).getOrThrow()
             if (plan.authorId != userId) {
                 throw DomainError.ValidationError(field = "plan", reason = "Plan must belong to the current user")
             }

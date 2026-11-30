@@ -355,9 +355,12 @@ class MealPlansScreenLogicTest {
             dispatchers = dispatchers,
         )
 
-        val event = handler.handle(
+        val events = handler.handle(
             flowOf(MealPlansCommand.AddDish(owner, planId, 2, MealType.DINNER, soup)),
-        ).toList().single()
+        ).toList()
+        // План приходит сразу, цены и порции — следом.
+        assertIs<MealPlansEvent.Internal.ExtrasLoaded>(events.last())
+        val event = events.first()
 
         val saved = assertIs<MealPlansEvent.Internal.PlanSaved>(event).plan
         val added = saved.itemsOfDay(2).single()

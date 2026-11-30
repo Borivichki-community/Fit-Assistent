@@ -459,6 +459,7 @@ data class CreateMealPlanRequest(
     val currency: String = "RUB",
     val items: List<MealPlanItemDtoProto> = emptyList(),
     val clientId: String = "",
+    val planId: String = "",
 )
 
 data class CreateMealPlanResponse(

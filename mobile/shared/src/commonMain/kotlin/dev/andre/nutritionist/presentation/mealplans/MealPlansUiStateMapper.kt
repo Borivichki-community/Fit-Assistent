@@ -107,12 +107,13 @@ class MealPlansUiStateMapper(
         }
         return PlanHeaderUiModel(
             title = plan.title,
-            subtitle = if (plan.isPendingSync) "$subtitle · не отправлено" else subtitle,
+            subtitle = subtitle,
             planId = plan.id,
             isActive = plan.id in state.activePlanIds,
             canEdit = state.isOwn(plan),
             share = CardLink.OfPlan(plan.id)
-                .takeIf { it.isOnServer }
+                // Пока план не ушёл на сервер, по ссылке его не откроют.
+                .takeIf { it.isOnServer && !plan.isPendingSync }
                 ?.let { LinkShare(plan.title, it, plan.visibility.isHiddenFromOthers) },
         )
     }

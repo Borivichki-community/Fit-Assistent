@@ -99,6 +99,8 @@ sealed interface MealPlansEvent {
     sealed interface Internal : MealPlansEvent {
         data class DataLoaded(val snapshot: MealPlansSnapshot) : Internal
         data class LoadFailed(val error: Throwable) : Internal
+        /** Цены и порции блюд приходят после самой правки. */
+        data class ExtrasLoaded(val extras: Map<MealPlanItemId, PlanItemExtras>) : Internal
         data class PlanSaved(
             val plan: MealPlanTemplate,
             val message: String? = null,

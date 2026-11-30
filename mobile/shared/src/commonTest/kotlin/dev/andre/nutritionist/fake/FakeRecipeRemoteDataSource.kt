@@ -39,7 +39,7 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
     var searchMealPlansHandler: (() -> Result<PagedResult<MealPlanTemplate>>)? = null
     var updateMealPlanHandler: ((MealPlanTemplate) -> Result<MealPlanTemplate>)? = null
     val updatedMealPlanKeys = mutableListOf<String?>()
-    var createMealPlanHandler: ((MealPlanTemplate) -> Result<MealPlanTemplate>)? = null
+    var createMealPlanHandler: (suspend (MealPlanTemplate) -> Result<MealPlanTemplate>)? = null
     var deleteMealPlanHandler: (() -> Result<Unit>)? = null
     val deletedMealPlans = mutableListOf<MealPlanTemplateId>()
     var searchRecipesResult: PagedResult<Recipe> = PagedResult(emptyList(), null, 0)
