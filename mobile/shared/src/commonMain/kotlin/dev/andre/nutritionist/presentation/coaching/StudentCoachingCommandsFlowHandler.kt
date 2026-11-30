@@ -24,6 +24,15 @@ class StudentCoachingCommandsFlowHandler(
                 when (command) {
                     is StudentCoachingCommand.LoadData -> load(command.studentUserId)
 
+                    is StudentCoachingCommand.SearchPeople ->
+                        socialRepository.searchPeople(command.query).fold(
+                            onSuccess = { StudentCoachingEvent.Internal.PeopleFound(it) },
+                            onFailure = {
+                                if (it is CancellationException) throw it
+                                StudentCoachingEvent.Internal.SearchFailed(it)
+                            },
+                        )
+
                     is StudentCoachingCommand.RequestCoach ->
                         coachingRepository.requestCoach(command.coachId, command.canViewDiary).fold(
                             onSuccess = { StudentCoachingEvent.Internal.RequestSent(it) },

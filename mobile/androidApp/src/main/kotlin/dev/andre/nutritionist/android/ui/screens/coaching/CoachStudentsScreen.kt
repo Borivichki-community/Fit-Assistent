@@ -288,6 +288,7 @@ private fun InviteCard(
             ) {
                 Text(stringResource(R.string.coach_students_invite_btn))
             }
+            FoundPeople(state.found) { onEvent(CoachStudentsEvent.Ui.PersonPicked(it)) }
         }
     }
 }

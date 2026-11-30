@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.presentation.model.PersonUiModel
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 
@@ -16,6 +17,7 @@ data class StudentCoachInviteUiModel(
 data class StudentCoachingUiState(
     val currentUserId: String = "",
     val coachIdInput: String = "",
+    val found: List<PersonUiModel> = emptyList(),
     val requestCanViewDiary: Boolean = true,
     val canSendRequest: Boolean = false,
     val content: Content = Content.Loading,

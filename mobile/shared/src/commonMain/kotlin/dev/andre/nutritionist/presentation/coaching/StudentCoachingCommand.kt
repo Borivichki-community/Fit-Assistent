@@ -6,6 +6,7 @@ import dev.andre.nutritionist.domain.model.UserId
 sealed interface StudentCoachingCommand {
     data class LoadData(val studentUserId: UserId) : StudentCoachingCommand
     data class RequestCoach(val coachId: UserId, val canViewDiary: Boolean) : StudentCoachingCommand
+    data class SearchPeople(val query: String) : StudentCoachingCommand
     data class RespondInvite(
         val linkId: CoachLinkId,
         val accept: Boolean,

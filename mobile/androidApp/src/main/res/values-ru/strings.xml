@@ -278,7 +278,7 @@
     <string name="coach_workspace_subscription_description">Здесь будут доступны тарифы и управление подпиской тренера.</string>
     <string name="coaching_mode_plans_title">Меню и общий доступ</string>
 
-    <string name="coach_students_invite_placeholder">ID, логин или email ученика</string>
+    <string name="coach_students_invite_placeholder">Имя пользователя, почта или ID клиента</string>
     <string name="coach_students_allow_diary">Запросить доступ к дневнику</string>
     <string name="coach_students_invite_btn">Пригласить ученика</string>
     <string name="coach_students_open_diary">Открыть дневник</string>
@@ -295,7 +295,7 @@
     <string name="student_coaching_revoke">Отвязать тренера</string>
     <string name="student_coaching_allow_diary_checkbox">Разрешить просмотр дневника</string>
     <string name="student_coaching_request_header">Подать заявку тренеру</string>
-    <string name="student_coaching_coach_id_label">ID тренера</string>
+    <string name="student_coaching_coach_id_label">Имя пользователя, почта или ID тренера</string>
     <string name="student_coaching_send_request">Отправить заявку</string>
     <string name="student_coaching_sent_header">Мои заявки</string>
     <string name="student_coaching_sent_waiting">Ждёт ответа тренера</string>
@@ -509,6 +509,9 @@
     <string name="settings_language">Язык</string>
     <string name="settings_language_note">Часть подписей пока только на русском</string>
     <string name="settings_theme">Тема оформления</string>
+    <string name="settings_username">Имя пользователя</string>
+    <string name="settings_username_hint">Нужно, чтобы вас находили тренеры и клиенты</string>
+    <string name="settings_username_rule">3–30 латинских букв, цифр, _ и .; первой — буква</string>
     <string name="settings_export">Экспорт данных</string>
     <string name="settings_export_desc">Дневник, КБЖУ, расходы и статистика в PDF</string>
     <string name="settings_export_note">Отчёт в PDF: что и когда вы ели, КБЖУ, цены и статистика.</string>

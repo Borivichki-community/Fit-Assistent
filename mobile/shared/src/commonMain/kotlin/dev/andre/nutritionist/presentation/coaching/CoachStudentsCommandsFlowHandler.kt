@@ -51,6 +51,12 @@ class CoachStudentsCommandsFlowHandler(
 
                     is CoachStudentsCommand.LoadLinks -> load(command.coachUserId)
 
+                    is CoachStudentsCommand.SearchPeople ->
+                        socialRepository.searchPeople(command.query).fold(
+                            onSuccess = { CoachStudentsEvent.Internal.PeopleFound(it) },
+                            onFailure = { CoachStudentsEvent.Internal.InviteFailed(it.rethrowCancellation()) },
+                        )
+
                     is CoachStudentsCommand.InviteStudent ->
                         coachingRepository.inviteStudent(command.studentId, command.canViewDiary).fold(
                             onSuccess = { CoachStudentsEvent.Internal.StudentInvited(it) },

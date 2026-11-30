@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.ClientTargets
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachStudentLink
@@ -28,6 +29,7 @@ data class CoachClientOverview(
 data class CoachStudentsState(
     val currentUserId: UserId = UserId(""),
     val studentIdInput: String = "",
+    val found: List<PublicProfile> = emptyList(),
     val canViewDiary: Boolean = true,
     val isInviting: Boolean = false,
     val links: List<CoachStudentLink> = emptyList(),

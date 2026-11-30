@@ -15,6 +15,12 @@ interface SocialRepository {
 
     suspend fun setFollow(authorId: UserId, follow: Boolean): Result<PublicProfile>
 
+    /** Люди по началу имени пользователя или по почте целиком, без себя. */
+    suspend fun searchPeople(query: String): Result<List<PublicProfile>> = Result.success(emptyList())
+
+    suspend fun setUsername(username: String): Result<PublicProfile> =
+        Result.failure(UnsupportedOperationException())
+
     /** Отправляет видимость профиля, изменённую без связи. */
     suspend fun syncPendingVisibility(): Result<Unit> = Result.success(Unit)
 }

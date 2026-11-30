@@ -17,6 +17,8 @@ class SettingsUiStateMapper : UiStateMapper<SettingsState, SettingsUiState> {
             SettingsState.Content.Ready -> SettingsUiState.Content.Ready(
                 displayName = state.displayName?.takeIf { it.isNotBlank() } ?: "Пользователь",
                 email = state.email?.takeIf { it.isNotBlank() },
+                username = (state.visibility as? VisibilityState.Loaded)?.profile?.username
+                    ?.let { "@$it" }.orEmpty(),
                 visibility = when (val visibility = state.visibility) {
                     VisibilityState.Loading -> VisibilityUiModel.Loading
                     VisibilityState.Unavailable -> VisibilityUiModel.Unavailable
@@ -50,6 +52,7 @@ class SettingsUiStateMapper : UiStateMapper<SettingsState, SettingsUiState> {
         SettingsDialog.EXPORT -> SettingsDialogUiModel.Export(
             ReportPeriod.entries.map { SettingsOptionUiModel(it, periodLabel(it), isSelected = false) },
         )
+        SettingsDialog.USERNAME -> SettingsDialogUiModel.Username(state.usernameInput)
         SettingsDialog.CLEAR_CACHE -> SettingsDialogUiModel.ClearCache
     }
 

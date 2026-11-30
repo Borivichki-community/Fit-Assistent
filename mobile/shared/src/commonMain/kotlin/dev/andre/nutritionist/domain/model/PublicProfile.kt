@@ -10,4 +10,6 @@ data class PublicProfile(
     val avatarImageId: ImageId? = null,
     /** Видимость изменена без связи и ещё не отправлена на сервер. */
     val isPending: Boolean = false,
+    /** Уникальное имя для поиска; null — не выбрано или неизвестно без связи. */
+    val username: String? = null,
 )

@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.presentation.model.toPersonUiModel
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
@@ -29,6 +30,7 @@ class StudentCoachingUiStateMapper : UiStateMapper<StudentCoachingState, Student
         return StudentCoachingUiState(
             currentUserId = state.currentUserId.raw,
             coachIdInput = state.coachIdInput,
+            found = state.found.map { it.toPersonUiModel() },
             requestCanViewDiary = state.requestCanViewDiary,
             canSendRequest = state.coachIdInput.isNotBlank() && !state.isRequesting,
             content = content,

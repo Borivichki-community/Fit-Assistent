@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,6 +68,27 @@ fun SettingsDialogs(
             onSelect = { onEvent(SettingsEvent.Ui.ExportPeriodSelected(it)) },
             onDismiss = dismiss,
             note = stringResource(R.string.settings_export_note),
+        )
+
+        is SettingsDialogUiModel.Username -> AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.settings_username)) },
+            text = {
+                OutlinedTextField(
+                    value = dialog.input,
+                    onValueChange = { onEvent(SettingsEvent.Ui.UsernameInputChanged(it)) },
+                    prefix = { Text("@") },
+                    supportingText = { Text(stringResource(R.string.settings_username_rule)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("username_input"),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onEvent(SettingsEvent.Ui.UsernameSaveClicked) }) {
+                    Text(stringResource(R.string.common_save))
+                }
+            },
+            dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.plans_cancel)) } },
         )
 
         SettingsDialogUiModel.ClearCache -> AlertDialog(

@@ -28,6 +28,13 @@ class FakeSocialRepository(
         return Result.success(updated)
     }
 
+    var people: List<PublicProfile> = emptyList()
+
+    override suspend fun searchPeople(query: String): Result<List<PublicProfile>> {
+        errorToThrow?.let { return Result.failure(it) }
+        return Result.success(people)
+    }
+
     override suspend fun setFollow(authorId: UserId, follow: Boolean): Result<PublicProfile> {
         errorToThrow?.let { return Result.failure(it) }
         val current = profileOf(authorId)
