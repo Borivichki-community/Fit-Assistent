@@ -29,6 +29,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import dev.andre.nutritionist.domain.model.isFreeToCopy
 
 class MealPlansUiStateMapper(
     private val today: () -> LocalDate = { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
@@ -63,8 +64,9 @@ class MealPlansUiStateMapper(
                 )
             },
             plan = selected?.let { selectedPlan(state, it) },
+            isSearchOpen = state.isSearchOpen,
             community = state.plans
-                .filter { !state.isOwn(it) && it.id != state.selectedPlanId }
+                .filter { it.title.contains(state.searchQuery.trim(), ignoreCase = true) }
                 .map { plan ->
                     MealPlanCardUiModel(
                         id = plan.id,
@@ -75,6 +77,8 @@ class MealPlansUiStateMapper(
                             plan.avgDailyNutrition.calories.takeIf { it > 0.0 }
                                 ?.let { "${NutritionFormatter.formatCalories(it)} в день" },
                         ).joinToString(" · "),
+                        canCopy = !state.isOwn(plan) && !state.clientPlansOnly && plan.isFreeToCopy,
+                        canSubscribe = !state.isOwn(plan) && !plan.isFreeToCopy,
                     )
                 },
         )
@@ -240,6 +244,7 @@ class MealPlansUiStateMapper(
                     isPublic = it.visibility == ContentVisibility.PUBLIC,
                     canSetActive = !state.clientPlansOnly && it.id !in state.activePlanIds,
                     canApply = !state.clientPlansOnly && it.days.any { day -> day.items.isNotEmpty() },
+                    canCopy = !state.isOwn(it) && !state.clientPlansOnly && it.isFreeToCopy,
                 )
             }
             MealPlansSheet.Settings -> plan?.let {

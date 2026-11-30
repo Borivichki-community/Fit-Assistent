@@ -28,16 +28,25 @@ import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.mealplans.MealPlanCardUiModel
 import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.testTag
 
-/** Поиск и открытые планы других пользователей. */
+/** Поиск планов: свои и открытые планы других пользователей. */
 @Composable
-fun PlanCommunitySection(
+fun PlanSearchPanel(
     query: String,
     plans: List<MealPlanCardUiModel>,
     onEvent: (MealPlansEvent.Ui) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text(
             text = stringResource(R.string.plans_community),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -56,7 +65,7 @@ fun PlanCommunitySection(
                     Icon(FitIcons.Search, contentDescription = stringResource(R.string.plans_find))
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("plan_search_field"),
         )
         if (plans.isEmpty()) {
             Text(
@@ -92,8 +101,15 @@ private fun CommunityPlanCard(plan: MealPlanCardUiModel, onEvent: (MealPlansEven
                 OutlinedButton(onClick = { onEvent(MealPlansEvent.Ui.PlanSelected(plan.id)) }) {
                     Text(stringResource(R.string.plans_open))
                 }
-                Button(onClick = { onEvent(MealPlansEvent.Ui.SubscribeToPlanClicked(plan.id)) }) {
-                    Text(stringResource(R.string.plans_subscribe))
+                if (plan.canCopy) {
+                    Button(onClick = { onEvent(MealPlansEvent.Ui.CopyPlanClicked(plan.id)) }) {
+                        Text(stringResource(R.string.plans_copy))
+                    }
+                }
+                if (plan.canSubscribe) {
+                    Button(onClick = { onEvent(MealPlansEvent.Ui.SubscribeToPlanClicked(plan.id)) }) {
+                        Text(stringResource(R.string.plans_subscribe))
+                    }
                 }
             }
         }

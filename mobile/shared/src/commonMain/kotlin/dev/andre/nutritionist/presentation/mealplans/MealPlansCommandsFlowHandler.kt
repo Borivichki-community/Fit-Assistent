@@ -44,6 +44,8 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
+import dev.andre.nutritionist.domain.model.copyFor
+import dev.andre.nutritionist.domain.model.isFreeToCopy
 
 @OptIn(ExperimentalUuidApi::class)
 class MealPlansCommandsFlowHandler(
@@ -81,6 +83,23 @@ class MealPlansCommandsFlowHandler(
                 !command.clientPlansOnly && it.visibility == ContentVisibility.PUBLIC
         }
         return if (cached.isEmpty()) LoadedPlans(remote) else LoadedPlans(Result.success(cached), isFromCache = true)
+    }
+
+    private suspend fun copyPlan(command: MealPlansCommand.CopyPlan): MealPlansEvent {
+        // В результатах поиска план может быть без блюд, поэтому он читается целиком.
+        val source = mealPlanRepository.getMealPlanById(command.planId).getOrElse { error ->
+            if (error is CancellationException) throw error
+            return MealPlansEvent.Internal.ActionFailed(error)
+        }
+        if (!source.isFreeToCopy) {
+            return MealPlansEvent.Internal.ActionFailed(IllegalStateException("Этот план нельзя добавить себе"))
+        }
+        val ownerType = if (command.isCoach) RecipeAuthorType.COACH else RecipeAuthorType.USER
+        val saved = mealPlanRepository.saveMealPlan(source.copyFor(command.userId, ownerType)).getOrElse { error ->
+            if (error is CancellationException) throw error
+            return MealPlansEvent.Internal.ActionFailed(error)
+        }
+        return MealPlansEvent.Internal.PlanSaved(plan = saved, message = "Добавлено в мои планы")
     }
 
     private suspend fun applyToDates(command: MealPlansCommand.ApplyPlanToDates): MealPlansEvent {
@@ -339,6 +358,8 @@ class MealPlansCommandsFlowHandler(
                 }
 
                 is MealPlansCommand.ApplyPlanToDates -> emit(applyToDates(command))
+
+                is MealPlansCommand.CopyPlan -> emit(withContext(dispatchers.io) { copyPlan(command) })
 
                 is MealPlansCommand.PublishRecipe -> {
                     val result = withContext(dispatchers.io) {

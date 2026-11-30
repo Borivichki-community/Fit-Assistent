@@ -35,6 +35,7 @@ fun PlanHeader(
     header: PlanHeaderUiModel,
     onBackClick: () -> Unit,
     onEditClick: () -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -76,6 +77,11 @@ fun PlanHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        CircleIconButton(
+            icon = FitIcons.Search,
+            contentDescription = stringResource(R.string.plans_search_open),
+            onClick = onSearchClick,
+        )
         if (header.canEdit) {
             CircleIconButton(
                 icon = FitIcons.Edit,
