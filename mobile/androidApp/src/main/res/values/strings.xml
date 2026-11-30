@@ -633,4 +633,15 @@
     <string name="plans_add_shared">Add from shared plans</string>
     <string name="coach_shared_plans_tab">Shared plans</string>
     <string name="coach_client_plans">Client plans</string>
+    <string name="festive_hat">New Year hat: tap for a snowstorm</string>
+    <string name="festive_surprise">New Year surprise</string>
+    <string name="festive_countdown">Days until New Year: %1$d</string>
+    <string name="festive_new_year">Happy New Year!</string>
+    <string-array name="festive_wishes">
+        <item>Holiday salad counts too: log it 🥗</item>
+        <item>Tangerines are the best December snack 🍊</item>
+        <item>Make a wish: may your macros add up on their own ✨</item>
+        <item>Santa sees every diary entry 🎅</item>
+        <item>A snowy walk counts twice: for steps and for mood ❄️</item>
+    </string-array>
 </resources>
