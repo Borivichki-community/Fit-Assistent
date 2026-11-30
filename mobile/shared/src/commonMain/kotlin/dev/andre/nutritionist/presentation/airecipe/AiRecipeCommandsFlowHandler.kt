@@ -77,9 +77,9 @@ class AiRecipeCommandsFlowHandler(
                     } else {
                         prompt.targetBudgetRub
                     }
-                    val regionId: RegionId? = userIdProvider?.getUserId()
+                    val profile = userIdProvider?.getUserId()
                         ?.let { profileRepository?.observeProfile(it)?.firstOrNull() }
-                        ?.regionId
+                    val regionId: RegionId? = profile?.regionId
                     val period = prompt.planPeriod
                     val params = GenerateBudgetMenuParams(
                         period = if (period != null) TargetPeriod.DAY else when (prompt.mealType) {
@@ -94,6 +94,7 @@ class AiRecipeCommandsFlowHandler(
                         targetCarbsGrams = nutrition.carbs,
                         maxBudget = Money.fromRubles(budget.toDouble()),
                         regionId = regionId,
+                        goal = profile?.goalType,
                     )
                     flow<AiRecipeEvent> {
                         val days = period?.days ?: 1

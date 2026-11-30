@@ -8,6 +8,7 @@ import dev.andre.nutritionist.recipe.domain.model.MealPlanRequest
 import dev.andre.nutritionist.recipe.domain.model.MenuIngredient
 import dev.andre.nutritionist.recipe.domain.model.TargetNutrition
 import dev.andre.nutritionist.recipe.domain.model.TargetPeriod
+import dev.andre.nutritionist.recipe.domain.model.WeightGoal
 import com.budgetntr.proto.recipe.v1.GeneratedMeal as ProtoGeneratedMeal
 import com.budgetntr.proto.recipe.v1.MenuIngredient as ProtoMenuIngredient
 import com.budgetntr.proto.recipe.v1.TargetNutrition as ProtoTargetNutrition
@@ -24,6 +25,8 @@ fun GenerateMealPlanRequest.toDomain(): MealPlanRequest =
         excludedProducts = excludedProductsList,
         userNote = userNote,
         excludedTitles = excludedTitlesList.filter { it.isNotBlank() },
+        // Незнакомое значение не мешает генерации: образец просто не добавляется.
+        goal = WeightGoal.entries.firstOrNull { it.name == goal },
     )
 
 fun ProtoTargetPeriod.toDomain(): TargetPeriod =

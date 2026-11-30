@@ -19,6 +19,7 @@ import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RecipeIngredient
 import dev.andre.nutritionist.domain.model.TargetPeriod
 import dev.andre.nutritionist.domain.usecase.GenerateBudgetMenuParams
+import dev.andre.nutritionist.domain.model.GoalType
 
 object RecipeDtoMapper {
 
@@ -44,6 +45,7 @@ object RecipeDtoMapper {
         excludedProducts = excludedProductIds.map { it.raw },
         userNote = userNote,
         excludedTitles = excludedTitles,
+        goal = goal?.takeIf { it != GoalType.UNKNOWN }?.name.orEmpty(),
     )
 
     fun GenerateMealPlanResponse.toDomain(): MealPlan = MealPlan(

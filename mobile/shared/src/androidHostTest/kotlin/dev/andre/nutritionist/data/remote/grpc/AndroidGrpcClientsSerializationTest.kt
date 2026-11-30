@@ -211,6 +211,7 @@ class AndroidGrpcClientsSerializationTest {
             regionId = "reg-msk",
             preferredProducts = listOf("prod-chicken", "prod-rice"),
             userNote = "Поменьше масла",
+            goal = "LOSE_WEIGHT",
         )
         val stream = GenerateMealPlanRequestMarshaller.stream(request)
         val deserialized = GenerateMealPlanRequestMarshaller.parse(stream)

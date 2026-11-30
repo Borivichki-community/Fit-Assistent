@@ -154,6 +154,7 @@ data class GenerateMealPlanRequest(
     val excludedProducts: List<String> = emptyList(),
     val userNote: String = "",
     val excludedTitles: List<String> = emptyList(),
+    val goal: String = "",
 )
 
 data class GenerateMealPlanResponse(
