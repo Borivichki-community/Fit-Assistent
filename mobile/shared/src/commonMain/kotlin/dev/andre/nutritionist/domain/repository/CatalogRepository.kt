@@ -81,6 +81,9 @@ interface CatalogRepository {
     /** Сохраняет снимок карточки, чтобы дневник и планы открывали её без связи. */
     suspend fun keepProductOnDevice(product: Product) = Unit
 
+    /** Продукты на устройстве: свои и снимки тех, что лежат в дневнике и планах. */
+    fun observeDeviceProducts(): Flow<List<Product>> = flowOf(emptyList())
+
     /** Копия этой карточки, сделанная пользователем. */
     suspend fun findOwnCopy(originId: ProductId): Product? = null
 

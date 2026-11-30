@@ -12,6 +12,9 @@ class FakeDeviceProductDao : DeviceProductDao {
     // mutable by design: test storage
     val rows = MutableStateFlow<Map<String, DeviceProductEntity>>(emptyMap())
 
+    override fun observeAll(): Flow<List<DeviceProductEntity>> =
+        rows.map { all -> all.values.sortedByDescending { it.card.savedAt } }
+
     override suspend fun upsert(entity: DeviceProductEntity) {
         rows.value = rows.value + (entity.card.id to entity)
     }

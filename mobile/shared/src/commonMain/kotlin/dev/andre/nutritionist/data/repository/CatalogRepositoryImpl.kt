@@ -254,6 +254,12 @@ class CatalogRepositoryImpl(
         }
     }
 
+    override fun observeDeviceProducts(): Flow<List<Product>> =
+        deviceProductDao.observeAll()
+            .distinctUntilChanged()
+            .map { rows -> rows.map { it.card.toDomain() } }
+            .flowOn(dispatchers.io)
+
     override suspend fun findOwnCopy(originId: ProductId): Product? = withContext(dispatchers.io) {
         val owner = userIdProvider?.getUserId() ?: return@withContext null
         deviceProductDao.findCopy(originId.raw, owner.raw)?.card?.toDomain()

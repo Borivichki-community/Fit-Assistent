@@ -2,7 +2,6 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
-import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
@@ -39,9 +38,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.andre.nutritionist.domain.model.scheduleFrom
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -70,24 +72,82 @@ class MealPlansCommandsFlowHandler(
     private val favoriteToggler = MealPlanFavoriteToggler(recipeCatalogRepository, recipeRepository, catalogRepository)
     private val placeFood = PlaceFoodInMealPlansUseCase(mealPlanRepository)
 
-    private data class LoadedPlans(val result: Result<List<MealPlanTemplate>>, val isFromCache: Boolean = false)
-
-    /** Без сети отдаёт сохранённые планы: свои, а вне кабинета тренера — ещё и общедоступные. */
-    private suspend fun loadPlans(command: MealPlansCommand.LoadAll): LoadedPlans {
-        val remote = if (command.clientPlansOnly) {
-            placeFood.ownedPlans(command.userId, command.query)
-        } else {
-            mealPlanRepository.searchMealPlans(
-                MealPlanSearchCriteria(query = command.query, pageSize = 30),
-            ).map { it.items }
-        }
-        if (remote.exceptionOrNull() !is DomainError.NetworkUnavailable) return LoadedPlans(remote)
-        val cached = mealPlanRepository.getCachedMealPlans(command.query).getOrNull().orEmpty().filter {
-            it.authorId == command.userId ||
-                !command.clientPlansOnly && it.visibility == ContentVisibility.PUBLIC
-        }
-        return if (cached.isEmpty()) LoadedPlans(remote) else LoadedPlans(Result.success(cached), isFromCache = true)
+    /**
+     * Сначала показывается сохранённое на устройстве, затем ответ сервера. Без связи, при отказе и при
+     * молчащем сервере остаётся сохранённое: пустой список с возможностью создать план, а не ошибка.
+     */
+    private fun load(command: MealPlansCommand.LoadAll): Flow<MealPlansEvent> = flow<MealPlansEvent> {
+        val saved = withContext(dispatchers.io) { readSaved(command) }
+        if (saved.plans.isNotEmpty()) emit(MealPlansEvent.Internal.DataLoaded(saved))
+        val fresh = withTimeoutOrNull(SERVER_WAIT_MS) { withContext(dispatchers.io) { readFresh(command, saved) } }
+        val offline = saved.copy(
+            isFromCache = true,
+            isInitialPlanMissing = command.initialPlanId != null && saved.initialPlan == null,
+        )
+        emit(MealPlansEvent.Internal.DataLoaded(fresh ?: offline))
+    }.catch { error ->
+        if (error is CancellationException) throw error
+        emit(MealPlansEvent.Internal.LoadFailed(error))
     }
+
+    /** Свои планы, а вне кабинета тренера — ещё и общедоступные. */
+    private fun MealPlanTemplate.isListed(command: MealPlansCommand.LoadAll) =
+        authorId == command.userId || !command.clientPlansOnly && visibility == ContentVisibility.PUBLIC
+
+    private suspend fun readSaved(command: MealPlansCommand.LoadAll): MealPlansSnapshot {
+        val cached = mealPlanRepository.getCachedMealPlans().getOrThrow()
+        val query = command.query.trim()
+        val plans = cached.filter { it.isListed(command) && (query.isEmpty() || it.title.contains(query, ignoreCase = true)) }
+        val favoriteRecipes = recipeRepository?.observeSavedRecipes()?.firstOrNull().orEmpty()
+        val myRecipes = recipeCatalogRepository.observeMyRecipes().firstOrNull().orEmpty()
+        val profile = profileRepository?.observeProfile(command.userId)?.firstOrNull()
+        val favoriteProducts = catalogRepository?.observeFavoriteProducts()?.firstOrNull().orEmpty()
+        return MealPlansSnapshot(
+            plans = plans,
+            recipes = (myRecipes + favoriteRecipes).distinctBy { it.id },
+            initialPlan = command.initialPlanId?.let { id -> cached.firstOrNull { it.id == id } },
+            activePlanIds = settingsRepository?.settings?.value?.shownMealPlanIds.orEmpty(),
+            targets = PlanTargets(
+                calories = profile?.nutritionGoal?.targetCalories?.takeIf { it > 0 } ?: PlanTargets.DEFAULT_CALORIES,
+                dailyBudget = profile?.weeklyBudget?.takeIf { it > 0.0 }?.let { Money.fromRubles(it / DAYS_IN_WEEK) },
+            ),
+            favoriteIds = (favoriteRecipes.map { it.id.raw } + favoriteProducts.map { it.id.raw }).toSet(),
+        )
+    }
+
+    /** null — сервер не дал список планов, и показывать нужно сохранённое. */
+    private suspend fun readFresh(command: MealPlansCommand.LoadAll, saved: MealPlansSnapshot): MealPlansSnapshot? =
+        coroutineScope {
+            val plansDeferred = async {
+                if (command.clientPlansOnly) {
+                    placeFood.ownedPlans(command.userId, command.query)
+                } else {
+                    mealPlanRepository.searchMealPlans(
+                        MealPlanSearchCriteria(query = command.query, pageSize = 30),
+                    ).map { it.items }
+                }
+            }
+            val recipesDeferred = async {
+                recipeCatalogRepository.searchPublicRecipes(RecipeSearchCriteria(query = command.query, pageSize = 30))
+            }
+            val selectedDeferred = command.initialPlanId?.let { id -> async { mealPlanRepository.getMealPlanById(id) } }
+            val plansResult = plansDeferred.await()
+            val plans = plansResult.getOrElse { error ->
+                if (error is CancellationException) throw error
+                recipesDeferred.cancel()
+                selectedDeferred?.cancel()
+                return@coroutineScope null
+            }
+            val publicRecipes = recipesDeferred.await().getOrNull()?.items.orEmpty()
+            val selected = selectedDeferred?.await()?.getOrNull() ?: saved.initialPlan
+            saved.copy(
+                plans = plans,
+                recipes = (publicRecipes + saved.recipes).distinctBy { it.id },
+                initialPlan = selected,
+                isInitialPlanMissing = command.initialPlanId != null && selected == null &&
+                    plans.none { it.id == command.initialPlanId },
+            )
+        }
 
     private suspend fun copyPlan(command: MealPlansCommand.CopyPlan): MealPlansEvent {
         // В результатах поиска план может быть без блюд, поэтому он читается целиком.
@@ -131,71 +191,11 @@ class MealPlansCommandsFlowHandler(
         commands.collect { command ->
             when (command) {
                 is MealPlansCommand.LoadAll -> {
-                    val event = try {
-                        coroutineScope {
-                            val plansDeferred = async(dispatchers.io) { loadPlans(command) }
-                            val publicRecipesDeferred = async(dispatchers.io) {
-                                recipeCatalogRepository.searchPublicRecipes(
-                                    RecipeSearchCriteria(query = command.query, pageSize = 30),
-                                )
-                            }
-                            val localRecipesDeferred = async(dispatchers.io) {
-                                recipeCatalogRepository.observeMyRecipes().firstOrNull().orEmpty()
-                            }
-                            val selectedDeferred = command.initialPlanId?.let { id ->
-                                async(dispatchers.io) { mealPlanRepository.getMealPlanById(id) }
-                            }
-
-                            val loadedPlans = plansDeferred.await()
-                            val plansResult = loadedPlans.result
-                            val recipesResult = publicRecipesDeferred.await()
-                            val localRecipes = localRecipesDeferred.await()
-                            val selectedPlan = selectedDeferred?.await()?.getOrNull()
-                            val profile = withContext(dispatchers.io) {
-                                profileRepository?.observeProfile(command.userId)?.firstOrNull()
-                            }
-                            regionId = profile?.regionId
-                            val favorites = withContext(dispatchers.io) {
-                                val recipes = recipeRepository?.observeSavedRecipes()?.firstOrNull().orEmpty()
-                                val products = catalogRepository?.observeFavoriteProducts()?.firstOrNull().orEmpty()
-                                (recipes.map { it.id.raw } + products.map { it.id.raw }).toSet()
-                            }
-
-                            if (plansResult.isFailure && (command.clientPlansOnly || recipesResult.isFailure && localRecipes.isEmpty())) {
-                                val err = plansResult.exceptionOrNull()
-                                    ?: recipesResult.exceptionOrNull()
-                                    ?: IllegalStateException("Ошибка загрузки планов")
-                                if (err is CancellationException) throw err
-                                MealPlansEvent.Internal.LoadFailed(err)
-                            } else {
-                                val mergedRecipes = (recipesResult.getOrNull()?.items.orEmpty() + localRecipes)
-                                    .distinctBy { it.id }
-                                MealPlansEvent.Internal.DataLoaded(
-                                    MealPlansSnapshot(
-                                        plans = plansResult.getOrNull().orEmpty(),
-                                        recipes = mergedRecipes,
-                                        initialPlan = selectedPlan,
-                                        activePlanIds = settingsRepository?.settings?.value?.shownMealPlanIds.orEmpty(),
-                                        targets = PlanTargets(
-                                            calories = profile?.nutritionGoal?.targetCalories
-                                                ?.takeIf { it > 0 } ?: PlanTargets.DEFAULT_CALORIES,
-                                            dailyBudget = profile?.weeklyBudget?.takeIf { it > 0.0 }
-                                                ?.let { Money.fromRubles(it / DAYS_IN_WEEK) },
-                                        ),
-                                        favoriteIds = favorites,
-                                        isFromCache = loadedPlans.isFromCache,
-                                        isInitialPlanMissing = command.initialPlanId != null && selectedPlan == null &&
-                                            plansResult.getOrNull().orEmpty().none { it.id == command.initialPlanId },
-                                    ),
-                                )
-                            }
-                        }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        MealPlansEvent.Internal.LoadFailed(error)
+                    // Регион нужен ценам блюд и берётся из профиля на устройстве.
+                    regionId = withContext(dispatchers.io) {
+                        profileRepository?.observeProfile(command.userId)?.firstOrNull()?.regionId
                     }
-                    emit(event)
+                    emitAll(load(command))
                 }
 
                 is MealPlansCommand.CreatePlan -> {
@@ -470,6 +470,7 @@ class MealPlansCommandsFlowHandler(
 
     private companion object {
         const val DAYS_IN_WEEK = 7.0
+        const val SERVER_WAIT_MS = 6_000L
         const val DEFAULT_RECIPE_WEIGHT_GRAMS = 200.0
     }
 }

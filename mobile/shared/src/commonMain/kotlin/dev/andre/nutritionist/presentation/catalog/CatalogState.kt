@@ -70,6 +70,9 @@ data class CatalogState(
     val averagePriceItems: Map<ProductId, Price> = emptyMap(),
     val favoriteProducts: List<Product> = emptyList(),
     val favoriteRecipes: List<Recipe> = emptyList(),
+    /** Сохранённое на устройстве: показывается вместо поиска, когда связи нет. */
+    val deviceProducts: List<Product> = emptyList(),
+    val deviceRecipes: List<Recipe> = emptyList(),
     val favoriteProductIds: Set<ProductId> = emptySet(),
     /** Карточки, у которых уже есть копия пользователя. */
     val copiedProductIds: Set<ProductId> = emptySet(),
@@ -79,6 +82,16 @@ data class CatalogState(
     val authorNames: Map<UserId, String> = emptyMap(),
     val content: Content = Content.Loading,
 ) {
+    /** Вкладка поиска без связи. */
+    val showsDeviceItems: Boolean
+        get() = activeTab == CatalogTab.ALL_DISHES && content == Content.Offline
+
+    val offlineProducts: List<Product>
+        get() = (favoriteProducts + deviceProducts).distinctBy { it.id }
+
+    val offlineRecipes: List<Recipe>
+        get() = (favoriteRecipes + deviceRecipes).distinctBy { it.id }
+
     sealed interface Content {
         data object Loading : Content
         data object Offline : Content

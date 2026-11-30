@@ -43,6 +43,8 @@ data class CatalogUiState(
     val favoriteCount: Int = 0,
     val items: List<CatalogCardUiModel> = emptyList(),
     val content: Content = Content.Loading,
+    /** Пояснение, что вместо поиска показано сохранённое на устройстве. */
+    val offlineNotice: String? = null,
     /** Список пуст при выбранных диетических отметках: у большинства позиций они не заполнены. */
     val isEmptyWithDietTags: Boolean = false,
 ) {

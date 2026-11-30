@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlinx.datetime.LocalDate
@@ -85,19 +86,26 @@ class MealPlansFlowTest {
             dispatchers = dispatchers,
         )
 
-        val loaded = assertIs<MealPlansEvent.Internal.DataLoaded>(
-            handler.handle(flowOf(MealPlansCommand.LoadAll(me, "", null))).toList().single(),
-        )
+        val events = handler.handle(flowOf(MealPlansCommand.LoadAll(me, "", null))).toList()
 
+        // Сохранённое показано сразу, до ответа сервера.
+        val first = assertIs<MealPlansEvent.Internal.DataLoaded>(events.first())
+        assertEquals(listOf(own, shared), first.snapshot.plans)
+        assertFalse(first.snapshot.isFromCache)
+        val loaded = assertIs<MealPlansEvent.Internal.DataLoaded>(events.last())
         assertEquals(listOf(own, shared), loaded.snapshot.plans)
         assertTrue(loaded.snapshot.isFromCache)
         val next = MealPlansUpdate().update(MealPlansState(currentUserId = me), loaded)
         assertTrue(next.news.any { it is MealPlansNews.ShowSnackbar })
 
-        // Когда сохранять нечего, остаётся обычная ошибка загрузки.
+        // Когда сохранять нечего, это пустой список с возможностью создать план, а не ошибка.
         planRepo.cachedPlans.clear()
         val coachOnly = MealPlansCommand.LoadAll(me, "", null, clientPlansOnly = true)
-        assertIs<MealPlansEvent.Internal.LoadFailed>(handler.handle(flowOf(coachOnly)).toList().single())
+        val empty = assertIs<MealPlansEvent.Internal.DataLoaded>(handler.handle(flowOf(coachOnly)).toList().single())
+        assertTrue(empty.snapshot.plans.isEmpty())
+        assertTrue(empty.snapshot.isFromCache)
+        val shown = MealPlansUpdate().update(MealPlansState(currentUserId = me, clientPlansOnly = true), empty)
+        assertEquals(MealPlansState.Content.Loaded, shown.state?.content)
     }
 
     @Test

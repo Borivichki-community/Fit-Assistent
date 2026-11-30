@@ -66,6 +66,11 @@ sealed interface CatalogEvent {
 
         data class AuthorsResolved(val names: Map<UserId, String>) : Internal
         data class OnlineLoadFailed(val error: Throwable) : Internal
+        data class DeviceItemsUpdated(
+            val products: List<Product>,
+            val recipes: List<Recipe>,
+        ) : Internal
+
         data class FavoritesUpdated(
             val products: List<Product>,
             val recipes: List<Recipe>,
