@@ -145,9 +145,9 @@ class ClientDiaryCommandsFlowHandler(
                 it.rethrowCancellation()
                 return ClientDiaryEvent.Internal.AssignFailed(
                     if (it is DomainError.ValidationError) {
-                        "Этот рацион назначить нельзя: в нём должны быть блюда и от 1 до 30 дней"
+                        "Этот план назначить нельзя: в нём должны быть блюда и от 1 до 30 дней"
                     } else {
-                        "Не удалось назначить рацион"
+                        "Не удалось назначить план"
                     },
                 )
             }

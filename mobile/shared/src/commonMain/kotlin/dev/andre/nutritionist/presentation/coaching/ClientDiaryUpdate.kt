@@ -82,7 +82,7 @@ class ClientDiaryUpdate(
                 if (sheet.isSending) return
                 val planId = sheet.selectedPlanId
                 if (planId == null) {
-                    news(ClientDiaryNews.ShowSnackbar("Выберите рацион"))
+                    news(ClientDiaryNews.ShowSnackbar("Выберите план"))
                     return
                 }
                 state { copy(assignSheet = sheet.copy(isSending = true)) }
@@ -105,7 +105,7 @@ class ClientDiaryUpdate(
                 commands(
                     ClientDiaryCommand.SendFeedback(
                         link = link,
-                        text = "Рацион за ${DateFormatter.formatDayMonth(date)} одобрен",
+                        text = "План за ${DateFormatter.formatDayMonth(date)} одобрен",
                         // Один ключ на день: повторное нажатие не создаёт второй отзыв.
                         key = IdempotencyKey("approve-${link.id.raw}-$date"),
                         isApproval = true,
@@ -168,9 +168,9 @@ class ClientDiaryUpdate(
                 news(
                     ClientDiaryNews.ShowSnackbar(
                         if (event.accessTermFailed) {
-                            "Рацион отправлен, но срок доступа задать не удалось"
+                            "План отправлен, но срок доступа задать не удалось"
                         } else {
-                            "Рацион отправлен клиенту"
+                            "План отправлен клиенту"
                         },
                     ),
                 )
@@ -196,7 +196,7 @@ class ClientDiaryUpdate(
                 }
                 news(
                     ClientDiaryNews.ShowSnackbar(
-                        if (event.isApproval) "Рацион за день одобрен" else "Сообщение отправлено клиенту",
+                        if (event.isApproval) "План за день одобрен" else "Сообщение отправлено клиенту",
                     ),
                 )
             }

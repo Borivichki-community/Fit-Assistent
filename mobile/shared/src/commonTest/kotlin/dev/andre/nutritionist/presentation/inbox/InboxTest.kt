@@ -143,7 +143,7 @@ class InboxTest {
         assertEquals(listOf("Сегодня", "Вчера", "26 ноя"), days.map { it.label })
         val items = days.flatMap { it.items }
         assertEquals(listOf("08:05", "21:30", "12:00"), items.map { it.timeLabel })
-        assertEquals("Клиент принял рацион", items.first().title)
+        assertEquals("Клиент принял план", items.first().title)
         assertEquals("«План» · Клиент Анна", items.first().description)
     }
 

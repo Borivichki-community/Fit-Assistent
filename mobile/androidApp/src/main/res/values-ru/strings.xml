@@ -200,7 +200,7 @@
     <string name="role_client_title">Пользователь</string>
     <string name="role_client_desc">Отслеживайте питание, КБЖУ и бюджет на продукты</string>
     <string name="role_coach_title">Тренер</string>
-    <string name="role_coach_desc">Создавайте рационы и ведите учеников</string>
+    <string name="role_coach_desc">Создавайте планы и ведите учеников</string>
     <string name="role_badge_client">ПОЛЬЗОВАТЕЛЬ</string>
     <string name="role_badge_coach">ТРЕНЕР</string>
 
@@ -278,7 +278,7 @@
     <string name="coach_students_allow_diary">Запросить доступ к дневнику</string>
     <string name="coach_students_invite_btn">Пригласить ученика</string>
     <string name="coach_students_open_diary">Открыть дневник</string>
-    <string name="coach_students_assign_menu">Назначить рацион</string>
+    <string name="coach_students_assign_menu">Назначить план</string>
     <string name="coach_students_empty">Пока нет привязанных учеников</string>
 
     <string name="student_coaching_my_id_label">Мой ID ученика (передайте тренеру)</string>
@@ -297,12 +297,12 @@
     <string name="student_coaching_sent_waiting">Ждёт ответа тренера</string>
     <string name="student_coaching_withdraw">Отозвать заявку</string>
     <string name="student_coaching_empty_active">Пока нет тренера</string>
-    <string name="assigned_title">Рационы тренера</string>
+    <string name="assigned_title">Планы тренера</string>
     <string name="assigned_proposals">Предложение</string>
-    <string name="assigned_accepted">Принятый рацион</string>
+    <string name="assigned_accepted">Принятый план</string>
     <string name="assigned_access">Мой доступ</string>
-    <string name="assigned_empty">Тренер пока не назначил рацион</string>
-    <string name="assigned_accept">Принять рацион</string>
+    <string name="assigned_empty">Тренер пока не назначил план</string>
+    <string name="assigned_accept">Принять план</string>
     <string name="assigned_pick_date">Изменить дату</string>
     <string name="assigned_browse">Все доступные меню</string>
     <string name="assigned_refresh">Обновить</string>
@@ -551,10 +551,10 @@
     <string name="coach_client_diary">Дневник клиента</string>
     <string name="coach_client_meals">Приёмы пищи клиента</string>
     <string name="coach_client_fact_plan">ФАКТ / ПЛАН</string>
-    <string name="coach_client_assignments">Назначенные рационы</string>
+    <string name="coach_client_assignments">Назначенные планы</string>
     <string name="coach_client_withdraw_plan">Отозвать</string>
-    <string name="coach_client_approve_day">Одобрить рацион за день</string>
-    <string name="coach_assign_no_plans">У вас пока нет своих рационов. Составьте рацион в разделе «Мои планы».</string>
+    <string name="coach_client_approve_day">Одобрить план за день</string>
+    <string name="coach_assign_no_plans">У вас пока нет своих планов. Составьте план в разделе «Мои планы».</string>
     <string name="coach_assign_note">Комментарий клиенту</string>
     <string name="coach_assign_term">Срок доступа</string>
     <string name="coach_assign_send">Отправить клиенту</string>

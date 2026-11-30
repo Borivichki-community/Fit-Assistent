@@ -94,7 +94,7 @@ class AssignedPlansCommandsFlowHandler(
     private fun refreshFailed(error: Throwable): AssignedPlansEvent {
         if (error is CancellationException) throw error
         return AssignedPlansEvent.Internal.RefreshFailed(
-            "Нет связи с сервером: показаны сохранённые на устройстве рационы",
+            "Нет связи с сервером: показаны сохранённые на устройстве планы",
         )
     }
 
