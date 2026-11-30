@@ -100,6 +100,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             isPublic = state.visibility == ContentVisibility.PUBLIC,
             isFavorite = state.isFavorite,
             isDiaryEditMode = state.mealRecordId != null,
+            canPlanDiaryEntry = state.mealRecordId != null && state.recipeId != null,
             description = state.description,
             instructions = state.instructions,
             cookingSteps = steps,

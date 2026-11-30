@@ -254,6 +254,8 @@ class RecipeDetailUpdate :
                     return
                 }
                 val draft = buildDraftRecipe(state)
+                // «В планы» из записи дневника ничего не меняет ни в дневнике, ни в самой карточке.
+                val isOnlyPlanning = placement != null && state.mealRecordId != null
                 state { copy(content = ready.copy(isSaving = true)) }
                 commands(
                     RecipeDetailCommand.Save(
@@ -262,10 +264,10 @@ class RecipeDetailUpdate :
                         recipe = draft,
                         portionGrams = state.portionGrams,
                         mealType = state.targetMealType,
-                        originalMealRecord = state.originalMealRecord,
+                        originalMealRecord = state.originalMealRecord.takeUnless { isOnlyPlanning },
                         isFavorite = state.isFavorite,
                         placement = placement,
-                        persistDraft = state.isEditable,
+                        persistDraft = state.isEditable && !isOnlyPlanning,
                     ),
                 )
             }

@@ -121,6 +121,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             selectedMealType = state.targetMealType ?: MealType.LUNCH,
             initialDateEpochMs = state.dateEpochMs,
             isDiaryEditMode = state.mealRecordId != null,
+            canPlanDiaryEntry = state.mealRecordId != null && state.productId != null,
             content = uiContent,
         )
     }

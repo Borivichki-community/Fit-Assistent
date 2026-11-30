@@ -57,6 +57,8 @@ data class ProductDetailUiState(
     val selectedMealType: MealType = MealType.LUNCH,
     val initialDateEpochMs: Long = 0L,
     val isDiaryEditMode: Boolean = false,
+    /** Запись дневника ссылается на карточку, которую можно положить в план. */
+    val canPlanDiaryEntry: Boolean = false,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {

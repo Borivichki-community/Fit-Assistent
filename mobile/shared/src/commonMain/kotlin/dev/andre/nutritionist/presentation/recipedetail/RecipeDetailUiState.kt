@@ -29,6 +29,8 @@ data class RecipeDetailUiState(
     val isPublic: Boolean = false,
     val isFavorite: Boolean = false,
     val isDiaryEditMode: Boolean = false,
+    /** Запись дневника ссылается на карточку, которую можно положить в план. */
+    val canPlanDiaryEntry: Boolean = false,
     val description: String = "",
     val instructions: String = "",
     val cookingSteps: List<String> = emptyList(),
