@@ -52,7 +52,6 @@ data class ApplyDateUiModel(val date: LocalDate, val label: String, val isSelect
 data class PlanSectionUiModel(
     val section: DiaryMealSectionUiModel,
     val countLabel: String?,
-    val addLabel: String,
 )
 
 data class SelectedPlanUiModel(
