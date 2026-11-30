@@ -79,7 +79,6 @@ fun MealPlansAndPublishScreen(
                         header = content.header,
                         onBackClick = onBackClick,
                         onEditClick = { onEvent(MealPlansEvent.Ui.EditClicked) },
-                        onMenuClick = { onEvent(MealPlansEvent.Ui.MenuClicked) },
                     )
                     PlanTabsRow(
                         tabs = content.tabs,
@@ -131,7 +130,7 @@ private fun MealPlanContent(
                         plan.sections.firstOrNull()?.let { onEvent(MealPlansEvent.Ui.AddDishClicked(it.section.type)) }
                     },
                     onActivateClick = { onEvent(MealPlansEvent.Ui.SetActiveClicked(plan.id)) },
-                    onSettingsClick = { onEvent(MealPlansEvent.Ui.SettingsClicked) },
+                    onActionsClick = { onEvent(MealPlansEvent.Ui.MenuClicked) },
                 )
             }
             if (plan.days.isNotEmpty()) {

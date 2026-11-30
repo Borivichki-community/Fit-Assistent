@@ -278,6 +278,10 @@ private fun PlanMenuSheet(sheet: PlanSheetUiModel.Menu, onEvent: (MealPlansEvent
             )
         }
         if (sheet.canEdit) {
+            SecondaryAction(
+                label = stringResource(R.string.plans_access_settings),
+                onClick = { onEvent(MealPlansEvent.Ui.SettingsClicked) },
+            )
             if (sheet.isPublic) {
                 SecondaryAction(
                     label = stringResource(R.string.plans_unpublish),

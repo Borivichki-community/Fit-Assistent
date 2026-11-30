@@ -47,7 +47,7 @@ fun PlanSummaryCard(
     summary: PlanSummaryUiModel,
     onAddDishClick: () -> Unit,
     onActivateClick: () -> Unit,
-    onSettingsClick: () -> Unit,
+    onActionsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = FitThemeTokens.colors
@@ -111,14 +111,12 @@ fun PlanSummaryCard(
                         onClick = onActivateClick,
                     )
                 }
-                if (summary.canAddDish) {
-                    SquareAction(
-                        icon = FitIcons.Sliders,
-                        contentDescription = stringResource(R.string.plans_settings),
-                        highlighted = false,
-                        onClick = onSettingsClick,
-                    )
-                }
+                SquareAction(
+                    icon = FitIcons.Sliders,
+                    contentDescription = stringResource(R.string.plans_menu),
+                    highlighted = false,
+                    onClick = onActionsClick,
+                )
             }
 
             HorizontalDivider(color = tokens.glassBorderLevel1)
