@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.airecipe
 
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.MenuDraft
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import kotlinx.datetime.LocalDate
@@ -12,6 +13,10 @@ sealed interface AiRecipeCommand {
     data class RegenerateDay(val prompt: AiRecipePrompt, val day: Int, val excludedTitles: List<String>) : AiRecipeCommand
     data class AddPlanToDiary(val days: List<PlannedDay>) : AiRecipeCommand
     data object Cancel : AiRecipeCommand
+    data object LoadDraft : AiRecipeCommand
+    /** null — меню опустело, черновик больше не нужен. */
+    data class SaveDraft(val draft: MenuDraft?) : AiRecipeCommand
+    data object LoadOwnDishes : AiRecipeCommand
 }
 
 data class PlannedDay(val date: LocalDate, val meals: List<Recipe>)

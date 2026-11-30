@@ -16,6 +16,11 @@ import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
 import dev.andre.nutritionist.domain.usecase.MenuGenerationProgress
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import dev.andre.nutritionist.domain.model.MenuDraft
+import dev.andre.nutritionist.domain.repository.MenuDraftStore
+import dev.andre.nutritionist.domain.repository.RecipeRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.firstOrNull
@@ -44,6 +49,8 @@ class AiRecipeCommandsFlowHandler(
     private val recipeCatalog: RecipeCatalogRepository? = null,
     private val mealPlans: MealPlanRepository? = null,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val drafts: MenuDraftStore? = null,
+    private val savedRecipes: RecipeRepository? = null,
 ) : CommandsFlowHandler<AiRecipeCommand, AiRecipeEvent> {
     /** Сначала рецепт сохраняется: на несуществующий блюдо плана ссылаться не может. */
     private suspend fun addToPlan(recipe: Recipe, placement: MealPlanPlacement) {
@@ -73,6 +80,12 @@ class AiRecipeCommandsFlowHandler(
         commands.transformLatest { command ->
             when (command) {
                 AiRecipeCommand.Cancel -> Unit
+                AiRecipeCommand.LoadDraft -> userIdProvider?.getUserId()
+                    ?.let { drafts?.load(it) }
+                    ?.let { emit(AiRecipeEvent.Internal.DraftLoaded(it)) }
+                // Следующая команда не должна оборвать запись черновика на середине.
+                is AiRecipeCommand.SaveDraft -> withContext(NonCancellable) { storeDraft(command.draft) }
+                AiRecipeCommand.LoadOwnDishes -> emit(AiRecipeEvent.Internal.OwnDishesLoaded(ownDishes()))
                 is AiRecipeCommand.Generate -> flow<AiRecipeEvent> {
                     val prompt = command.prompt
                     val params = generationParams(prompt)
@@ -111,7 +124,14 @@ class AiRecipeCommandsFlowHandler(
                     )
                     emit(AiRecipeEvent.Internal.DayRegenerated(command.day, generated.meals, generated.isTemplate))
                 }.catch { emit(AiRecipeEvent.Internal.DayRegenerationFailed(it)) }.collect { emit(it) }
-                is AiRecipeCommand.AddPlanToDiary -> emit(addPlanToDiary(command.days))
+                is AiRecipeCommand.AddPlanToDiary -> {
+                    val result = addPlanToDiary(command.days)
+                    // Окно закрывается сразу после успеха, поэтому черновик убирается до сообщения о нём.
+                    if (result == AiRecipeEvent.Internal.PlanAddedToDiary) {
+                        withContext(NonCancellable) { storeDraft(null) }
+                    }
+                    emit(result)
+                }
                 is AiRecipeCommand.AddRecipeToPlan -> {
                     val event = try {
                         addToPlan(command.recipe, command.placement)
@@ -139,6 +159,20 @@ class AiRecipeCommandsFlowHandler(
             }
         }
     private fun normalizedTitle(title: String): String = title.trim().lowercase()
+
+    private suspend fun storeDraft(draft: MenuDraft?) {
+        val userId = userIdProvider?.getUserId() ?: return
+        if (draft == null) drafts?.clear(userId) else drafts?.save(userId, draft)
+    }
+
+    /** Свои и избранные рецепты с устройства: выбрать блюдо можно и без сети. */
+    private suspend fun ownDishes(): List<Recipe> {
+        val userId = userIdProvider?.getUserId()
+        val own = recipeCatalog?.observeMyRecipes()?.firstOrNull().orEmpty()
+            .filter { it.authorId == null || it.authorId == userId }
+        val saved = savedRecipes?.observeSavedRecipes()?.firstOrNull().orEmpty()
+        return (own + saved).distinctBy { it.id }.sortedBy { it.title.lowercase() }
+    }
 
     private suspend fun generationParams(prompt: AiRecipePrompt): GenerateBudgetMenuParams {
         val nutrition = prompt.nutritionTarget

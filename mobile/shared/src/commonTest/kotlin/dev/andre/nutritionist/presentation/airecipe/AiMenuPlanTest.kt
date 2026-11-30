@@ -1,6 +1,9 @@
 package dev.andre.nutritionist.presentation.airecipe
 
 import dev.andre.nutritionist.domain.model.MealPlan
+import dev.andre.nutritionist.domain.model.MenuDraft
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.repository.MenuDraftStore
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
@@ -147,6 +150,89 @@ class AiMenuPlanTest {
         )
         val recorded = diary.addedRecords.single().recordedAt.toLocalDateTime(TimeZone.UTC)
         assertEquals(monday to 12, recorded.date to recorded.hour)
+    }
+
+    @Test
+    fun `own dish joins a day and survives replacing it and regenerating all days`() {
+        val own = dish("Мой омлет")
+        val opened = result(listOf(dish("Каша")), listOf(dish("Суп")))
+            .copy(prompt = start.prompt.copy(planDates = listOf(monday, tuesday)))
+            .on(AiRecipeEvent.Ui.OwnDishClicked(1))
+            .on(AiRecipeEvent.Internal.OwnDishesLoaded(listOf(own, dish("Мой салат"))))
+            .on(AiRecipeEvent.Ui.OwnDishQueryChanged("омл"))
+            .on(AiRecipeEvent.Ui.OwnDishMealSelected(MealType.BREAKFAST))
+        val picker = requireNotNull(assertIs<AiRecipeUiState.Content.PlanSuccess>(mapper.map(opened).content).picker)
+        assertEquals(listOf("Мой омлет"), picker.dishes.map { it.title })
+
+        val picked = update.update(opened, AiRecipeEvent.Ui.OwnDishPicked(own.id))
+        val saved = assertIs<AiRecipeCommand.SaveDraft>(picked.commands.single())
+        assertEquals(setOf(own.id), saved.draft?.ownDishIds)
+        val added = requireNotNull(picked.state)
+        assertNull(plan(added).picker)
+        assertEquals(MealType.BREAKFAST, plan(added).days[1].last().mealType)
+
+        val replaced = added.on(AiRecipeEvent.Ui.PlanDayRegenerateClicked(1))
+            .on(AiRecipeEvent.Internal.DayRegenerated(1, listOf(dish("Рагу")), isTemplate = false))
+        assertEquals(listOf("Рагу", "Мой омлет"), plan(replaced).days[1].map { it.title })
+
+        val again = replaced.on(AiRecipeEvent.Ui.RegenerateClicked).on(
+            AiRecipeEvent.Internal.PlanGenerated(listOf(listOf(dish("Плов")), listOf(dish("Уха")))),
+        )
+        assertEquals(listOf(listOf("Плов"), listOf("Уха", "Мой омлет")), plan(again).days.map { day -> day.map { it.title } })
+        assertEquals(setOf(own.id), plan(again).ownDishIds)
+    }
+
+    @Test
+    fun `unfinished menu returns after reopening until a new one is asked`() = runTest {
+        val drafts = FakeMenuDraftStore()
+        val diary = FakeDiaryRepository()
+        val dispatchers = TestCoroutineDispatchers()
+        val catalog = FakeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(FakeRecipeRepository(), catalog, dispatchers),
+            catalog,
+            LogRecipeToDiaryUseCase(diary, dispatchers),
+            userIdProvider = { UserId("me") },
+            timeZone = TimeZone.UTC,
+            drafts = drafts,
+        )
+        suspend fun run(command: AiRecipeCommand) = handler.handle(flowOf(command)).toList()
+        val removed = update.update(
+            result(listOf(dish("Каша"), dish("Суп")), listOf(dish("Рагу"))).copy(
+                prompt = start.prompt.copy(query = "без свинины", planDates = listOf(monday, tuesday)),
+            ),
+            AiRecipeEvent.Ui.PlanMealRemoved(0, 0),
+        )
+        run(removed.commands.single())
+
+        assertEquals(AiRecipeCommand.LoadDraft, update.update(start, AiRecipeEvent.Ui.Opened).commands.single())
+        val loaded = run(AiRecipeCommand.LoadDraft).single()
+        val restored = start.on(loaded)
+
+        assertEquals(listOf("Суп", "Рагу"), plan(restored).days.flatten().map { it.title })
+        assertEquals(listOf(monday, tuesday), plan(restored).dates)
+        assertEquals("без свинины", restored.prompt.query)
+        val fresh = update.update(restored, AiRecipeEvent.Ui.NewMenuClicked)
+        assertEquals(AiRecipeState.Content.Configuring, fresh.state?.content)
+        run(fresh.commands.single())
+        assertTrue(run(AiRecipeCommand.LoadDraft).isEmpty())
+
+        // Добавленное в дневник меню черновиком больше не остаётся.
+        run(removed.commands.single())
+        run(AiRecipeCommand.AddPlanToDiary(listOf(PlannedDay(monday, listOf(dish("Суп"))))))
+        assertNull(drafts.load(UserId("me")))
+    }
+
+    private class FakeMenuDraftStore : MenuDraftStore {
+        private val stored = mutableMapOf<UserId, MenuDraft>()
+        override suspend fun load(userId: UserId): MenuDraft? = stored[userId]
+        override suspend fun save(userId: UserId, draft: MenuDraft) {
+            stored[userId] = draft
+        }
+
+        override suspend fun clear(userId: UserId) {
+            stored.remove(userId)
+        }
     }
 
     @Test
