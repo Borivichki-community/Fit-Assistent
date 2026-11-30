@@ -42,6 +42,8 @@ data class CatalogUiState(
     val favoriteCount: Int = 0,
     val items: List<CatalogCardUiModel> = emptyList(),
     val content: Content = Content.Loading,
+    /** Список пуст при выбранных диетических отметках: у большинства позиций они не заполнены. */
+    val isEmptyWithDietTags: Boolean = false,
 ) {
     sealed interface Content {
         data object Loading : Content

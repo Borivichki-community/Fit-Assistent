@@ -78,6 +78,7 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             favoriteCount = state.favoriteProductIds.size + state.favoriteRecipeIds.size,
             items = cards,
             content = uiContent,
+            isEmptyWithDietTags = uiContent == CatalogUiState.Content.Empty && state.nutritionFilter.tags.isNotEmpty(),
         )
     }
 
