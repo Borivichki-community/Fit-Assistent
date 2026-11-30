@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.assignedplans
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.Entitlement
 import dev.andre.nutritionist.domain.model.GrantSource
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.PlanAssignment
 import dev.andre.nutritionist.domain.model.PlanAssignmentId
 import dev.andre.nutritionist.domain.model.PlanAssignmentStatus
@@ -40,9 +41,16 @@ data class PlanProposalUi(
     val summaryLabel: String,
     val note: String,
     val dishes: List<String>,
+    /** То же по дням: показывается, когда план развернули. */
+    val days: List<ProposalDayUi>,
     val startDateLabel: String,
     val startDateUtcMillis: Long,
     val isBusy: Boolean,
+)
+
+data class ProposalDayUi(
+    val title: String,
+    val dishes: List<String>,
 )
 
 data class PlanDayChipUi(
@@ -108,10 +116,35 @@ class AssignedPlansUiStateMapper(
             dishes = assignment.plan.days.flatMap { day ->
                 day.items.map { "День ${day.dayNumber}: ${it.nameSnapshot}" }
             },
+            days = (1..assignment.plan.durationDays).map { number -> proposalDay(assignment, number) },
             startDateLabel = "Старт: ${DateFormatter.formatDayMonth(start)}",
             startDateUtcMillis = start.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
             isBusy = assignment.id in state.busy,
         )
+    }
+
+    private fun proposalDay(assignment: PlanAssignment, number: Int): ProposalDayUi {
+        val items = assignment.plan.days.firstOrNull { it.dayNumber == number }?.items.orEmpty()
+        val calories = items.sumOf { it.nutrition.calories }
+        return ProposalDayUi(
+            title = if (items.isEmpty()) {
+                "День $number · блюд нет"
+            } else {
+                "День $number · ${NutritionFormatter.formatCaloriesNumber(calories)} ккал"
+            },
+            dishes = items.sortedBy { it.mealSlot.ordinal }.map { item ->
+                "${item.mealSlot.toRussianTitle()}: ${item.nameSnapshot} · " +
+                    "${item.weightGrams.toInt()} г · " +
+                    "${NutritionFormatter.formatCaloriesNumber(item.nutrition.calories)} ккал"
+            },
+        )
+    }
+
+    private fun MealType.toRussianTitle(): String = when (this) {
+        MealType.BREAKFAST -> "Завтрак"
+        MealType.LUNCH -> "Обед"
+        MealType.DINNER -> "Ужин"
+        MealType.SNACK -> "Перекус"
     }
 
     private fun accepted(state: AssignedPlansState, assignment: PlanAssignment): AcceptedPlanUi {

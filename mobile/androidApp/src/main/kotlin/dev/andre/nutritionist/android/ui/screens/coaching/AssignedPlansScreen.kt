@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -114,12 +115,26 @@ private fun ProposalCard(
     onEvent: (AssignedPlansEvent.Ui) -> Unit,
 ) {
     var isPickingDate by remember(proposal.id) { mutableStateOf(false) }
+    var isExpanded by rememberSaveable(proposal.id.raw) { mutableStateOf(false) }
     FitSection(title = stringResource(R.string.assigned_proposals)) {
         PlanTitle(proposal.title, "${proposal.coachLabel} · ${proposal.summaryLabel}")
         if (proposal.note.isNotBlank()) Line(proposal.note)
-        proposal.dishes.take(PREVIEW_DISHES).forEach { Line(it) }
-        if (proposal.dishes.size > PREVIEW_DISHES) {
-            Line(stringResource(R.string.assigned_more_dishes, proposal.dishes.size - PREVIEW_DISHES))
+        if (isExpanded) {
+            proposal.days.forEach { day ->
+                PlanTitle(day.title, "")
+                day.dishes.forEach { Line(it) }
+            }
+        } else {
+            proposal.dishes.take(PREVIEW_DISHES).forEach { Line(it) }
+            if (proposal.dishes.size > PREVIEW_DISHES) {
+                Line(stringResource(R.string.assigned_more_dishes, proposal.dishes.size - PREVIEW_DISHES))
+            }
+        }
+        TextButton(
+            onClick = { isExpanded = !isExpanded },
+            modifier = Modifier.padding(horizontal = Spacing.extraSmall).testTag("proposal_expand"),
+        ) {
+            Text(stringResource(if (isExpanded) R.string.assigned_collapse else R.string.assigned_expand))
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium),
@@ -231,11 +246,13 @@ private fun PlanTitle(
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.small)) {
         Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (subtitle.isNotEmpty()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -310,6 +310,8 @@
     <string name="assigned_pick_date">Изменить дату</string>
     <string name="assigned_browse">Все доступные меню</string>
     <string name="assigned_refresh">Обновить</string>
+    <string name="assigned_expand">Показать по дням</string>
+    <string name="assigned_collapse">Свернуть</string>
     <string name="assigned_more_dishes">Ещё блюд: %1$d</string>
 
 

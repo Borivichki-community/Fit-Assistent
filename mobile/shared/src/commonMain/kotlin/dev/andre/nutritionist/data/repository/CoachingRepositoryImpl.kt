@@ -17,6 +17,9 @@ import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.auth.UserIdProvider
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.repository.CoachLinkCache
 import dev.andre.nutritionist.domain.repository.CoachingRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -26,6 +29,8 @@ class CoachingRepositoryImpl(
     private val remoteDataSource: RecipeRemoteDataSource,
     private val coaching: CoachingRemoteDataSource,
     private val dispatchers: CoroutineDispatchers,
+    private val linkCache: CoachLinkCache? = null,
+    private val userIdProvider: UserIdProvider? = null,
 ) : CoachingRepository {
     override suspend fun requestCoach(coachId: UserId, canViewDiary: Boolean): Result<CoachStudentLink> =
         coaching.requestCoach(coachId, canViewDiary)
@@ -59,9 +64,17 @@ class CoachingRepositoryImpl(
 
     override suspend fun getCoachLinks(statusFilter: CoachLinkStatus?): Result<List<CoachStudentLink>> =
         withContext(dispatchers.io) {
+            val user = userIdProvider?.getUserId()
             remoteDataSource.listCoachLinks(statusFilter)
-                .onFailure { error ->
+                .onSuccess { links ->
+                    // Сохраняется только полный список: отобранный по статусу его не заменяет.
+                    if (statusFilter == null && user != null) linkCache?.write(user, links)
+                }
+                .recoverCatching { error ->
                     if (error is CancellationException) throw error
+                    if (error !is DomainError.NetworkUnavailable || user == null) throw error
+                    val saved = linkCache?.read(user) ?: throw error
+                    saved.filter { statusFilter == null || it.status == statusFilter }
                 }
         }
 
