@@ -56,6 +56,9 @@ class MealPlanEntity(
     val likesCount: Int = 0,
     @Column(name = "copies_count", nullable = false, insertable = false, updatable = false)
     val copiesCount: Int = 0,
+    /** Клиент, которому тренер составил план; null — общий или личный план. Не меняется. */
+    @Column(name = "client_id", length = 64, updatable = false)
+    val clientId: String? = null,
     @OneToMany(
         mappedBy = "plan",
         cascade = [CascadeType.ALL],

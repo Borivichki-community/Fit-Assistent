@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.dashboard
 
+import dev.andre.nutritionist.domain.model.isCoachingPlanOf
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.data.local.DiaryInitialSeeder
 import dev.andre.nutritionist.domain.calculator.DailyNutritionBalanceCalculator
@@ -186,9 +187,13 @@ class DiaryCommandsFlowHandler(
             plans.observeCachedMealPlans(),
         ) { shownIds, cached ->
             val visible = cached.filter { plan ->
-                plan.authorId == userId ||
-                    plan.visibility == ContentVisibility.PUBLIC ||
-                    plan.accessMode == AccessMode.COACH_ASSIGNED
+                // Планы, составленные тренером клиентам, в его собственный дневник не попадают.
+                (userId == null || !plan.isCoachingPlanOf(userId)) &&
+                    (
+                        plan.authorId == userId ||
+                            plan.visibility == ContentVisibility.PUBLIC ||
+                            plan.accessMode == AccessMode.COACH_ASSIGNED
+                    )
             }
             DiaryEvent.Internal.PlansLoaded(
                 shown = shownIds.mapNotNull { id -> visible.firstOrNull { it.id == id } },

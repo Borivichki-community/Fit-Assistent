@@ -28,6 +28,7 @@ sealed interface MealPlansCommand {
         val accessMode: AccessMode,
         val priceMinor: Long,
         val visibility: ContentVisibility,
+        val clientId: UserId? = null,
     ) : MealPlansCommand
 
     data class UpdatePlan(val plan: MealPlanTemplate, val message: String?) : MealPlansCommand
@@ -47,6 +48,7 @@ sealed interface MealPlansCommand {
     data class ApplyPlanToDates(val plan: MealPlanTemplate, val dates: List<LocalDate>) : MealPlansCommand
     data class CopyPlan(val userId: UserId, val isCoach: Boolean, val planId: MealPlanTemplateId) : MealPlansCommand
     data class PublishRecipe(val recipeId: RecipeId) : MealPlansCommand
+    data class CopyToClient(val planId: MealPlanTemplateId, val clientId: UserId) : MealPlansCommand
     data class ForkRecipe(val recipeId: RecipeId) : MealPlansCommand
     data class LogRecipeToDiary(val recipe: Recipe) : MealPlansCommand
     data class CreateQuickRecipe(val authorId: UserId, val isCoach: Boolean) : MealPlansCommand

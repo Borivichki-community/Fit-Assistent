@@ -87,8 +87,16 @@ class ClientDiaryUpdate(
                     return
                 }
                 state { copy(assignSheet = sheet.copy(isSending = true)) }
+                val isShared = state.client.plans.any { it.id == planId && it.clientId == null }
                 commands(
-                    ClientDiaryCommand.Assign(link, planId, sheet.note.trim(), sheet.startDate, sheet.accessDays),
+                    ClientDiaryCommand.Assign(
+                        link,
+                        planId,
+                        sheet.note.trim(),
+                        sheet.startDate,
+                        sheet.accessDays,
+                        isShared,
+                    ),
                 )
             }
 
@@ -194,7 +202,9 @@ class ClientDiaryUpdate(
             }
 
             is ClientDiaryEvent.Internal.AssignFailed -> {
-                editSheet { it.copy(isSending = false) }
+                val copy = event.copy
+                if (copy != null) state { copy(client = client.copy(plans = listOf(copy) + client.plans)) }
+                editSheet { it.copy(isSending = false, selectedPlanId = copy?.id ?: it.selectedPlanId) }
                 news(ClientDiaryNews.ShowSnackbar(event.message))
             }
 

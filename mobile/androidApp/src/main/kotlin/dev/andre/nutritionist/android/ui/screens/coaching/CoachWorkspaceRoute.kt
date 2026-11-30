@@ -62,10 +62,19 @@ internal fun CoachWorkspaceRoute(
     var page by rememberSaveable { mutableStateOf(CoachingPage.CLIENTS) }
     var selectedStudent by rememberSaveable { mutableStateOf<String?>(null) }
     var assignOnOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = page == CoachingPage.CLIENTS && selectedStudent != null) { selectedStudent = null }
+    var showClientPlans by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = page == CoachingPage.CLIENTS && selectedStudent != null) {
+        if (showClientPlans) showClientPlans = false else selectedStudent = null
+    }
     Scaffold(
         bottomBar = {
-            CoachingWorkspaceNavigation(page = page, onPageSelected = { page = it })
+            CoachingWorkspaceNavigation(
+                page = page,
+                onPageSelected = {
+                    showClientPlans = false
+                    page = it
+                },
+            )
         },
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
@@ -85,12 +94,29 @@ internal fun CoachWorkspaceRoute(
                         onNotificationsClick = onNotificationsClick,
                         viewModel = studentsViewModel,
                     )
+                } else if (showClientPlans) {
+                    MealPlansAndPublishRoute(
+                        userId = coachUserId,
+                        isCoach = true,
+                        initialPlanId = null,
+                        onBackClick = { showClientPlans = false },
+                        modifier = contentModifier,
+                        onOpenRecipe = onOpenRecipe,
+                        onOpenProduct = onOpenProduct,
+                        clientPlansOnly = true,
+                        clientId = UserId(student),
+                        // У каждого клиента свой список и свой выбранный план.
+                        viewModel = koinViewModel(key = "client_plans_$student"),
+                    )
                 } else {
                     ClientDiaryRoute(
                         coachId = coachUserId,
                         studentId = UserId(student),
                         onBackClick = { selectedStudent = null },
-                        onNavigateToMealPlans = { page = CoachingPage.PLANS },
+                        onNavigateToMealPlans = {
+                            assignOnOpen = false
+                            showClientPlans = true
+                        },
                         modifier = contentModifier,
                         openAssign = assignOnOpen,
                         onOpenRecipe = onOpenRecipe,
@@ -144,7 +170,11 @@ internal fun CoachingWorkspaceNavigation(
                 val (icon, title) = when (destination) {
                     CoachingPage.CLIENTS -> FitIcons.Coach to if (isCoach) R.string.coaching_mode_coach_title
                     else R.string.coaching_mode_student_title
-                    CoachingPage.PLANS -> FitIcons.Meals to R.string.coaching_workspace_plans_tab
+                    CoachingPage.PLANS -> FitIcons.Meals to if (isCoach) {
+                        R.string.coach_shared_plans_tab
+                    } else {
+                        R.string.coaching_workspace_plans_tab
+                    }
                     CoachingPage.PROFILE -> if (isCoach) {
                         FitIcons.Profile to R.string.coach_workspace_profile_tab
                     } else {

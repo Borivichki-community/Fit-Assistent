@@ -215,6 +215,7 @@ object RecipeCatalogDtoMapper {
             version = version,
             createdAt = createdAt?.toInstantOrNull(),
             updatedAt = updatedAt?.toInstantOrNull(),
+            clientId = clientId.takeIf { it.isNotBlank() }?.let(::UserId),
         )
     }
 
@@ -243,6 +244,7 @@ object RecipeCatalogDtoMapper {
         accessMode = accessMode.toProto(),
         priceAmountMinor = price.amountMinor,
         currency = currency,
+        clientId = clientId?.raw.orEmpty(),
         items = days.flatMap { day -> day.items.map { it.toProto(id.raw) } },
     )
 

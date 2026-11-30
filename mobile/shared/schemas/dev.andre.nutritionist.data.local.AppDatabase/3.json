@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "database": {
-    "version": 2,
-    "identityHash": "4b73dc1b53095664fa326d642a2c8817",
+    "version": 3,
+    "identityHash": "6b1b09f4026910e1cf095537fc586ba2",
     "entities": [
       {
         "tableName": "profiles",
@@ -456,7 +456,7 @@
       },
       {
         "tableName": "local_meal_plans",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `author_id` TEXT NOT NULL, `author_type` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT, `duration_days` INTEGER NOT NULL, `visibility` TEXT NOT NULL, `access_mode` TEXT NOT NULL, `price_amount_minor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `avg_daily_calories` REAL NOT NULL, `avg_daily_proteins` REAL NOT NULL, `avg_daily_fats` REAL NOT NULL, `avg_daily_carbs` REAL NOT NULL, `sync_status` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, `pending_key` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `author_id` TEXT NOT NULL, `author_type` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT, `duration_days` INTEGER NOT NULL, `visibility` TEXT NOT NULL, `access_mode` TEXT NOT NULL, `price_amount_minor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `avg_daily_calories` REAL NOT NULL, `avg_daily_proteins` REAL NOT NULL, `avg_daily_fats` REAL NOT NULL, `avg_daily_carbs` REAL NOT NULL, `sync_status` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, `pending_key` TEXT, `client_id` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -556,6 +556,11 @@
           {
             "fieldPath": "pendingKey",
             "columnName": "pending_key",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "clientId",
+            "columnName": "client_id",
             "affinity": "TEXT"
           }
         ],
@@ -1568,7 +1573,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4b73dc1b53095664fa326d642a2c8817')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6b1b09f4026910e1cf095537fc586ba2')"
     ]
   }
 }

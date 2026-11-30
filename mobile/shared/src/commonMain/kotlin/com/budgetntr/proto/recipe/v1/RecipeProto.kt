@@ -279,6 +279,7 @@ data class MealPlanTemplateDtoProto(
     val items: List<MealPlanItemDtoProto> = emptyList(),
     val likesCount: Int = 0,
     val copiesCount: Int = 0,
+    val clientId: String = "",
 )
 
 data class CoachStudentLinkDtoProto(
@@ -457,6 +458,7 @@ data class CreateMealPlanRequest(
     val priceAmountMinor: Long = 0L,
     val currency: String = "RUB",
     val items: List<MealPlanItemDtoProto> = emptyList(),
+    val clientId: String = "",
 )
 
 data class CreateMealPlanResponse(

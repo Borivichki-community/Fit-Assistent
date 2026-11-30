@@ -350,6 +350,7 @@ internal object RecipeCatalogWireCodec {
         for (item in value.items) {
             cos.writeByteArray(18, mealPlanItemToBytes(item))
         }
+        if (value.clientId.isNotEmpty()) cos.writeString(21, value.clientId)
     }
 
     fun mealPlanTemplateFromBytes(bytes: ByteArray): MealPlanTemplateDtoProto {
@@ -374,6 +375,7 @@ internal object RecipeCatalogWireCodec {
         val items = mutableListOf<MealPlanItemDtoProto>()
         var likesCount = 0
         var copiesCount = 0
+        var clientId = ""
 
         while (true) {
             val tag = cis.readTag()
@@ -399,6 +401,7 @@ internal object RecipeCatalogWireCodec {
                 (18 shl 3) or 2 -> items.add(mealPlanItemFromBytes(cis.readByteArray()))
                 (19 shl 3) or 0 -> likesCount = cis.readInt32()
                 (20 shl 3) or 0 -> copiesCount = cis.readInt32()
+                (21 shl 3) or 2 -> clientId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -423,6 +426,7 @@ internal object RecipeCatalogWireCodec {
             items = items,
             likesCount = likesCount,
             copiesCount = copiesCount,
+            clientId = clientId,
         )
     }
 
@@ -1082,6 +1086,7 @@ internal object CreateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<Cr
         if (value.priceAmountMinor != 0L) cos.writeInt64(6, value.priceAmountMinor)
         if (value.currency.isNotEmpty()) cos.writeString(7, value.currency)
         for (item in value.items) cos.writeByteArray(8, RecipeCatalogWireCodec.mealPlanItemToBytes(item))
+        if (value.clientId.isNotEmpty()) cos.writeString(9, value.clientId)
     }
 
     override fun parse(stream: InputStream): CreateMealPlanRequest {
@@ -1094,6 +1099,7 @@ internal object CreateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<Cr
         var priceAmountMinor = 0L
         var currency = "RUB"
         val items = mutableListOf<MealPlanItemDtoProto>()
+        var clientId = ""
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -1106,10 +1112,21 @@ internal object CreateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<Cr
                 (6 shl 3) or 0 -> priceAmountMinor = cis.readInt64()
                 (7 shl 3) or 2 -> currency = cis.readString()
                 (8 shl 3) or 2 -> items.add(RecipeCatalogWireCodec.mealPlanItemFromBytes(cis.readByteArray()))
+                (9 shl 3) or 2 -> clientId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
-        return CreateMealPlanRequest(title, description, durationDays, visibility, accessMode, priceAmountMinor, currency, items)
+        return CreateMealPlanRequest(
+            title = title,
+            description = description,
+            durationDays = durationDays,
+            visibility = visibility,
+            accessMode = accessMode,
+            priceAmountMinor = priceAmountMinor,
+            currency = currency,
+            items = items,
+            clientId = clientId,
+        )
     }
 }
 

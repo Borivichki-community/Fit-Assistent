@@ -485,6 +485,8 @@ message MealPlanTemplateProto {
   // Readers who liked and copied the plan; they raise it in search results.
   int32 likes_count = 19;
   int32 copies_count = 20;
+  // The client this plan was made for; empty for a shared or a personal plan.
+  string client_id = 21;
 }
 
 // CoachStudentLinkProto represents relationship between coach and student.
@@ -709,6 +711,8 @@ message CreateMealPlanRequest {
   int64 price_amount_minor = 6;
   string currency = 7;
   repeated MealPlanItemProto items = 8;
+  // A client of the calling coach; such a plan is closed and assigned by the coach only.
+  string client_id = 9;
 }
 
 // CreateMealPlanResponse returns the newly created meal plan template.

@@ -508,7 +508,7 @@ fun AppNavHost(
                 studentId = UserId(Uri.decode(rawStudentId)),
                 onBackClick = navController.rememberBack(),
                 onNavigateToMealPlans = {
-                    navController.navigateOnce(AppDestination.MealPlans().route)
+                    navController.navigateOnce(AppDestination.CoachStudents.route)
                 },
                 onOpenRecipe = { recipeId ->
                     navController.navigateOnce(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)

@@ -626,4 +626,7 @@
     <string name="coach_card_title">Анкета тренера</string>
     <string name="coach_card_listed">Показывать меня в списке тренеров</string>
     <string name="coach_card_save">Сохранить анкету</string>
+    <string name="plans_add_shared">Добавить из общих планов</string>
+    <string name="coach_shared_plans_tab">Общие планы</string>
+    <string name="coach_client_plans">Планы клиента</string>
 </resources>

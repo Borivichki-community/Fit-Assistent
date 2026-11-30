@@ -5,6 +5,7 @@ import dev.andre.nutritionist.recipe.infrastructure.grpc.client.CatalogClient
 import dev.andre.nutritionist.recipe.infrastructure.security.AuthContext
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanEntity
 import dev.andre.nutritionist.recipe.persistence.entity.MealPlanItemEntity
+import dev.andre.nutritionist.recipe.persistence.repository.CoachStudentLinkRepository
 import dev.andre.nutritionist.recipe.persistence.repository.KeysetSearchResult
 import dev.andre.nutritionist.recipe.persistence.repository.MealPlanRepository
 import dev.andre.nutritionist.recipe.persistence.repository.MealPlanSearchCriteria
@@ -25,6 +26,7 @@ class MealPlanService(
     private val coachingAccessService: CoachingAccessService,
     private val catalogClient: CatalogClient,
     private val trustedAuthors: TrustedAuthorRepository,
+    private val coachLinks: CoachStudentLinkRepository,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -127,14 +129,20 @@ class MealPlanService(
         currency: String,
         items: List<MealPlanItemProto>,
         authContext: AuthContext,
+        clientId: String = "",
     ): MealPlanEntity {
         val currentUserId = checkNotNull(authContext.userId) { "Authentication required to create meal plan" }
         require(title.isNotBlank()) { "Meal plan title must not be blank" }
         requireDuration(durationDays, items)
+        val client = clientId.trim().ifEmpty { null }
+        if (client != null) requireClient(currentUserId, client)
 
         val authorType = if (authContext.hasRole(AuthContext.ROLE_COACH)) "COACH" else "USER"
-        val cleanVisibility = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { "PRIVATE" }
-        val cleanAccessMode = accessMode.removePrefix("ACCESS_MODE_").ifBlank { "FREE" }
+        // План клиента виден только тренеру, а клиенту открывается назначением.
+        val cleanVisibility =
+            if (client != null) "PRIVATE" else visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { "PRIVATE" }
+        val cleanAccessMode =
+            if (client != null) COACH_ASSIGNED else accessMode.removePrefix("ACCESS_MODE_").ifBlank { "FREE" }
 
         val plan =
             MealPlanEntity(
@@ -148,6 +156,7 @@ class MealPlanService(
                 accessMode = cleanAccessMode,
                 priceAmountMinor = priceAmountMinor,
                 currency = currency.ifBlank { "RUB" },
+                clientId = client,
                 createdAt = Instant.now(),
                 updatedAt = Instant.now(),
             )
@@ -187,6 +196,10 @@ class MealPlanService(
         val wasPublic = plan.visibility == "PUBLIC"
         plan.visibility = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { plan.visibility }
         plan.accessMode = accessMode.removePrefix("ACCESS_MODE_").ifBlank { plan.accessMode }
+        if (plan.clientId != null) {
+            plan.visibility = "PRIVATE"
+            plan.accessMode = COACH_ASSIGNED
+        }
         plan.priceAmountMinor = priceAmountMinor
         plan.currency = currency.ifBlank { plan.currency }
         plan.updatedAt = Instant.now()
@@ -214,6 +227,16 @@ class MealPlanService(
         mealPlanRepository.delete(plan)
         logger.info("Deleted meal plan id={}", planId)
         return true
+    }
+
+    private fun requireClient(
+        coachId: String,
+        clientId: String,
+    ) {
+        val link = coachLinks.findByCoachIdAndStudentId(coachId, clientId)
+        if (link?.status != CoachLinkService.ACTIVE) {
+            throw SecurityException("A plan can be made only for your active client")
+        }
     }
 
     private fun requireDuration(
@@ -291,5 +314,6 @@ class MealPlanService(
 
     companion object {
         val DURATION_DAYS = 1..30
+        private const val COACH_ASSIGNED = "COACH_ASSIGNED"
     }
 }

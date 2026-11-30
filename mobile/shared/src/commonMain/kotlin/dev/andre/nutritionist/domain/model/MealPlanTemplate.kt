@@ -59,4 +59,6 @@ data class MealPlanTemplate(
     val version: Long = 0L,
     val createdAt: Instant? = null,
     val updatedAt: Instant? = null,
+    /** Клиент, которому тренер составил план; null — общий или личный план. */
+    val clientId: UserId? = null,
 )

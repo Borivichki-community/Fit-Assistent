@@ -55,6 +55,7 @@ object MealPlanEntityMapper {
             days = days,
             updatedAt = Instant.fromEpochMilliseconds(plan.updatedAtEpochMs),
             isPendingSync = plan.syncStatus == SyncStatus.PENDING.name,
+            clientId = plan.clientId?.let(::UserId),
         )
     }
 
@@ -96,6 +97,7 @@ object MealPlanEntityMapper {
         avgDailyCarbs = avgDailyNutrition.carbs,
         syncStatus = syncStatus.toDbName(),
         updatedAtEpochMs = (updatedAt ?: now).toEpochMilliseconds(),
+        clientId = clientId?.raw,
     )
 
     fun MealPlanTemplate.toItemEntities(): List<LocalMealPlanItemEntity> =

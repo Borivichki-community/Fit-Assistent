@@ -28,6 +28,7 @@ data class LocalMealPlanEntity(
     @ColumnInfo(name = "updated_at") val updatedAtEpochMs: Long = 0L,
     /** Ключ идемпотентности неотправленного изменения: повтор идёт с ним же. */
     @ColumnInfo(name = "pending_key") val pendingKey: String? = null,
+    @ColumnInfo(name = "client_id") val clientId: String? = null,
 )
 
 @Entity(

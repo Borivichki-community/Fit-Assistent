@@ -575,4 +575,10 @@
         </createTable>
     </changeSet>
 
+    <changeSet id="baseline-client-plans" author="recipe">
+        <addColumn tableName="meal_plans">
+            <column name="client_id" type="VARCHAR(64)"/>
+        </addColumn>
+    </changeSet>
+
 </databaseChangeLog>

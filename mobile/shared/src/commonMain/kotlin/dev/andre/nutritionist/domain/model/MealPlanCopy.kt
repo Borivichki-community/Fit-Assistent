@@ -21,7 +21,24 @@ fun MealPlanTemplate.copyFor(
     version = 0L,
     createdAt = null,
     updatedAt = null,
+    clientId = null,
     days = days.map { day ->
         day.copy(items = day.items.map { it.copy(id = MealPlanItemId(Uuid.random().toString()), planId = newId) })
     },
+)
+
+/**
+ * План тренера для клиентов — общий или составленный одному из них. Его место в разделе «Клиенты»:
+ * в личных планах тренера и в его дневнике такого плана нет.
+ */
+fun MealPlanTemplate.isCoachingPlanOf(userId: UserId): Boolean =
+    authorId == userId && accessMode == AccessMode.COACH_ASSIGNED
+
+/** Копия плана тренера для одного клиента: общий план от неё не меняется. */
+fun MealPlanTemplate.copyForClient(
+    client: UserId,
+    newId: MealPlanTemplateId = MealPlanTemplateId(Uuid.random().toString()),
+): MealPlanTemplate = copyFor(authorId, authorType, newId).copy(
+    accessMode = AccessMode.COACH_ASSIGNED,
+    clientId = client,
 )

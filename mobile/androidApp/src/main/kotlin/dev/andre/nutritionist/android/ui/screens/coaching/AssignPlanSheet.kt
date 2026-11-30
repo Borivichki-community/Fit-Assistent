@@ -73,7 +73,7 @@ internal fun AssignPlanSheet(
                     onClick = { onEvent(ClientDiaryEvent.Ui.OpenPlans) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(stringResource(R.string.coaching_mode_plans_title))
+                    Text(stringResource(R.string.coach_client_plans))
                 }
             }
             sheet.plans.forEach { plan ->
