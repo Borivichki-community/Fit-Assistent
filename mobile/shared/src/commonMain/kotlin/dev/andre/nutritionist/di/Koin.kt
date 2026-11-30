@@ -242,7 +242,15 @@ val dataModule: Module = module {
             syncScheduler = getOrNull(),
         )
     }
-    single<SocialRepository> { SocialRepositoryImpl(client = get(), dispatchers = get()) }
+    single<SocialRepository> {
+        SocialRepositoryImpl(
+            client = get(),
+            dispatchers = get(),
+            settings = getOrNull(),
+            userIdProvider = getOrNull(),
+            syncScheduler = getOrNull(),
+        )
+    }
     single<PhotoRepository> {
         PhotoRepositoryImpl(
             client = get(),

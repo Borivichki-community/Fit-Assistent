@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.settings.SavedVisibility
 
 /** Несекретные настройки устройства; токены авторизации хранятся отдельно в Keystore. */
 class SharedPreferencesAppSettingsRepository(
@@ -55,6 +57,14 @@ class SharedPreferencesAppSettingsRepository(
             systemAlertsEnabled = preferences.getBoolean(KEY_ALERTS, defaults.systemAlertsEnabled),
             announcedNotificationKeys = preferences.getStringSet(KEY_ANNOUNCED, null).orEmpty().toSet(),
             notificationPermissionAsked = preferences.getBoolean(KEY_PERMISSION_ASKED, false),
+            profileVisibility = preferences.getString(KEY_VISIBILITY_USER, null)?.let { userId ->
+                SavedVisibility(
+                    userId = UserId(userId),
+                    isOpen = preferences.getBoolean(KEY_VISIBILITY_OPEN, true),
+                    followersCount = preferences.getLong(KEY_VISIBILITY_FOLLOWERS, 0L),
+                    isPending = preferences.getBoolean(KEY_VISIBILITY_PENDING, false),
+                )
+            },
             inboxSeenAt = preferences.getStringSet(KEY_INBOX_SEEN, null).orEmpty()
                 .mapNotNull { entry ->
                     val time = entry.substringAfterLast(SEEN_SEPARATOR).toLongOrNull()
@@ -78,6 +88,13 @@ class SharedPreferencesAppSettingsRepository(
                 KEY_INBOX_SEEN,
                 settings.inboxSeenAt.map { (userId, time) -> "$userId$SEEN_SEPARATOR$time" }.toSet(),
             )
+            .apply {
+                val visibility = settings.profileVisibility ?: return@apply
+                putString(KEY_VISIBILITY_USER, visibility.userId.raw)
+                putBoolean(KEY_VISIBILITY_OPEN, visibility.isOpen)
+                putLong(KEY_VISIBILITY_FOLLOWERS, visibility.followersCount)
+                putBoolean(KEY_VISIBILITY_PENDING, visibility.isPending)
+            }
             .commit()
     }
 
@@ -94,5 +111,9 @@ class SharedPreferencesAppSettingsRepository(
         const val KEY_INBOX_SEEN = "inbox_seen_at"
         const val KEY_PERMISSION_ASKED = "notification_permission_asked"
         const val SEEN_SEPARATOR = '|'
+        const val KEY_VISIBILITY_USER = "visibility_user"
+        const val KEY_VISIBILITY_OPEN = "visibility_open"
+        const val KEY_VISIBILITY_FOLLOWERS = "visibility_followers"
+        const val KEY_VISIBILITY_PENDING = "visibility_pending"
     }
 }

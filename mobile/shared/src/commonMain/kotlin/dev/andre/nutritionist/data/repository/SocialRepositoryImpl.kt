@@ -12,10 +12,18 @@ import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import dev.andre.nutritionist.domain.auth.UserIdProvider
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.settings.AppSettingsRepository
+import dev.andre.nutritionist.domain.settings.SavedVisibility
+import dev.andre.nutritionist.domain.sync.SyncScheduler
 
 class SocialRepositoryImpl(
     private val client: SocialGrpcServiceClient,
     private val dispatchers: CoroutineDispatchers,
+    private val settings: AppSettingsRepository? = null,
+    private val userIdProvider: UserIdProvider? = null,
+    private val syncScheduler: SyncScheduler? = null,
 ) : SocialRepository {
 
     override suspend fun getPublicProfiles(userIds: List<UserId>): Result<List<PublicProfile>> = call {
@@ -25,8 +33,55 @@ class SocialRepositoryImpl(
         }
     }
 
-    override suspend fun updateMyPublicProfile(displayName: String?, isOpen: Boolean?): Result<PublicProfile> = call {
-        client.updatePublicProfile(UpdatePublicProfileRequest(displayName, isOpen)).toDomain()
+    /** Без связи отдаёт запомненную видимость, а её изменение ставит в очередь. */
+    override suspend fun updateMyPublicProfile(displayName: String?, isOpen: Boolean?): Result<PublicProfile> {
+        val saved = savedVisibility()
+        val queued = saved?.takeIf { it.isPending }?.isOpen
+        return call {
+            client.updatePublicProfile(UpdatePublicProfileRequest(displayName, isOpen ?: queued)).toDomain()
+        }.onSuccess { remember(it) }.recoverCatching { error ->
+            if (saved == null) throw error
+            val shown = if (isOpen == null) {
+                saved
+            } else {
+                if (error !is DomainError.NetworkUnavailable) throw error
+                saved.copy(isOpen = isOpen, isPending = true).also {
+                    store(it)
+                    syncScheduler?.scheduleDiarySync()
+                }
+            }
+            PublicProfile(
+                userId = shown.userId,
+                displayName = displayName.orEmpty(),
+                isOpen = shown.isOpen,
+                followersCount = shown.followersCount,
+                isPending = shown.isPending,
+            )
+        }
+    }
+
+    override suspend fun syncPendingVisibility(): Result<Unit> {
+        val pending = savedVisibility()?.takeIf { it.isPending } ?: return Result.success(Unit)
+        return call {
+            client.updatePublicProfile(UpdatePublicProfileRequest(null, pending.isOpen)).toDomain()
+        }.map { sent ->
+            // Пока шла отправка, пользователь мог переключить видимость ещё раз.
+            if (savedVisibility() == pending) remember(sent)
+        }
+    }
+
+    /** Запомненное значение другого вошедшего пользователя не используется. */
+    private fun savedVisibility(): SavedVisibility? =
+        settings?.settings?.value?.profileVisibility?.takeIf { it.userId == userIdProvider?.getUserId() }
+
+    private suspend fun remember(profile: PublicProfile) {
+        if (profile.userId == userIdProvider?.getUserId()) {
+            store(SavedVisibility(profile.userId, profile.isOpen, profile.followersCount))
+        }
+    }
+
+    private suspend fun store(visibility: SavedVisibility) {
+        settings?.update { it.copy(profileVisibility = visibility) }
     }
 
     override suspend fun setFollow(authorId: UserId, follow: Boolean): Result<PublicProfile> = call {

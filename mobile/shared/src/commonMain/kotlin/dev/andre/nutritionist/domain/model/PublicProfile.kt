@@ -8,4 +8,6 @@ data class PublicProfile(
     val followersCount: Long = 0L,
     val followedByMe: Boolean = false,
     val avatarImageId: ImageId? = null,
+    /** Видимость изменена без связи и ещё не отправлена на сервер. */
+    val isPending: Boolean = false,
 )
