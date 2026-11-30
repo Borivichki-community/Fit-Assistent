@@ -10,6 +10,7 @@ sealed interface RecipeDetailNews {
     data class ShowSnackbar(val message: String) : RecipeDetailNews
     data class ShowUndoRemoveIngredient(val message: String) : RecipeDetailNews
     data class DiaryEntryAdded(val record: MealRecord) : RecipeDetailNews
+    data object AddedToPlans : RecipeDetailNews
     data class DiaryEntryUpdated(val record: MealRecord) : RecipeDetailNews
     data class DiaryEntryDeleted(val deletedRecord: MealRecord? = null) : RecipeDetailNews
     data class SavedAndUpdated(val recipeId: RecipeId) : RecipeDetailNews

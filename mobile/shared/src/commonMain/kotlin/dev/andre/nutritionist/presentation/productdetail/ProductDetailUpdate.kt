@@ -13,6 +13,7 @@ import dev.andre.nutritionist.domain.model.RegionalPrice
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
+import dev.andre.nutritionist.domain.error.DomainError
 
 class ProductDetailUpdate :
     DslUpdate<ProductDetailState, ProductDetailEvent, ProductDetailCommand, ProductDetailNews>() {
@@ -226,7 +227,8 @@ class ProductDetailUpdate :
 
             ProductDetailEvent.Internal.AddedToPlans -> {
                 state { copy(planPicker = DetailPlanPicker.Closed, content = ProductDetailState.Content.Ready()) }
-                news(ProductDetailNews.ShowSnackbar("Добавлено в мои планы"))
+                // Сначала переход: показ сообщения задержал бы возврат к плану.
+                news(ProductDetailNews.AddedToPlans, ProductDetailNews.ShowSnackbar("Добавлено в мои планы"))
             }
 
             is ProductDetailEvent.Internal.Loaded -> {
@@ -393,8 +395,12 @@ class ProductDetailUpdate :
             }
 
             is ProductDetailEvent.Internal.ActionFailed -> {
-                val message = event.error.message?.takeIf { it.isNotBlank() }
-                    ?: "Не удалось выполнить операцию"
+                val message = if (event.error is DomainError.NetworkUnavailable) {
+                    "Нет связи с сервером. Повторите, когда появится сеть"
+                } else {
+                    event.error.message?.takeIf { it.isNotBlank() }
+                        ?: "Не удалось выполнить операцию"
+                }
                 state {
                     copy(
                         content = if (content is ProductDetailState.Content.Ready) {

@@ -121,6 +121,8 @@ sealed interface PlanSheetUiModel {
         val recipes: List<PlanRecipeOptionUiModel>,
     ) : PlanSheetUiModel
 
+    data class AddOptions(val slot: MealType, val title: String) : PlanSheetUiModel
+
     data class ConfirmDelete(val title: String) : PlanSheetUiModel
 }
 

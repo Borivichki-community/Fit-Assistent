@@ -23,6 +23,14 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.ProfileRepository
+import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.repository.MealPlanRepository
+import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.domain.usecase.PlaceFoodInMealPlansUseCase
+import dev.andre.nutritionist.domain.usecase.PlannedFood
+import dev.andre.nutritionist.domain.usecase.PlannedFoodSource
 
 class AiRecipeCommandsFlowHandler(
     private val generate: GenerateBudgetMenuUseCase,
@@ -30,7 +38,32 @@ class AiRecipeCommandsFlowHandler(
     private val logRecipe: LogRecipeToDiaryUseCase,
     private val profileRepository: ProfileRepository? = null,
     private val userIdProvider: UserIdProvider? = null,
+    private val recipeCatalog: RecipeCatalogRepository? = null,
+    private val mealPlans: MealPlanRepository? = null,
 ) : CommandsFlowHandler<AiRecipeCommand, AiRecipeEvent> {
+    /** Сначала рецепт сохраняется: на несуществующий блюдо плана ссылаться не может. */
+    private suspend fun addToPlan(recipe: Recipe, placement: MealPlanPlacement) {
+        val userId = requireNotNull(userIdProvider?.getUserId()) { "Войдите в аккаунт, чтобы менять планы" }
+        val catalogOfRecipes = requireNotNull(recipeCatalog) { "Сохранение рецептов недоступно" }
+        val plans = requireNotNull(mealPlans) { "Планы питания недоступны" }
+        val saved = catalogOfRecipes.saveRecipe(recipe).getOrThrow()
+        val totalWeight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
+        val grams = totalWeight / recipe.servingsCount.coerceAtLeast(1)
+        val per100g = recipe.nutrition.takeIf { it != NutritionFacts.ZERO }
+            ?: RecipeNutritionCalculator.calculatePer100g(recipe.ingredients)
+        PlaceFoodInMealPlansUseCase(plans)(
+            userId = userId,
+            food = PlannedFood(
+                source = PlannedFoodSource.Recipe(saved.id),
+                name = recipe.title,
+                grams = grams,
+                nutrition = RecipeNutritionCalculator.calculatePortion(per100g, grams),
+                cost = RecipeNutritionCalculator.calculatePortionCost(recipe.estimatedCost, totalWeight, grams),
+            ),
+            placement = placement,
+        ).getOrThrow()
+    }
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun handle(commands: Flow<AiRecipeCommand>): Flow<AiRecipeEvent> =
         commands.transformLatest { command ->
@@ -108,6 +141,17 @@ class AiRecipeCommandsFlowHandler(
                             ))
                         }
                     }.catch { emit(AiRecipeEvent.Internal.GenerationFailed(it)) }.collect { emit(it) }
+                }
+                is AiRecipeCommand.AddRecipeToPlan -> {
+                    val event = try {
+                        addToPlan(command.recipe, command.placement)
+                        AiRecipeEvent.Internal.RecipeAddedToPlan
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        AiRecipeEvent.Internal.SaveFailed(failure)
+                    }
+                    emit(event)
                 }
                 is AiRecipeCommand.AddRecipeToDiary -> {
                     val recipe = command.recipe

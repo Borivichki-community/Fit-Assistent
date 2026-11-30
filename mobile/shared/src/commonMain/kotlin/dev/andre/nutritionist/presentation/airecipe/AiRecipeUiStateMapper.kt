@@ -11,6 +11,7 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
             val budgetLabel: String,
             val budgets: Map<Int, String>,
             val nutrition: List<Pair<String, String>>,
+            val canFitRemaining: Boolean = true,
         ) : Content
         data class Generating(val phase: String, val progress: Float, val percent: String) : Content
         data class Success(val title: String, val description: String, val badges: String, val macros: List<Pair<String,Float>>, val ingredients: List<String>, val instructions: String, val addLabel: String, val enabled: Boolean, val notice: String? = null) : Content
@@ -40,6 +41,7 @@ class AiRecipeUiStateMapper {
                 )
                 AiRecipeUiState.Content.Configuring(
                     prompt = prompt,
+                    canFitRemaining = state.planTarget == null,
                     budgetLabel = if (prompt.targetBudgetRub == AiRecipePrompt.NO_BUDGET_LIMIT) {
                         budgets.getValue(AiRecipePrompt.NO_BUDGET_LIMIT)
                     } else {
@@ -72,7 +74,7 @@ class AiRecipeUiStateMapper {
                     listOfNotNull(N.formatCalories(nutrition.calories),MoneyFormatter.format(recipe.estimatedCost / servings.toLong()),recipe.cookingTimeMinutes.takeIf { it > 0 }?.let { "$it мин" }).joinToString(" • "),
                     listOf(macro("Белки",nutrition.proteins,4),macro("Жиры",nutrition.fats,9),macro("Углеводы",nutrition.carbs,4)),
                     recipe.ingredients.map { listOfNotNull(it.name,N.formatGram(it.weightGrams),it.cost?.let(MoneyFormatter::format) ?: "Цена недоступна").joinToString(" · ") },
-                    recipe.instructions.orEmpty(),"Добавить в " + slot.lowercase(),!current.isSaving,
+                    recipe.instructions.orEmpty(),if (state.planTarget != null) "Добавить в план" else "Добавить в " + slot.lowercase(),!current.isSaving,
                     notice = TEMPLATE_NOTICE.takeIf { current.isTemplate })
             }
         }

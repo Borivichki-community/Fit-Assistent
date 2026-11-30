@@ -253,6 +253,7 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
                         .map { recipeOption(state, it) },
                 )
             }
+            is MealPlansSheet.AddOptions -> PlanSheetUiModel.AddOptions(sheet.slot, slotLabel(sheet.slot))
             is MealPlansSheet.ConfirmDelete -> state.plans.firstOrNull { it.id == sheet.planId }
                 ?.let { PlanSheetUiModel.ConfirmDelete(it.title) }
         }

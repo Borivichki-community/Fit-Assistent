@@ -31,6 +31,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
 
 class MealPlansScreenLogicTest {
 
@@ -128,6 +130,33 @@ class MealPlansScreenLogicTest {
             MealPlansNews.ShowSnackbar("Нет сети: изменение не сохранено"),
             failed.news.single(),
         )
+    }
+
+    @Test
+    fun slotPlusOpensSharedWindowAndLeadsToCatalogOrGenerator() {
+        val day2 = state.copy(selectedDay = 2)
+        val opened = requireNotNull(update.update(day2, MealPlansEvent.Ui.SlotAddClicked(MealType.DINNER)).state)
+        val sheet = assertIs<PlanSheetUiModel.AddOptions>(mapper.map(opened).sheet)
+        assertEquals("Вечерний приём", sheet.title)
+
+        val toCatalog = update.update(opened, MealPlansEvent.Ui.AddFromCatalogClicked(CatalogTab.FAVORITES))
+        val placement = MealPlanPlacement(setOf(planId), MealType.DINNER, dayNumber = 2)
+        assertEquals(MealPlansNews.NavigateToCatalog(placement, CatalogTab.FAVORITES), toCatalog.news.single())
+        assertNull(toCatalog.state?.sheet)
+
+        val toAi = update.update(opened, MealPlansEvent.Ui.AddWithAiClicked)
+        assertEquals(MealPlansNews.NavigateToAiGenerator(placement, 600), toAi.news.single())
+    }
+
+    @Test
+    fun coachWorkspaceKeepsInScreenSearchAndRefreshWaitsForFirstLoad() {
+        val workspace = state.copy(clientPlansOnly = true)
+        val opened = update.update(workspace, MealPlansEvent.Ui.SlotAddClicked(MealType.LUNCH)).state
+        assertEquals(MealPlansSheet.AddDish(MealType.LUNCH), opened?.sheet)
+
+        assertIs<MealPlansCommand.LoadAll>(update.update(state, MealPlansEvent.Ui.Refresh).commands.single())
+        val loading = state.copy(content = MealPlansState.Content.Loading)
+        assertTrue(update.update(loading, MealPlansEvent.Ui.Refresh).commands.isEmpty())
     }
 
     @Test

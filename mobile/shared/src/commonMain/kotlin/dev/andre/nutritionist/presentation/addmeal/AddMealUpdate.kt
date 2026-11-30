@@ -1,7 +1,7 @@
 package dev.andre.nutritionist.presentation.addmeal
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
-import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.calorieTarget
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
 
 /**
@@ -47,17 +47,11 @@ class AddMealUpdate : DslUpdate<AddMealState, AddMealEvent, AddMealCommand, AddM
             }
 
             AddMealEvent.Ui.AiGenerateClicked -> {
-                val share = when (state.mealType) {
-                    MealType.BREAKFAST -> 0.25
-                    MealType.LUNCH -> 0.35
-                    MealType.DINNER -> 0.30
-                    MealType.SNACK -> 0.10
-                }
                 news(
                     AddMealNews.NavigateToAiGenerator(
                         mealType = state.mealType,
                         dateEpochMs = state.selectedDateEpochMs,
-                        targetCalories = (state.dailyTargetCalories * share).toInt().coerceAtLeast(1),
+                        targetCalories = state.mealType.calorieTarget(state.dailyTargetCalories),
                     ),
                 )
             }

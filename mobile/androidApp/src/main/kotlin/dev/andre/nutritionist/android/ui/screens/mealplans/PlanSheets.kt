@@ -39,6 +39,10 @@ import dev.andre.nutritionist.android.ui.components.FitChoiceChip
 import dev.andre.nutritionist.presentation.mealplans.AccessOptionUiModel
 import dev.andre.nutritionist.presentation.mealplans.MealPlansEvent
 import dev.andre.nutritionist.presentation.mealplans.PlanSheetUiModel
+import dev.andre.nutritionist.android.ui.screens.AddMealBottomSheet
+import dev.andre.nutritionist.presentation.addmeal.AddMealEvent
+import dev.andre.nutritionist.presentation.addmeal.AddMealUiState
+import dev.andre.nutritionist.presentation.catalog.CatalogTab
 
 /** Нижние шторки и диалог подтверждения экрана планов. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +69,13 @@ fun PlanSheets(
         )
         return
     }
+    if (sheet is PlanSheetUiModel.AddOptions) {
+        AddMealBottomSheet(
+            uiState = AddMealUiState(mealType = sheet.slot, mealTypeTitle = sheet.title),
+            onEvent = { event -> planEvent(event)?.let(onEvent) },
+        )
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = dismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -76,9 +87,23 @@ fun PlanSheets(
             is PlanSheetUiModel.Menu -> PlanMenuSheet(sheet, onEvent)
             is PlanSheetUiModel.Settings -> PlanSettingsSheet(sheet, isSubmitting, onEvent)
             is PlanSheetUiModel.AddDish -> PlanAddDishSheet(sheet, isSubmitting, onEvent)
-            is PlanSheetUiModel.ConfirmDelete -> Unit
+            is PlanSheetUiModel.AddOptions,
+            is PlanSheetUiModel.ConfirmDelete,
+            -> Unit
         }
     }
+}
+
+/** Действия общего окна добавления в терминах плана; фото и голос пока закрыты замком. */
+private fun planEvent(event: AddMealEvent.Ui): MealPlansEvent.Ui? = when (event) {
+    AddMealEvent.Ui.Dismiss -> MealPlansEvent.Ui.SheetDismissed
+    AddMealEvent.Ui.OpenCatalogAllClicked -> MealPlansEvent.Ui.AddFromCatalogClicked(CatalogTab.ALL_DISHES)
+    AddMealEvent.Ui.SavedFoodClicked -> MealPlansEvent.Ui.AddFromCatalogClicked(CatalogTab.FAVORITES)
+    AddMealEvent.Ui.AiGenerateClicked -> MealPlansEvent.Ui.AddWithAiClicked
+    AddMealEvent.Ui.TakePhotoClicked,
+    AddMealEvent.Ui.VoiceAssistantClicked,
+    is AddMealEvent.Ui.Open,
+    -> null
 }
 
 @Composable

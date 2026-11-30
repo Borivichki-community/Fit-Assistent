@@ -44,11 +44,14 @@ import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailEvent
 import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiState
 import kotlinx.coroutines.launch
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 
 @Composable
 fun ProductDetailScreen(
     uiState: ProductDetailUiState,
     isDiaryPreview: Boolean = false,
+    /** Не null, когда блюдо выбирают для слота плана. */
+    planTarget: MealPlanPlacement? = null,
     onEvent: (ProductDetailEvent.Ui) -> Unit,
     onBackClick: () -> Unit,
     isPhotoBusy: Boolean = false,
@@ -74,10 +77,11 @@ fun ProductDetailScreen(
                 showMiniAvatarBadge = false,
                 onBackClick = onBackClick,
                 onQuickAddClick = if (isDiaryPreview) {
-                    { onEvent(ProductDetailEvent.Ui.AddToDiaryClicked) }
+                    { onEvent(previewAddEvent(planTarget)) }
                 } else {
                     null
                 },
+                quickAddDescription = previewAddLabel(planTarget),
                 onShareClick = {
                     coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
                 },
@@ -197,11 +201,11 @@ fun ProductDetailScreen(
                     val isBusy = content.isSaving || content.isPublishing || content.isLoggingToDiary
                     if (isDiaryPreview) {
                         Button(
-                            onClick = { onEvent(ProductDetailEvent.Ui.AddToDiaryClicked) },
+                            onClick = { onEvent(previewAddEvent(planTarget)) },
                             enabled = !isBusy,
                             modifier = Modifier.fillMaxWidth().testTag("product_confirm_diary_preview"),
                         ) {
-                            Text(stringResource(R.string.add_to_diary_confirm))
+                            Text(stringResource(previewAddLabel(planTarget)))
                         }
                     } else if (uiState.isEditable) {
                         if (!uiState.isCreateMode && !uiState.isDiaryEditMode) {
@@ -328,3 +332,10 @@ fun ProductDetailScreen(
         )
     }
 }
+
+private fun previewAddEvent(planTarget: MealPlanPlacement?): ProductDetailEvent.Ui =
+    if (planTarget == null) ProductDetailEvent.Ui.AddToDiaryClicked
+    else ProductDetailEvent.Ui.AddToPlansConfirmed(planTarget)
+
+private fun previewAddLabel(planTarget: MealPlanPlacement?): Int =
+    if (planTarget == null) R.string.add_to_diary_confirm else R.string.add_to_plan_confirm

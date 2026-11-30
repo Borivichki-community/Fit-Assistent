@@ -72,7 +72,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             sources = state.sources,
             selectedTypes = state.selectedTypes,
             filterSheet = state.filterSheet,
-            isPickForDiaryMode = state.mode is CatalogLaunchMode.PickForDiary,
+            isPickForDiaryMode = state.mode is CatalogLaunchMode.PickForDiary ||
+                state.mode is CatalogLaunchMode.PickForPlan,
             isPickIngredientMode = state.mode is CatalogLaunchMode.PickIngredient,
             isOnline = state.isOnline,
             favoriteCount = state.favoriteProductIds.size + state.favoriteRecipeIds.size,

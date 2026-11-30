@@ -30,6 +30,7 @@ sealed interface AiRecipeEvent {
         data class PlanGenerated(val days: List<List<Recipe>>, val templateDays: List<Int> = emptyList()) : Internal
         data class RecipeGenerated(val recipe: Recipe, val isTemplate: Boolean = false) : Internal
         data class RecipeAddedToDiary(val record: MealRecord) : Internal
+        data object RecipeAddedToPlan : Internal
         data class GenerationFailed(val error: Throwable) : Internal
         data class SaveFailed(val error: Throwable) : Internal
     }

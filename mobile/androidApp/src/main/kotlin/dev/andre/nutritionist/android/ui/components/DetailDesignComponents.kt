@@ -57,6 +57,7 @@ internal fun DetailTopBar(
     onToggleFavorite: () -> Unit = {},
     /** Не null в карточке из поиска: вместо «Поделиться» показана галочка добавления. */
     onQuickAddClick: (() -> Unit)? = null,
+    quickAddDescription: Int = R.string.add_to_diary_confirm,
 ) {
     val extendedColors = FitThemeTokens.colors
     Surface(
@@ -107,7 +108,7 @@ internal fun DetailTopBar(
                     Icon(
                         imageVector = if (onQuickAddClick != null) FitIcons.Check else FitIcons.Share,
                         contentDescription = stringResource(
-                            if (onQuickAddClick != null) R.string.add_to_diary_confirm else R.string.detail_share,
+                            if (onQuickAddClick != null) quickAddDescription else R.string.detail_share,
                         ),
                         tint = if (onQuickAddClick != null) {
                             extendedColors.emeraldAccent

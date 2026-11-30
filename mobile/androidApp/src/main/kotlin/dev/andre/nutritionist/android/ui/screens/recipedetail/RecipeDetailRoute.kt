@@ -25,6 +25,7 @@ import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailEvent
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailNews
 import dev.andre.nutritionist.presentation.recipedetail.RecipeDetailViewModel
 import org.koin.androidx.compose.koinViewModel
+import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 
 @Composable
 fun RecipeDetailRoute(
@@ -35,6 +36,8 @@ fun RecipeDetailRoute(
     mealType: MealType? = null,
     dateEpochMs: Long = 0L,
     isDiaryPreview: Boolean = false,
+    planTarget: MealPlanPlacement? = null,
+    onAddedToPlan: () -> Unit = {},
     pickedIngredient: Product? = null,
     onPickedIngredientConsumed: () -> Unit = {},
     onNavigateToIngredient: (ProductId) -> Unit = {},
@@ -89,6 +92,7 @@ fun RecipeDetailRoute(
                     }
                 }
                 is RecipeDetailNews.DiaryEntryAdded -> onCompletedAndReturn()
+                RecipeDetailNews.AddedToPlans -> if (planTarget != null) onAddedToPlan()
                 is RecipeDetailNews.DiaryEntryUpdated -> onCompletedAndReturn()
                 is RecipeDetailNews.DiaryEntryDeleted -> {
                     onDiaryRecordDeleted(news.deletedRecord)
@@ -111,6 +115,7 @@ fun RecipeDetailRoute(
         onPickPhoto = photoEditor.pick,
         onRemovePhoto = photoEditor.remove,
         isDiaryPreview = isDiaryPreview,
+        planTarget = planTarget,
         uiState = uiState,
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,
