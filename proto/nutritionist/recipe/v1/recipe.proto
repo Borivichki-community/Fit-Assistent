@@ -678,6 +678,8 @@ message SearchMealPlansRequest {
   ContentVisibility visibility = 3;
   int32 page_size = 4;
   string page_token = 5;
+  // Only plans of this author; the caller still sees nothing they have no access to.
+  string author_id = 6;
 }
 
 // SearchMealPlansResponse contains matching meal plans and pagination.

@@ -116,6 +116,7 @@ internal fun CoachWorkspaceRoute(
                 onBackClick = onBackClick,
                 onSwitchRole = onSwitchRole,
                 modifier = contentModifier,
+                coachCard = { CoachCardRoute(coachUserId) },
             )
         }
     }
@@ -173,6 +174,7 @@ internal fun CoachingAccountScreen(
     onBackClick: () -> Unit,
     onSwitchRole: () -> Unit,
     modifier: Modifier = Modifier,
+    coachCard: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(Spacing.medium),
@@ -222,6 +224,7 @@ internal fun CoachingAccountScreen(
                 Text(stringResource(R.string.coach_workspace_subscription_description))
             }
         }
+        coachCard()
         OutlinedButton(onClick = onSwitchRole, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.coaching_switch_role))
         }

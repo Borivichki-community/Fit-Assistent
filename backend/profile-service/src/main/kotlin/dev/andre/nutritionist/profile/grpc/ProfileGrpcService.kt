@@ -7,6 +7,8 @@ import com.budgetntr.proto.profile.v1.GetClientTargetsResponse
 import com.budgetntr.proto.profile.v1.GetProfileRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
+import com.budgetntr.proto.profile.v1.ListCoachesRequest
+import com.budgetntr.proto.profile.v1.ListCoachesResponse
 import com.budgetntr.proto.profile.v1.ProfileProto
 import com.budgetntr.proto.profile.v1.ProfileServiceGrpcKt
 import com.budgetntr.proto.profile.v1.PublicProfileProto
@@ -112,12 +114,16 @@ class ProfileGrpcService(
         val caller = requireCaller()
         val displayName = if (request.hasDisplayName()) request.displayName else null
         val isOpen = if (request.hasIsOpen()) request.isOpen else null
+        val offersCoaching = if (request.hasOffersCoaching()) request.offersCoaching else null
+        val about = if (request.hasCoachingAbout()) request.coachingAbout else null
         // Имя и адрес берутся только из проверенного токена: их выдаёт Keycloak.
         val username = currentAuthContext().username
         val email = currentAuthContext().email
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
             logger.info("updatePublicProfile called: visibilityChange={}", isOpen)
-            publicProfileService.update(caller, displayName, isOpen, username, email).toProto()
+            publicProfileService
+                .update(caller, displayName, isOpen, username, email, offersCoaching, about)
+                .toProto()
         }
     }
 
@@ -132,6 +138,23 @@ class ProfileGrpcService(
                     throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
                 }
             SearchPeopleResponse.newBuilder().addAllProfiles(found.map { it.toProto() }).build()
+        }
+    }
+
+    override suspend fun listCoaches(request: ListCoachesRequest): ListCoachesResponse {
+        val caller = requireCaller()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            val page =
+                try {
+                    publicProfileService.coaches(caller, request.pageSize, request.pageToken)
+                } catch (invalid: IllegalArgumentException) {
+                    throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+                }
+            ListCoachesResponse
+                .newBuilder()
+                .addAllProfiles(page.coaches.map { it.toProto() })
+                .setNextPageToken(page.nextPageToken)
+                .build()
         }
     }
 
@@ -263,6 +286,8 @@ class ProfileGrpcService(
             .setFollowedByCaller(followedByCaller)
             .setAvatarImageId(avatarImageId?.toString().orEmpty())
             .setUsername(username.orEmpty())
+            .setOffersCoaching(offersCoaching)
+            .setCoachingAbout(coachingAbout)
             .build()
 
     /**

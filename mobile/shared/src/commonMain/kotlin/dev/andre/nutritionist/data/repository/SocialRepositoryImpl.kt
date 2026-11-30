@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.data.repository
 
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
+import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.PublicProfileProto
 import com.budgetntr.proto.profile.v1.SearchPeopleRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
@@ -8,6 +9,7 @@ import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 import dev.andre.nutritionist.data.remote.grpc.SocialGrpcServiceClient
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ImageId
+import dev.andre.nutritionist.domain.model.PagedResult
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.SocialRepository
@@ -36,6 +38,16 @@ class SocialRepositoryImpl(
 
     override suspend fun searchPeople(query: String): Result<List<PublicProfile>> = call {
         client.searchPeople(SearchPeopleRequest(query.trim())).profiles.map { it.toDomain() }
+    }
+
+    override suspend fun listCoaches(pageToken: String?): Result<PagedResult<PublicProfile>> = call {
+        val page = client.listCoaches(ListCoachesRequest(pageToken = pageToken.orEmpty()))
+        PagedResult(page.profiles.map { it.toDomain() }, page.nextPageToken.ifBlank { null })
+    }
+
+    override suspend fun updateMyCoachCard(offersCoaching: Boolean, about: String): Result<PublicProfile> = call {
+        val request = UpdatePublicProfileRequest(offersCoaching = offersCoaching, coachingAbout = about)
+        client.updatePublicProfile(request).toDomain()
     }
 
     /** Без связи отдаёт запомненную видимость, а её изменение ставит в очередь. */
@@ -105,6 +117,8 @@ class SocialRepositoryImpl(
         followedByMe = followedByCaller,
         avatarImageId = avatarImageId.takeIf { it.isNotBlank() }?.let(::ImageId),
         username = username.takeIf { it.isNotBlank() },
+        offersCoaching = offersCoaching,
+        coachingAbout = coachingAbout,
     )
 
     private companion object {

@@ -43,6 +43,7 @@ import dev.andre.nutritionist.android.ui.screens.catalog.CatalogRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.ClientDiaryRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachWorkspaceRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.MealPlansAndPublishRoute
+import dev.andre.nutritionist.android.ui.screens.coaching.CoachDirectoryRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.StudentWorkspaceRoute
 import dev.andre.nutritionist.android.ui.screens.onboarding.RegistrationWizardRoute
 import dev.andre.nutritionist.android.ui.screens.productdetail.ProductDetailRoute
@@ -468,6 +469,15 @@ fun AppNavHost(
                 onNavigateToMealPlan = { planId ->
                     navController.navigateOnce(AppDestination.MealPlans(planId).route)
                 },
+                onOpenCoachDirectory = {
+                    navController.navigateOnce(AppDestination.CoachDirectory.route)
+                },
+            )
+        }
+        composable(AppDestination.CoachDirectory.route) {
+            CoachDirectoryRoute(
+                onBackClick = navController.rememberBack(),
+                onOpenCoach = openAuthor,
             )
         }
         composable(AppDestination.StudentPlans.route) {
@@ -479,6 +489,9 @@ fun AppNavHost(
                 onBackClick = navController.rememberBack(),
                 onNavigateToMealPlan = { planId ->
                     navController.navigateOnce(AppDestination.MealPlans(planId).route)
+                },
+                onOpenCoachDirectory = {
+                    navController.navigateOnce(AppDestination.CoachDirectory.route)
                 },
             )
         }

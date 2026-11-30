@@ -87,6 +87,15 @@ data class PublicProfileProto(
     val followedByCaller: Boolean = false,
     val avatarImageId: String = "",
     val username: String = "",
+    val offersCoaching: Boolean = false,
+    val coachingAbout: String = "",
+)
+
+data class ListCoachesRequest(val pageSize: Int = 0, val pageToken: String = "")
+
+data class ListCoachesResponse(
+    val profiles: List<PublicProfileProto> = emptyList(),
+    val nextPageToken: String = "",
 )
 
 data class SearchPeopleRequest(val query: String = "")
@@ -98,6 +107,8 @@ data class GetPublicProfilesResponse(val profiles: List<PublicProfileProto> = em
 data class UpdatePublicProfileRequest(
     val displayName: String? = null,
     val isOpen: Boolean? = null,
+    val offersCoaching: Boolean? = null,
+    val coachingAbout: String? = null,
 )
 
 data class SetFollowRequest(

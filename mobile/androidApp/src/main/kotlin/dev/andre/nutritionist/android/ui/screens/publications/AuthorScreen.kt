@@ -57,6 +57,8 @@ fun AuthorScreen(
     onOpen: (PublicationRef) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** Предложение тренера под карточкой автора; у него своё состояние. */
+    coachOffer: @Composable () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -80,6 +82,7 @@ fun AuthorScreen(
                         verticalArrangement = Arrangement.spacedBy(Spacing.small),
                     ) {
                         item { AuthorCard(content, onEvent) }
+                        item { coachOffer() }
                         publications(
                             title = R.string.publications_recipes,
                             items = content.recipes,

@@ -431,6 +431,7 @@ data class SearchMealPlansRequest(
     val visibility: ContentVisibilityProto = ContentVisibilityProto.CONTENT_VISIBILITY_UNSPECIFIED,
     val pageSize: Int = 20,
     val pageToken: String = "",
+    val authorId: String = "",
 )
 
 data class SearchMealPlansResponse(

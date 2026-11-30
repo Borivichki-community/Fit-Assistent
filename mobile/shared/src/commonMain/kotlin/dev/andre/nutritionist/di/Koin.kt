@@ -676,6 +676,45 @@ val presentationModule: Module = module {
         )
     }
 
+    factory { dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryCommandsFlowHandler(socialRepository = get())
+    }
+    factory { dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+
+    factory { dev.andre.nutritionist.presentation.coachoffer.CoachOfferUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.coachoffer.CoachOfferCommandsFlowHandler(socialRepository = get(), mealPlanRepository = get(), coachingRepository = get())
+    }
+    factory { dev.andre.nutritionist.presentation.coachoffer.CoachOfferUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.coachoffer.CoachOfferViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+
+    factory { dev.andre.nutritionist.presentation.coachcard.CoachCardUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.coachcard.CoachCardCommandsFlowHandler(socialRepository = get())
+    }
+    factory { dev.andre.nutritionist.presentation.coachcard.CoachCardUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.coachcard.CoachCardViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+
     factory { MealPlansUpdate() }
     factory {
         MealPlansCommandsFlowHandler(

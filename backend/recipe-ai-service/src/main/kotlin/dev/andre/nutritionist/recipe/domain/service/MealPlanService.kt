@@ -36,6 +36,7 @@ class MealPlanService(
         pageSize: Int,
         pageToken: String?,
         authContext: AuthContext,
+        authorId: String? = null,
     ): KeysetSearchResult<MealPlanEntity> {
         val currentUserId = authContext.userId
         val allowedPlanIds =
@@ -62,6 +63,7 @@ class MealPlanService(
                 allowedPlanIds = allowedPlanIds,
                 pageSize = pageSize,
                 pageToken = pageToken,
+                authorId = authorId,
             )
         return mealPlanSearchRepository.searchMealPlans(criteria)
     }

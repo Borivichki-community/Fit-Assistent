@@ -616,4 +616,14 @@
     <string name="progress_save">Save</string>
     <string name="progress_delete">Delete this day</string>
     <string name="progress_client_title">Client measurements</string>
+    <string name="coach_directory_title">All coaches</string>
+    <string name="coach_directory_more">Show more</string>
+    <string name="coach_directory_retry">Retry</string>
+    <string name="coach_offer_about">About</string>
+    <string name="coach_offer_plans">Plans and prices</string>
+    <string name="coach_offer_open_diary">Open my diary to the coach</string>
+    <string name="coach_offer_request">Send a request</string>
+    <string name="coach_card_title">Coach card</string>
+    <string name="coach_card_listed">Show me in the list of coaches</string>
+    <string name="coach_card_save">Save the card</string>
 </resources>

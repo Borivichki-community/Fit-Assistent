@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.fake
 
+import dev.andre.nutritionist.domain.model.PagedResult
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.SocialRepository
@@ -24,6 +25,20 @@ class FakeSocialRepository(
             displayName = displayName ?: current.displayName,
             isOpen = isOpen ?: current.isOpen,
         )
+        profiles[currentUserId] = updated
+        return Result.success(updated)
+    }
+
+    var coachPages: Map<String?, PagedResult<PublicProfile>> = emptyMap()
+
+    override suspend fun listCoaches(pageToken: String?): Result<PagedResult<PublicProfile>> {
+        errorToThrow?.let { return Result.failure(it) }
+        return Result.success(coachPages[pageToken] ?: PagedResult(emptyList()))
+    }
+
+    override suspend fun updateMyCoachCard(offersCoaching: Boolean, about: String): Result<PublicProfile> {
+        errorToThrow?.let { return Result.failure(it) }
+        val updated = profileOf(currentUserId).copy(offersCoaching = offersCoaching, coachingAbout = about)
         profiles[currentUserId] = updated
         return Result.success(updated)
     }

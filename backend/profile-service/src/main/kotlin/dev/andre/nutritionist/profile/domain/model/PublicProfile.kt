@@ -11,4 +11,6 @@ data class PublicProfile(
     val followedByCaller: Boolean,
     val avatarImageId: UUID? = null,
     val username: String? = null,
+    val offersCoaching: Boolean = false,
+    val coachingAbout: String = "",
 )

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.auth.AuthRepository
+import dev.andre.nutritionist.android.ui.screens.coaching.CoachOfferRoute
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.publications.AuthorPageEvent
 import dev.andre.nutritionist.presentation.publications.AuthorPageNews
@@ -43,5 +44,6 @@ fun AuthorRoute(
         onBackClick = onBackClick,
         onOpen = onOpen,
         snackbarHostState = snackbarHostState,
+        coachOffer = { CoachOfferRoute(authorId, authRepository.getUserId(), snackbarHostState) },
     )
 }
