@@ -7,12 +7,15 @@ import dev.andre.nutritionist.profile.persistence.entity.ProfileAvatarEntity
 import dev.andre.nutritionist.profile.persistence.repository.AuthorFollowJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.ProfileAvatarJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.PublicProfileJpaRepository
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
 class ClosedProfileException : RuntimeException("The author's profile is closed")
+
+class UsernameTakenException : RuntimeException("Это имя пользователя уже занято")
 
 @Service
 class PublicProfileService(
@@ -41,6 +44,7 @@ class PublicProfileService(
                 followersCount = followers[userId.raw] ?: 0L,
                 followedByCaller = userId.raw in followed,
                 avatarImageId = photos[userId.raw],
+                username = profile?.username,
             )
         }
     }
@@ -50,10 +54,52 @@ class PublicProfileService(
         userId: UserId,
         displayName: String?,
         isOpen: Boolean?,
+        username: String? = null,
+        email: String? = null,
     ): PublicProfile {
         val cleanName = displayName?.trim()?.take(MAX_NAME_LENGTH)?.takeIf { it.isNotEmpty() }
+        val chosen = username?.let(::cleanUsername)
         profiles.upsert(userId.raw, cleanName, isOpen)
+        val address = email?.trim()?.lowercase()?.takeIf { it.length in 3..MAX_EMAIL_LENGTH && '@' in it }
+        if (chosen != null || address != null) {
+            try {
+                profiles.updateContacts(userId.raw, chosen, address)
+            } catch (_: DataIntegrityViolationException) {
+                throw UsernameTakenException()
+            }
+        }
         return find(listOf(userId), userId).single()
+    }
+
+    /**
+     * Почта ищется только целиком, чтобы адреса нельзя было перебрать по началу;
+     * имя пользователя — по началу не короче трёх знаков. Себя пользователь не находит.
+     */
+    @Transactional(readOnly = true)
+    fun search(
+        query: String,
+        caller: UserId,
+    ): List<PublicProfile> {
+        val text = query.trim().lowercase()
+        val found =
+            if (text.indexOf('@') > 0) {
+                profiles.findTop10ByEmailAndUserIdNot(text, caller.raw)
+            } else {
+                val prefix = text.removePrefix("@")
+                require(prefix.length >= MIN_USERNAME_LENGTH) {
+                    "Введите не меньше $MIN_USERNAME_LENGTH знаков имени пользователя или почту целиком"
+                }
+                profiles.findTop10ByUsernameStartingWithAndUserIdNotOrderByUsername(prefix, caller.raw)
+            }
+        return find(found.map { UserId(it.userId) }, caller)
+    }
+
+    private fun cleanUsername(raw: String): String {
+        val name = raw.trim().removePrefix("@").lowercase()
+        require(USERNAME.matches(name)) {
+            "Имя пользователя: от 3 до 30 латинских букв, цифр, «_» и «.», первой должна быть буква"
+        }
+        return name
     }
 
     /** Отписаться можно всегда, подписаться — только на открытый профиль. */
@@ -106,5 +152,8 @@ class PublicProfileService(
         const val MAX_BATCH = 100
         const val MAX_USER_ID_LENGTH = 64
         const val MAX_NAME_LENGTH = 120
+        const val MAX_EMAIL_LENGTH = 255
+        const val MIN_USERNAME_LENGTH = 3
+        private val USERNAME = Regex("[a-z][a-z0-9_.]{2,29}")
     }
 }

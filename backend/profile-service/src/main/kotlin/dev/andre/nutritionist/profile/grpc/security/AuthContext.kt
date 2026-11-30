@@ -14,6 +14,8 @@ data class AuthContext(
     val userId: String?,
     val roles: Set<String> = emptySet(),
     val isAuthenticated: Boolean = false,
+    /** Адрес из токена, если он есть: нужен только для поиска человека по почте. */
+    val email: String? = null,
 ) {
     fun hasRole(role: String): Boolean = roles.contains(role)
 

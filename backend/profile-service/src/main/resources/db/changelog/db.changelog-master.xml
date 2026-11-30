@@ -12,5 +12,6 @@
     <include file="v1/005-public-profiles-and-follows.xml" relativeToChangelogFile="true"/>
     <include file="v1/006-profile-avatars.xml" relativeToChangelogFile="true"/>
     <include file="v1/007-client-error-reports.xml" relativeToChangelogFile="true"/>
+    <include file="v1/008-people-search.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

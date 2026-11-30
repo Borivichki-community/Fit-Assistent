@@ -77,14 +77,23 @@ class SecurityGrpcInterceptor(
 
     private fun extractAuthContext(headers: Metadata): AuthContext {
         val gatewayUserId = headers.get(X_USER_ID_HEADER)?.trim()
+        val token = bearerContext(headers)
         if (!gatewayUserId.isNullOrBlank()) {
             return AuthContext(
                 userId = gatewayUserId,
                 roles = parseRolesFromHeader(headers.get(X_USER_ROLES_HEADER)),
                 isAuthenticated = true,
+                // Токен другого пользователя адреса не даёт.
+                email =
+                    headers.get(X_USER_EMAIL_HEADER)?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: token?.takeIf { it.userId == gatewayUserId }?.email,
             )
         }
 
+        return token ?: AuthContext.UNAUTHENTICATED
+    }
+
+    private fun bearerContext(headers: Metadata): AuthContext? {
         val authHeader = headers.get(AUTHORIZATION_HEADER)?.trim().orEmpty()
         val bearerToken =
             if (authHeader.startsWith(BEARER_PREFIX, ignoreCase = true)) {
@@ -93,7 +102,7 @@ class SecurityGrpcInterceptor(
                 null
             }
 
-        return bearerToken?.let { parseJwtToken(it) } ?: AuthContext.UNAUTHENTICATED
+        return bearerToken?.let { parseJwtToken(it) }
     }
 
     private fun parseRolesFromHeader(rolesHeader: String?): Set<String> {
@@ -163,7 +172,8 @@ class SecurityGrpcInterceptor(
                     if (roles.isEmpty()) {
                         roles.add(AuthContext.ROLE_USER)
                     }
-                    AuthContext(userId = userId, roles = roles, isAuthenticated = true)
+                    val email = rootNode.get("email")?.asText()?.takeIf { it.isNotBlank() }
+                    AuthContext(userId = userId, roles = roles, isAuthenticated = true, email = email)
                 }
             }
         }.onFailure { ex ->
@@ -181,6 +191,9 @@ class SecurityGrpcInterceptor(
 
         val X_USER_ROLES_HEADER: Metadata.Key<String> =
             Metadata.Key.of("x-user-roles", Metadata.ASCII_STRING_MARSHALLER)
+
+        val X_USER_EMAIL_HEADER: Metadata.Key<String> =
+            Metadata.Key.of("x-user-email", Metadata.ASCII_STRING_MARSHALLER)
 
         val AUTHORIZATION_HEADER: Metadata.Key<String> =
             Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER)

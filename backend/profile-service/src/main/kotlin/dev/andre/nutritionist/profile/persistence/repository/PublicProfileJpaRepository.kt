@@ -27,4 +27,31 @@ interface PublicProfileJpaRepository : JpaRepository<PublicProfileEntity, String
         @Param("displayName") displayName: String?,
         @Param("isOpen") isOpen: Boolean?,
     )
+
+    /** Контакты для поиска; отсутствующее значение остаётся прежним. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        value = """
+            UPDATE public_profiles SET
+                username = COALESCE(CAST(:username AS VARCHAR), username),
+                email = COALESCE(CAST(:email AS VARCHAR), email)
+            WHERE user_id = :userId
+        """,
+        nativeQuery = true,
+    )
+    fun updateContacts(
+        @Param("userId") userId: String,
+        @Param("username") username: String?,
+        @Param("email") email: String?,
+    )
+
+    fun findTop10ByUsernameStartingWithAndUserIdNotOrderByUsername(
+        prefix: String,
+        userId: String,
+    ): List<PublicProfileEntity>
+
+    fun findTop10ByEmailAndUserIdNot(
+        email: String,
+        userId: String,
+    ): List<PublicProfileEntity>
 }
