@@ -46,6 +46,8 @@ data class PlanProposalUi(
     val startDateLabel: String,
     val startDateUtcMillis: Long,
     val isBusy: Boolean,
+    /** Даты дней плана, если тренер выбрал их в календаре; при другом старте они сдвигаются вместе. */
+    val datesLabel: String? = null,
 )
 
 data class ProposalDayUi(
@@ -120,6 +122,10 @@ class AssignedPlansUiStateMapper(
             startDateLabel = "Старт: ${DateFormatter.formatDayMonth(start)}",
             startDateUtcMillis = start.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
             isBusy = assignment.id in state.busy,
+            datesLabel = assignment.dayOffsets.takeIf { it.isNotEmpty() }?.let {
+                val dates = (1..assignment.plan.durationDays).map { number -> assignment.dateOfDay(start, number) }
+                "Дни плана: ${DateFormatter.formatDayList(dates)}"
+            },
         )
     }
 
@@ -150,7 +156,7 @@ class AssignedPlansUiStateMapper(
     private fun accepted(state: AssignedPlansState, assignment: PlanAssignment): AcceptedPlanUi {
         val start = assignment.startDate ?: state.today
         val selected = state.selectedDay(assignment)
-        val selectedDate = DateFormatter.addDays(start, selected - 1)
+        val selectedDate = assignment.dateOfDay(start, selected)
         val isUsable = assignment.isUsable(now())
         val isApplied = selected in assignment.appliedDays
         val dishes = assignment.plan.days.firstOrNull { it.dayNumber == selected }?.items.orEmpty()
@@ -163,7 +169,7 @@ class AssignedPlansUiStateMapper(
             days = (1..assignment.plan.durationDays).map { number ->
                 PlanDayChipUi(
                     number = number,
-                    label = DateFormatter.formatDayMonthShort(DateFormatter.addDays(start, number - 1)),
+                    label = DateFormatter.formatDayMonthShort(assignment.dateOfDay(start, number)),
                     isSelected = number == selected,
                     isApplied = number in assignment.appliedDays,
                 )

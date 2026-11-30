@@ -50,8 +50,10 @@ class CoachingGrpcRemoteDataSource(
         planId: MealPlanTemplateId,
         note: String,
         suggestedStartDate: LocalDate?,
+        dayOffsets: List<Int>,
     ): Result<PlanAssignment> = call {
-        val request = AssignMealPlanRequest(linkId.raw, planId.raw, note, suggestedStartDate?.toString().orEmpty())
+        val start = suggestedStartDate?.toString().orEmpty()
+        val request = AssignMealPlanRequest(linkId.raw, planId.raw, note, start, dayOffsets)
         client.assignMealPlan(request).assignment.toDomain()
     }
 

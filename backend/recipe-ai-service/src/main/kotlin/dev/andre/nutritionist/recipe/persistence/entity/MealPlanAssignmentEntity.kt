@@ -31,6 +31,9 @@ class MealPlanAssignmentEntity(
     var status: AssignmentStatus = AssignmentStatus.PROPOSED,
     @Column(name = "start_date")
     var startDate: LocalDate? = null,
+    /** Через запятую: сколько дней от старта до каждого дня рациона; null — дни подряд. */
+    @Column(name = "day_offsets", length = 255)
+    var dayOffsets: String? = null,
     @Column(name = "note", length = 500)
     var note: String? = null,
     /** Доступ к рациону открыт этим назначением и закрывается вместе с отказом от него. */

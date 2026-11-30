@@ -31,6 +31,8 @@ data class AssignedPlanEntity(
     @ColumnInfo(name = "plan_avg_proteins") val planAvgProteins: Double = 0.0,
     @ColumnInfo(name = "plan_avg_fats") val planAvgFats: Double = 0.0,
     @ColumnInfo(name = "plan_avg_carbs") val planAvgCarbs: Double = 0.0,
+    /** Выбранные тренером дни: сдвиги от даты старта через запятую; пусто — дни подряд. */
+    @ColumnInfo(name = "day_offsets") val dayOffsets: String = "",
 )
 
 @Entity(

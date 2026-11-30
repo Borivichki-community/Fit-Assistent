@@ -41,6 +41,7 @@ internal fun PlanCalendarDialog(
     onMonthShifted: (Int) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    confirmLabel: String = stringResource(R.string.add_to_diary_confirm),
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -86,7 +87,7 @@ internal fun PlanCalendarDialog(
                 enabled = calendar.canConfirm,
                 modifier = Modifier.testTag("plan_dates_confirm"),
             ) {
-                Text(stringResource(R.string.add_to_diary_confirm))
+                Text(confirmLabel)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },

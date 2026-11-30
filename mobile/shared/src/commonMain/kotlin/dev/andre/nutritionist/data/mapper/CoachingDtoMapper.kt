@@ -35,6 +35,7 @@ object CoachingDtoMapper {
         hasAccess = hasAccess,
         accessExpiresAt = accessExpiresAt?.let { Instant.fromEpochSeconds(it.seconds, it.nanos) },
         createdAt = createdAt?.let { Instant.fromEpochSeconds(it.seconds, it.nanos) },
+        dayOffsets = dayOffsets,
     )
 
     /** Незнакомый статус показывается отозванным: по такому назначению нельзя совершить никаких действий. */

@@ -307,6 +307,8 @@
     <string name="assigned_empty">Тренер пока не назначил план</string>
     <string name="assigned_accept">Принять план</string>
     <string name="assigned_pick_date">Изменить дату</string>
+    <string name="coach_assign_pick_days">Выбрать дни по календарю</string>
+    <string name="coach_assign_dates_done">Готово</string>
     <string name="assigned_browse">Все доступные меню</string>
     <string name="assigned_refresh">Обновить</string>
     <string name="assigned_expand">Показать по дням</string>

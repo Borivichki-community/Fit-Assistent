@@ -575,6 +575,12 @@
         </createTable>
     </changeSet>
 
+    <changeSet id="baseline-assignment-days" author="recipe">
+        <addColumn tableName="meal_plan_assignments">
+            <column name="day_offsets" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
     <changeSet id="baseline-client-plans" author="recipe">
         <addColumn tableName="meal_plans">
             <column name="client_id" type="VARCHAR(64)"/>

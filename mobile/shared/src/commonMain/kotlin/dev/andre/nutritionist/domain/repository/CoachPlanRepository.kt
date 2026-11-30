@@ -24,6 +24,8 @@ interface CoachPlanRepository {
         planId: MealPlanTemplateId,
         note: String,
         suggestedStartDate: LocalDate?,
+        /** Дни рациона, выбранные в календаре: сдвиги от даты старта; пусто — дни подряд. */
+        dayOffsets: List<Int> = emptyList(),
     ): Result<PlanAssignment>
 
     /** [startDate] обязателен для принятия. */
