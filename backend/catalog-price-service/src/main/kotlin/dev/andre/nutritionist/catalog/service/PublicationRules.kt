@@ -14,6 +14,9 @@ class PublicationLimitException(
 object PublicationRules {
     const val DAILY_LIMIT = 20
 
+    /** How many products an author may keep published before the profile is trusted. */
+    const val UNTRUSTED_LIMIT = 20
+
     private const val MIN_NAME = 2
     private const val MAX_NAME = 120
 

@@ -2,6 +2,7 @@ package dev.andre.nutritionist.recipe
 
 import com.budgetntr.proto.recipe.v1.AuthorType
 import com.budgetntr.proto.recipe.v1.ContentVisibility
+import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.CreateRecipeRequest
 import com.budgetntr.proto.recipe.v1.ForkRecipeRequest
 import com.budgetntr.proto.recipe.v1.GetAuthorStatusRequest
@@ -432,6 +433,31 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             client.createRecipe(draft("Ещё блюдо"))
             val trusted = client.getAuthorStatus(GetAuthorStatusRequest.getDefaultInstance())
             assertEquals(0, trusted.publishedLimit)
+        }
+
+    @Test
+    fun `ordinary profile publishes only a few meal plans`() =
+        runTest {
+            val user = "usr_many_plans"
+            val client = stubForUser(user)
+
+            fun draft(title: String) =
+                CreateMealPlanRequest
+                    .newBuilder()
+                    .setTitle(title)
+                    .setDurationDays(1)
+                    .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PUBLIC)
+                    .build()
+
+            repeat(RecipePublicationRules.UNTRUSTED_PLAN_LIMIT) { client.createMealPlan(draft("План $it")) }
+            val limited = assertThrows<StatusException> { client.createMealPlan(draft("Лишний план")) }
+            assertEquals(Status.Code.RESOURCE_EXHAUSTED, limited.status.code)
+
+            jdbc.update(
+                "insert into trusted_authors (user_id, state, requested_at) values (?, 'APPROVED', now())",
+                user,
+            )
+            client.createMealPlan(draft("Лишний план"))
         }
 
     @Test

@@ -61,6 +61,9 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
     @Autowired
     private lateinit var regionalPriceRepository: RegionalPriceJpaRepository
 
+    @Autowired
+    private lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
+
     private lateinit var server: Server
     private lateinit var channel: ManagedChannel
     private lateinit var stub: CatalogServiceGrpcKt.CatalogServiceCoroutineStub
@@ -557,6 +560,39 @@ class CatalogGrpcServiceSecurityTest : AbstractPostgresIntegrationTest() {
             repeat(PublicationRules.DAILY_LIMIT) { author.createProduct(draft("Компот $it", 48.0)) }
             val limited = assertThrowsSuspend<StatusException> { author.createProduct(draft("Лишний компот", 48.0)) }
             assertEquals(Status.Code.RESOURCE_EXHAUSTED, limited.status.code)
+        }
+
+    @Test
+    fun `ordinary profile stops at the published limit while a trusted one goes on`() =
+        runTest {
+            val user = "usr_many_products"
+            val ordinary = stubWithAuth(user, "ROLE_USER")
+
+            fun draft(
+                name: String,
+                visibility: String,
+            ) = CreateProductRequest
+                .newBuilder()
+                .setName(name)
+                .setVisibility(visibility)
+                .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(48.0).setCarbsPer100G(12.0))
+                .build()
+
+            repeat(PublicationRules.UNTRUSTED_LIMIT) { ordinary.createProduct(draft("Напиток $it", "PUBLIC")) }
+            val extra = ordinary.createProduct(draft("Ещё напиток", "PRIVATE")).product
+            val publish =
+                PublishProductRequest
+                    .newBuilder()
+                    .setProductId(extra.id)
+                    .setVisibility("PUBLIC")
+                    .build()
+
+            val limited = assertThrowsSuspend<StatusException> { ordinary.publishProduct(publish) }
+            assertTrue(requireNotNull(limited.status.description).contains("доверенный профиль"))
+
+            // The daily limit still holds for a trusted author, so the old publications are moved to the past.
+            jdbc.update("update products set published_at = now() - interval '2 days' where author_id = ?", user)
+            stubWithAuth(user, "ROLE_TRUSTED_AUTHOR").publishProduct(publish)
         }
 
     private fun samplePhoto(width: Int = 40): ByteString {

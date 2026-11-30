@@ -17,6 +17,9 @@ object RecipePublicationRules {
     /** How many recipes an author may keep published before the profile is trusted. */
     const val UNTRUSTED_LIMIT = 20
 
+    /** The same limit for meal plans: one plan holds many dishes. */
+    const val UNTRUSTED_PLAN_LIMIT = 5
+
     private const val MIN_TITLE = 2
     private const val MAX_TITLE = 120
 

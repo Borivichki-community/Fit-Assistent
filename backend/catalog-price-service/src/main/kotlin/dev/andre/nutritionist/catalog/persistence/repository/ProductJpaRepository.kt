@@ -32,6 +32,12 @@ interface ProductJpaRepository :
 
     fun findByNameContainingIgnoreCase(query: String): List<ProductEntity>
 
+    fun countByAuthorIdAndVisibilityAndIdNot(
+        authorId: String,
+        visibility: String,
+        id: UUID,
+    ): Long
+
     fun countByAuthorIdAndPublishedAtAfter(
         authorId: String,
         after: Instant,
