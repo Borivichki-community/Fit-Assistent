@@ -168,6 +168,8 @@ class ProductDetailUpdate :
                     return
                 }
                 val product = buildDraftProduct(state) ?: return
+                // «В планы» из записи дневника ничего не меняет ни в дневнике, ни в самой карточке.
+                val isOnlyPlanning = placement != null && state.mealRecordId != null
                 state { copy(content = ready.copy(isSaving = true)) }
                 commands(
                     ProductDetailCommand.Save(
@@ -178,10 +180,10 @@ class ProductDetailUpdate :
                         priceUnit = state.priceUnit,
                         portionGrams = state.portionGrams,
                         mealRecordId = state.mealRecordId,
-                        originalMealRecord = state.originalMealRecord,
+                        originalMealRecord = state.originalMealRecord.takeUnless { isOnlyPlanning },
                         isFavorite = state.isFavorite,
                         placement = placement,
-                        persistDraft = state.isEditable,
+                        persistDraft = state.isEditable && !isOnlyPlanning,
                     ),
                 )
             }

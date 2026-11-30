@@ -53,6 +53,10 @@ class PlaceFoodInMealPlansUseCase(private val repository: MealPlanRepository) {
         plans.values.toList()
     }
 
+    /** Свои планы из памяти устройства — для выбора плана без сети. */
+    suspend fun savedOwnPlans(userId: UserId): List<MealPlanTemplate> =
+        repository.getCachedMealPlans().getOrNull().orEmpty().filter { it.authorId == userId }
+
     suspend operator fun invoke(
         userId: UserId,
         food: PlannedFood,

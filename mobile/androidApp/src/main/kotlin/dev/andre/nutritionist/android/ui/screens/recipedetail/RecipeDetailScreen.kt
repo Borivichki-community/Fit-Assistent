@@ -230,6 +230,13 @@ fun RecipeDetailScreen(
                                 modifier = Modifier.fillMaxWidth().testTag("recipe_save_button"),
                             ) { Text(stringResource(R.string.detail_save_changes)) }
                         }
+                        if (uiState.canPlanDiaryEntry) {
+                            TextButton(
+                                onClick = { onEvent(RecipeDetailEvent.Ui.OpenPlans) },
+                                enabled = !isBusy,
+                                modifier = Modifier.fillMaxWidth().testTag("recipe_diary_add_to_plans"),
+                            ) { Text(stringResource(R.string.detail_add_to_plans)) }
+                        }
                         DetailBottomActionsStack(
                             primaryLabel = stringResource(if (uiState.isDiaryEditMode) R.string.detail_save_changes else R.string.detail_add_to_plans),
                             primaryTag = if (uiState.isDiaryEditMode) "recipe_save_button" else "recipe_add_to_plans_button",
