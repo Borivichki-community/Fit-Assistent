@@ -47,11 +47,11 @@ import dev.andre.nutritionist.presentation.airecipe.AiRecipeUiState
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeUiState.Content
 
 private val ResultBackdrop = Color(0xA6000000)
-private val ResultSheetBg = Color(0xFF12151E)
-private val ResultCardBg = Color(0xFF161923)
-private val ResultMint = Color(0xFF00F5A0)
-private val ResultMintEnd = Color(0xFF00D680)
-private val ResultOutline = Color(0x14FFFFFF)
+private val ResultSheetBg: Color @Composable get() = AiPalette.sheet
+private val ResultCardBg: Color @Composable get() = AiPalette.card
+private val ResultMint: Color @Composable get() = AiPalette.accent
+private val ResultMintEnd: Color @Composable get() = AiPalette.accentEnd
+private val ResultOutline: Color @Composable get() = AiPalette.outline
 
 @Composable
 fun AiRecipeScreen(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
@@ -80,7 +80,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = ResultSheetBg,
-        contentColor = Color.White,
+        contentColor = AiPalette.title,
     ) {
         Column(
             modifier = Modifier
@@ -99,7 +99,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF1B1F2B))
+                        .background(AiPalette.roundButton)
                         .border(1.dp, ResultOutline, CircleShape)
                         .clickable(role = Role.Button) { onEvent(Ui.BackClicked) },
                     contentAlignment = Alignment.Center,
@@ -108,13 +108,13 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         imageVector = FitIcons.ChevronLeft,
                         contentDescription = "Назад",
                         modifier = Modifier.size(18.dp),
-                        tint = Color(0xFFCBD5E1),
+                        tint = AiPalette.softText,
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Генерация с ИИ",
-                        color = Color.White,
+                        color = AiPalette.title,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                     )
@@ -145,7 +145,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         c.notice?.let { AiTemplateNotice(it) }
                         Text(
                             text = c.title,
-                            color = Color.White,
+                            color = AiPalette.title,
                             fontSize = 20.sp,
                             lineHeight = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -159,19 +159,19 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         if (c.description.isNotBlank()) {
                             Text(
                                 text = c.description,
-                                color = Color(0xFF94A3B8),
+                                color = AiPalette.muted,
                                 fontSize = 13.sp,
                                 lineHeight = 18.sp,
                             )
                         }
                         c.macros.forEach { (label, fraction) ->
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(text = label, color = Color(0xFFE2E8F0), fontSize = 12.sp)
+                                Text(text = label, color = AiPalette.text, fontSize = 12.sp)
                                 LinearProgressIndicator(
                                     progress = { fraction.coerceIn(0f, 1f) },
                                     modifier = Modifier.fillMaxWidth().height(6.dp),
                                     color = ResultMint,
-                                    trackColor = Color(0xFF1F2430),
+                                    trackColor = AiPalette.track,
                                     strokeCap = StrokeCap.Round,
                                 )
                             }
@@ -179,14 +179,14 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         if (c.ingredients.isNotEmpty()) {
                             Text(
                                 text = "Ингредиенты",
-                                color = Color.White,
+                                color = AiPalette.title,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                             )
                             c.ingredients.forEach { ingredientLine ->
                                 Text(
                                     text = "• $ingredientLine",
-                                    color = Color(0xFFCBD5E1),
+                                    color = AiPalette.softText,
                                     fontSize = 13.sp,
                                     lineHeight = 18.sp,
                                 )
@@ -195,13 +195,13 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         if (c.instructions.isNotBlank()) {
                             Text(
                                 text = "Приготовление",
-                                color = Color.White,
+                                color = AiPalette.title,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
                                 text = c.instructions,
-                                color = Color(0xFFCBD5E1),
+                                color = AiPalette.softText,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp,
                             )
@@ -220,7 +220,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         shape = ctaShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.Transparent,
-                            contentColor = Color(0xFF020617),
+                            contentColor = AiPalette.onAccent,
                         ),
                     ) {
                         Icon(FitIcons.Sparkle, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -233,7 +233,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                     ) {
-                        Text("Перегенерировать", color = Color(0xFFE2E8F0))
+                        Text("Перегенерировать", color = AiPalette.text)
                     }
                 }
                 is Content.PlanSuccess -> {
@@ -267,7 +267,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                     ) {
                         Text(
                             text = c.message,
-                            color = Color(0xFFFCA5A5),
+                            color = AiPalette.error,
                             fontSize = 14.sp,
                             lineHeight = 20.sp,
                         )
@@ -276,7 +276,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ResultMint,
-                                contentColor = Color(0xFF020617),
+                                contentColor = AiPalette.onAccent,
                             ),
                         ) {
                             Text("Повторить", fontWeight = FontWeight.Bold)
@@ -294,14 +294,14 @@ private fun AiTemplateNotice(text: String) {
     val shape = RoundedCornerShape(14.dp)
     Text(
         text = text,
-        color = Color(0xFFFDE68A),
+        color = AiPalette.noticeText,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color(0xFF2A2314))
-            .border(1.dp, Color(0xFF854D0E), shape)
+            .background(AiPalette.noticeSurface)
+            .border(1.dp, AiPalette.noticeOutline, shape)
             .padding(12.dp)
             .testTag("ai_template_notice"),
     )
@@ -326,7 +326,7 @@ private fun AiPlanDayCard(day: String, meals: List<String>) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(Modifier.size(6.dp).background(ResultMint, CircleShape))
-                Text(meal, color = Color.White, fontSize = 14.sp, lineHeight = 18.sp)
+                Text(meal, color = AiPalette.title, fontSize = 14.sp, lineHeight = 18.sp)
             }
         }
     }

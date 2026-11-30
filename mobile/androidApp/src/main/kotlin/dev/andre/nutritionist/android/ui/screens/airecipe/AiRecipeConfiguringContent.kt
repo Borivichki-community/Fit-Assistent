@@ -60,22 +60,22 @@ import dev.andre.nutritionist.presentation.airecipe.AiRecipeEvent.Ui
 import dev.andre.nutritionist.presentation.airecipe.AiRecipePrompt
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeUiState.Content
 
-private val SheetSurface = Color(0xFF12151E)
-private val CardSurface = Color(0xFF161923)
-private val ControlSurface = Color(0xFF10131A)
-private val BudgetInputSurface = Color(0xFF10131B)
-private val ChipUnselectedSurface = Color(0xFF1C2130)
-private val CloseBtnSurface = Color(0xFF1B1F2B)
-private val MintAccent = Color(0xFF00F5A0)
-private val MintButtonEnd = Color(0xFF00D680)
-private val CyanAccent = Color(0xFF22D3EE)
-private val AmberAccent = Color(0xFFFBBF24)
-private val MutedText = Color(0xFF94A3B8)
-private val MutedDimText = Color(0xFF64748B)
-private val ChipText = Color(0xFFCBD5E1)
-private val HairlineWhite = Color(0x0FFFFFFF)
-private val CardOutline = Color(0x0DFFFFFF)
-private val InputOutline = Color(0x1AFFFFFF)
+private val SheetSurface: Color @Composable get() = AiPalette.sheet
+private val CardSurface: Color @Composable get() = AiPalette.card
+private val ControlSurface: Color @Composable get() = AiPalette.control
+private val BudgetInputSurface: Color @Composable get() = AiPalette.control
+private val ChipUnselectedSurface: Color @Composable get() = AiPalette.chip
+private val CloseBtnSurface: Color @Composable get() = AiPalette.roundButton
+private val MintAccent: Color @Composable get() = AiPalette.accent
+private val MintButtonEnd: Color @Composable get() = AiPalette.accentEnd
+private val CyanAccent: Color @Composable get() = AiPalette.cyan
+private val AmberAccent: Color @Composable get() = AiPalette.amber
+private val MutedText: Color @Composable get() = AiPalette.muted
+private val MutedDimText: Color @Composable get() = AiPalette.mutedDim
+private val ChipText: Color @Composable get() = AiPalette.softText
+private val HairlineWhite: Color @Composable get() = AiPalette.hairline
+private val CardOutline: Color @Composable get() = AiPalette.outline
+private val InputOutline: Color @Composable get() = AiPalette.strongOutline
 
 @Composable
 internal fun AiRecipeConfiguringContent(
@@ -141,7 +141,7 @@ private fun RecipeSettingsPanel(
                 .padding(top = 10.dp)
                 .size(width = 40.dp, height = 4.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF334155).copy(alpha = 0.80f)),
+                .background(AiPalette.handle.copy(alpha = 0.80f)),
         )
         Row(
             modifier = Modifier
@@ -167,7 +167,7 @@ private fun RecipeSettingsPanel(
                 ) {
                     Text(
                         text = "Генерация с ИИ",
-                        color = Color.White,
+                        color = AiPalette.title,
                         fontSize = 16.sp,
                         lineHeight = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -313,7 +313,7 @@ private fun RecipeSettingsPanel(
                         modifier = Modifier
                             .size(width = 36.dp, height = 20.dp)
                             .clip(CircleShape)
-                            .background(if (fitRemaining) MintAccent else Color(0xFF282D39))
+                            .background(if (fitRemaining) MintAccent else AiPalette.track)
                             .toggleable(fitRemaining, role = Role.Switch) { onEvent(Ui.FitRemainingChanged(it)) }
                             .semantics { contentDescription = "Вписать в остаток" }
                             .padding(2.dp),
@@ -323,7 +323,7 @@ private fun RecipeSettingsPanel(
                             modifier = Modifier
                                 .size(16.dp)
                                 .shadow(2.dp, CircleShape)
-                                .background(Color(0xFF020617), CircleShape),
+                                .background(AiPalette.onAccent, CircleShape),
                         )
                     }
                 }
@@ -357,7 +357,7 @@ private fun RecipeSettingsPanel(
                             )
                             Text(
                                 text = value,
-                                color = if (index == 0) MintAccent else Color(0xFFE2E8F0),
+                                color = if (index == 0) MintAccent else AiPalette.text,
                                 fontSize = 12.sp,
                                 lineHeight = 15.sp,
                                 fontWeight = if (index == 0) FontWeight.ExtraBold else FontWeight.Bold,
@@ -405,7 +405,7 @@ private fun RecipeSettingsPanel(
                     value = state.prompt.query,
                     onValueChange = { onEvent(Ui.QueryChanged(it)) },
                     textStyle = MaterialTheme.typography.bodySmall.copy(
-                        color = Color(0xFFE2E8F0),
+                        color = AiPalette.text,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                     ),
@@ -482,12 +482,12 @@ private fun RecipeSettingsPanel(
                     imageVector = FitIcons.Sparkle,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = Color(0xFF020617),
+                    tint = AiPalette.onAccent,
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = if (state.prompt.planPeriod == null) "Сгенерировать приём пищи" else "Сгенерировать меню",
-                    color = Color(0xFF020617),
+                    color = AiPalette.onAccent,
                     fontSize = 14.sp,
                     lineHeight = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -652,7 +652,7 @@ private fun SettingTitle(
         }
         Text(
             text = label,
-            color = Color(0xFFE2E8F0),
+            color = AiPalette.text,
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
