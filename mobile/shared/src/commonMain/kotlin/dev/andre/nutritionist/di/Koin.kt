@@ -242,6 +242,7 @@ val dataModule: Module = module {
             remoteDataSource = get(),
             dispatchers = get(),
             syncScheduler = getOrNull(),
+            settings = getOrNull(),
         )
     }
     single<AuthorStatusRepository> { AuthorStatusRepositoryImpl(client = get(), dispatchers = get()) }

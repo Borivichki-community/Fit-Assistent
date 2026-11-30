@@ -25,6 +25,10 @@ interface LocalMealPlanDao {
     @Query("SELECT * FROM local_meal_plans WHERE sync_status = 'PENDING' AND author_id = :userId")
     suspend fun getPendingPlans(userId: String): List<LocalMealPlanWithItems>
 
+    /** Планы пользователя, удалённые без связи и ещё не удалённые на сервере. */
+    @Query("SELECT id FROM local_meal_plans WHERE sync_status = 'DELETED_PENDING' AND author_id = :userId")
+    suspend fun getPendingDeletedIds(userId: String): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPlan(plan: LocalMealPlanEntity)
 
