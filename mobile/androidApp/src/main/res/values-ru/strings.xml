@@ -557,6 +557,11 @@
     <string name="statistics_total">Сумма по блюдам:</string>
     <string name="statistics_no_budget">Укажите недельный бюджет в профиле, чтобы видеть остаток</string>
     <string name="diet_tags_title">Отметки блюда</string>
+    <string name="custom_tags_title">Хэштеги</string>
+    <string name="custom_tag_input">Свой хэштег</string>
+    <string name="custom_tag_add">Добавить</string>
+    <string name="custom_tag_remove">Убрать хэштег %1$s</string>
+    <string name="auto_tags_title">Отметки приложения</string>
     <string name="photo_add">Добавить фото</string>
     <string name="photo_change">Изменить фото</string>
     <string name="photo_remove">Удалить фото</string>

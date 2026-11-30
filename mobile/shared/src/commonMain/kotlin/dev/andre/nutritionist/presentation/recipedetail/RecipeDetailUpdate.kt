@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.recipedetail
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.CustomTag
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
@@ -245,6 +246,20 @@ class RecipeDetailUpdate :
                 copy(dietTags = if (event.tag in dietTags) dietTags - event.tag else dietTags + event.tag)
             }
 
+            is RecipeDetailEvent.Ui.TagInputChanged -> ifEditable {
+                copy(tagInput = event.input.take(CustomTag.MAX_LENGTH + 1))
+            }
+
+            RecipeDetailEvent.Ui.CustomTagAdded -> ifEditable {
+                val added = extraTags.adding(CustomTag.normalize(tagInput))
+                // Непринятый ввод остаётся, чтобы его можно было поправить.
+                if (added == extraTags) this else copy(extraTags = added, tagInput = "")
+            }
+
+            is RecipeDetailEvent.Ui.CustomTagRemoved -> ifEditable { copy(extraTags = extraTags.removing(event.tag)) }
+
+            is RecipeDetailEvent.Ui.AutoTagToggled -> ifEditable { copy(extraTags = extraTags.toggling(event.tag)) }
+
             RecipeDetailEvent.Ui.SaveClicked, is RecipeDetailEvent.Ui.AddToPlansConfirmed -> {
                 val placement = (event as? RecipeDetailEvent.Ui.AddToPlansConfirmed)?.placement
                 val ready = state.content as? RecipeDetailState.Content.Ready ?: return
@@ -359,6 +374,8 @@ class RecipeDetailUpdate :
                             description = r.description.orEmpty(),
                             instructions = r.instructions.orEmpty(),
                             dietTags = r.tags,
+                            extraTags = r.extraTags,
+                            tagInput = "",
                             imageId = r.imageId,
                             servingsCount = r.servingsCount.coerceAtLeast(1),
                             cookingTimeMinutes = r.cookingTimeMinutes.coerceAtLeast(0),
@@ -458,6 +475,8 @@ class RecipeDetailUpdate :
                         version = saved.version,
                         originalRecipe = saved,
                         dietTags = saved.tags,
+                        extraTags = saved.extraTags,
+                        tagInput = "",
                         imageId = saved.imageId,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
                         content = RecipeDetailState.Content.Ready(),
@@ -520,6 +539,8 @@ class RecipeDetailUpdate :
                         isFavorite = true,
                         title = forked.title,
                         dietTags = forked.tags,
+                        extraTags = forked.extraTags,
+                        tagInput = "",
                         imageId = forked.imageId,
                         originalRecipe = forked,
                         content = RecipeDetailState.Content.Ready(),
@@ -644,6 +665,8 @@ class RecipeDetailUpdate :
                 version = s.version,
                 overrideNutrition = false,
                 tags = s.dietTags,
+                // Набранный, но не добавленный кнопкой хэштег тоже сохраняется.
+                extraTags = s.extraTags.adding(CustomTag.normalize(s.tagInput)),
                 imageId = s.imageId,
             )
         }

@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.presentation.formatters.DietTagOption
+import dev.andre.nutritionist.presentation.formatters.TagEditorUiModel
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
@@ -51,6 +52,8 @@ data class ProductDetailUiState(
     val tags: List<String> = emptyList(),
     /** Варианты отметок для редактора; пусто, когда карточку нельзя редактировать. */
     val tagOptions: List<DietTagOption> = emptyList(),
+    /** null — карточку нельзя редактировать. */
+    val tagEditor: TagEditorUiModel? = null,
     val photo: PhotoRef? = null,
     /** Карточка, фото которой пользователь может менять; null, если менять нельзя. */
     val photoTarget: PhotoTarget? = null,

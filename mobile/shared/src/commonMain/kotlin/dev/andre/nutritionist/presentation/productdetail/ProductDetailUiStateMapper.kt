@@ -77,7 +77,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             append(" · ИНГРЕДИЕНТ")
         }
 
-        val tags = TagFormatter.labels(state.dietTags, per100g)
+        val tags = TagFormatter.labels(state.dietTags, per100g, extra = state.extraTags)
 
         return ProductDetailUiState(
             planPicker = state.planPicker,
@@ -119,6 +119,11 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             tags = tags,
             nutritionWarning = NutritionWarningFormatter.full(per100g, state.category),
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
+            tagEditor = if (state.isEditable) {
+                TagFormatter.editor(state.extraTags, state.tagInput, per100g)
+            } else {
+                null
+            },
             foreignAuthorId = state.authorId?.takeIf { it.raw.isNotBlank() && it != state.currentUserId },
             share = state.name.takeIf { it.isNotBlank() && state.content is ProductDetailState.Content.Ready }?.let {
                 DishShareFormatter.product(

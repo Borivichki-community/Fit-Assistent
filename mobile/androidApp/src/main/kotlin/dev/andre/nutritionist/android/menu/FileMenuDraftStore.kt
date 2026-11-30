@@ -3,6 +3,7 @@ package dev.andre.nutritionist.android.menu
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.domain.model.ExtraTags
 import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.MenuDraft
@@ -119,7 +120,7 @@ class FileMenuDraftStore(
         .put("createdAt", recipe.createdAt?.toString())
         .put("updatedAt", recipe.updatedAt?.toString())
         .put("overrideNutrition", recipe.overrideNutrition)
-        .put("tags", JSONArray(recipe.tags.map { it.name }))
+        .put("tags", JSONArray(DietTag.codes(recipe.tags, recipe.extraTags)))
         .put("imageId", recipe.imageId?.raw)
 
     private fun readRecipe(json: JSONObject): Recipe = Recipe(
@@ -142,7 +143,8 @@ class FileMenuDraftStore(
         createdAt = json.text("createdAt")?.let(Instant::parse),
         updatedAt = json.text("updatedAt")?.let(Instant::parse),
         overrideNutrition = json.getBoolean("overrideNutrition"),
-        tags = json.getJSONArray("tags").strings().map(DietTag::valueOf).toSet(),
+        tags = DietTag.fromCodes(json.getJSONArray("tags").strings()),
+        extraTags = ExtraTags.fromCodes(json.getJSONArray("tags").strings()),
         imageId = json.text("imageId")?.let(::ImageId),
     )
 
