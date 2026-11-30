@@ -148,6 +148,8 @@ message GenerateMealPlanRequest {
   string user_note = 8;
   // Titles of dishes already shown to the user; the next variant must differ from them.
   repeated string excluded_titles = 9;
+  // The user's weight goal: LOSE_WEIGHT, MAINTAIN or GAIN_WEIGHT; empty when unknown.
+  string goal = 10;
 }
 
 // GenerateMealPlanResponse contains the generated meal plan and cooking guide.

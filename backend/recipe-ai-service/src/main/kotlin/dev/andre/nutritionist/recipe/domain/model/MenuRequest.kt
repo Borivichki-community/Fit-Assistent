@@ -39,6 +39,7 @@ data class MealPlanRequest(
     val excludedProducts: List<String> = emptyList(),
     val userNote: String = "",
     val excludedTitles: List<String> = emptyList(),
+    val goal: WeightGoal? = null,
 ) {
     init {
         require(maxBudgetMinor in 1..1_000_000_000) { "max_budget_minor must be 1..1000000000" }
@@ -50,6 +51,8 @@ data class MealPlanRequest(
         const val MAX_EXCLUDED_TITLES = 50
     }
 }
+
+enum class WeightGoal { LOSE_WEIGHT, MAINTAIN, GAIN_WEIGHT }
 
 data class CatalogProduct(
     val id: ProductId,

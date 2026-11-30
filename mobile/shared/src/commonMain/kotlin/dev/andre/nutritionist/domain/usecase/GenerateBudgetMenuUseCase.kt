@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import dev.andre.nutritionist.domain.model.GoalType
 
 sealed interface MenuGenerationProgress {
     data object Initializing : MenuGenerationProgress
@@ -32,6 +33,8 @@ data class GenerateBudgetMenuParams(
     val excludedProductIds: List<ProductId> = emptyList(),
     val userNote: String = "",
     val excludedTitles: List<String> = emptyList(),
+    /** Цель по весу из профиля: по ней сервер подсказывает модели образец меню. */
+    val goal: GoalType? = null,
 )
 
 class GenerateBudgetMenuUseCase(
