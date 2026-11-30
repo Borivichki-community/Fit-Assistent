@@ -134,6 +134,57 @@ class SyncDiaryWorkerTest {
     }
 
     @Test
+    fun `deletion stays pending after the last retry so a later run sends it`() {
+        val dispatcher = StandardTestDispatcher()
+        runTest(dispatcher) {
+            val dao = LocalFakeMealRecordDao()
+            dao.insert(
+                pendingEntity(id = "del-1", idempotencyKey = "idem-del-1").copy(
+                    syncStatus = SyncStatus.DELETED_PENDING.name,
+                    isDeleted = true,
+                ),
+            )
+            val remote = LocalFakeDiaryRemoteDataSource().apply { shouldFail = RuntimeException("Server error") }
+
+            val result = SyncDiaryWorker.syncPendingEntries(
+                mealRecordDao = dao,
+                diaryRemoteDataSource = remote,
+                dispatchers = testDispatchers(dispatcher),
+                userIdProvider = { UserId(OWNER) },
+                runAttemptCount = SyncDiaryWorker.MAX_RETRIES,
+            )
+
+            assertEquals(ListenableWorker.Result.failure(), result)
+            assertEquals(SyncStatus.DELETED_PENDING.name, dao.getById(OWNER, "del-1")?.syncStatus)
+        }
+    }
+
+    @Test
+    fun `deletion made while a run is in progress is sent by the same run`() {
+        val dispatcher = StandardTestDispatcher()
+        runTest(dispatcher) {
+            val dao = LocalFakeMealRecordDao()
+            dao.insert(pendingEntity(id = "rec-1", idempotencyKey = "idem-1"))
+            dao.insert(pendingEntity(id = "rec-2", idempotencyKey = "idem-2").copy(syncStatus = SyncStatus.SYNCED.name))
+            val remote = LocalFakeDiaryRemoteDataSource()
+            // Пока отправляется первая запись, пользователь удаляет вторую.
+            remote.whileSending = { dao.markAsDeleted(OWNER, "rec-2", SyncStatus.DELETED_PENDING.name) }
+
+            val result = SyncDiaryWorker.syncPendingEntries(
+                mealRecordDao = dao,
+                diaryRemoteDataSource = remote,
+                dispatchers = testDispatchers(dispatcher),
+                userIdProvider = { UserId(OWNER) },
+                runAttemptCount = 0,
+            )
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(listOf("rec-2"), remote.deletedIds)
+            assertEquals(null, dao.getById(OWNER, "rec-2"))
+        }
+    }
+
+    @Test
     fun `syncPendingEntries processes DELETED_PENDING tombstones via deleteMeal and removes permanently`() {
         val dispatcher = StandardTestDispatcher()
         runTest(dispatcher) {
@@ -321,6 +372,13 @@ class SyncDiaryWorkerTest {
             }
         }
 
+        override suspend fun markSynced(userId: String, id: String) {
+            if (getById(userId, id)?.isDeleted == false) updateSyncStatus(userId, id, SyncStatus.SYNCED.name)
+        }
+
+        override suspend fun getDeletedIds(userId: String): List<String> =
+            own(userId).filter { it.isDeleted }.map { it.id }
+
         override fun getDailyRecordsFlow(userId: String, fromEpoch: Long, toEpoch: Long): Flow<List<MealRecordEntity>> =
             flow.map { list ->
                 list.filter { it.userId == userId && !it.isDeleted && it.recordedAtEpoch in fromEpoch..toEpoch }
@@ -347,8 +405,10 @@ class SyncDiaryWorkerTest {
         val sentRecords = mutableListOf<MealRecord>()
         val receivedKeys = mutableListOf<String>()
         val deletedIds = mutableListOf<String>()
+        var whileSending: suspend () -> Unit = {}
 
         override suspend fun addEntry(record: MealRecord): Result<MealRecord> {
+            whileSending()
             receivedKeys.add(record.idempotencyKey.raw)
             (addFailure ?: shouldFail)?.let { return Result.failure(it) }
             sentRecords.add(record)

@@ -75,48 +75,49 @@ class SyncDiaryWorker(
             try {
                 // Отправляются только записи вошедшего пользователя; чужие ждут входа своего владельца.
                 val owner = userIdProvider.getUserId()?.raw ?: return@withContext Result.success()
-                val pendingRecords = mealRecordDao.getPendingRecords(owner)
-                val pendingDeletions = mealRecordDao.getPendingDeletedRecords(owner)
-                if (pendingRecords.isEmpty() && pendingDeletions.isEmpty()) {
-                    return@withContext Result.success()
-                }
-
+                val attempted = mutableSetOf<MealRecordEntity>()
                 val failedAdditions = mutableListOf<MealRecordEntity>()
-                for (entity in pendingRecords) {
-                    if (userIdProvider.getUserId()?.raw != owner) return@withContext Result.success()
-                    val remoteResult = diaryRemoteDataSource.pushPendingRecord(entity.toDomain())
-                    if (remoteResult.isSuccess) {
-                        mealRecordDao.updateSyncStatus(owner, entity.id, SyncStatus.SYNCED.name)
-                    } else {
-                        val error = remoteResult.exceptionOrNull()
-                        if (error is CancellationException) throw error
-                        failedAdditions.add(entity)
+                var hasFailedDeletions = false // mutable by design: накапливается за все проходы
+                // Пока идёт отправка, пользователь может удалить или изменить ещё записи, а новая задача при
+                // политике KEEP не ставится. Поэтому очередь перечитывается, пока в ней появляется новое.
+                while (true) {
+                    val additions = mealRecordDao.getPendingRecords(owner).filter(attempted::add)
+                    val deletions = mealRecordDao.getPendingDeletedRecords(owner).filter(attempted::add)
+                    if (additions.isEmpty() && deletions.isEmpty()) break
+
+                    for (entity in additions) {
+                        if (userIdProvider.getUserId()?.raw != owner) return@withContext Result.success()
+                        val remoteResult = diaryRemoteDataSource.pushPendingRecord(entity.toDomain())
+                        if (remoteResult.isSuccess) {
+                            mealRecordDao.markSynced(owner, entity.id)
+                        } else {
+                            val error = remoteResult.exceptionOrNull()
+                            if (error is CancellationException) throw error
+                            failedAdditions.add(entity)
+                        }
+                    }
+
+                    for (entity in deletions) {
+                        if (userIdProvider.getUserId()?.raw != owner) return@withContext Result.success()
+                        val remoteResult = diaryRemoteDataSource.deletePendingRecord(entity.id)
+                        if (remoteResult.isSuccess) {
+                            mealRecordDao.deletePermanently(owner, entity.id)
+                        } else {
+                            val error = remoteResult.exceptionOrNull()
+                            if (error is CancellationException) throw error
+                            hasFailedDeletions = true
+                        }
                     }
                 }
 
-                val failedDeletions = mutableListOf<MealRecordEntity>()
-                for (entity in pendingDeletions) {
-                    if (userIdProvider.getUserId()?.raw != owner) return@withContext Result.success()
-                    val remoteResult = diaryRemoteDataSource.deletePendingRecord(entity.id)
-                    if (remoteResult.isSuccess) {
-                        mealRecordDao.deletePermanently(owner, entity.id)
-                    } else {
-                        val error = remoteResult.exceptionOrNull()
-                        if (error is CancellationException) throw error
-                        failedDeletions.add(entity)
-                    }
-                }
-
-                if (failedAdditions.isEmpty() && failedDeletions.isEmpty()) {
+                if (failedAdditions.isEmpty() && !hasFailedDeletions) {
                     return@withContext Result.success()
                 }
 
                 if (runAttemptCount >= MAX_RETRIES) {
+                    // Удаления остаются в очереди: повторять их безопасно, следующий запуск отправит снова.
                     for (failed in failedAdditions) {
                         mealRecordDao.updateSyncStatus(owner, failed.id, SyncStatus.FAILED.name)
-                    }
-                    for (failedDel in failedDeletions) {
-                        mealRecordDao.updateSyncStatus(owner, failedDel.id, SyncStatus.FAILED.name)
                     }
                     Result.failure()
                 } else {

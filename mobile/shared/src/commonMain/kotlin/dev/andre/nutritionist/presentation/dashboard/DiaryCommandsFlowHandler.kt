@@ -72,13 +72,15 @@ class DiaryCommandsFlowHandler(
         val observeChannel = Channel<DiaryCommand.ObserveDate>(Channel.UNLIMITED)
         val favoritesChannel = Channel<Unit>(Channel.CONFLATED)
         val actionChannel = Channel<DiaryCommand>(Channel.UNLIMITED)
+        // Удаления идут своей очередью: иначе они ждут, пока соседнее действие дождётся ответа сервера.
+        val deleteChannel = Channel<DiaryCommand.DeleteRecord>(Channel.UNLIMITED)
 
         launch {
             commands.collect { command ->
                 when (command) {
                     is DiaryCommand.ObserveDate -> observeChannel.send(command)
                     DiaryCommand.ObserveFavorites -> favoritesChannel.trySend(Unit)
-                    is DiaryCommand.DeleteRecord,
+                    is DiaryCommand.DeleteRecord -> deleteChannel.send(command)
                     is DiaryCommand.RestoreRecord,
                     is DiaryCommand.ToggleFavorite,
                     is DiaryCommand.ScaleRecord,
@@ -89,6 +91,13 @@ class DiaryCommandsFlowHandler(
             observeChannel.close()
             favoritesChannel.close()
             actionChannel.close()
+            deleteChannel.close()
+        }
+
+        launch {
+            deleteChannel.receiveAsFlow()
+                .flatMapConcat { executeDelete(it) }
+                .collect { send(it) }
         }
 
         launch {
@@ -113,12 +122,12 @@ class DiaryCommandsFlowHandler(
             actionChannel.receiveAsFlow()
                 .flatMapConcat { command ->
                     when (command) {
-                        is DiaryCommand.DeleteRecord -> executeDelete(command)
                         is DiaryCommand.RestoreRecord -> executeRestore(command)
                         is DiaryCommand.ToggleFavorite -> executeToggleFavorite(command)
                         is DiaryCommand.ScaleRecord -> executeScaleRecord(command)
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
+                        is DiaryCommand.DeleteRecord,
                         is DiaryCommand.ObserveDate,
                         DiaryCommand.ObserveFavorites -> flow { }
                     }

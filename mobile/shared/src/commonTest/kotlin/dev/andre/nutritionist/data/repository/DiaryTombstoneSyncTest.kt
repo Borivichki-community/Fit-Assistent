@@ -50,7 +50,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `deleteEntry online hides record from Flow immediately and deletes permanently after remote success`() = runTest {
+    fun `deleteEntry hides record at once without waiting for the server and sync removes it`() = runTest {
         val fromEpoch = 1700000000000L
         val toEpoch = 1700086400000L
         val record = createRecord(id = "rec-del-online", timestampMs = 1700005000000L)
@@ -63,12 +63,28 @@ class DiaryTombstoneSyncTest {
             assertTrue(deleteResult.isSuccess)
 
             assertTrue(awaitItem().isEmpty())
+            assertTrue(remoteDataSource.deletedEntryIds.isEmpty())
+            assertEquals(1, syncScheduler.scheduleCallCount)
+
+            repository.syncPendingRecords()
+
             assertNull(dao.getById(OWNER, "rec-del-online"))
             assertEquals(listOf("rec-del-online"), remoteDataSource.deletedEntryIds)
-            assertEquals(0, syncScheduler.scheduleCallCount)
 
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `record deleted while it is being sent stays queued for deletion`() = runTest {
+        val record = createRecord(id = "rec-race")
+        repository.addEntry(record)
+        repository.deleteEntry(record.id)
+
+        // Ответ на отправку приходит уже после удаления.
+        dao.markSynced(OWNER, record.id.raw)
+
+        assertEquals(listOf("rec-race"), dao.getPendingDeletedRecords(OWNER).map { it.id })
     }
 
     @Test
