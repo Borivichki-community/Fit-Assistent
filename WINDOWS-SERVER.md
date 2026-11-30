@@ -57,6 +57,16 @@ git worktree add --track -b develop ../Server-develop origin/develop
 
 Если локальная ветка `develop` уже существует, используй `git worktree add ../Server-develop develop`. На ПК понадобятся Git, Docker Desktop, kind, kubectl, Helm 4 и подключённый Tailscale.
 
+## Если обновление не проходит
+
+- «another operation is in progress»: прошлый запуск прервали (закрыли окно, перезагрузили компьютер).
+  Скрипт сам убирает незаконченную запись Helm; запущенные службы он при этом не трогает.
+- «The tables in … were made by an older version»: таблицы переписаны, а не изменены (приложение в стадии
+  MVP). Запусти `12-Reset-databases.cmd`: данные приложения удаляются, аккаунты входа остаются. Если сброс
+  не смог развернуть новую версию, службы остаются остановленными — исправь ошибку и запусти его ещё раз.
+- Скрипты берутся из той папки, где запущен файл. Если Fit-Assistent стоит на другой ветке, запускай из
+  Server-develop, обновив её командой `git pull --ff-only origin develop`.
+
 ## Где лежат файлы
 
 - **Fit-Assistent** — эта папка с кнопками, конфигурацией Android и локальным чартом. Рабочая ветка `KUBIK_DEVELOP_CHENGES`.
