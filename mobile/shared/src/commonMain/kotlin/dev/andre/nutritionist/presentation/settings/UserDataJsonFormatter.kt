@@ -5,12 +5,13 @@ import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.usecase.UserDataSnapshot
+import dev.andre.nutritionist.presentation.formatters.JsonText
 
 /** Текстовое JSON-представление выгрузки. Токены и пароли в выгрузку не входят. */
 class UserDataJsonFormatter {
 
-    fun format(snapshot: UserDataSnapshot): String = buildString {
-        appendJson(
+    fun format(snapshot: UserDataSnapshot): String =
+        JsonText.write(
             mapOf(
                 "formatVersion" to 1,
                 "exportedAt" to snapshot.exportedAt.toString(),
@@ -45,10 +46,7 @@ class UserDataJsonFormatter {
                 "mealPlansIncluded" to snapshot.mealPlansIncluded,
                 "mealPlans" to snapshot.mealPlans.map { it.toMap() },
             ),
-            indent = 0,
-        )
-        append('\n')
-    }
+        ) + "\n"
 
     private fun NutritionFacts.toMap() = mapOf(
         "calories" to calories,
@@ -94,57 +92,4 @@ class UserDataJsonFormatter {
             }
         },
     )
-
-    private fun StringBuilder.appendJson(value: Any?, indent: Int) {
-        when (value) {
-            null -> append("null")
-            is String -> appendQuoted(value)
-            is Boolean -> append(value)
-            is Double -> if (value.isFinite()) append(value) else append("null")
-            is Number -> append(value)
-            is Map<*, *> -> appendBlock('{', '}', value.entries.toList(), indent) { entry, inner ->
-                appendQuoted(entry.key.toString())
-                append(": ")
-                appendJson(entry.value, inner)
-            }
-            is List<*> -> appendBlock('[', ']', value, indent) { item, inner -> appendJson(item, inner) }
-            else -> appendQuoted(value.toString())
-        }
-    }
-
-    private fun <T> StringBuilder.appendBlock(
-        open: Char,
-        close: Char,
-        items: List<T>,
-        indent: Int,
-        appendItem: StringBuilder.(T, Int) -> Unit,
-    ) {
-        append(open)
-        if (items.isNotEmpty()) {
-            val inner = indent + 1
-            items.forEachIndexed { index, item ->
-                if (index > 0) append(',')
-                append('\n').append("  ".repeat(inner))
-                appendItem(item, inner)
-            }
-            append('\n').append("  ".repeat(indent))
-        }
-        append(close)
-    }
-
-    private fun StringBuilder.appendQuoted(value: String) {
-        append('"')
-        value.forEach { char ->
-            when {
-                char == '"' -> append("\\\"")
-                char == '\\' -> append("\\\\")
-                char == '\n' -> append("\\n")
-                char == '\r' -> append("\\r")
-                char == '\t' -> append("\\t")
-                char < ' ' -> append("\\u").append(char.code.toString(16).padStart(4, '0'))
-                else -> append(char)
-            }
-        }
-        append('"')
-    }
 }

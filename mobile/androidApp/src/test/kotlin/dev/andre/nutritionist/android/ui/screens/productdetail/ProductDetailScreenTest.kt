@@ -22,6 +22,11 @@ import org.junit.runner.RunWith
 import org.koin.core.context.stopKoin
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import android.app.Application
+import android.content.Intent
+import androidx.test.core.app.ApplicationProvider
+import dev.andre.nutritionist.presentation.model.DishShare
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], qualifiers = "w411dp-h915dp")
@@ -105,6 +110,33 @@ class ProductDetailScreenTest {
         composeTestRule.onNodeWithTag("detail_quick_add").assertIsDisplayed()
         composeTestRule.onNodeWithTag("detail_author").assertIsDisplayed().performClick()
         assertEquals(1, opened)
+    }
+
+    @Test
+    fun `share sends the card to another app`() {
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = false) {
+                ProductDetailScreen(
+                    uiState = ProductDetailUiState(
+                        title = "Йогурт",
+                        share = DishShare(subject = "Йогурт", text = "Йогурт, 65 ккал", json = "{}"),
+                        content = ProductDetailUiState.Content.Ready(),
+                    ),
+                    onEvent = {},
+                    onBackClick = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("detail_share").performClick()
+        composeTestRule.onNodeWithTag("share_as_text").performClick()
+        composeTestRule.waitForIdle()
+
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        val chooser = requireNotNull(shadowOf(application).nextStartedActivity)
+        @Suppress("DEPRECATION")
+        val sent = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+        assertEquals("Йогурт, 65 ккал", sent.getStringExtra(Intent.EXTRA_TEXT))
     }
 
     @Test

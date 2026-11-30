@@ -13,6 +13,7 @@ import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
+import dev.andre.nutritionist.presentation.formatters.DishShareFormatter
 
 class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDetailUiState> {
 
@@ -113,6 +114,19 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             tags = tags,
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
             foreignAuthorId = state.authorId?.takeIf { it.raw.isNotBlank() && it != state.currentUserId },
+            share = state.name.takeIf { it.isNotBlank() && state.content is ProductDetailState.Content.Ready }?.let {
+                DishShareFormatter.product(
+                    name = it,
+                    category = state.category,
+                    manufacturer = state.manufacturer,
+                    nutritionPer100g = per100g,
+                    pricePer100gLabel = parsedPrice?.takeIf { price -> price > 0.0 }?.let { price ->
+                        MoneyFormatter.format(
+                            ProductPriceCalculator.calculatePortionCostFromRubles(price, state.priceUnit, 100.0),
+                        )
+                    },
+                )
+            },
             photo = state.imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
             photoTarget = state.productId
                 ?.takeIf { state.isEditable && state.isOwnedByCurrentUser }

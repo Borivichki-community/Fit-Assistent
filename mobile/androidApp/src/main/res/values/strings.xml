@@ -352,6 +352,10 @@
     <string name="detail_daily_balance_title">Daily nutrition balance</string>
     <string name="detail_share">Share</string>
     <string name="detail_report_issue">Report issue</string>
+    <string name="detail_report_issue_unavailable">Error reports are not supported yet</string>
+    <string name="detail_share_hint">Send the dish as readable text or as JSON.</string>
+    <string name="detail_share_text">As text</string>
+    <string name="detail_share_json">As JSON</string>
     <string name="detail_delete_from_diary">Remove from diary</string>
     <string name="detail_portion_size_label">Portion size</string>
     <string name="detail_verify_barcode">Verify</string>
