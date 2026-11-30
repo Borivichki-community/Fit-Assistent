@@ -38,6 +38,17 @@ if (!$HostName) {
 $realm = "http://${HostName}:8080/realms/FitAssistant"
 Write-Host "Server: $HostName"
 
+function Test-Port([int]$port) {
+    $client = New-Object Net.Sockets.TcpClient
+    try { return $client.ConnectAsync($HostName, $port).Wait(3000) -and $client.Connected }
+    catch { return $false }
+    finally { $client.Dispose() }
+}
+if (!(Test-Port 8080) -and !(Test-Port 9090)) {
+    Write-Check FAIL 'Ports 8080 and 9090' 'do not answer: open the forwarding window (01-Start.cmd)'
+    exit 3
+}
+
 $realmFile = Get-Content -LiteralPath "$root/infrastructure/k8s/infra/03-keycloak.yaml" -Raw
 function Get-SeedPassword([string]$name) {
     $match = [regex]::Match($realmFile, "(?s)`"username`":\s*`"$name`".*?`"value`":\s*`"([^`"]+)`"")
@@ -177,6 +188,9 @@ $ErrorActionPreference = $previous
 if ($failures.Count) {
     Write-Host "`nFAILED: $($failures.Count)" -ForegroundColor Red
     $failures | ForEach-Object { Write-Host " - $_" }
-    exit 1
+    # Exit code 2: only the model does not answer. The automatic update does not roll that back.
+    if (@($failures | Where-Object { $_ -notlike 'AI *' }).Count) { exit 1 }
+    exit 2
 }
 Write-Host "`nAll checks passed." -ForegroundColor Green
+exit 0
