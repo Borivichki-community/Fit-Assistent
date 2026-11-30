@@ -171,6 +171,20 @@ fun CatalogScreen(
                         )
                     }
 
+                    uiState.offlineNotice?.let { notice ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = notice,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f).testTag("catalog_offline_notice"),
+                            )
+                            TextButton(onClick = { onEvent(CatalogEvent.Ui.Retry) }) {
+                                Text(stringResource(R.string.retry_button))
+                            }
+                        }
+                    }
+
                     when (val content = uiState.content) {
                         CatalogUiState.Content.Loading -> {
                             LoadingContent(modifier = Modifier.fillMaxSize())

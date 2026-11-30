@@ -260,7 +260,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     CatalogItemKind.PRODUCT -> {
                         val productId = ProductId(event.id)
                         val product = state.onlineProducts.firstOrNull { it.id == productId }
-                            ?: state.favoriteProducts.firstOrNull { it.id == productId }
+                            ?: state.offlineProducts.firstOrNull { it.id == productId }
                         if (product != null) {
                             commands(CatalogCommand.ToggleFavoriteProduct(product))
                         }
@@ -269,7 +269,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     CatalogItemKind.RECIPE -> {
                         val recipeId = RecipeId(event.id)
                         val recipe = state.onlineRecipes.firstOrNull { it.id == recipeId }
-                            ?: state.favoriteRecipes.firstOrNull { it.id == recipeId }
+                            ?: state.offlineRecipes.firstOrNull { it.id == recipeId }
                         if (recipe != null) {
                             commands(CatalogCommand.ToggleFavoriteRecipe(recipe))
                         }
@@ -387,19 +387,20 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
 
             is CatalogEvent.Internal.OnlineLoadFailed -> {
                 if (state.activeTab != CatalogTab.ALL_DISHES) return
-                val nextContent = if (!state.isOnline) {
+                // Без связи вместо ошибки показывается сохранённое на устройстве.
+                val nextContent = if (!state.isOnline || event.error is DomainError.NetworkUnavailable) {
                     CatalogState.Content.Offline
                 } else {
                     val saved = "Сохранённые блюда открываются во вкладке «Избранное»"
-                    val message = if (event.error is DomainError.NetworkUnavailable) {
-                        "Нет связи с сервером. $saved"
-                    } else {
-                        ErrorMessageFormatter.format(event.error, "Не удалось загрузить каталог. $saved")
-                    }
-                    CatalogState.Content.Error(message)
+                    CatalogState.Content.Error(
+                        ErrorMessageFormatter.format(event.error, "Не удалось загрузить каталог. $saved"),
+                    )
                 }
                 state { copy(content = nextContent) }
             }
+
+            is CatalogEvent.Internal.DeviceItemsUpdated ->
+                state { copy(deviceProducts = event.products, deviceRecipes = event.recipes) }
 
             is CatalogEvent.Internal.FavoritesUpdated -> {
                 state {
@@ -501,7 +502,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
     ) {
         when (val launchMode = state.mode) {
             CatalogLaunchMode.Browse -> {
-                val isEditable = state.activeTab == CatalogTab.FAVORITES
+                // Сохранённое на устройстве открывается как своё: без связи и с правом изменить.
+                val isEditable = state.activeTab == CatalogTab.FAVORITES || state.showsDeviceItems
                 when (kind) {
                     CatalogItemKind.PRODUCT ->
                         news(CatalogNews.NavigateToProductDetail(ProductId(id), isEditable = isEditable))
@@ -557,21 +559,21 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
     }
 
     private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.findProduct(id: ProductId): Product? =
-        if (state.activeTab == CatalogTab.FAVORITES) {
-            state.favoriteProducts.firstOrNull { it.id == id }
+        if (state.activeTab == CatalogTab.FAVORITES || state.showsDeviceItems) {
+            state.offlineProducts.firstOrNull { it.id == id }
                 ?: state.onlineProducts.firstOrNull { it.id == id }
         } else {
             state.onlineProducts.firstOrNull { it.id == id }
-                ?: state.favoriteProducts.firstOrNull { it.id == id }
+                ?: state.offlineProducts.firstOrNull { it.id == id }
         }
 
     private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.findRecipe(id: RecipeId): Recipe? =
-        if (state.activeTab == CatalogTab.FAVORITES) {
-            state.favoriteRecipes.firstOrNull { it.id == id }
+        if (state.activeTab == CatalogTab.FAVORITES || state.showsDeviceItems) {
+            state.offlineRecipes.firstOrNull { it.id == id }
                 ?: state.onlineRecipes.firstOrNull { it.id == id }
         } else {
             state.onlineRecipes.firstOrNull { it.id == id }
-                ?: state.favoriteRecipes.firstOrNull { it.id == id }
+                ?: state.offlineRecipes.firstOrNull { it.id == id }
         }
 
     private fun evaluateOnlineContent(

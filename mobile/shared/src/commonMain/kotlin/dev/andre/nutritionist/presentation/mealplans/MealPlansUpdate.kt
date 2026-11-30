@@ -23,6 +23,7 @@ import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 /** Тренерские рационы длятся от 1 до 30 дней: больший срок сервер не примет. */
 private const val MAX_PLAN_DAYS = 30
 private const val OFFLINE_MESSAGE = "Нет сети: показаны сохранённые планы"
+private const val OFFLINE_EMPTY_MESSAGE = "Нет сети: новый план сохранится на устройстве и отправится позже"
 private const val PLAN_UNAVAILABLE_MESSAGE = "План недоступен: автор его не опубликовал или нет сети"
 private const val NOT_SAVED_OFFLINE_MESSAGE = "Нет сети: изменение не сохранено"
 private const val SAVED_OFFLINE_MESSAGE = "Сохранено на устройстве, отправится при появлении сети"
@@ -361,7 +362,8 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 if (snapshot.isInitialPlanMissing) {
                     news(MealPlansNews.ShowSnackbar(PLAN_UNAVAILABLE_MESSAGE))
                 } else if (snapshot.isFromCache) {
-                    news(MealPlansNews.ShowSnackbar(OFFLINE_MESSAGE))
+                    val message = if (snapshot.plans.isEmpty()) OFFLINE_EMPTY_MESSAGE else OFFLINE_MESSAGE
+                    news(MealPlansNews.ShowSnackbar(message))
                 }
                 val initial = snapshot.initialPlan
                 val loadedPlans = if (initial == null) snapshot.plans else snapshot.plans.replaceOrAppend(initial)

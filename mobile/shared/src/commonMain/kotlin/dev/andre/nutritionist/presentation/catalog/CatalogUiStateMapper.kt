@@ -21,15 +21,19 @@ import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
 class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
 
     override fun map(state: CatalogState): CatalogUiState {
-        val rawProducts = when (state.activeTab) {
-            CatalogTab.ALL_DISHES -> state.onlineProducts
-            CatalogTab.FAVORITES -> state.favoriteProducts
+        val isLocal = state.activeTab == CatalogTab.FAVORITES || state.showsDeviceItems
+        val rawProducts = when {
+            state.showsDeviceItems -> state.offlineProducts
+            state.activeTab == CatalogTab.FAVORITES -> state.favoriteProducts
+            else -> state.onlineProducts
         }
-        val rawRecipes = when (state.activeTab) {
-            CatalogTab.ALL_DISHES -> state.onlineRecipes
-            CatalogTab.FAVORITES -> state.favoriteRecipes
+        val rawRecipes = when {
+            state.showsDeviceItems -> state.offlineRecipes
+            state.activeTab == CatalogTab.FAVORITES -> state.favoriteRecipes
+            else -> state.onlineRecipes
         }
-        val localQuery = if (state.activeTab == CatalogTab.FAVORITES) state.query else ""
+        // Поиск по сохранённому идёт на устройстве, найденное сервером уже отобрано им.
+        val localQuery = if (isLocal) state.query else ""
 
         val filtered = filterCatalogItems(
             products = rawProducts,
@@ -42,12 +46,12 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
         val recipes = filtered.recipes.filter {
             state.nutritionFilter.matches(it.nutrition) &&
                 state.nutritionFilter.matchesTags(it.tags) &&
-                (state.activeTab != CatalogTab.FAVORITES || it.matchesCatalogSources(state.sources, state.currentUserId))
+                (!isLocal || it.matchesCatalogSources(state.sources, state.currentUserId))
         }
         val products = filtered.products.filter {
             state.nutritionFilter.matches(it.nutritionPer100g) &&
                 state.nutritionFilter.matchesTags(it.tags) &&
-                (state.activeTab != CatalogTab.FAVORITES || it.matchesCatalogSources(state.sources, state.currentUserId))
+                (!isLocal || it.matchesCatalogSources(state.sources, state.currentUserId))
         }
         val (systemRecipes, otherRecipes) = recipes.partition { it.authorType == dev.andre.nutritionist.domain.model.RecipeAuthorType.SYSTEM }
         val (systemProducts, otherProducts) = products.partition { it.authorId == null }
@@ -58,7 +62,8 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
 
         val uiContent = when (val c = state.content) {
             CatalogState.Content.Loading -> CatalogUiState.Content.Loading
-            CatalogState.Content.Offline -> CatalogUiState.Content.Offline
+            CatalogState.Content.Offline ->
+                if (cards.isEmpty()) CatalogUiState.Content.Offline else CatalogUiState.Content.Success
             CatalogState.Content.Empty -> CatalogUiState.Content.Empty
             CatalogState.Content.Success -> if (cards.isEmpty()) CatalogUiState.Content.Empty else CatalogUiState.Content.Success
             is CatalogState.Content.Error -> CatalogUiState.Content.Error(c.message)
@@ -81,6 +86,9 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
             favoriteCount = state.favoriteProductIds.size + state.favoriteRecipeIds.size,
             items = cards,
             content = uiContent,
+            offlineNotice = "Нет сети: показано сохранённое на устройстве".takeIf {
+                state.showsDeviceItems && cards.isNotEmpty()
+            },
             isEmptyWithDietTags = uiContent == CatalogUiState.Content.Empty && state.nutritionFilter.tags.isNotEmpty(),
         )
     }

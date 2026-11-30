@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface DeviceProductDao {
 
+    @Query("SELECT * FROM device_products ORDER BY saved_at DESC")
+    fun observeAll(): Flow<List<DeviceProductEntity>>
+
     @Upsert
     suspend fun upsert(entity: DeviceProductEntity)
 

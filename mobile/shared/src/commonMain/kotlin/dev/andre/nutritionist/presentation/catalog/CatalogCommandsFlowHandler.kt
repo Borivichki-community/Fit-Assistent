@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flatMapMerge
@@ -59,12 +60,16 @@ class CatalogCommandsFlowHandler(
         val actionChannel = Channel<CatalogCommand>(Channel.UNLIMITED)
         val connectivityChannel = Channel<Unit>(Channel.CONFLATED)
         val favoritesChannel = Channel<Unit>(Channel.CONFLATED)
+        val deviceChannel = Channel<Unit>(Channel.CONFLATED)
 
         launch {
             commands.collect { cmd ->
                 when (cmd) {
                     CatalogCommand.ObserveConnectivity -> connectivityChannel.trySend(Unit)
-                    CatalogCommand.ObserveFavorites -> favoritesChannel.trySend(Unit)
+                    CatalogCommand.ObserveFavorites -> {
+                        favoritesChannel.trySend(Unit)
+                        deviceChannel.trySend(Unit)
+                    }
                     is CatalogCommand.SearchOnline -> searchChannel.send(cmd)
                     is CatalogCommand.RecordSearchQuery -> queryHistoryChannel.send(cmd.query)
                     CatalogCommand.LoadDailyTarget,
@@ -79,6 +84,7 @@ class CatalogCommandsFlowHandler(
             actionChannel.close()
             connectivityChannel.close()
             favoritesChannel.close()
+            deviceChannel.close()
         }
 
         launch {
@@ -102,6 +108,19 @@ class CatalogCommandsFlowHandler(
                         CatalogEvent.Internal.FavoritesUpdated(products, recipes, copiedProducts, copiedRecipes)
                     }
                 }
+                .collect { send(it) }
+        }
+
+        launch {
+            deviceChannel.receiveAsFlow()
+                .flatMapLatest {
+                    combine(
+                        catalogRepository.observeDeviceProducts(),
+                        recipeCatalogRepository.observeCachedRecipes(),
+                    ) { products, recipes -> CatalogEvent.Internal.DeviceItemsUpdated(products, recipes) }
+                }
+                // Пустое хранилище сообщать незачем: список на экране и так пуст.
+                .dropWhile { it.products.isEmpty() && it.recipes.isEmpty() }
                 .collect { send(it) }
         }
 
