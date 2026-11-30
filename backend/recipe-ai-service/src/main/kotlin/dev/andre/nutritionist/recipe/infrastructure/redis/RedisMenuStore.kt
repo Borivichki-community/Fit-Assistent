@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 import java.time.Clock
 import java.time.Duration
+import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Base64
 
@@ -103,7 +104,7 @@ class RedisMenuStore(
         val date = now.atZone(ZoneOffset.UTC).toLocalDate()
         val nextDay = date.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
         val expiry = Duration.between(now, nextDay).seconds + 1
-        val key = "recipe:quota:$date:${digest(user.raw)}"
+        val key = quotaKey(date, user)
         val allowed =
             try {
                 withContext(recipeIoDispatcher) {
@@ -119,6 +120,17 @@ class RedisMenuStore(
         }
     }
 
+    /** Возвращает попытку, на которую модель не ответила. Сбой Redis здесь только оставляет попытку учтённой. */
+    suspend fun releaseAttempt(user: UserId) {
+        val date = clock.instant().atZone(ZoneOffset.UTC).toLocalDate()
+        optionalRedis { redis.execute(release, listOf(quotaKey(date, user))) }
+    }
+
+    private fun quotaKey(
+        date: LocalDate,
+        user: UserId,
+    ): String = "recipe:quota:$date:${digest(user.raw)}"
+
     private suspend fun <T> optionalRedis(operation: () -> T): T? =
         withContext(recipeIoDispatcher) {
             try {
@@ -129,6 +141,16 @@ class RedisMenuStore(
         }
 
     companion object {
+        private val release =
+            DefaultRedisScript(
+                """
+                local used = tonumber(redis.call('GET', KEYS[1]) or '0')
+                if used > 0 then redis.call('DECR', KEYS[1]) end
+                return 1
+                """.trimIndent(),
+                Long::class.javaObjectType,
+            )
+
         private val reserve =
             DefaultRedisScript(
                 """

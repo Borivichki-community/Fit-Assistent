@@ -58,8 +58,10 @@ data class AiRecipeState(val prompt: AiRecipePrompt, val dateEpochMs: Long, val 
     sealed interface Content {
         data object Configuring : Content
         data class Generating(val phaseText: String, val progress: Float) : Content
-        data class Success(val recipe: Recipe, val isSaving: Boolean = false) : Content
-        data class PlanSuccess(val days: List<List<Recipe>>) : Content
+        /** [isTemplate]: ИИ не ответил, и сервер прислал шаблонное блюдо из справочника. */
+        data class Success(val recipe: Recipe, val isSaving: Boolean = false, val isTemplate: Boolean = false) : Content
+        /** [templateDays]: номера дней (с единицы), для которых пришёл шаблон вместо ответа ИИ. */
+        data class PlanSuccess(val days: List<List<Recipe>>, val templateDays: List<Int> = emptyList()) : Content
         data class Error(val message: String) : Content
     }
 }

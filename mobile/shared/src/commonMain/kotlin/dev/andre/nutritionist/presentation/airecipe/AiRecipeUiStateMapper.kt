@@ -13,8 +13,8 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
             val nutrition: List<Pair<String, String>>,
         ) : Content
         data class Generating(val phase: String, val progress: Float, val percent: String) : Content
-        data class Success(val title: String, val description: String, val badges: String, val macros: List<Pair<String,Float>>, val ingredients: List<String>, val instructions: String, val addLabel: String, val enabled: Boolean) : Content
-        data class PlanSuccess(val days: List<Pair<String, List<String>>>) : Content
+        data class Success(val title: String, val description: String, val badges: String, val macros: List<Pair<String,Float>>, val ingredients: List<String>, val instructions: String, val addLabel: String, val enabled: Boolean, val notice: String? = null) : Content
+        data class PlanSuccess(val days: List<Pair<String, List<String>>>, val notice: String? = null) : Content
         data class Error(val message: String) : Content
     }
 }
@@ -56,7 +56,8 @@ class AiRecipeUiStateMapper {
             }
             is AiRecipeState.Content.Generating -> AiRecipeUiState.Content.Generating(current.phaseText,current.progress,N.formatPercentage(current.progress.toDouble()))
             is AiRecipeState.Content.PlanSuccess -> AiRecipeUiState.Content.PlanSuccess(
-                current.days.mapIndexed { index, meals -> "День ${index + 1}" to meals.map { it.title } },
+                days = current.days.mapIndexed { index, meals -> "День ${index + 1}" to meals.map { it.title } },
+                notice = planNotice(current.days.size, current.templateDays),
             )
             is AiRecipeState.Content.Error -> AiRecipeUiState.Content.Error(current.message)
             is AiRecipeState.Content.Success -> {
@@ -71,10 +72,22 @@ class AiRecipeUiStateMapper {
                     listOfNotNull(N.formatCalories(nutrition.calories),MoneyFormatter.format(recipe.estimatedCost / servings.toLong()),recipe.cookingTimeMinutes.takeIf { it > 0 }?.let { "$it мин" }).joinToString(" • "),
                     listOf(macro("Белки",nutrition.proteins,4),macro("Жиры",nutrition.fats,9),macro("Углеводы",nutrition.carbs,4)),
                     recipe.ingredients.map { listOfNotNull(it.name,N.formatGram(it.weightGrams),it.cost?.let(MoneyFormatter::format) ?: "Цена недоступна").joinToString(" · ") },
-                    recipe.instructions.orEmpty(),"Добавить в " + slot.lowercase(),!current.isSaving)
+                    recipe.instructions.orEmpty(),"Добавить в " + slot.lowercase(),!current.isSaving,
+                    notice = TEMPLATE_NOTICE.takeIf { current.isTemplate })
             }
         }
         return AiRecipeUiState(slot,content)
+    }
+
+    private fun planNotice(totalDays: Int, templateDays: List<Int>): String? = when {
+        templateDays.isEmpty() -> null
+        templateDays.size >= totalDays -> TEMPLATE_NOTICE
+        else -> "ИИ не ответил для дней: ${templateDays.joinToString()}. Там шаблонные блюда без учёта пожеланий."
+    }
+
+    private companion object {
+        const val TEMPLATE_NOTICE =
+            "ИИ сейчас недоступен. Это шаблонное блюдо из справочника, пожелания не учтены."
     }
 }
 

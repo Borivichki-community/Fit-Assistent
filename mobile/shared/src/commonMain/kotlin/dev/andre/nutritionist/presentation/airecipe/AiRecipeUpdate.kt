@@ -54,8 +54,12 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
             is Internal.ProgressUpdated -> if (current is Content.Generating) {
                 state { copy(content = Content.Generating(event.phaseText, event.progress)) }
             }
-            is Internal.PlanGenerated -> if (current is Content.Generating) state { copy(content = Content.PlanSuccess(event.days)) }
-            is Internal.RecipeGenerated -> if (current is Content.Generating) state { copy(content = Content.Success(event.recipe)) }
+            is Internal.PlanGenerated -> if (current is Content.Generating) {
+                state { copy(content = Content.PlanSuccess(event.days, event.templateDays)) }
+            }
+            is Internal.RecipeGenerated -> if (current is Content.Generating) {
+                state { copy(content = Content.Success(event.recipe, isTemplate = event.isTemplate)) }
+            }
             is Internal.GenerationFailed -> if (current is Content.Generating) {
                 val message = when (val error = event.error as? dev.andre.nutritionist.domain.error.DomainError) {
                     is dev.andre.nutritionist.domain.error.DomainError.Unauthorized ->
@@ -64,6 +68,8 @@ class AiRecipeUpdate : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, 
                         "Сервис генерации временно недоступен. Проверьте подключение и попробуйте ещё раз."
                     is dev.andre.nutritionist.domain.error.DomainError.BudgetExceededError ->
                         "Указанный бюджет слишком мал для подбора блюда. Попробуйте увеличить бюджет."
+                    is dev.andre.nutritionist.domain.error.DomainError.LimitReached ->
+                        "Лимит генераций на сегодня исчерпан. Попробуйте завтра."
                     is dev.andre.nutritionist.domain.error.DomainError.ValidationError ->
                         error.reason
                     is dev.andre.nutritionist.domain.error.DomainError.InvalidBudgetError,

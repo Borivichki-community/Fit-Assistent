@@ -74,6 +74,27 @@ class AiRecipeCommandsFlowHandlerTest {
     }
 
     @Test
+    fun templateDishIsMarkedAsNotGeneratedByAi() = runTest {
+        val dispatchers = TestCoroutineDispatchers()
+        val dish = Recipe(RecipeId("template"), "Шаблон", nutrition = NutritionFacts.ZERO)
+        val recipes = FakeRecipeRepository().apply {
+            planToReturn = MealPlan(
+                "plan", TargetPeriod.DINNER, listOf(dish), NutritionFacts.ZERO, Money.ZERO,
+                source = MenuSource.FALLBACK,
+            )
+        }
+        val catalog = FakeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(recipes, catalog, dispatchers),
+            catalog, LogRecipeToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+        )
+
+        val events = handler.handle(flowOf(AiRecipeCommand.Generate(AiRecipePrompt(MealType.DINNER, 400)))).toList()
+
+        assertTrue(assertIs<AiRecipeEvent.Internal.RecipeGenerated>(events.last()).isTemplate)
+    }
+
+    @Test
     fun cancelsInFlightGeneration() = runTest {
         val dispatchers = TestCoroutineDispatchers(kotlinx.coroutines.test.StandardTestDispatcher(testScheduler))
         val recipes = FakeRecipeRepository().apply { generateDelayMs = 10_000 }

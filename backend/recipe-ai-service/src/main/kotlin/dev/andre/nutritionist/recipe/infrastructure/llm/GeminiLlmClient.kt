@@ -61,7 +61,7 @@ class GeminiLlmClient(
             }
         val status = response.statusCode()
         if (status != 200) {
-            logger.warn("Gemini returned HTTP {} for model {}", status, settings.model)
+            logger.warn("Gemini returned HTTP {} for model {}: {}", status, settings.model, describeError(response.body()))
             throw ProviderFailure(status == 408 || status == 429 || status in 500..599, "LLM HTTP $status")
         }
 
@@ -83,6 +83,32 @@ class GeminiLlmClient(
             ?: throw InvalidMenu("LLM returned empty or oversized menu")
     }
 
+    /**
+     * Причина отказа из тела ответа Google для лога: статус, код причины и текст.
+     * Например, неверный ключ или недоступный регион. Ключ API из текста вырезается.
+     */
+    internal fun describeError(body: String): String {
+        val error =
+            try {
+                json.readTree(body).path("error")
+            } catch (_: JacksonException) {
+                return "unreadable error body"
+            }
+        // У JsonNode есть свой map, поэтому элементы перебираются функцией Kotlin с другим именем.
+        val reason =
+            error
+                .path("details")
+                .firstNotNullOfOrNull { it.path("reason").asString("").takeIf(String::isNotBlank) }
+        val description =
+            listOfNotNull(error.path("status").asString(""), reason, error.path("message").asString(""))
+                .filter { it.isNotBlank() }
+                .joinToString(" | ")
+                .ifBlank { return "no error details" }
+        val redacted =
+            if (settings.llmApiKey.isBlank()) description else description.replace(settings.llmApiKey, "***")
+        return redacted.replace(lineBreaks, " ").take(MAX_ERROR_LENGTH)
+    }
+
     private fun recordUsage(usage: JsonNode) {
         val input = usage.path("promptTokenCount").asLong(0).coerceAtLeast(0)
         val output =
@@ -96,6 +122,11 @@ class GeminiLlmClient(
         val inputPrice = settings.inputUsdPerMillion ?: return
         val outputPrice = settings.outputUsdPerMillion ?: return
         cost.record((inputPrice * input.toBigDecimal() + outputPrice * output.toBigDecimal()).movePointLeft(6).toDouble())
+    }
+
+    private companion object {
+        const val MAX_ERROR_LENGTH = 300
+        val lineBreaks = Regex("[\\r\\n]+")
     }
 }
 

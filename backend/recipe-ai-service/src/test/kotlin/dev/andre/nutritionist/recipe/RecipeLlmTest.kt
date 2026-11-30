@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.recipe
 
+import com.budgetntr.proto.recipe.v1.WeekMenu
 import com.github.tomakehurst.wiremock.client.WireMock.aResponse
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
 import com.github.tomakehurst.wiremock.client.WireMock.okJson
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import tools.jackson.databind.json.JsonMapper
 import java.time.Duration
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicInteger
 
 class RecipeLlmTest {
     @RegisterExtension
@@ -49,7 +51,7 @@ class RecipeLlmTest {
                 .willReturn(okJson(envelope(menuJson()))),
         )
         withClient { generator, _ ->
-            val result = runBlocking { generator.generate(REQUEST, listOf(PRODUCT), TRACE) {} }
+            val result = generator.request(TRACE)
 
             assertEquals((1..7).toList(), result.daysList.map { it.dayNumber })
             assertEquals(4200.0, result.summary.calories)
@@ -92,10 +94,10 @@ class RecipeLlmTest {
     fun `breaker opens after repeated server errors and fast fails further attempts`() {
         wire.stubFor(post(PATH).willReturn(aResponse().withStatus(500).withBody("upstream down")))
         withClient(minCalls = 2) { generator, breaker ->
-            assertThrows(RuntimeException::class.java) { runBlocking { generator.generate(REQUEST, listOf(PRODUCT), null) {} } }
+            assertThrows(RuntimeException::class.java) { generator.request() }
             assertEquals(CircuitBreaker.State.OPEN, breaker.state)
             assertThrows(CallNotPermittedException::class.java) {
-                runBlocking { generator.generate(REQUEST, listOf(PRODUCT), null) {} }
+                generator.request()
             }
             wire.verify(2, postRequestedFor(urlEqualTo(PATH)))
         }
@@ -117,7 +119,7 @@ class RecipeLlmTest {
                 .willReturn(okJson(envelope(menuJson()))),
         )
         withClient { generator, breaker ->
-            val result = runBlocking { generator.generate(REQUEST, listOf(PRODUCT), null) {} }
+            val result = generator.request()
             assertTrue(result.daysCount == 7)
             wire.verify(2, postRequestedFor(urlEqualTo(PATH)))
             assertEquals(1, breaker.metrics.numberOfFailedCalls)
@@ -129,7 +131,7 @@ class RecipeLlmTest {
     fun `empty and malformed candidate payloads trigger retry then fail safely`() {
         wire.stubFor(post(PATH).willReturn(okJson(envelope("{malformed}"))))
         withClient { generator, breaker ->
-            assertThrows(RuntimeException::class.java) { runBlocking { generator.generate(REQUEST, listOf(PRODUCT), null) {} } }
+            assertThrows(RuntimeException::class.java) { generator.request() }
             wire.verify(2, postRequestedFor(urlEqualTo(PATH)))
             assertEquals(2, breaker.metrics.numberOfFailedCalls)
         }
@@ -139,10 +141,60 @@ class RecipeLlmTest {
     fun `timeout interrupts slow generations and counts against breaker`() {
         wire.stubFor(post(PATH).willReturn(okJson(envelope(menuJson())).withFixedDelay(1800)))
         withClient(timeoutMillis = 500) { generator, breaker ->
-            assertThrows(TimeoutException::class.java) { runBlocking { generator.generate(REQUEST, listOf(PRODUCT), null) {} } }
+            assertThrows(TimeoutException::class.java) { generator.request() }
             wire.verify(2, postRequestedFor(urlEqualTo(PATH)))
             assertEquals(2, breaker.metrics.numberOfFailedCalls)
         }
+    }
+
+    @Test
+    fun `attempt without a model answer is returned to the daily limit`() {
+        wire.stubFor(post(PATH).willReturn(aResponse().withStatus(500)))
+
+        assertEquals(0, usedAttemptsAfterFailure())
+    }
+
+    @Test
+    fun `timed out attempt is returned to the daily limit`() {
+        wire.stubFor(post(PATH).willReturn(okJson(envelope(menuJson())).withFixedDelay(1800)))
+
+        assertEquals(0, usedAttemptsAfterFailure(timeoutMillis = 500))
+    }
+
+    @Test
+    fun `answered but invalid menu stays counted`() {
+        wire.stubFor(post(PATH).willReturn(okJson(envelope("{malformed}"))))
+
+        assertEquals(2, usedAttemptsAfterFailure())
+    }
+
+    @Test
+    fun `provider refusal is described for the log without the api key`() {
+        val client = GeminiLlmClient(configuration.llmHttpClient(), json, settings(), meters)
+        val body =
+            """{"error":{"code":400,"status":"INVALID_ARGUMENT","message":"API key test-key not valid.",""" +
+                """"details":[{"reason":"API_KEY_INVALID"}]}}"""
+
+        assertEquals("INVALID_ARGUMENT | API_KEY_INVALID | API key *** not valid.", client.describeError(body))
+        assertEquals("unreadable error body", client.describeError("<html>"))
+        assertEquals("no error details", client.describeError("{}"))
+    }
+
+    private fun ResilientMenuGenerator.request(traceparent: String? = null): WeekMenu =
+        runBlocking { generate(REQUEST, listOf(PRODUCT), traceparent, releaseAttempt = {}) {} }
+
+    private fun usedAttemptsAfterFailure(timeoutMillis: Long = 3_000): Int {
+        val used = AtomicInteger()
+        withClient(timeoutMillis = timeoutMillis) { generator, _ ->
+            assertThrows(Exception::class.java) {
+                runBlocking {
+                    generator.generate(REQUEST, listOf(PRODUCT), null, releaseAttempt = { used.decrementAndGet() }) {
+                        used.incrementAndGet()
+                    }
+                }
+            }
+        }
+        return used.get()
     }
 
     private fun withClient(

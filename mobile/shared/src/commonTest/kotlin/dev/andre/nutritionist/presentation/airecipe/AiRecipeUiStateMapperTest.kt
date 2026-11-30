@@ -11,5 +11,21 @@ class AiRecipeUiStateMapperTest {
         assertEquals("400 ккал • 150 ₽",result.badges)
         assertEquals("Добавить в ужин",result.addLabel)
         assertEquals(1f,result.macros.sumOf { it.second.toDouble() }.toFloat(),0.001f)
+        assertNull(result.notice)
+    }
+
+    @Test
+    fun warnsThatResultWasBuiltWithoutAi() {
+        val dish = Recipe(RecipeId("recipe"), "Шаблон", nutrition = NutritionFacts.ZERO)
+        fun noticeOf(content: AiRecipeState.Content) =
+            AiRecipeUiStateMapper().map(AiRecipeState(AiRecipePrompt(MealType.DINNER, 400), 0L, content)).content
+
+        val single = assertIs<AiRecipeUiState.Content.Success>(noticeOf(AiRecipeState.Content.Success(dish, isTemplate = true)))
+        val partly = assertIs<AiRecipeUiState.Content.PlanSuccess>(
+            noticeOf(AiRecipeState.Content.PlanSuccess(listOf(listOf(dish), listOf(dish)), templateDays = listOf(2))),
+        )
+
+        assertContains(requireNotNull(single.notice), "ИИ сейчас недоступен")
+        assertContains(requireNotNull(partly.notice), "для дней: 2")
     }
 }

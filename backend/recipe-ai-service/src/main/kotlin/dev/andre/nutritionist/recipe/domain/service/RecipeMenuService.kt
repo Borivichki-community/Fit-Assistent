@@ -27,6 +27,7 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException
 import io.grpc.StatusException
 import io.grpc.StatusRuntimeException
 import io.micrometer.core.instrument.MeterRegistry
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
@@ -42,6 +43,8 @@ class RecipeMenuService(
     private val json: JsonMapper,
     private val meters: MeterRegistry,
 ) {
+    private val logger = LoggerFactory.getLogger(javaClass)
+
     suspend fun generate(
         request: MenuRequest,
         context: RequestContext,
@@ -73,13 +76,19 @@ class RecipeMenuService(
         return try {
             if (settings.llmApiKey.isBlank()) throw MenuUnavailable("LLM API key is unavailable")
             val generated =
-                generator.generateMealPlan(request, products, context.traceparent) {
+                generator.generateMealPlan(
+                    request,
+                    products,
+                    context.traceparent,
+                    releaseAttempt = { store.releaseAttempt(context.user) },
+                ) {
                     store.reserveAttempt(context.user)
                 }
             store.writeMealPlan(key, generated, settings.cacheTtl)
             generated.copy(source = MenuSource.MENU_SOURCE_GENERATED)
         } catch (failure: Exception) {
             if (!isDependencyFailure(failure)) throw failure
+            logFallback("meal plan", failure)
             createFallbackMealPlan(request, products)
         }.also { meters.counter("recipe.mealplan.responses", "source", it.source.name).increment() }
     }
@@ -176,9 +185,22 @@ class RecipeMenuService(
         products: List<CatalogProduct>,
     ): WeekMenu {
         if (settings.llmApiKey.isBlank()) throw MenuUnavailable("LLM API key is unavailable")
-        return generator.generate(request, products, context.traceparent) {
+        return generator.generate(
+            request,
+            products,
+            context.traceparent,
+            releaseAttempt = { store.releaseAttempt(context.user) },
+        ) {
             store.reserveAttempt(context.user)
         }
+    }
+
+    /** Без этой записи отказ ИИ не виден: пользователь получает шаблон, а вызов считается успешным. */
+    private fun logFallback(
+        target: String,
+        failure: Exception,
+    ) {
+        logger.warn("Serving fallback {} because of {}: {}", target, failure.javaClass.simpleName, failure.message)
     }
 
     private suspend fun serveOrFallback(
@@ -189,6 +211,7 @@ class RecipeMenuService(
             return operation()
         } catch (failure: Exception) {
             if (!isDependencyFailure(failure)) throw failure
+            logFallback("week menu", failure)
             val cached = if (request.isTypical) store.read(fallbackKey(request)) else null
             if (cached != null &&
                 cached.summary.currency == CURRENCY &&
