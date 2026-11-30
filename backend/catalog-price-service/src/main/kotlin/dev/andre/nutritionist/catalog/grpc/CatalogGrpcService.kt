@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.catalog.grpc
 
 import com.budgetntr.proto.catalog.v1.AveragePriceItem
+import com.budgetntr.proto.catalog.v1.CardMarkKind
 import com.budgetntr.proto.catalog.v1.CatalogServiceGrpcKt
 import com.budgetntr.proto.catalog.v1.CreateProductRequest
 import com.budgetntr.proto.catalog.v1.CreateProductResponse
@@ -20,6 +21,8 @@ import com.budgetntr.proto.catalog.v1.SearchProductsRequest
 import com.budgetntr.proto.catalog.v1.SearchProductsResponse
 import com.budgetntr.proto.catalog.v1.SetProductImageRequest
 import com.budgetntr.proto.catalog.v1.SetProductImageResponse
+import com.budgetntr.proto.catalog.v1.SetProductMarkRequest
+import com.budgetntr.proto.catalog.v1.SetProductMarkResponse
 import com.budgetntr.proto.catalog.v1.UpdateProductRequest
 import com.budgetntr.proto.catalog.v1.UpdateProductResponse
 import com.budgetntr.proto.catalog.v1.UpsertPriceRequest
@@ -32,6 +35,8 @@ import dev.andre.nutritionist.catalog.grpc.mapper.toProto
 import dev.andre.nutritionist.catalog.grpc.security.currentAuthContext
 import dev.andre.nutritionist.catalog.persistence.repository.CatalogSourceFilter
 import dev.andre.nutritionist.catalog.persistence.repository.ProductSearchCriteria
+import dev.andre.nutritionist.catalog.service.CardMark
+import dev.andre.nutritionist.catalog.service.CardMarkService
 import dev.andre.nutritionist.catalog.service.CatalogService
 import dev.andre.nutritionist.catalog.service.DietaryTags
 import dev.andre.nutritionist.catalog.service.ProductImageService
@@ -51,6 +56,7 @@ class CatalogGrpcService(
     private val dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
     private val catalogCacheService: CatalogCacheService? = null,
     private val productImageService: ProductImageService? = null,
+    private val cardMarkService: CardMarkService? = null,
 ) : CatalogServiceGrpcKt.CatalogServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(CatalogGrpcService::class.java)
 
@@ -404,6 +410,39 @@ class CatalogGrpcService(
                 }
             catalogCacheService?.evictProduct(productId)
             PublishProductResponse.newBuilder().setProduct(product.toProto()).build()
+        }
+    }
+
+    override suspend fun setProductMark(request: SetProductMarkRequest): SetProductMarkResponse {
+        val auth = requireAuthenticatedUser()
+        val callerUserId = requireNotNull(auth.userId)
+        val productId = parseRequiredUuid(request.productId, "productId")
+        val mark =
+            when (request.kind) {
+                CardMarkKind.CARD_MARK_KIND_LIKE -> CardMark.LIKE
+
+                CardMarkKind.CARD_MARK_KIND_COPY -> CardMark.COPY
+
+                CardMarkKind.CARD_MARK_KIND_UNSPECIFIED,
+                CardMarkKind.UNRECOGNIZED,
+                -> throw Status.INVALID_ARGUMENT.withDescription("Mark kind is required").asException()
+            }
+
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to callerUserId))) {
+            val service =
+                cardMarkService ?: throw Status.UNIMPLEMENTED.withDescription("Marks are not available").asException()
+            val counts =
+                try {
+                    service.setMark(productId, callerUserId, mark, request.active)
+                } catch (ex: SecurityException) {
+                    throw Status.PERMISSION_DENIED.withDescription(ex.message).asException()
+                }
+            catalogCacheService?.evictProduct(productId)
+            SetProductMarkResponse
+                .newBuilder()
+                .setLikesCount(counts.likes)
+                .setCopiesCount(counts.copies)
+                .build()
         }
     }
 

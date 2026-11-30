@@ -3,6 +3,7 @@ package dev.andre.nutritionist.catalog.persistence.repository
 import dev.andre.nutritionist.catalog.persistence.entity.ProductEntity
 import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.CriteriaBuilder
+import jakarta.persistence.criteria.Expression
 import jakarta.persistence.criteria.Path
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
@@ -13,6 +14,8 @@ import java.util.UUID
 interface ProductSearchRepository {
     fun searchProducts(criteria: ProductSearchCriteria): KeysetSearchResult<ProductEntity>
 }
+
+private val POPULARITY_PREFIX = Regex("^p(\\d+):")
 
 @Repository
 class ProductSearchRepositoryImpl(
@@ -90,6 +93,10 @@ class ProductSearchRepositoryImpl(
             predicates.add(cb.isMember(tag, root.get<MutableSet<String>>("tags")))
         }
 
+        // Копия весит вдвое больше отметки «нравится»: ею пользуются.
+        val popularity: Expression<Int> =
+            cb.sum(root.get<Int>("likesCount"), cb.prod(root.get<Int>("copiesCount"), 2))
+
         val sortColName =
             when (criteria.sortBy.lowercase()) {
                 "calories" -> "caloriesPer100g"
@@ -101,7 +108,10 @@ class ProductSearchRepositoryImpl(
         if (cursor != null) {
             val idPath: Path<UUID> = root.get("id")
             val cursorRank = if (cursor.sortValue.startsWith("rank1:")) 1 else 0
-            val cursorSort = cursor.sortValue.removePrefix("rank0:").removePrefix("rank1:")
+            val ranked = cursor.sortValue.removePrefix("rank0:").removePrefix("rank1:")
+            val popularityPrefix = POPULARITY_PREFIX.find(ranked).takeIf { sortColName == "name" }
+            val cursorPopularity = popularityPrefix?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            val cursorSort = popularityPrefix?.let { ranked.removePrefix(it.value) } ?: ranked
             val keysetPredicate =
                 when (sortColName) {
                     "caloriesPer100g", "proteinsPer100g" -> {
@@ -127,15 +137,28 @@ class ProductSearchRepositoryImpl(
                         )
                     }
                 }
-            predicates.add(cb.or(cb.greaterThan(rank, cursorRank), cb.and(cb.equal(rank, cursorRank), keysetPredicate)))
+            // При сортировке по названию сначала идут более популярные карточки.
+            val withinRank =
+                if (sortColName == "name") {
+                    cb.or(
+                        cb.lessThan(popularity, cursorPopularity),
+                        cb.and(cb.equal(popularity, cursorPopularity), keysetPredicate),
+                    )
+                } else {
+                    keysetPredicate
+                }
+            predicates.add(cb.or(cb.greaterThan(rank, cursorRank), cb.and(cb.equal(rank, cursorRank), withinRank)))
         }
 
         cq.where(*predicates.toTypedArray())
 
         cq.orderBy(
-            cb.asc(rank),
-            cb.asc(root.get<Any>(sortColName)),
-            cb.asc(root.get<UUID>("id")),
+            listOfNotNull(
+                cb.asc(rank),
+                cb.desc(popularity).takeIf { sortColName == "name" },
+                cb.asc(root.get<Any>(sortColName)),
+                cb.asc(root.get<UUID>("id")),
+            ),
         )
 
         val boundedPageSize = criteria.pageSize.coerceIn(1, 100)
@@ -153,7 +176,7 @@ class ProductSearchRepositoryImpl(
                     when (sortColName) {
                         "caloriesPer100g" -> lastItem.caloriesPer100g.toPlainString()
                         "proteinsPer100g" -> lastItem.proteinsPer100g.toPlainString()
-                        else -> lastItem.name
+                        else -> "p${lastItem.likesCount + 2 * lastItem.copiesCount}:${lastItem.name}"
                     }
                 val lastId = checkNotNull(lastItem.id) { "Product id cannot be null" }
                 KeysetCursor(sortValue = "rank${if (lastItem.authorId == null) 0 else 1}:$sortValue", lastId = lastId).toPageToken()

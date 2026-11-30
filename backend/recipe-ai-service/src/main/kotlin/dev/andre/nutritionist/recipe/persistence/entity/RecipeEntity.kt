@@ -60,6 +60,11 @@ class RecipeEntity(
     var imageId: UUID? = null,
     @Column(name = "published_at")
     var publishedAt: Instant? = null,
+    // Счётчики меняет только CardMarkService: сохранение карточки не должно затирать их старым значением.
+    @Column(name = "likes_count", nullable = false, insertable = false, updatable = false)
+    val likesCount: Int = 0,
+    @Column(name = "copies_count", nullable = false, insertable = false, updatable = false)
+    val copiesCount: Int = 0,
     @OneToMany(
         mappedBy = "recipe",
         cascade = [CascadeType.ALL],

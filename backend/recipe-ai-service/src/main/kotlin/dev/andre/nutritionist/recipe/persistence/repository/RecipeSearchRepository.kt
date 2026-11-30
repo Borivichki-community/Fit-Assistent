@@ -3,6 +3,7 @@ package dev.andre.nutritionist.recipe.persistence.repository
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeEntity
 import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.CriteriaBuilder
+import jakarta.persistence.criteria.Expression
 import jakarta.persistence.criteria.Path
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
@@ -101,11 +102,16 @@ class RecipeSearchRepositoryImpl(
             predicates.add(cb.isMember(tag, root.get<MutableSet<String>>("tags")))
         }
 
+        // Копия весит вдвое больше отметки «нравится»: ею пользуются.
+        val popularity: Expression<Int> =
+            cb.sum(root.get<Int>("likesCount"), cb.prod(root.get<Int>("copiesCount"), 2))
+
         val cursor = KeysetCursor.fromPageToken(criteria.pageToken)
         if (cursor != null) {
             val idPath: Path<UUID> = root.get("id")
             val cursorRank = if (cursor.sortValue.startsWith("rank1:")) 1 else 0
-            val cursorSort = cursor.sortValue.removePrefix("rank0:").removePrefix("rank1:")
+            val position = PopularityCursor.parse(cursor.sortValue.removePrefix("rank0:").removePrefix("rank1:"))
+            val cursorSort = position.title
             val colPath: Path<String> = root.get("title")
             val keysetPredicate =
                 cb.or(
@@ -115,12 +121,18 @@ class RecipeSearchRepositoryImpl(
                         cb.greaterThan(idPath, cursor.lastId),
                     ),
                 )
-            predicates.add(cb.or(cb.greaterThan(rank, cursorRank), cb.and(cb.equal(rank, cursorRank), keysetPredicate)))
+            val withinRank =
+                cb.or(
+                    cb.lessThan(popularity, position.popularity),
+                    cb.and(cb.equal(popularity, position.popularity), keysetPredicate),
+                )
+            predicates.add(cb.or(cb.greaterThan(rank, cursorRank), cb.and(cb.equal(rank, cursorRank), withinRank)))
         }
 
         cq.where(*predicates.toTypedArray())
         cq.orderBy(
             cb.asc(rank),
+            cb.desc(popularity),
             cb.asc(root.get<String>("title")),
             cb.asc(root.get<UUID>("id")),
         )
@@ -137,7 +149,9 @@ class RecipeSearchRepositoryImpl(
             if (hasMore && pageItems.isNotEmpty()) {
                 val lastItem = pageItems.last()
                 KeysetCursor(
-                    sortValue = "rank${if (lastItem.authorType == "SYSTEM") 0 else 1}:${lastItem.title}",
+                    sortValue =
+                        "rank${if (lastItem.authorType == "SYSTEM") 0 else 1}:" +
+                            PopularityCursor(lastItem.likesCount + 2 * lastItem.copiesCount, lastItem.title).encode(),
                     lastId = lastItem.id,
                 ).toPageToken()
             } else {

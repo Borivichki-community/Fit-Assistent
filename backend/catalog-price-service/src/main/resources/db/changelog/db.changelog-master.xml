@@ -12,5 +12,6 @@
     <include file="v1/005-product-tags.xml" relativeToChangelogFile="true"/>
     <include file="v1/006-product-images.xml" relativeToChangelogFile="true"/>
     <include file="v1/007-product-published-at.xml" relativeToChangelogFile="true"/>
+    <include file="v1/008-card-marks.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

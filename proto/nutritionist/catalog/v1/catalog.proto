@@ -39,6 +39,9 @@ service CatalogService {
 
   // Получение фото по идентификатору; фото личного продукта доступно только автору.
   rpc GetProductImage(GetProductImageRequest) returns (GetProductImageResponse);
+
+  // Отметка «нравится» или копии на опубликованном продукте. Повтор ничего не меняет.
+  rpc SetProductMark(SetProductMarkRequest) returns (SetProductMarkResponse);
 }
 
 // Пищевая ценность продукта на 100 грамм (КБЖУ).
@@ -83,6 +86,29 @@ message ProductItem {
   repeated string tags = 17;
   // Идентификатор фото; пусто, если фото нет. Содержимое неизменяемо для одного идентификатора.
   string image_id = 18;
+  // Сколько читателей отметили карточку и скопировали её; от этого зависит место в поиске.
+  int32 likes_count = 19;
+  int32 copies_count = 20;
+}
+
+// What a reader did with a published card. Only one mark of a kind is counted per user,
+// marks of the author are ignored.
+enum CardMarkKind {
+  CARD_MARK_KIND_UNSPECIFIED = 0;
+  CARD_MARK_KIND_LIKE = 1;
+  CARD_MARK_KIND_COPY = 2;
+}
+
+message SetProductMarkRequest {
+  string product_id = 1;
+  CardMarkKind kind = 2;
+  // false снимает отметку.
+  bool active = 3;
+}
+
+message SetProductMarkResponse {
+  int32 likes_count = 1;
+  int32 copies_count = 2;
 }
 
 // Набор диетических отметок; наличие сообщения означает, что набор нужно заменить.
