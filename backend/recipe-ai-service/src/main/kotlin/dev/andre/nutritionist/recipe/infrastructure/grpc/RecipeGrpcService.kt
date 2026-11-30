@@ -85,6 +85,7 @@ import dev.andre.nutritionist.recipe.domain.service.DietaryTags
 import dev.andre.nutritionist.recipe.domain.service.EntitlementService
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
 import dev.andre.nutritionist.recipe.domain.service.PlanAssignmentService
+import dev.andre.nutritionist.recipe.domain.service.PublicationLimitException
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.AuthorPrivacy
@@ -873,6 +874,10 @@ class RecipeGrpcService(
 
             is SecurityException -> {
                 Status.PERMISSION_DENIED.withDescription(failure.message)
+            }
+
+            is PublicationLimitException -> {
+                Status.RESOURCE_EXHAUSTED.withDescription(failure.message)
             }
 
             is NoSuchElementException -> {
