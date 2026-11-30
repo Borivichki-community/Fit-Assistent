@@ -334,6 +334,7 @@ val dataModule: Module = module {
             dispatchers = get(),
             linkCache = getOrNull(),
             userIdProvider = getOrNull(),
+            dayNoteCache = getOrNull(),
         )
     }
 }
@@ -653,6 +654,22 @@ val presentationModule: Module = module {
     factory { dev.andre.nutritionist.presentation.progress.ProgressUiStateMapper() }
     factory {
         dev.andre.nutritionist.presentation.progress.ProgressViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+
+    factory { dev.andre.nutritionist.presentation.daynote.CoachNotesUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.daynote.CoachNotesCommandsFlowHandler(
+            coachingRepository = get(),
+            socialRepository = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.daynote.CoachNotesUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.daynote.CoachNotesViewModel(
             update = get(),
             commandsFlowHandler = get(),
             uiStateMapper = get(),

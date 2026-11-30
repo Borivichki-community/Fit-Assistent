@@ -12,6 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.padding
+import dev.andre.nutritionist.android.ui.components.Spacing
+import dev.andre.nutritionist.android.ui.screens.daynote.CoachNoteCards
+import dev.andre.nutritionist.presentation.daynote.CoachNotesEvent
+import dev.andre.nutritionist.presentation.daynote.CoachNotesViewModel
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +66,7 @@ fun DashboardRoute(
     addMealViewModel: AddMealViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
     badgeViewModel: InboxBadgeViewModel = koinViewModel(),
+    coachNotesViewModel: CoachNotesViewModel = koinViewModel(),
 ) {
     val currentUserId = authRepository.getUserId() ?: UserId("testuser")
     val hasUnread by badgeViewModel.hasUnread.collectAsStateWithLifecycle()
@@ -136,8 +142,24 @@ fun DashboardRoute(
 
     val uiState by diaryViewModel.state.collectAsStateWithLifecycle()
 
+    val coachNotes by coachNotesViewModel.state.collectAsStateWithLifecycle()
+    // Пока дневник не выбрал дату, показывается сегодняшний день.
+    val notesDate = uiState.selectedDateEpochMs.takeIf { it > 0L } ?: initialEpochMs
+    LaunchedEffect(currentUserId) {
+        coachNotesViewModel.dispatch(CoachNotesEvent.Ui.Opened(currentUserId, notesDate))
+    }
+    LaunchedEffect(notesDate) {
+        coachNotesViewModel.dispatch(CoachNotesEvent.Ui.DateSelected(notesDate))
+    }
+
     MainScreen(
         state = uiState,
+        coachNotes = {
+            CoachNoteCards(
+                coachNotes.notes,
+                modifier = Modifier.padding(start = Spacing.medium, end = Spacing.medium, bottom = 14.dp),
+            )
+        },
         currentDestination = currentDestination,
         onNotificationsClick = onNotificationsClick,
         hasUnreadNotifications = hasUnread,

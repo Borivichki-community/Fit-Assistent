@@ -19,6 +19,7 @@ import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.repository.CoachDayNoteCache
 import dev.andre.nutritionist.domain.repository.CoachLinkCache
 import dev.andre.nutritionist.domain.repository.CoachingRepository
 import kotlinx.coroutines.CancellationException
@@ -31,6 +32,7 @@ class CoachingRepositoryImpl(
     private val dispatchers: CoroutineDispatchers,
     private val linkCache: CoachLinkCache? = null,
     private val userIdProvider: UserIdProvider? = null,
+    private val dayNoteCache: CoachDayNoteCache? = null,
 ) : CoachingRepository {
     override suspend fun requestCoach(coachId: UserId, canViewDiary: Boolean): Result<CoachStudentLink> =
         coaching.requestCoach(coachId, canViewDiary)
@@ -57,7 +59,16 @@ class CoachingRepositoryImpl(
         linkId: CoachLinkId,
         from: LocalDate,
         to: LocalDate,
-    ): Result<List<CoachDayNote>> = withContext(dispatchers.io) { remoteDataSource.getDayNotes(linkId, from, to) }
+    ): Result<List<CoachDayNote>> = withContext(dispatchers.io) {
+        remoteDataSource.getDayNotes(linkId, from, to)
+            .onSuccess { dayNoteCache?.write(linkId, from, to, it) }
+            .recoverCatching { error ->
+                if (error is CancellationException) throw error
+                if (error !is DomainError.NetworkUnavailable) throw error
+                val saved = dayNoteCache?.read(linkId) ?: throw error
+                saved.filter { it.date in from..to }
+            }
+    }
 
     override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
         withContext(dispatchers.io) { remoteDataSource.publishFeedback(linkId, feedback, key) }

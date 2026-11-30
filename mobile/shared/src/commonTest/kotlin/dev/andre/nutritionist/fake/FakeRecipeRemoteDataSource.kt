@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.fake
 
 import com.budgetntr.proto.recipe.v1.WeekMenuDayProto
+import kotlinx.datetime.LocalDate
+import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.data.remote.RecipeRemoteDataSource
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
@@ -154,6 +156,11 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
     var coachLinks: Result<List<CoachStudentLink>> = Result.failure(UnsupportedOperationException("Not configured"))
 
     override suspend fun listCoachLinks(statusFilter: CoachLinkStatus?): Result<List<CoachStudentLink>> = coachLinks
+
+    var dayNotes: Result<List<CoachDayNote>> = Result.success(emptyList())
+
+    override suspend fun getDayNotes(linkId: CoachLinkId, from: LocalDate, to: LocalDate): Result<List<CoachDayNote>> =
+        dayNotes
 
     override suspend fun inviteStudent(
         studentId: UserId,
