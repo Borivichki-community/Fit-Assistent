@@ -21,6 +21,16 @@ fun pendingImageId(content: ByteArray): ImageId =
 
 val ImageId.isPendingUpload: Boolean get() = raw.startsWith(PENDING_PHOTO_PREFIX)
 
+/** Номер новой, ещё не сохранённой карточки: её фото живёт на устройстве до сохранения. */
+const val DRAFT_CARD_ID = "draft-new"
+
+val PhotoTarget.isDraft: Boolean
+    get() = when (this) {
+        is PhotoTarget.OfProduct -> id.raw == DRAFT_CARD_ID
+        is PhotoTarget.OfRecipe -> id.raw == DRAFT_CARD_ID
+        is PhotoTarget.OfUser -> false
+    }
+
 /** Карточка, фото которой меняет пользователь. */
 sealed interface PhotoTarget {
     val kind: PhotoKind

@@ -229,7 +229,9 @@ internal fun DetailHeroCard(
 
             }
 
-            // Действия над фото стоят над статусом: длинный статус иначе оказывается под кнопками.
+            // Действия над фото стоят в правом верхнем углу и не закрывают само изображение.
+            HeroPhotoControls(photo = photo, modifier = Modifier.align(Alignment.TopEnd).padding(14.dp))
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -237,8 +239,6 @@ internal fun DetailHeroCard(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                HeroPhotoControls(photo = photo, modifier = Modifier.align(Alignment.End))
-
                 // Нижний бейдж верификации / статуса
                 Surface(
                     shape = CircleShape,

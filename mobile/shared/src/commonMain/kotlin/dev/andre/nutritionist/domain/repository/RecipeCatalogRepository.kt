@@ -7,9 +7,17 @@ import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.RecipeSearchCriteria
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import dev.andre.nutritionist.domain.model.UserId
 
 interface RecipeCatalogRepository {
     fun observeMyRecipes(): Flow<List<Recipe>>
+
+    /**
+     * Отправляет рецепты, сохранённые и удалённые без связи. Возвращает рецепты, получившие
+     * на сервере другой номер: прежний номер к новому.
+     */
+    suspend fun syncPendingRecipes(userId: UserId): Result<Map<RecipeId, RecipeId>> =
+        Result.success(emptyMap())
 
     fun observeCachedRecipes(): Flow<List<Recipe>> = flowOf(emptyList())
 

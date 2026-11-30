@@ -60,29 +60,14 @@ internal fun HeroPhotoControls(
         }
         val onPick = photo.onPick
         if (onPick != null) {
-            Surface(
-                onClick = onPick,
-                enabled = !photo.isBusy,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f),
-                contentColor = FitThemeTokens.colors.emeraldAccent,
-                border = BorderStroke(1.dp, FitThemeTokens.colors.emeraldAccent.copy(alpha = 0.45f)),
+            CircleIconButton(
+                icon = FitIcons.Camera,
+                contentDescription = stringResource(
+                    if (photo.ref == null) R.string.photo_add else R.string.photo_change,
+                ),
+                onClick = { if (!photo.isBusy) onPick() },
                 modifier = Modifier.testTag("photo_pick_button"),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(FitIcons.Camera, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = stringResource(
-                            if (photo.ref == null) R.string.photo_add else R.string.photo_change,
-                        ),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    )
-                }
-            }
+            )
         } else if (photo.showSaveFirstHint) {
             Text(
                 text = stringResource(R.string.photo_after_save),

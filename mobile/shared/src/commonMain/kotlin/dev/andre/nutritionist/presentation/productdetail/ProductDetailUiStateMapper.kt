@@ -15,6 +15,8 @@ import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import dev.andre.nutritionist.presentation.formatters.DishShareFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
+import dev.andre.nutritionist.domain.model.DRAFT_CARD_ID
+import dev.andre.nutritionist.domain.model.ProductId
 
 class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDetailUiState> {
 
@@ -131,11 +133,16 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             },
             photo = state.imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
             // Автору фото доступно из любого просмотра своей карточки, кроме записи дневника.
-            photoTarget = state.productId
-                ?.takeIf { state.isOwnedByCurrentUser && state.mealRecordId == null }
-                ?.let { PhotoTarget.OfProduct(it) },
-            isPhotoAvailableAfterSave = state.isEditable && state.productId == null &&
-                state.mealRecordId == null,
+            // Своей карточке фото доступно из любого просмотра, новой — ещё до сохранения.
+            photoTarget = when {
+                state.mealRecordId != null -> null
+                state.productId == null ->
+                    PhotoTarget.OfProduct(ProductId(DRAFT_CARD_ID)).takeIf { state.isEditable }
+                state.isOwnedByCurrentUser ->
+                    state.productId?.let { PhotoTarget.OfProduct(it) }
+                else -> null
+            },
+            isPhotoAvailableAfterSave = false,
             selectedMealType = state.targetMealType ?: MealType.LUNCH,
             initialDateEpochMs = state.dateEpochMs,
             isDiaryEditMode = state.mealRecordId != null,

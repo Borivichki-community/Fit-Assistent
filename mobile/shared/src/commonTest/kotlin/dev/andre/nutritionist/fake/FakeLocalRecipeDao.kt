@@ -43,6 +43,9 @@ class FakeLocalRecipeDao : LocalRecipeDao {
             .map { entity -> LocalRecipeWithIngredients(entity, ingredientsByRecipe[entity.id].orEmpty()) }
     }
 
+    override suspend fun getPendingDeletedRecipes(): List<LocalRecipeEntity> =
+        recipes.values.filter { it.isDeleted && it.syncStatus == "PENDING" }
+
     override suspend fun getRecipeWithIngredients(id: String): LocalRecipeWithIngredients? {
         shouldThrow?.let { throw it }
         val entity = recipes[id] ?: return null

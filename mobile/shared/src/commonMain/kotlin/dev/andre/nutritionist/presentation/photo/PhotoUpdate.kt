@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.photo
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.domain.model.isPendingUpload
+import dev.andre.nutritionist.domain.model.isDraft
 
 class PhotoUpdate : DslUpdate<PhotoState, PhotoEvent, PhotoCommand, PhotoNews>() {
 
@@ -17,6 +18,25 @@ class PhotoUpdate : DslUpdate<PhotoState, PhotoEvent, PhotoCommand, PhotoNews>()
         when (event) {
             is PhotoEvent.Ui.Bound -> {
                 if (event.target == state.target && event.imageId == state.boundImageId) return
+                val draft = state.target?.takeIf { it.isDraft }
+                if (draft != null && !event.target.isDraft && draft.kind == event.target.kind &&
+                    state.currentImageId != null
+                ) {
+                    val chosen = state.currentImageId
+                    state {
+                        copy(
+                            target = event.target,
+                            boundImageId = event.imageId,
+                            content = PhotoState.Content.Uploading(chosen),
+                        )
+                    }
+                    commands(PhotoCommand.AdoptDraft(draft, event.target))
+                    return
+                }
+                // Новый редактор начинается без фото, оставшегося от брошенной карточки.
+                if (event.target.isDraft && event.target != state.target) {
+                    commands(PhotoCommand.DiscardDraft(event.target))
+                }
                 state {
                     copy(
                         target = event.target,
@@ -25,7 +45,9 @@ class PhotoUpdate : DslUpdate<PhotoState, PhotoEvent, PhotoCommand, PhotoNews>()
                     )
                 }
                 // Неотправленное фото новее того, что прислал сервер вместе с карточкой.
-                if (event.target !is PhotoTarget.OfUser) commands(PhotoCommand.LoadPending(event.target))
+                if (event.target !is PhotoTarget.OfUser && !event.target.isDraft) {
+                    commands(PhotoCommand.LoadPending(event.target))
+                }
             }
 
             is PhotoEvent.Ui.ProfileOpened -> {

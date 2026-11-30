@@ -35,6 +35,18 @@ class PhotoCommandsFlowHandler(
                 )
 
                 is PhotoCommand.Remove -> emit(upload(command.target, ByteArray(0)))
+
+                is PhotoCommand.DiscardDraft -> photoRepository.discardPendingCardPhoto(command.target)
+
+                is PhotoCommand.AdoptDraft -> emit(
+                    photoRepository.adoptCardPhoto(command.draft, command.target).fold(
+                        onSuccess = { PhotoEvent.Internal.Uploaded(command.target, it) },
+                        onFailure = {
+                            if (it is CancellationException) throw it
+                            PhotoEvent.Internal.Failed(command.target, "Не удалось сохранить фото")
+                        },
+                    ),
+                )
             }
         }
     }

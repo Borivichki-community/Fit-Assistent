@@ -38,6 +38,7 @@ import kotlin.test.assertNotNull
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.repository.PendingCardPhoto
 import dev.andre.nutritionist.domain.repository.PendingPhotoStore
+import dev.andre.nutritionist.domain.model.DRAFT_CARD_ID
 
 class PhotoFeatureTest {
 
@@ -138,6 +139,28 @@ class PhotoFeatureTest {
     }
 
     @Test
+    fun `photo of a new card waits for saving and moves to the saved card`() = runTest {
+        val draft = PhotoTarget.OfProduct(ProductId(DRAFT_CARD_ID))
+        val picked = assertNotNull(repository.upload(draft, byteArrayOf(3)).getOrThrow())
+        assertTrue(picked.isPendingUpload)
+        assertTrue(client.uploads.isEmpty())
+        assertTrue(repository.syncPendingCardPhotos().isSuccess)
+        assertTrue(client.uploads.isEmpty())
+
+        val shown = PhotoState(target = draft, content = PhotoState.Content.Ready(picked))
+        val saved = update.update(shown, PhotoEvent.Ui.Bound(product, null))
+        assertEquals(listOf<PhotoCommand>(PhotoCommand.AdoptDraft(draft, product)), saved.commands)
+
+        client.nextImageId = "sent"
+        val events = PhotoCommandsFlowHandler(repository, FailingProcessor, FakeSocialRepository())
+            .handle(flowOf(saved.commands.single())).toList()
+
+        assertEquals(1, client.uploads.size)
+        assertNull(repository.pendingCardPhoto(product))
+        assertEquals(1, events.size)
+    }
+
+    @Test
     fun `card photo picked without network is shown and sent later`() = runTest {
         val dish = byteArrayOf(5, 6)
         favorites.upsert(
@@ -222,7 +245,8 @@ class PhotoFeatureTest {
         assertEquals(product, detail.map(own.copy(isEditable = false)).photoTarget)
         assertNull(detail.map(own.copy(mealRecordId = MealRecordId("record"))).photoTarget)
         assertEquals(ImageId("img"), detail.map(own.copy(isEditable = false)).photo?.id)
-        assertTrue(detail.map(ProductDetailState(isEditable = true)).isPhotoAvailableAfterSave)
+        val draft = PhotoTarget.OfProduct(ProductId(DRAFT_CARD_ID))
+        assertEquals(draft, detail.map(ProductDetailState(isEditable = true)).photoTarget)
     }
 
     private fun reduce(state: PhotoState, event: PhotoEvent): PhotoState =
