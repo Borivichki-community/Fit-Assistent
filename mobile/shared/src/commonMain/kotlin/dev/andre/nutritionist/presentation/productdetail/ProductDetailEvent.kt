@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.domain.model.NutritionTag
 import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
@@ -54,6 +55,10 @@ sealed interface ProductDetailEvent {
         data object ClosePlans : Ui
         data class AddToPlansConfirmed(val placement: MealPlanPlacement) : Ui
         data class DietTagToggled(val tag: DietTag) : Ui
+        data class TagInputChanged(val input: String) : Ui
+        data object CustomTagAdded : Ui
+        data class CustomTagRemoved(val tag: String) : Ui
+        data class AutoTagToggled(val tag: NutritionTag) : Ui
         /** Фото карточки заменено или удалено редактором фото. */
         data class PhotoChanged(val imageId: ImageId?) : Ui
         data object SaveClicked : Ui

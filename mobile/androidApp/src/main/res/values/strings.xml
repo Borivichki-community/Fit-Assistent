@@ -557,6 +557,11 @@
     <string name="statistics_total">Total for dishes:</string>
     <string name="statistics_no_budget">Set a weekly budget in your profile to see the balance</string>
     <string name="diet_tags_title">Dietary tags</string>
+    <string name="custom_tags_title">Hashtags</string>
+    <string name="custom_tag_input">Your hashtag</string>
+    <string name="custom_tag_add">Add</string>
+    <string name="custom_tag_remove">Remove hashtag %1$s</string>
+    <string name="auto_tags_title">Marks of the app</string>
     <string name="photo_add">Add photo</string>
     <string name="photo_change">Change photo</string>
     <string name="photo_remove">Remove photo</string>

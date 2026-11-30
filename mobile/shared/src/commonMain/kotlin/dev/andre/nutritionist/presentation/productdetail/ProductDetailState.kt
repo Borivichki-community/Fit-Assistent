@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.domain.model.ExtraTags
 import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
@@ -46,6 +47,8 @@ data class ProductDetailState(
     val originalMealRecord: MealRecord? = null,
     val content: Content = Content.Loading,
     val dietTags: Set<DietTag> = emptySet(),
+    val extraTags: ExtraTags = ExtraTags.NONE,
+    val tagInput: String = "",
     val imageId: ImageId? = null,
 ) {
     val isOwnedByCurrentUser: Boolean

@@ -35,6 +35,7 @@ import dev.andre.nutritionist.android.ui.components.DetailNutritionMatrixSection
 import dev.andre.nutritionist.android.ui.components.DetailTitleAndTagsHeader
 import dev.andre.nutritionist.android.ui.components.DetailTopBar
 import dev.andre.nutritionist.android.ui.components.DietTagSection
+import dev.andre.nutritionist.android.ui.components.TagEditorSection
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.HeroPhoto
 import dev.andre.nutritionist.android.ui.components.LoadingContent
@@ -192,6 +193,14 @@ fun ProductDetailScreen(
                     DietTagSection(
                         options = uiState.tagOptions,
                         onToggle = { onEvent(ProductDetailEvent.Ui.DietTagToggled(it)) },
+                    )
+
+                    TagEditorSection(
+                        editor = uiState.tagEditor,
+                        onInputChange = { onEvent(ProductDetailEvent.Ui.TagInputChanged(it)) },
+                        onAdd = { onEvent(ProductDetailEvent.Ui.CustomTagAdded) },
+                        onRemove = { onEvent(ProductDetailEvent.Ui.CustomTagRemoved(it)) },
+                        onToggleAuto = { onEvent(ProductDetailEvent.Ui.AutoTagToggled(it)) },
                     )
 
                     // 5. Описание продукта + правка ТОЛЬКО описания, производителя и штрихкода

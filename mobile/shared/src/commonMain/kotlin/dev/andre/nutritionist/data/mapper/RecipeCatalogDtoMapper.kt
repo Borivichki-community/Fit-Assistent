@@ -31,6 +31,7 @@ import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.domain.model.ExtraTags
 import dev.andre.nutritionist.domain.model.GrantSource
 import dev.andre.nutritionist.domain.model.GrantTargetType
 import dev.andre.nutritionist.domain.model.ImageId
@@ -104,6 +105,7 @@ object RecipeCatalogDtoMapper {
         createdAt = createdAt?.toInstantOrNull(),
         updatedAt = updatedAt?.toInstantOrNull(),
         tags = DietTag.fromCodes(tags),
+        extraTags = ExtraTags.fromCodes(tags),
         imageId = imageId.takeIf { it.isNotBlank() }?.let(::ImageId),
     )
 
@@ -127,7 +129,7 @@ object RecipeCatalogDtoMapper {
         visibility = visibility.toProto(),
         servingsCount = servingsCount,
         ingredients = ingredients.map { it.toProto(id.raw) },
-        tags = DietTag.codes(tags),
+        tags = DietTag.codes(tags, extraTags),
     )
 
     fun Recipe.toUpdateRequest(): UpdateRecipeRequest = UpdateRecipeRequest(
@@ -143,7 +145,7 @@ object RecipeCatalogDtoMapper {
         proteinsPer100g = nutrition.proteins,
         fatsPer100g = nutrition.fats,
         carbsPer100g = nutrition.carbs,
-        tagSelection = DietTag.codes(tags),
+        tagSelection = DietTag.codes(tags, extraTags),
     )
 
     fun RecipeIngredient.toProto(recipeId: String = ""): RecipeIngredientDtoProto = RecipeIngredientDtoProto(

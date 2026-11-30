@@ -94,7 +94,12 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             MealType.DINNER -> "УЖИН"
             MealType.SNACK -> "ПЕРЕКУС"
         }
-        val tags = TagFormatter.labels(state.dietTags, portionNutrition, state.cookingTimeMinutes)
+        val tags = TagFormatter.labels(
+            state.dietTags,
+            portionNutrition,
+            state.cookingTimeMinutes,
+            state.extraTags,
+        )
 
         return RecipeDetailUiState(
             planPicker = state.planPicker,
@@ -115,6 +120,11 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             tags = tags,
             nutritionWarning = NutritionWarningFormatter.full(draft.nutrition),
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
+            tagEditor = if (state.isEditable) {
+                TagFormatter.editor(state.extraTags, state.tagInput, portionNutrition, state.cookingTimeMinutes)
+            } else {
+                null
+            },
             foreignAuthorId = state.authorId?.takeIf {
                 state.authorType != RecipeAuthorType.SYSTEM && it.raw.isNotBlank() && it != state.currentUserId
             },

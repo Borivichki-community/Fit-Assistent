@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.model.CustomTag
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.Money
@@ -159,6 +160,20 @@ class ProductDetailUpdate :
                 copy(dietTags = if (event.tag in dietTags) dietTags - event.tag else dietTags + event.tag)
             }
 
+            is ProductDetailEvent.Ui.TagInputChanged -> ifEditable {
+                copy(tagInput = event.input.take(CustomTag.MAX_LENGTH + 1))
+            }
+
+            ProductDetailEvent.Ui.CustomTagAdded -> ifEditable {
+                val added = extraTags.adding(CustomTag.normalize(tagInput))
+                // Непринятый ввод остаётся, чтобы его можно было поправить.
+                if (added == extraTags) this else copy(extraTags = added, tagInput = "")
+            }
+
+            is ProductDetailEvent.Ui.CustomTagRemoved -> ifEditable { copy(extraTags = extraTags.removing(event.tag)) }
+
+            is ProductDetailEvent.Ui.AutoTagToggled -> ifEditable { copy(extraTags = extraTags.toggling(event.tag)) }
+
             ProductDetailEvent.Ui.SaveClicked, is ProductDetailEvent.Ui.AddToPlansConfirmed -> {
                 val placement = (event as? ProductDetailEvent.Ui.AddToPlansConfirmed)?.placement
                 val ready = state.content as? ProductDetailState.Content.Ready ?: return
@@ -258,6 +273,8 @@ class ProductDetailUpdate :
                             shelfLife = p.shelfLife.orEmpty(),
                             storageConditions = p.storageConditions.orEmpty(),
                             dietTags = p.tags,
+                            extraTags = p.extraTags,
+                            tagInput = "",
                             imageId = p.imageId,
                             caloriesInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.calories),
                             proteinsInput = NutritionFormatter.formatMacroValue(p.nutritionPer100g.proteins),
@@ -325,6 +342,8 @@ class ProductDetailUpdate :
                         visibility = saved.visibility,
                         originalProduct = saved,
                         dietTags = saved.tags,
+                        extraTags = saved.extraTags,
+                        tagInput = "",
                         imageId = saved.imageId,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
                         priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) } ?: priceInput,
@@ -379,6 +398,8 @@ class ProductDetailUpdate :
                         visibility = cloned.visibility,
                         isFavorite = true,
                         dietTags = cloned.tags,
+                        extraTags = cloned.extraTags,
+                        tagInput = "",
                         imageId = cloned.imageId,
                         originalProduct = cloned,
                         content = ProductDetailState.Content.Ready(),
@@ -459,6 +480,8 @@ class ProductDetailUpdate :
             storageConditions = s.storageConditions.trim().ifEmpty { null },
             isVerified = s.isVerified,
             tags = s.dietTags,
+            // Набранный, но не добавленный кнопкой хэштег тоже сохраняется.
+            extraTags = s.extraTags.adding(CustomTag.normalize(s.tagInput)),
             imageId = s.imageId,
         )
     }

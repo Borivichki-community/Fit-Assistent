@@ -7,6 +7,7 @@ import com.budgetntr.proto.catalog.v1.RegionalPriceItemProto
 import com.budgetntr.proto.catalog.v1.UpdateProductRequest
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.DietTag
+import dev.andre.nutritionist.domain.model.ExtraTags
 import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
@@ -39,6 +40,7 @@ object CatalogDtoMapper {
         shelfLife = shelfLife.ifEmpty { null },
         storageConditions = storageConditions.ifEmpty { null },
         tags = DietTag.fromCodes(tags),
+        extraTags = ExtraTags.fromCodes(tags),
         imageId = imageId.takeIf { it.isNotBlank() }?.let(::ImageId),
         isVerified = isVerified,
     )
@@ -73,7 +75,7 @@ object CatalogDtoMapper {
         currency = Money.CURRENCY_RUB,
         unit = unit,
         regionId = regionId?.raw.orEmpty(),
-        tags = DietTag.codes(tags),
+        tags = DietTag.codes(tags, extraTags),
     )
 
     fun Product.toUpdateProductRequest(
@@ -106,7 +108,7 @@ object CatalogDtoMapper {
         currency = Money.CURRENCY_RUB,
         unit = unit,
         regionId = regionId?.raw.orEmpty(),
-        tagSelection = DietTag.codes(tags),
+        tagSelection = DietTag.codes(tags, extraTags),
     )
 
     fun RegionalPriceItemProto.toDomain(): RegionalPrice = RegionalPrice(
