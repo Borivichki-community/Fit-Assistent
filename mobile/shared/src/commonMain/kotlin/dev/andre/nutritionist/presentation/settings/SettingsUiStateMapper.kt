@@ -34,6 +34,7 @@ class SettingsUiStateMapper : UiStateMapper<SettingsState, SettingsUiState> {
                 unitsLabel = UNITS_LABEL,
                 languageLabel = languageLabel(state.settings.language),
                 themeLabel = themeLabel(state.settings.themeMode),
+                festiveEffects = state.settings.festiveEffectsEnabled,
             )
         },
     )

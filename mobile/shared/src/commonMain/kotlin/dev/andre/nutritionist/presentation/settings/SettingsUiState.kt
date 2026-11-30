@@ -44,6 +44,7 @@ data class SettingsUiState(
             val unitsLabel: String,
             val languageLabel: String,
             val themeLabel: String,
+            val festiveEffects: Boolean = true,
         ) : Content
     }
 }

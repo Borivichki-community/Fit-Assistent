@@ -514,6 +514,8 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_note">Some labels are still shown in Russian</string>
     <string name="settings_theme">Theme</string>
+    <string name="settings_festive">New Year decorations</string>
+    <string name="settings_festive_desc">A garland at launch and snow from 1 December to 14 January</string>
     <string name="settings_username">Username</string>
     <string name="settings_username_hint">Set when you sign up; without it you are found by e-mail</string>
     <string name="settings_export">Export data</string>

@@ -1,0 +1,117 @@
+package dev.andre.nutritionist.android.ui.festive
+
+import android.animation.ValueAnimator
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
+
+private const val FLAKE_COUNT = 48
+private const val CRYSTAL_EVERY = 7
+private const val FADE_IN_SECONDS = 1.5f
+private const val NANOS_PER_SECOND = 1_000_000_000f
+private const val TURN = (2 * PI).toFloat()
+private const val ARMS = 6
+private const val SEED = 2027
+
+/** Снежинка: положение в долях экрана, скорость в долях высоты за секунду. */
+private class Snowflake(
+    val x: Float,
+    val y: Float,
+    val radiusDp: Float,
+    val fallPerSecond: Float,
+    val swayDp: Float,
+    val swaySpeed: Float,
+    val phase: Float,
+    val alpha: Float,
+    val isCrystal: Boolean,
+)
+
+/** Чем снежинка «ближе», тем она крупнее, ярче и быстрее — так снег выглядит объёмным. */
+private fun snowflakes(random: Random): List<Snowflake> = List(FLAKE_COUNT) { index ->
+    val depth = random.nextFloat()
+    val isCrystal = index % CRYSTAL_EVERY == 0
+    Snowflake(
+        x = random.nextFloat(),
+        y = random.nextFloat(),
+        radiusDp = if (isCrystal) 4f + 3f * depth else 1f + 2f * depth,
+        fallPerSecond = 0.025f + 0.045f * depth,
+        swayDp = 6f + 18f * random.nextFloat(),
+        swaySpeed = 0.35f + 0.65f * random.nextFloat(),
+        phase = random.nextFloat() * TURN,
+        alpha = 0.35f + 0.45f * depth,
+        isCrystal = isCrystal,
+    )
+}
+
+/**
+ * Падающий снег поверх приложения: только рисуется и не перехватывает нажатия. При выключенных
+ * в системе анимациях не показывается.
+ */
+@Composable
+fun SnowfallOverlay(modifier: Modifier = Modifier) {
+    if (!remember { ValueAnimator.areAnimatorsEnabled() }) return
+    // На светлом фоне белый снег не виден, поэтому он голубоватый.
+    val color = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color(0xFF7FB2E5) else Color.White
+    val flakes = remember { snowflakes(Random(SEED)) }
+    var seconds by remember { mutableFloatStateOf(0f) } // mutable by design: часы анимации
+    LaunchedEffect(Unit) {
+        val start = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { seconds = (it - start) / NANOS_PER_SECOND }
+        }
+    }
+    // Время читается только при рисовании: кадры не пересобирают экран.
+    Canvas(modifier = modifier.fillMaxSize().testTag("snowfall")) {
+        val time = seconds
+        val appeared = (time / FADE_IN_SECONDS).coerceAtMost(1f)
+        flakes.forEach { flake -> draw(flake, time, color.copy(alpha = flake.alpha * appeared)) }
+    }
+}
+
+private fun DrawScope.draw(flake: Snowflake, time: Float, color: Color) {
+    val radius = flake.radiusDp.dp.toPx()
+    val margin = radius * 2
+    val progress = (flake.y + flake.fallPerSecond * time) % 1f
+    val sway = sin(time * flake.swaySpeed + flake.phase) * flake.swayDp.dp.toPx()
+    val center = Offset(flake.x * size.width + sway, progress * (size.height + margin * 2) - margin)
+    if (!flake.isCrystal) {
+        drawCircle(color = color.copy(alpha = color.alpha * 0.25f), radius = radius * 2, center = center)
+        drawCircle(color = color, radius = radius, center = center)
+        return
+    }
+    val width = 1.1.dp.toPx()
+    // Крупные снежинки медленно кружатся.
+    rotate(degrees = time * flake.swaySpeed * 30f + flake.phase * 57f, pivot = center) {
+        repeat(ARMS) { arm ->
+            val angle = TURN * arm / ARMS
+            val direction = Offset(cos(angle), sin(angle))
+            drawLine(color, center, center + direction * radius, strokeWidth = width, cap = StrokeCap.Round)
+            val joint = center + direction * (radius * 0.55f)
+            for (side in listOf(-1f, 1f)) {
+                val branch = angle + side * TURN / ARMS
+                val end = joint + Offset(cos(branch), sin(branch)) * (radius * 0.35f)
+                drawLine(color, joint, end, strokeWidth = width * 0.8f, cap = StrokeCap.Round)
+            }
+        }
+    }
+}

@@ -72,6 +72,8 @@ class SettingsCommandsFlowHandler(
 
         is SettingsCommand.SetTheme -> save { it.copy(themeMode = command.mode) }
 
+        is SettingsCommand.SetFestiveEffects -> save { it.copy(festiveEffectsEnabled = command.enabled) }
+
         is SettingsCommand.Export -> buildDiaryReport(command.userId, command.period).fold(
             onSuccess = { report ->
                 if (report == null) {

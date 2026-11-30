@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.TextView
@@ -12,6 +14,8 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.navigation.AppDestination
+import dev.andre.nutritionist.domain.settings.AppSettingsRepository
+import dev.andre.nutritionist.domain.settings.showsFestiveDecor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -26,10 +30,13 @@ import org.koin.android.ext.android.inject
 class SplashActivity : ComponentActivity() {
 
     private val authRepository: AuthRepository by inject()
+    private val settingsRepository: AppSettingsRepository by inject()
+    private var splashDuration = SPLASH_DURATION_MS // mutable by design: дольше, пока видна гирлянда
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
+        if (settingsRepository.settings.value.showsFestiveDecor()) showGarland()
 
         val ivLogo = findViewById<ImageView>(R.id.ivSplashLogo)
         val tvTitle = findViewById<TextView>(R.id.tvSplashTitle)
@@ -90,6 +97,17 @@ class SplashActivity : ComponentActivity() {
         }
     }
 
+    private fun showGarland() {
+        val garland = findViewById<View>(R.id.garland)
+        garland.visibility = View.VISIBLE
+        // Нить начинается под строкой состояния, а не поверх часов.
+        garland.setOnApplyWindowInsetsListener { view, insets ->
+            view.translationY = insets.getInsets(WindowInsets.Type.statusBars()).top.toFloat()
+            insets
+        }
+        splashDuration = FESTIVE_SPLASH_DURATION_MS
+    }
+
     private val localNetworkPermission = "android.permission.ACCESS_LOCAL_NETWORK"
 
     private fun hasLocalNetworkAccess() =
@@ -128,7 +146,7 @@ class SplashActivity : ComponentActivity() {
             val isAuth = withContext(Dispatchers.IO) {
                 runCatching { authRepository.isAuthenticated() }.getOrDefault(defaultValue = false)
             }
-            delay(SPLASH_DURATION_MS)
+            delay(splashDuration)
             navigateToMain(isAuth)
         }
     }
@@ -161,5 +179,6 @@ class SplashActivity : ComponentActivity() {
     companion object {
         private const val ANIM_DURATION_MS = 600L
         private const val SPLASH_DURATION_MS = 1200L
+        private const val FESTIVE_SPLASH_DURATION_MS = 2600L
     }
 }

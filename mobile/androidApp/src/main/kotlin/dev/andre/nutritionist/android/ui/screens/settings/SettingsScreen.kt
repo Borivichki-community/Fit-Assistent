@@ -17,6 +17,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.FitIcons
@@ -168,6 +169,13 @@ private fun SettingsSections(
                 title = stringResource(R.string.settings_theme),
                 subtitle = content.themeLabel,
                 onClick = { onEvent(SettingsEvent.Ui.DialogRequested(SettingsDialog.THEME)) },
+            )
+            FitSwitchRow(
+                title = stringResource(R.string.settings_festive),
+                subtitle = stringResource(R.string.settings_festive_desc),
+                checked = content.festiveEffects,
+                onCheckedChange = { onEvent(SettingsEvent.Ui.FestiveEffectsToggled(it)) },
+                modifier = Modifier.testTag("settings_festive"),
             )
             SettingsActionRow(
                 icon = FitIcons.Share,
