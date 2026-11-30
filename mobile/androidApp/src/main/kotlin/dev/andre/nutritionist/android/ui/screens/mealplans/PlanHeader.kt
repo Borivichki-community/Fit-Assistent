@@ -35,7 +35,6 @@ fun PlanHeader(
     header: PlanHeaderUiModel,
     onBackClick: () -> Unit,
     onEditClick: () -> Unit,
-    onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -82,13 +81,6 @@ fun PlanHeader(
                 icon = FitIcons.Edit,
                 contentDescription = stringResource(R.string.plans_edit),
                 onClick = onEditClick,
-            )
-        }
-        if (header.planId != null) {
-            CircleIconButton(
-                icon = FitIcons.MoreVertical,
-                contentDescription = stringResource(R.string.plans_menu),
-                onClick = onMenuClick,
             )
         }
     }

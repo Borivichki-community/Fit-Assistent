@@ -430,6 +430,7 @@
     <string name="plans_active">Active</string>
     <string name="plans_show_in_diary">Show the plan in the diary</string>
     <string name="plans_hide_from_diary">Remove the plan from the diary</string>
+    <string name="plans_access_settings">Access and price</string>
     <string name="plans_new">New</string>
     <string name="plans_summary_title">DAILY PLAN SUMMARY</string>
     <string name="plans_calories">Calories</string>

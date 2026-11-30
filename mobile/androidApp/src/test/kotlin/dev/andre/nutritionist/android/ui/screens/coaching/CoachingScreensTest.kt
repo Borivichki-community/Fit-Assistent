@@ -233,9 +233,8 @@ class CoachingScreensTest {
         composeRule.onNodeWithText("Общая стоимость блюд: 1 575 ₽").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Добавить блюдо").performClick()
         composeRule.onNodeWithContentDescription("Показать план в дневнике").performClick()
-        composeRule.onNodeWithContentDescription("Настройки плана").performClick()
-        composeRule.onNodeWithContentDescription("Изменить план").performClick()
         composeRule.onNodeWithContentDescription("Действия с планом").performClick()
+        composeRule.onNodeWithContentDescription("Изменить план").performClick()
         composeRule.onNodeWithContentDescription("Удалить план СУШКА 2400").performClick()
         composeRule.onNodeWithTag("new_plan_tab").performClick()
         composeRule.onNodeWithTag("plan_add_BREAKFAST").performClick()
@@ -243,9 +242,8 @@ class CoachingScreensTest {
             listOf(
                 MealPlansEvent.Ui.AddDishClicked(MealType.BREAKFAST),
                 MealPlansEvent.Ui.SetActiveClicked(planId),
-                MealPlansEvent.Ui.SettingsClicked,
-                MealPlansEvent.Ui.EditClicked,
                 MealPlansEvent.Ui.MenuClicked,
+                MealPlansEvent.Ui.EditClicked,
                 MealPlansEvent.Ui.DeleteClicked(planId),
                 MealPlansEvent.Ui.NewPlanClicked,
                 MealPlansEvent.Ui.AddDishClicked(MealType.BREAKFAST),

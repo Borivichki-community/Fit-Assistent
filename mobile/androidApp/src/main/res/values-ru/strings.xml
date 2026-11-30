@@ -430,6 +430,7 @@
     <string name="plans_active">Активен</string>
     <string name="plans_show_in_diary">Показать план в дневнике</string>
     <string name="plans_hide_from_diary">Убрать план из дневника</string>
+    <string name="plans_access_settings">Доступ и цена</string>
     <string name="plans_new">Новый</string>
     <string name="plans_summary_title">СВОДКА РАЦИОНА НА ДЕНЬ</string>
     <string name="plans_calories">Калории</string>
