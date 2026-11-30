@@ -68,6 +68,8 @@ import dev.andre.nutritionist.presentation.profile.ProfileViewModel
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import android.os.Bundle
+import androidx.navigation.NavController
+import dev.andre.nutritionist.presentation.mealplans.MealPlansNews
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import kotlin.time.Clock
@@ -458,6 +460,9 @@ fun AppNavHost(
                 onOpenProduct = { productId ->
                     navController.navigateOnce(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
+                onAddFromCatalog = navController::openPlanCatalog,
+                onGenerateDays = navController::openPlanGenerator,
+                onAddWithAi = navController::openPlanDish,
             )
         }
         composable(AppDestination.StudentCoaching.route) {
@@ -549,41 +554,9 @@ fun AppNavHost(
                         AppDestination.ProductDetail(productId = productId.raw, isEditable = true).route,
                     )
                 },
-                onAddFromCatalog = { placement, tab ->
-                    navController.navigateOnce(
-                        AppDestination.Catalog(
-                            mode = AppDestination.Catalog.MODE_PICK_PLAN,
-                            tab = tab,
-                            mealType = placement.meal,
-                            planId = placement.plans.first(),
-                            dayNumber = placement.dayNumber,
-                        ).route,
-                    )
-                },
-                onGenerateDays = { request ->
-                    navController.navigateOnce(
-                        AppDestination.AiRecipe(
-                            mealType = MealType.LUNCH,
-                            dateEpochMs = Clock.System.now().toEpochMilliseconds(),
-                            targetCalories = request.targetCalories,
-                            isPlan = true,
-                            planId = request.planId,
-                            dayNumber = request.dayNumber,
-                            planDurationDays = request.durationDays,
-                        ).route,
-                    )
-                },
-                onAddWithAi = { placement, calories ->
-                    navController.navigateOnce(
-                        AppDestination.AiRecipe(
-                            mealType = placement.meal,
-                            dateEpochMs = Clock.System.now().toEpochMilliseconds(),
-                            targetCalories = calories,
-                            planId = placement.plans.first(),
-                            dayNumber = placement.dayNumber,
-                        ).route,
-                    )
-                },
+                onAddFromCatalog = navController::openPlanCatalog,
+                onGenerateDays = navController::openPlanGenerator,
+                onAddWithAi = navController::openPlanDish,
             )
         }
         composable(AppDestination.Recipes.route) {
@@ -808,6 +781,45 @@ internal fun destinationOf(link: CardLink): AppDestination = when (link) {
     is CardLink.OfRecipe -> AppDestination.RecipeDetail(recipeId = link.id.raw)
     is CardLink.OfProfile -> AppDestination.Author(link.id)
     is CardLink.OfPlan -> AppDestination.MealPlans(link.id)
+}
+
+// «+» плана открывает каталог и генератор одинаково из «Моих планов» и из кабинета тренера.
+private fun NavController.openPlanCatalog(placement: MealPlanPlacement, tab: CatalogTab) {
+    navigateOnce(
+        AppDestination.Catalog(
+            mode = AppDestination.Catalog.MODE_PICK_PLAN,
+            tab = tab,
+            mealType = placement.meal,
+            planId = placement.plans.first(),
+            dayNumber = placement.dayNumber,
+        ).route,
+    )
+}
+
+private fun NavController.openPlanDish(placement: MealPlanPlacement, targetCalories: Int) {
+    navigateOnce(
+        AppDestination.AiRecipe(
+            mealType = placement.meal,
+            dateEpochMs = Clock.System.now().toEpochMilliseconds(),
+            targetCalories = targetCalories,
+            planId = placement.plans.first(),
+            dayNumber = placement.dayNumber,
+        ).route,
+    )
+}
+
+private fun NavController.openPlanGenerator(request: MealPlansNews.NavigateToPlanGenerator) {
+    navigateOnce(
+        AppDestination.AiRecipe(
+            mealType = MealType.LUNCH,
+            dateEpochMs = Clock.System.now().toEpochMilliseconds(),
+            targetCalories = request.targetCalories,
+            isPlan = true,
+            planId = request.planId,
+            dayNumber = request.dayNumber,
+            planDurationDays = request.durationDays,
+        ).route,
+    )
 }
 
 /** План из аргументов маршрута; null, если блюдо выбирают для дневника или просто смотрят. */

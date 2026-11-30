@@ -169,10 +169,13 @@ class MealPlansScreenLogicTest {
     }
 
     @Test
-    fun coachWorkspaceKeepsInScreenSearchAndRefreshWaitsForFirstLoad() {
+    fun coachPlansUseTheSameWindowAndGeneratorAndRefreshWaitsForFirstLoad() {
         val workspace = state.copy(clientPlansOnly = true)
         val opened = update.update(workspace, MealPlansEvent.Ui.SlotAddClicked(MealType.LUNCH)).state
-        assertEquals(MealPlansSheet.AddDish(MealType.LUNCH), opened?.sheet)
+        assertEquals(MealPlansSheet.AddOptions(MealType.LUNCH), opened?.sheet)
+        assertIs<MealPlansNews.NavigateToPlanGenerator>(
+            update.update(workspace, MealPlansEvent.Ui.GenerateDaysClicked).news.single(),
+        )
 
         assertIs<MealPlansCommand.LoadAll>(update.update(state, MealPlansEvent.Ui.Refresh).commands.single())
         val loading = state.copy(content = MealPlansState.Content.Loading)
