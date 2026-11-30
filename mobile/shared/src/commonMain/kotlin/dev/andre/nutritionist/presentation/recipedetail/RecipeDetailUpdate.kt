@@ -20,7 +20,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
-import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class RecipeDetailUpdate :
     DslUpdate<RecipeDetailState, RecipeDetailEvent, RecipeDetailCommand, RecipeDetailNews>() {
@@ -415,8 +415,7 @@ class RecipeDetailUpdate :
             }
 
             is RecipeDetailEvent.Internal.LoadFailed -> {
-                val message = event.error.message?.takeIf { it.isNotBlank() }
-                    ?: "Не удалось загрузить рецепт"
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось загрузить рецепт")
                 state { copy(content = RecipeDetailState.Content.Error(message)) }
             }
 
@@ -547,12 +546,7 @@ class RecipeDetailUpdate :
             }
 
             is RecipeDetailEvent.Internal.ActionFailed -> {
-                val message = if (event.error is DomainError.NetworkUnavailable) {
-                    "Нет связи с сервером. Повторите, когда появится сеть"
-                } else {
-                    event.error.message?.takeIf { it.isNotBlank() }
-                        ?: "Не удалось выполнить операцию"
-                }
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось выполнить операцию")
                 state {
                     copy(
                         content = if (content is RecipeDetailState.Content.Ready) {

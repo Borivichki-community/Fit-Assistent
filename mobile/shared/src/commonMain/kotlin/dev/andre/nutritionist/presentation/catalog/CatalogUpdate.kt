@@ -7,6 +7,7 @@ import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, CatalogNews>() {
 
@@ -388,8 +389,10 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 val nextContent = if (!state.isOnline) {
                     CatalogState.Content.Offline
                 } else {
-                    val message = event.error.message?.takeIf { it.isNotBlank() }
-                        ?: "Не удалось загрузить каталог блюд и продуктов"
+                    val message = ErrorMessageFormatter.format(
+                        event.error,
+                        "Не удалось загрузить каталог. Сохранённые блюда открываются во вкладке «Избранное»",
+                    )
                     CatalogState.Content.Error(message)
                 }
                 state { copy(content = nextContent) }
@@ -421,8 +424,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             is CatalogEvent.Internal.ActionFailed -> {
-                val message = event.error.message?.takeIf { it.isNotBlank() }
-                    ?: "Не удалось выполнить действие"
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось выполнить действие")
                 news(CatalogNews.ShowSnackbar(message))
             }
         }

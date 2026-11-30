@@ -4,6 +4,7 @@ import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 
 class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, CoachStudentsCommand, CoachStudentsNews>() {
 
@@ -139,7 +140,7 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
                 state {
                     copy(
                         content = CoachStudentsState.Content.Error(
-                            event.error.message ?: "Не удалось загрузить список учеников",
+                            ErrorMessageFormatter.format(event.error, "Не удалось загрузить список учеников"),
                         ),
                     )
                 }
@@ -163,7 +164,7 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
                 state { copy(isInviting = false) }
                 news(
                     CoachStudentsNews.ShowSnackbar(
-                        event.error.message ?: "Не удалось отправить приглашение",
+                        ErrorMessageFormatter.format(event.error, "Не удалось отправить приглашение"),
                     ),
                 )
             }
