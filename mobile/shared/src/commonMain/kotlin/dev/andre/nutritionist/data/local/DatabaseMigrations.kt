@@ -289,4 +289,17 @@ object DatabaseMigrations {
             )
         }
     }
+
+    /** Локальная копия уведомлений для показа без сети. */
+    val MIGRATION_12_13: Migration = object : Migration(12, 13) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "CREATE TABLE IF NOT EXISTS `inbox_events` (`user_id` TEXT NOT NULL, `event_id` TEXT NOT NULL, " +
+                    "`type` TEXT NOT NULL, `link_id` TEXT NOT NULL, `coach_id` TEXT NOT NULL, " +
+                    "`student_id` TEXT NOT NULL, `actor_id` TEXT NOT NULL, `plan_title` TEXT NOT NULL, " +
+                    "`note` TEXT NOT NULL, `created_at_epoch` INTEGER NOT NULL, `counterpart_name` TEXT, " +
+                    "`is_hidden` INTEGER NOT NULL, PRIMARY KEY(`user_id`, `event_id`))",
+            )
+        }
+    }
 }

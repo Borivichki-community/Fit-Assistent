@@ -21,10 +21,13 @@ data class InboxItemUi(
     val isBusy: Boolean,
 )
 
+/** Уведомления одного дня под общим заголовком. */
+data class InboxDayUi(val label: String, val items: List<InboxItemUi>)
+
 data class InboxUiState(val content: Content = Content.Loading) {
     sealed interface Content {
         data object Loading : Content
-        data class Success(val items: List<InboxItemUi>) : Content
+        data class Success(val days: List<InboxDayUi>, val offlineNotice: String? = null) : Content
         data class Error(val message: String) : Content
     }
 }
@@ -40,31 +43,33 @@ class InboxUiStateMapper(
             InboxState.Content.Error -> InboxUiState.Content.Error("Не удалось загрузить уведомления")
             is InboxState.Content.Success -> {
                 val today = now().toLocalDateTime(timeZone()).date
-                InboxUiState.Content.Success(content.inbox.entries.map { item(it, state, today) })
+                InboxUiState.Content.Success(
+                    days = content.inbox.entries
+                        .groupBy { it.event.createdAt.toLocalDateTime(timeZone()).date }
+                        .map { (date, entries) -> InboxDayUi(dayLabel(date, today), entries.map { item(it, state) }) },
+                    offlineNotice = "Нет связи с сервером. Показаны сохранённые уведомления."
+                        .takeIf { content.inbox.isOffline },
+                )
             }
         },
     )
 
-    private fun item(entry: InboxEntry, state: InboxState, today: LocalDate): InboxItemUi {
+    private fun item(entry: InboxEntry, state: InboxState): InboxItemUi {
         val linkId = entry.event.linkId.takeIf { entry.awaitsAnswer }
         return InboxItemUi(
             key = entry.event.id.raw,
             title = InboxTextFormatter.title(entry),
             description = InboxTextFormatter.description(entry),
-            timeLabel = timeLabel(entry.event.createdAt, today),
+            timeLabel = DateFormatter.formatTime(entry.event.createdAt.toEpochMilliseconds(), timeZone()),
             isUnread = entry.isUnread,
             answerLinkId = linkId,
             isBusy = linkId != null && linkId == state.busyLinkId,
         )
     }
 
-    private fun timeLabel(instant: Instant, today: LocalDate): String {
-        val date = instant.toLocalDateTime(timeZone()).date
-        val day = when (date) {
-            today -> "Сегодня"
-            DateFormatter.addDays(today, -1) -> "Вчера"
-            else -> DateFormatter.formatDayMonthShort(date)
-        }
-        return "$day, ${DateFormatter.formatTime(instant.toEpochMilliseconds(), timeZone())}"
+    private fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
+        today -> "Сегодня"
+        DateFormatter.addDays(today, -1) -> "Вчера"
+        else -> DateFormatter.formatDayMonthShort(date)
     }
 }

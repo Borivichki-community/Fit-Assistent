@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.inbox
 
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
@@ -17,6 +18,7 @@ import dev.andre.nutritionist.domain.usecase.InboxEntry
 import dev.andre.nutritionist.domain.usecase.NotificationFeed
 import dev.andre.nutritionist.fake.FakeAppSettingsRepository
 import dev.andre.nutritionist.fake.FakeCoachingRepository
+import dev.andre.nutritionist.fake.FakeInboxCache
 import dev.andre.nutritionist.fake.FakeSocialRepository
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
 import kotlinx.coroutines.flow.first
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -37,7 +40,9 @@ class InboxTest {
     private val coach = UserId("coach-1")
     private val coaching = FakeCoachingRepository()
     private val settings = FakeAppSettingsRepository()
-    private val getInbox = GetInboxUseCase(coaching, FakeSocialRepository(), settings, TestCoroutineDispatchers())
+    private val cache = FakeInboxCache()
+    private val getInbox =
+        GetInboxUseCase(coaching, FakeSocialRepository(), settings, cache, TestCoroutineDispatchers())
     private val indicator = InboxIndicator(coaching, settings)
 
     @Test
@@ -74,7 +79,7 @@ class InboxTest {
         indicator.refresh(client)
         assertTrue(indicator.hasUnread(client).first())
         assertFalse(indicator.hasUnread(coach).first())
-        val handler = InboxCommandsFlowHandler(getInbox, coaching, indicator)
+        val handler = InboxCommandsFlowHandler(getInbox, coaching, indicator, cache)
 
         val loaded = assertIs<InboxEvent.Internal.Loaded>(
             handler.handle(flowOf(InboxCommand.Load(client))).toList().single(),
@@ -134,10 +139,50 @@ class InboxTest {
 
         val ui = mapper.map(InboxState(content = InboxState.Content.Success(Inbox(entries))))
 
-        val items = assertIs<InboxUiState.Content.Success>(ui.content).items
-        assertEquals(listOf("Сегодня, 08:05", "Вчера, 21:30", "26 ноя, 12:00"), items.map { it.timeLabel })
+        val days = assertIs<InboxUiState.Content.Success>(ui.content).days
+        assertEquals(listOf("Сегодня", "Вчера", "26 ноя"), days.map { it.label })
+        val items = days.flatMap { it.items }
+        assertEquals(listOf("08:05", "21:30", "12:00"), items.map { it.timeLabel })
         assertEquals("Клиент принял рацион", items.first().title)
         assertEquals("«План» · Клиент Анна", items.first().description)
+    }
+
+    @Test
+    fun `without the server the saved notifications are shown with a notice`() = runTest {
+        coaching.links.add(pending(CoachLinkInitiator.COACH))
+        coaching.events.add(event("invited", CoachingEventType.LINK_INVITED, coach, 1_000))
+        assertFalse(getInbox(client).getOrThrow().isOffline)
+
+        coaching.errorToThrow = DomainError.NetworkUnavailable("offline")
+        val offline = getInbox(client).getOrThrow()
+
+        assertTrue(offline.isOffline)
+        assertEquals(listOf("invited"), offline.entries.map { it.event.id.raw })
+        // Из копии нельзя ответить, и она не считается новой.
+        assertTrue(offline.entries.none { it.awaitsAnswer || it.isUnread })
+        val ui = InboxUiStateMapper().map(InboxState(content = InboxState.Content.Success(offline)))
+        assertContains(requireNotNull(assertIs<InboxUiState.Content.Success>(ui.content).offlineNotice), "Нет связи")
+    }
+
+    @Test
+    fun `deleted notifications disappear at once and do not come back`() = runTest {
+        coaching.events.add(event("first", CoachingEventType.LINK_ACCEPTED, coach, 1_000))
+        coaching.events.add(event("second", CoachingEventType.PLAN_PROPOSED, coach, 2_000))
+        val update = InboxUpdate()
+        val handler = InboxCommandsFlowHandler(getInbox, coaching, indicator, cache)
+        val loaded = InboxState(userId = client, content = InboxState.Content.Success(getInbox(client).getOrThrow()))
+
+        val deleted = update.update(loaded, InboxEvent.Ui.DeleteClicked("first"))
+        val afterOne = assertIs<InboxState.Content.Success>(requireNotNull(deleted.state).content)
+        assertEquals(listOf("second"), afterOne.inbox.entries.map { it.event.id.raw })
+        handler.handle(flowOf(deleted.commands.single())).toList()
+        assertEquals(listOf("second"), getInbox(client).getOrThrow().entries.map { it.event.id.raw })
+
+        val cleared = update.update(requireNotNull(deleted.state), InboxEvent.Ui.ClearAllClicked)
+        handler.handle(flowOf(cleared.commands.single())).toList()
+        assertTrue(getInbox(client).getOrThrow().entries.isEmpty())
+        coaching.errorToThrow = DomainError.NetworkUnavailable("offline")
+        assertTrue(getInbox(client).getOrThrow().entries.isEmpty())
     }
 
     @Test

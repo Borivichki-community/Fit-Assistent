@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,22 +62,56 @@ fun InboxScreen(
                         Text(stringResource(R.string.notifications_retry))
                     }
                 }
-                is InboxUiState.Content.Success -> if (content.items.isEmpty()) {
-                    Centered {
+                is InboxUiState.Content.Success -> InboxList(content, onEvent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InboxList(content: InboxUiState.Content.Success, onEvent: (InboxEvent.Ui) -> Unit) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        content.offlineNotice?.let { notice ->
+            Text(
+                text = notice,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.medium, vertical = Spacing.small)
+                    .testTag("inbox_offline_notice"),
+            )
+        }
+        if (content.days.isEmpty()) {
+            Centered {
+                Text(
+                    text = stringResource(R.string.inbox_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(Spacing.medium),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small),
+            ) {
+                item(key = "inbox_clear_all") {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        TextButton(onClick = { onEvent(InboxEvent.Ui.ClearAllClicked) }) {
+                            Text(stringResource(R.string.inbox_clear_all))
+                        }
+                    }
+                }
+                content.days.forEach { day ->
+                    item(key = "day:${day.label}") {
                         Text(
-                            text = stringResource(R.string.inbox_empty),
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = day.label,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(Spacing.medium),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.small),
-                    ) {
-                        items(content.items, key = { it.key }) { item -> InboxCard(item, onEvent) }
-                    }
+                    items(day.items, key = { it.key }) { item -> InboxCard(item, onEvent) }
                 }
             }
         }
@@ -121,6 +156,10 @@ private fun InboxCard(item: InboxItemUi, onEvent: (InboxEvent.Ui) -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(
+                    onClick = { onEvent(InboxEvent.Ui.DeleteClicked(item.key)) },
+                    modifier = Modifier.testTag("inbox_delete_${item.key}"),
+                ) { Text(stringResource(R.string.inbox_delete)) }
             }
             Text(
                 text = item.description,

@@ -50,7 +50,9 @@ class NotificationsWorker(
         val settings = settingsRepository.settings.value
         if (!settings.systemAlertsEnabled) return Result.success()
         // null означает, что ленту получить не удалось: прежние отметки о показе сохраняются.
-        val updates = getInbox(userId).getOrNull()?.entries?.map { AppNotification.CoachingUpdate(userId, it) }
+        // Сохранённая копия не говорит о новом: без ответа сервера прежние отметки о показе не меняются.
+        val updates = getInbox(userId).getOrNull()?.takeIf { !it.isOffline }?.entries
+            ?.map { AppNotification.CoachingUpdate(userId, it) }
         val plan = AnnouncementPlan.of(feed, settings.announcedNotificationKeys, userId, updates)
         val shown = plan.toAnnounce.filter { notification ->
             notifier.show(

@@ -32,6 +32,10 @@ class InboxUpdate : DslUpdate<InboxState, InboxEvent, InboxCommand, InboxNews>()
                 news(InboxNews.Open(targetOf(entry)))
             }
 
+            is InboxEvent.Ui.DeleteClicked -> delete { it.event.id.raw == event.key }
+
+            InboxEvent.Ui.ClearAllClicked -> delete { true }
+
             is InboxEvent.Internal.Loaded -> state {
                 copy(content = InboxState.Content.Success(event.inbox), busyLinkId = null)
             }
@@ -56,6 +60,15 @@ class InboxUpdate : DslUpdate<InboxState, InboxEvent, InboxCommand, InboxNews>()
                 news(InboxNews.ShowMessage("Не удалось ответить: проверьте сеть"))
             }
         }
+    }
+
+    /** Уведомление исчезает сразу, отметка об удалении сохраняется локально. */
+    private fun NextBuilder<InboxState, InboxCommand, InboxNews>.delete(matches: (InboxEntry) -> Boolean) {
+        val content = state.content as? InboxState.Content.Success ?: return
+        val (removed, kept) = content.inbox.entries.partition(matches)
+        if (removed.isEmpty()) return
+        commands(InboxCommand.Delete(state.userId, removed.map { it.event.id }))
+        state { copy(content = InboxState.Content.Success(content.inbox.copy(entries = kept))) }
     }
 
     private fun targetOf(entry: InboxEntry): InboxTarget {
