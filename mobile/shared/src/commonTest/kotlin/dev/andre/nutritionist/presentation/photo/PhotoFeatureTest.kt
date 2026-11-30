@@ -29,6 +29,12 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.isPendingUpload
+import dev.andre.nutritionist.domain.repository.SavedAvatar
+import dev.andre.nutritionist.domain.repository.AvatarStore
+import dev.andre.nutritionist.domain.repository.StoredAvatar
+import kotlin.test.assertNotNull
 
 class PhotoFeatureTest {
 
@@ -46,6 +52,7 @@ class PhotoFeatureTest {
         localRecipeDao = FakeLocalRecipeDao(),
         savedRecipeDao = FakeSavedRecipeDao(),
         dispatchers = TestCoroutineDispatchers(),
+        avatars = MemoryAvatarStore(),
     )
 
     @Test
@@ -127,6 +134,46 @@ class PhotoFeatureTest {
     }
 
     @Test
+    fun `avatar picked without network is shown and sent later`() = runTest {
+        val me = UserId("me")
+        val face = byteArrayOf(7, 8)
+        client.failure = DomainError.NetworkUnavailable("offline")
+
+        val picked = assertNotNull(repository.upload(PhotoTarget.OfUser(me), face).getOrThrow())
+
+        assertTrue(picked.isPendingUpload)
+        assertEquals(SavedAvatar(picked, isPending = true), repository.savedAvatar(me))
+        assertContentEquals(face, repository.load(PhotoRef(PhotoKind.AVATAR, picked)).getOrThrow())
+        assertTrue(repository.syncPendingAvatar(me).isFailure)
+        // Ответ сервера о прежнем фото не затирает неотправленное.
+        repository.rememberAvatar(me, ImageId("old"))
+        assertEquals(true, repository.savedAvatar(me)?.isPending)
+
+        client.failure = null
+        client.nextImageId = "sent"
+
+        assertTrue(repository.syncPendingAvatar(me).isSuccess)
+        assertEquals(SavedAvatar(ImageId("sent"), isPending = false), repository.savedAvatar(me))
+    }
+
+    @Test
+    fun `server refusal drops the queued avatar and offline profile keeps the known one`() = runTest {
+        val me = UserId("me")
+        repository.rememberAvatar(me, ImageId("face"))
+        val social = FakeSocialRepository().apply { errorToThrow = DomainError.NetworkUnavailable("offline") }
+        val events = PhotoCommandsFlowHandler(repository, FailingProcessor, social)
+            .handle(flowOf<PhotoCommand>(PhotoCommand.LoadAvatar(me))).toList()
+        assertEquals(listOf<PhotoEvent>(PhotoEvent.Internal.AvatarLoaded(me, ImageId("face"))), events)
+
+        client.failure = DomainError.NetworkUnavailable("offline")
+        repository.upload(PhotoTarget.OfUser(me), byteArrayOf(1)).getOrThrow()
+        client.failure = DomainError.ValidationError("argument", "too large")
+
+        assertTrue(repository.syncPendingAvatar(me).isSuccess)
+        assertEquals(SavedAvatar(ImageId("face"), isPending = false), repository.savedAvatar(me))
+    }
+
+    @Test
     fun `only the owner of a saved card may change its photo`() {
         val own = ProductDetailState(
             productId = ProductId("p-1"),
@@ -152,8 +199,10 @@ class PhotoFeatureTest {
         val uploads = mutableListOf<ByteArray>()
         var downloads = 0
         var nextImageId = ""
+        var failure: Throwable? = null
 
         override suspend fun upload(target: PhotoTarget, content: ByteArray): String {
+            failure?.let { throw it }
             uploads.add(content)
             return nextImageId
         }
@@ -169,6 +218,14 @@ class PhotoFeatureTest {
         override suspend fun read(id: ImageId): ByteArray? = items[id]
         override suspend fun write(id: ImageId, content: ByteArray) {
             items[id] = content
+        }
+    }
+
+    private class MemoryAvatarStore : AvatarStore {
+        private val items = mutableMapOf<UserId, StoredAvatar>()
+        override suspend fun read(userId: UserId): StoredAvatar? = items[userId]
+        override suspend fun write(userId: UserId, avatar: StoredAvatar) {
+            items[userId] = avatar
         }
     }
 

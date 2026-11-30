@@ -41,6 +41,8 @@ import net.openid.appauth.AuthorizationService
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import dev.andre.nutritionist.android.media.AndroidAvatarStore
+import dev.andre.nutritionist.domain.repository.AvatarStore
 
 val authModule = module {
     single { AuthConfig.forHost(BuildConfig.DEV_BACKEND_HOST) }
@@ -108,6 +110,7 @@ val settingsModule = module {
     }
     single<PlatformCache> { AndroidFileCache(context = get(), dispatchers = get()) }
     single<PhotoCache> { AndroidPhotoCache(context = get(), dispatchers = get()) }
+    single<AvatarStore> { AndroidAvatarStore(context = get(), dispatchers = get()) }
     single<PhotoProcessor> { AndroidPhotoProcessor(context = get(), dispatchers = get()) }
     single<PhotoLoader> { RepositoryPhotoLoader(repository = get(), dispatchers = get()) }
     single<ReminderScheduler> { WorkManagerReminderScheduler(context = get()) }

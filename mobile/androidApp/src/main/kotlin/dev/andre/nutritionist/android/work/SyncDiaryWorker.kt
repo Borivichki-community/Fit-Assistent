@@ -24,6 +24,7 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.util.concurrent.TimeUnit
 import dev.andre.nutritionist.domain.repository.MealPlanRepository
+import dev.andre.nutritionist.domain.repository.PhotoRepository
 
 /**
  * Воркер фоновой синхронизации записей дневника (PENDING -> SYNCED / FAILED).
@@ -40,6 +41,7 @@ class SyncDiaryWorker(
     private val userIdProvider: UserIdProvider by inject()
     private val profileRepository: ProfileRepository by inject()
     private val mealPlanRepository: MealPlanRepository by inject()
+    private val photoRepository: PhotoRepository by inject()
 
     override suspend fun doWork(): Result {
         val diary = syncPendingEntries(
@@ -49,11 +51,12 @@ class SyncDiaryWorker(
             userIdProvider = userIdProvider,
             runAttemptCount = runAttemptCount,
         )
-        // Тем же запуском уходят профиль и планы, изменённые без связи.
+        // Тем же запуском уходят профиль, планы и фото профиля, изменённые без связи.
         val userId = userIdProvider.getUserId() ?: return diary
         val profileSent = profileRepository.syncPendingProfile(userId).isSuccess
         val plansSent = mealPlanRepository.syncPendingMealPlans(userId).isSuccess
-        val isEverythingSent = profileSent && plansSent
+        val avatarSent = photoRepository.syncPendingAvatar(userId).isSuccess
+        val isEverythingSent = profileSent && plansSent && avatarSent
         return if (!isEverythingSent && diary == Result.success() && runAttemptCount < MAX_RETRIES) {
             Result.retry()
         } else {

@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.photo
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.PhotoTarget
+import dev.andre.nutritionist.domain.model.isPendingUpload
 
 class PhotoUpdate : DslUpdate<PhotoState, PhotoEvent, PhotoCommand, PhotoNews>() {
 
@@ -67,7 +68,14 @@ class PhotoUpdate : DslUpdate<PhotoState, PhotoEvent, PhotoCommand, PhotoNews>()
                 state { copy(content = PhotoState.Content.Ready(event.imageId)) }
                 news(
                     PhotoNews.Changed(event.target, event.imageId),
-                    PhotoNews.ShowMessage(if (event.imageId == null) "Фото удалено" else "Фото обновлено"),
+                    PhotoNews.ShowMessage(
+                        when {
+                            event.imageId == null -> "Фото удалено"
+                            event.imageId.isPendingUpload ->
+                                "Фото сохранено на устройстве и отправится при появлении сети"
+                            else -> "Фото обновлено"
+                        },
+                    ),
                 )
             }
 

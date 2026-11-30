@@ -15,6 +15,9 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.repository.AvatarStore
+import dev.andre.nutritionist.domain.repository.StoredAvatar
 
 private const val MAX_SIDE = 1600
 private const val MAX_BYTES = 2 * 1024 * 1024
@@ -51,6 +54,39 @@ class AndroidPhotoCache(
     private fun file(id: ImageId): File? =
         id.raw.takeIf { raw -> raw.isNotEmpty() && raw.all { it.isLetterOrDigit() || it == '-' } }
             ?.let { File(File(context.cacheDir, "photos"), "$it.jpg") }
+}
+
+/** Лежит в файлах приложения, а не в кэше: неотправленное фото нельзя потерять при очистке. */
+class AndroidAvatarStore(
+    private val context: Context,
+    private val dispatchers: CoroutineDispatchers,
+) : AvatarStore {
+
+    override suspend fun read(userId: UserId): StoredAvatar? = withContext(dispatchers.io) {
+        val id = file(userId, "id").takeIf { it.isFile }?.readText()
+        val pending = file(userId, "jpg").takeIf { it.isFile }?.readBytes()
+        if (id == null && pending == null) {
+            null
+        } else {
+            StoredAvatar(id?.takeIf { it.isNotBlank() }?.let(::ImageId), pending)
+        }
+    }
+
+    override suspend fun write(userId: UserId, avatar: StoredAvatar) {
+        withContext(dispatchers.io) {
+            val queued = file(userId, "jpg")
+            queued.parentFile?.mkdirs()
+            val pending = avatar.pending
+            if (pending == null) queued.delete() else queued.writeBytes(pending)
+            file(userId, "id").writeText(avatar.imageId?.raw.orEmpty())
+        }
+    }
+
+    /** Имя файла строится из байтов идентификатора, поэтому в нём не бывает разделителей пути. */
+    private fun file(userId: UserId, extension: String): File {
+        val name = userId.raw.encodeToByteArray().joinToString("") { "%02x".format(it) }
+        return File(File(context.filesDir, "avatars"), "$name.$extension")
+    }
 }
 
 /** Читает выбранное изображение с учётом поворота снимка и уменьшает его перед отправкой. */
