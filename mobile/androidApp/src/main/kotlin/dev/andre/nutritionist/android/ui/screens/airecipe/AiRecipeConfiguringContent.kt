@@ -59,6 +59,7 @@ import dev.andre.nutritionist.presentation.airecipe.AiPlanPeriod
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeEvent.Ui
 import dev.andre.nutritionist.presentation.airecipe.AiRecipePrompt
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeUiState.Content
+import androidx.compose.foundation.horizontalScroll
 
 private val SheetSurface: Color @Composable get() = AiPalette.sheet
 private val CardSurface: Color @Composable get() = AiPalette.card
@@ -243,10 +244,22 @@ private fun RecipeSettingsPanel(
                                         AiPlanPeriod.DAY -> "На день"
                                         AiPlanPeriod.WEEK -> "На неделю"
                                     },
-                                    selected = selectedPeriod == period,
+                                    selected = state.preset == period,
                                     onClick = { onEvent(Ui.PlanPeriodChanged(period)) },
                                 )
                             }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        state.dates.forEach { option ->
+                            BudgetChip(
+                                label = option.label,
+                                selected = option.selected,
+                                onClick = { onEvent(Ui.PlanDateToggled(option.date)) },
+                            )
                         }
                     }
                     Text(

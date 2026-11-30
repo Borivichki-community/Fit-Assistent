@@ -3,6 +3,11 @@ package dev.andre.nutritionist.presentation.airecipe
 import dev.andre.nutritionist.domain.model.*
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter as N
+import dev.andre.nutritionist.presentation.formatters.DateFormatter
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 
 data class AiRecipeUiState(val slot: String, val content: Content) {
     sealed interface Content {
@@ -12,21 +17,41 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
             val budgets: Map<Int, String>,
             val nutrition: List<Pair<String, String>>,
             val canFitRemaining: Boolean = true,
+            /** Две недели от выбранного в дневнике дня; пусто вне генерации меню. */
+            val dates: List<DateOption> = emptyList(),
+            /** Период, с которым совпадают выбранные даты; null, когда даты выбраны вручную. */
+            val preset: AiPlanPeriod? = null,
         ) : Content
         data class Generating(val phase: String, val progress: Float, val percent: String) : Content
         data class Success(val title: String, val description: String, val badges: String, val macros: List<Pair<String,Float>>, val ingredients: List<String>, val instructions: String, val addLabel: String, val enabled: Boolean, val notice: String? = null) : Content
-        data class PlanSuccess(val days: List<Pair<String, List<String>>>, val notice: String? = null) : Content
+        data class PlanSuccess(
+            val days: List<PlanDay>,
+            val notice: String? = null,
+            val addLabel: String = "",
+            val canAdd: Boolean = false,
+            val isBusy: Boolean = false,
+        ) : Content
         data class Error(val message: String) : Content
     }
+
+    data class DateOption(val date: LocalDate, val label: String, val selected: Boolean)
+
+    data class PlanDay(val label: String, val meals: List<String>, val isRegenerating: Boolean)
 }
 
-class AiRecipeUiStateMapper {
+class AiRecipeUiStateMapper(
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+) {
     private val slots = mapOf(MealType.BREAKFAST to "Завтрак", MealType.LUNCH to "Обед", MealType.DINNER to "Ужин", MealType.SNACK to "Перекус")
     fun map(state: AiRecipeState): AiRecipeUiState {
-        val slot = when (state.prompt.planPeriod) {
-            AiPlanPeriod.DAY -> "На день"
-            AiPlanPeriod.WEEK -> "На неделю"
-            null -> slots.getValue(state.prompt.mealType)
+        val slot = if (state.prompt.planPeriod == null) {
+            slots.getValue(state.prompt.mealType)
+        } else {
+            when (matchingPeriod(state)) {
+                AiPlanPeriod.DAY -> "На день"
+                AiPlanPeriod.WEEK -> "На неделю"
+                null -> "Выбрано дней: ${state.planDates(timeZone).size}"
+            }
         }
         val content = when (val current = state.content) {
             AiRecipeState.Content.Configuring -> {
@@ -42,6 +67,8 @@ class AiRecipeUiStateMapper {
                 AiRecipeUiState.Content.Configuring(
                     prompt = prompt,
                     canFitRemaining = state.planTarget == null,
+                    dates = dateOptions(state),
+                    preset = matchingPeriod(state),
                     budgetLabel = if (prompt.targetBudgetRub == AiRecipePrompt.NO_BUDGET_LIMIT) {
                         budgets.getValue(AiRecipePrompt.NO_BUDGET_LIMIT)
                     } else {
@@ -57,10 +84,25 @@ class AiRecipeUiStateMapper {
                 )
             }
             is AiRecipeState.Content.Generating -> AiRecipeUiState.Content.Generating(current.phaseText,current.progress,N.formatPercentage(current.progress.toDouble()))
-            is AiRecipeState.Content.PlanSuccess -> AiRecipeUiState.Content.PlanSuccess(
-                days = current.days.mapIndexed { index, meals -> "День ${index + 1}" to meals.map { it.title } },
-                notice = planNotice(current.days.size, current.templateDays),
-            )
+            is AiRecipeState.Content.PlanSuccess -> {
+                val labels = current.days.indices.map { index ->
+                    current.dates.getOrNull(index)?.let(DateFormatter::formatDate) ?: "День ${index + 1}"
+                }
+                val count = current.days.sumOf { it.size }
+                AiRecipeUiState.Content.PlanSuccess(
+                    days = current.days.mapIndexed { index, meals ->
+                        AiRecipeUiState.PlanDay(
+                            label = labels[index],
+                            meals = meals.map(::planMealLabel),
+                            isRegenerating = current.regeneratingDay == index,
+                        )
+                    },
+                    notice = planNotice(current),
+                    addLabel = if (current.isSaving) "Добавляем…" else "Добавить в дневник ($count)",
+                    canAdd = count > 0 && current.dates.size == current.days.size && !current.isBusy,
+                    isBusy = current.isBusy,
+                )
+            }
             is AiRecipeState.Content.Error -> AiRecipeUiState.Content.Error(current.message)
             is AiRecipeState.Content.Success -> {
                 val recipe = current.recipe
@@ -81,13 +123,44 @@ class AiRecipeUiStateMapper {
         return AiRecipeUiState(slot,content)
     }
 
-    private fun planNotice(totalDays: Int, templateDays: List<Int>): String? = when {
-        templateDays.isEmpty() -> null
-        templateDays.size >= totalDays -> TEMPLATE_NOTICE
-        else -> "ИИ не ответил для дней: ${templateDays.joinToString()}. Там шаблонные блюда без учёта пожеланий."
+    private fun matchingPeriod(state: AiRecipeState): AiPlanPeriod? {
+        val selected = state.planDates(timeZone)
+        val start = state.startDate(timeZone)
+        return AiPlanPeriod.entries.firstOrNull { period ->
+            selected == List(period.days) { start.plus(it, DateTimeUnit.DAY) }
+        }
+    }
+
+    private fun dateOptions(state: AiRecipeState): List<AiRecipeUiState.DateOption> {
+        val selected = state.planDates(timeZone)
+        if (selected.isEmpty()) return emptyList()
+        val start = state.startDate(timeZone)
+        val offered = (List(DATES_AHEAD) { start.plus(it, DateTimeUnit.DAY) } + selected).distinct().sorted()
+        return offered.map { AiRecipeUiState.DateOption(it, DateFormatter.formatDayChip(it), it in selected) }
+    }
+
+    private fun planMealLabel(recipe: Recipe): String {
+        val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
+        val portion = recipe.nutrition * (weight / recipe.servingsCount.coerceAtLeast(1) / 100)
+        return listOfNotNull(
+            "${slots.getValue(recipe.mealType)}: ${recipe.title}",
+            N.formatCalories(portion.calories).takeIf { portion.calories > 0 },
+        ).joinToString(" · ")
+    }
+
+    private fun planNotice(plan: AiRecipeState.Content.PlanSuccess): String? = when {
+        plan.templateDays.isEmpty() -> null
+        plan.templateDays.size >= plan.days.size -> TEMPLATE_NOTICE
+        else -> {
+            val failed = plan.templateDays.joinToString("; ") { number ->
+                plan.dates.getOrNull(number - 1)?.let(DateFormatter::formatDate) ?: number.toString()
+            }
+            "ИИ не ответил для дней: $failed. Там шаблонные блюда без учёта пожеланий."
+        }
     }
 
     private companion object {
+        const val DATES_AHEAD = 14
         const val TEMPLATE_NOTICE =
             "ИИ сейчас недоступен. Это шаблонное блюдо из справочника, пожелания не учтены."
     }

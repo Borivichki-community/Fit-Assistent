@@ -3,11 +3,16 @@ package dev.andre.nutritionist.presentation.airecipe
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.Recipe
+import kotlinx.datetime.LocalDate
 
 sealed interface AiRecipeEvent {
     sealed interface Ui : AiRecipeEvent {
         data class NutritionChanged(val field: AiNutritionField, val value: String) : Ui
         data class PlanPeriodChanged(val period: AiPlanPeriod) : Ui
+        data class PlanDateToggled(val date: LocalDate) : Ui
+        data class PlanDayRegenerateClicked(val day: Int) : Ui
+        data class PlanMealRemoved(val day: Int, val meal: Int) : Ui
+        data object AddPlanToDiaryClicked : Ui
         data class QueryChanged(val query: String) : Ui
         data class CaloriesChanged(val calories: Int) : Ui {
             companion object {
@@ -32,6 +37,11 @@ sealed interface AiRecipeEvent {
         data class RecipeAddedToDiary(val record: MealRecord) : Internal
         data object RecipeAddedToPlan : Internal
         data class GenerationFailed(val error: Throwable) : Internal
+        data class DayRegenerated(val day: Int, val meals: List<Recipe>, val isTemplate: Boolean) : Internal
+        data class DayRegenerationFailed(val error: Throwable) : Internal
+        data object PlanAddedToDiary : Internal
+        /** [remaining] — блюда по дням, которые добавить не удалось. */
+        data class PlanSaveFailed(val remaining: List<List<Recipe>>, val error: Throwable) : Internal
         data class SaveFailed(val error: Throwable) : Internal
     }
 }
