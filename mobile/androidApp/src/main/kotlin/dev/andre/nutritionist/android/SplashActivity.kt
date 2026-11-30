@@ -36,7 +36,10 @@ class SplashActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
-        if (settingsRepository.settings.value.showsFestiveDecor()) showGarland()
+        if (settingsRepository.settings.value.showsFestiveDecor()) {
+            showGarland()
+            showSnowman()
+        }
 
         val ivLogo = findViewById<ImageView>(R.id.ivSplashLogo)
         val tvTitle = findViewById<TextView>(R.id.tvSplashTitle)
@@ -106,6 +109,22 @@ class SplashActivity : ComponentActivity() {
             insets
         }
         splashDuration = FESTIVE_SPLASH_DURATION_MS
+    }
+
+    /** Значок уступает место снеговику, головой которого он становится. */
+    private fun showSnowman() {
+        val logo = findViewById<ImageView>(R.id.ivSplashLogo)
+        val metrics = resources.displayMetrics
+        val height = minOf(
+            (SNOWMAN_HEIGHT_DP * metrics.density).toInt(),
+            (metrics.heightPixels * SNOWMAN_SCREEN_SHARE).toInt(),
+        )
+        logo.layoutParams = logo.layoutParams.apply {
+            this.height = height
+            width = metrics.widthPixels * 3 / 4
+        }
+        logo.visibility = View.INVISIBLE
+        findViewById<View>(R.id.snowman).visibility = View.VISIBLE
     }
 
     private val localNetworkPermission = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -179,6 +198,8 @@ class SplashActivity : ComponentActivity() {
     companion object {
         private const val ANIM_DURATION_MS = 600L
         private const val SPLASH_DURATION_MS = 1200L
-        private const val FESTIVE_SPLASH_DURATION_MS = 2600L
+        private const val FESTIVE_SPLASH_DURATION_MS = 3400L
+        private const val SNOWMAN_HEIGHT_DP = 400f
+        private const val SNOWMAN_SCREEN_SHARE = 0.5f
     }
 }

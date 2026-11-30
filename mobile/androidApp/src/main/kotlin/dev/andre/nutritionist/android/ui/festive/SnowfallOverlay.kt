@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.android.ui.festive
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -32,6 +35,9 @@ private const val NANOS_PER_SECOND = 1_000_000_000f
 private const val TURN = (2 * PI).toFloat()
 private const val ARMS = 6
 private const val SEED = 2027
+private const val STORM_COUNT = 110
+private const val STORM_SPEED = 3f
+private const val STORM_HOLD_MILLIS = 2_200L
 
 /** Снежинка: положение в долях экрана, скорость в долях высоты за секунду. */
 private class Snowflake(
@@ -47,14 +53,14 @@ private class Snowflake(
 )
 
 /** Чем снежинка «ближе», тем она крупнее, ярче и быстрее — так снег выглядит объёмным. */
-private fun snowflakes(random: Random): List<Snowflake> = List(FLAKE_COUNT) { index ->
+private fun snowflakes(random: Random, count: Int, speed: Float = 1f): List<Snowflake> = List(count) { index ->
     val depth = random.nextFloat()
     val isCrystal = index % CRYSTAL_EVERY == 0
     Snowflake(
         x = random.nextFloat(),
         y = random.nextFloat(),
         radiusDp = if (isCrystal) 4f + 3f * depth else 1f + 2f * depth,
-        fallPerSecond = 0.025f + 0.045f * depth,
+        fallPerSecond = (0.025f + 0.045f * depth) * speed,
         swayDp = 6f + 18f * random.nextFloat(),
         swaySpeed = 0.35f + 0.65f * random.nextFloat(),
         phase = random.nextFloat() * TURN,
@@ -68,11 +74,20 @@ private fun snowflakes(random: Random): List<Snowflake> = List(FLAKE_COUNT) { in
  * в системе анимациях не показывается.
  */
 @Composable
-fun SnowfallOverlay(modifier: Modifier = Modifier) {
+fun SnowfallOverlay(modifier: Modifier = Modifier, storms: Int = 0) {
     if (!remember { ValueAnimator.areAnimatorsEnabled() }) return
     // На светлом фоне белый снег не виден, поэтому он голубоватый.
     val color = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) Color(0xFF7FB2E5) else Color.White
-    val flakes = remember { snowflakes(Random(SEED)) }
+    val flakes = remember { snowflakes(Random(SEED), FLAKE_COUNT) }
+    val storm = remember { snowflakes(Random(SEED + 1), STORM_COUNT, STORM_SPEED) }
+    val strength = remember { Animatable(0f) }
+    // Каждая новая просьба усиливает снег на пару секунд и плавно возвращает обычный.
+    LaunchedEffect(storms) {
+        if (storms == 0) return@LaunchedEffect
+        strength.animateTo(1f, tween(durationMillis = 500))
+        delay(STORM_HOLD_MILLIS)
+        strength.animateTo(0f, tween(durationMillis = 1_200))
+    }
     var seconds by remember { mutableFloatStateOf(0f) } // mutable by design: часы анимации
     LaunchedEffect(Unit) {
         val start = withFrameNanos { it }
@@ -85,6 +100,8 @@ fun SnowfallOverlay(modifier: Modifier = Modifier) {
         val time = seconds
         val appeared = (time / FADE_IN_SECONDS).coerceAtMost(1f)
         flakes.forEach { flake -> draw(flake, time, color.copy(alpha = flake.alpha * appeared)) }
+        val boost = strength.value
+        if (boost > 0f) storm.forEach { flake -> draw(flake, time, color.copy(alpha = flake.alpha * boost)) }
     }
 }
 

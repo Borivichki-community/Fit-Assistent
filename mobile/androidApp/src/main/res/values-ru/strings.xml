@@ -633,4 +633,16 @@
     <string name="plans_add_shared">Добавить из общих планов</string>
     <string name="coach_shared_plans_tab">Общие планы</string>
     <string name="coach_client_plans">Планы клиента</string>
+    <string name="festive_hat">Новогодний колпак: нажмите для снегопада</string>
+    <string name="festive_surprise">Новогодний сюрприз</string>
+    <string name="festive_countdown">До Нового года дней: %1$d</string>
+    <string name="festive_new_year">С Новым годом!</string>
+    <string-array name="festive_wishes">
+        <item>Оливье тоже считается: запишите его в дневник 🥗</item>
+        <item>Мандарины — лучший перекус декабря 🍊</item>
+        <item>Загадайте желание: пусть КБЖУ сходится само ✨</item>
+        <item>Дед Мороз видит все ваши записи 🎅</item>
+        <item>Селёдка под шубой одобряет вашу норму белка 🐟</item>
+        <item>Прогулка под снегом засчитывается дважды: за шаги и за настроение ❄️</item>
+    </string-array>
 </resources>

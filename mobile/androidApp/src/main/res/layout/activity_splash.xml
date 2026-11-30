@@ -32,6 +32,18 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_chainStyle="packed" />
 
+    <!-- New Year snowman drawn over the logo, which becomes its head -->
+    <dev.andre.nutritionist.android.ui.festive.SnowmanView
+        android:id="@+id/snowman"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/ivSplashLogo"
+        app:layout_constraintEnd_toEndOf="@+id/ivSplashLogo"
+        app:layout_constraintStart_toStartOf="@+id/ivSplashLogo"
+        app:layout_constraintTop_toTopOf="@+id/ivSplashLogo" />
+
     <TextView
         android:id="@+id/tvSplashTitle"
         android:layout_width="wrap_content"

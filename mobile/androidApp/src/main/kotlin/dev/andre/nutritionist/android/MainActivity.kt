@@ -25,6 +25,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import dev.andre.nutritionist.android.ui.festive.FestiveEffects
+import dev.andre.nutritionist.android.ui.festive.LocalFestive
 import dev.andre.nutritionist.android.ui.festive.SnowfallOverlay
 import dev.andre.nutritionist.domain.settings.showsFestiveDecor
 import androidx.activity.SystemBarStyle
@@ -91,7 +93,11 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
             FitAssistantTheme(darkTheme = darkTheme) {
-                CompositionLocalProvider(LocalPhotoLoader provides photoLoader) {
+                val festive = remember { FestiveEffects() }
+                CompositionLocalProvider(
+                    LocalPhotoLoader provides photoLoader,
+                    LocalFestive provides festive.takeIf { settings.showsFestiveDecor() },
+                ) {
                     val navController = rememberNavController()
                     // Начальный экран выбирается один раз: новое намерение (ссылка, уведомление)
                     // не должно пересобирать навигацию уже открытого приложения.
@@ -122,7 +128,7 @@ class MainActivity : ComponentActivity() {
                             cardLink = cardLink,
                             onCardLinkOpened = pendingCardLinks::consume,
                         )
-                        if (settings.showsFestiveDecor()) SnowfallOverlay()
+                        if (settings.showsFestiveDecor()) SnowfallOverlay(storms = festive.snowStorms)
                     }
                 }
             }

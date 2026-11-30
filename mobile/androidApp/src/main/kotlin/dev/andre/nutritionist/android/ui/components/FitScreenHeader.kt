@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import dev.andre.nutritionist.android.ui.festive.FestiveBauble
 import dev.andre.nutritionist.android.R
 
 /** Шапка вложенного экрана: круглая кнопка «Назад» и заголовок. */
@@ -39,6 +40,8 @@ fun FitScreenHeader(
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
+        FestiveBauble()
     }
 }

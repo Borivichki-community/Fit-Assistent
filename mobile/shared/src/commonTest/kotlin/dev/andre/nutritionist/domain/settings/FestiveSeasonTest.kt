@@ -22,6 +22,13 @@ class FestiveSeasonTest {
     }
 
     @Test
+    fun countdownRunsThroughDecemberAndStopsAtTheHoliday() {
+        val dates = listOf(LocalDate(2026, 12, 1), LocalDate(2026, 12, 31), LocalDate(2027, 1, 1))
+
+        assertEquals(listOf(31, 1, 0), dates.map { daysUntilNewYear(it) })
+    }
+
+    @Test
     fun switchedOffDecorationsStayOffInTheSeason() {
         assertFalse(AppSettings(festiveEffectsEnabled = false).showsFestiveDecor(LocalDate(2026, 12, 31)))
     }

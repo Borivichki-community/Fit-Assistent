@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import dev.andre.nutritionist.android.ui.festive.FestiveEmoji
 import dev.andre.nutritionist.android.ui.components.UnreadDot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
@@ -68,11 +69,17 @@ fun ProfileHeader(
                     color = extendedColors.emeraldAccent,
                 )
             }
-            Text(
-                text = stringResource(R.string.profile_title),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_title),
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                FestiveEmoji("🎁")
+            }
         }
 
         Surface(

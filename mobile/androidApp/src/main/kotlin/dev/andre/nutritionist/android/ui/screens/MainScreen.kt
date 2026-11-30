@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import dev.andre.nutritionist.android.ui.festive.FestiveHatCorner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -219,17 +220,18 @@ fun MainScreen(
             Spacer(modifier = Modifier.height(Spacing.small))
 
             // 1. Календарь недели с возможностью развернуть на весь месяц и выбрать дату
-            DashboardWeekStreakBar(
-                monthYearLabel = state.monthYearLabel,
-                weekNumberLabel = state.weekNumberLabel,
-                weekDays = state.weekDays,
-                selectedDateEpochMs = state.selectedDateEpochMs,
-                loggedDates = state.loggedDates,
-                onDaySelected = onDaySelected,
-                onPreviousWeekClick = onPreviousWeekClick,
-                onNextWeekClick = onNextWeekClick,
-                modifier = Modifier.padding(horizontal = Spacing.medium),
-            )
+            FestiveHatCorner(modifier = Modifier.padding(horizontal = Spacing.medium)) {
+                DashboardWeekStreakBar(
+                    monthYearLabel = state.monthYearLabel,
+                    weekNumberLabel = state.weekNumberLabel,
+                    weekDays = state.weekDays,
+                    selectedDateEpochMs = state.selectedDateEpochMs,
+                    loggedDates = state.loggedDates,
+                    onDaySelected = onDaySelected,
+                    onPreviousWeekClick = onPreviousWeekClick,
+                    onNextWeekClick = onNextWeekClick,
+                )
+            }
 
             Spacer(modifier = Modifier.height(14.dp))
 
