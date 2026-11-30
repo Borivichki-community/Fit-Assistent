@@ -20,10 +20,15 @@ data class AuthContext(
     val isAdmin: Boolean
         get() = hasRole(ROLE_ADMIN) || hasRole(ROLE_SERVICE) || hasRole("admin")
 
+    /** The administrator lifted the limit of published cards for this author. */
+    val isTrustedAuthor: Boolean
+        get() = hasRole(ROLE_TRUSTED_AUTHOR)
+
     companion object {
         const val ROLE_USER = "ROLE_USER"
         const val ROLE_ADMIN = "ROLE_ADMIN"
         const val ROLE_SERVICE = "ROLE_SERVICE"
+        const val ROLE_TRUSTED_AUTHOR = "ROLE_TRUSTED_AUTHOR"
 
         val UNAUTHENTICATED = AuthContext(userId = null, roles = emptySet(), isAuthenticated = false)
 

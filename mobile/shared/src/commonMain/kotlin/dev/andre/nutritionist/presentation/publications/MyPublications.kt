@@ -298,7 +298,7 @@ class MyPublicationsUiStateMapper : UiStateMapper<MyPublicationsState, MyPublica
                 TrustedRequestState.PENDING -> "Заявка на доверенный профиль ждёт решения администратора"
                 TrustedRequestState.REJECTED -> "Заявку отклонили. Можно отправить ещё раз"
                 TrustedRequestState.NONE, TrustedRequestState.APPROVED ->
-                    "Чтобы публиковать больше, получите доверенный профиль"
+                    "Ещё можно держать опубликованными 20 продуктов и 5 планов. Больше — с доверенным профилем"
             },
             canRequest = author.canRequestTrust && !isSending,
         )

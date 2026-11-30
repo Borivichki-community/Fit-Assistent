@@ -103,6 +103,7 @@ class CatalogService(
         unit: String,
         regionId: UUID?,
         tags: Set<String> = emptySet(),
+        isTrusted: Boolean = false,
     ): ProductEntity {
         val normalizedBarcode = barcode?.trim()?.takeIf { it.isNotEmpty() }
         val product =
@@ -126,7 +127,7 @@ class CatalogService(
                 createdAt = Instant.now(),
                 tags = tags.toMutableSet(),
             )
-        applyPublicationRules(product, wasPublic = false, isAdmin = false)
+        applyPublicationRules(product, wasPublic = false, isAdmin = false, isTrusted = isTrusted)
         val saved = productRepository.saveAndFlush(product)
         upsertOptionalPrice(
             product = saved,
@@ -161,6 +162,7 @@ class CatalogService(
         unit: String,
         regionId: UUID?,
         tags: Set<String>? = null,
+        isTrusted: Boolean = false,
     ): ProductEntity {
         val product = getProductWithPrices(productId)
         if (!isAdmin && product.authorId != callerUserId) {
@@ -187,7 +189,7 @@ class CatalogService(
             product.tags.addAll(tags)
         }
 
-        applyPublicationRules(product, wasPublic, isAdmin)
+        applyPublicationRules(product, wasPublic, isAdmin, isTrusted)
         productRepository.saveAndFlush(product)
         upsertOptionalPrice(
             product = product,
@@ -205,6 +207,7 @@ class CatalogService(
         callerUserId: String,
         isAdmin: Boolean,
         visibility: String,
+        isTrusted: Boolean = false,
     ): ProductEntity {
         val product = getProductWithPrices(productId)
         if (!isAdmin && product.authorId != callerUserId) {
@@ -212,7 +215,7 @@ class CatalogService(
         }
         val wasPublic = product.visibility == PUBLIC
         product.visibility = visibility
-        applyPublicationRules(product, wasPublic, isAdmin)
+        applyPublicationRules(product, wasPublic, isAdmin, isTrusted)
         productRepository.saveAndFlush(product)
         return getProductWithPrices(productId)
     }
@@ -222,6 +225,7 @@ class CatalogService(
         product: ProductEntity,
         wasPublic: Boolean,
         isAdmin: Boolean,
+        isTrusted: Boolean,
     ) {
         if (isAdmin || product.visibility != PUBLIC) return
         PublicationRules.requirePublishable(
@@ -233,6 +237,15 @@ class CatalogService(
         )
         if (wasPublic) return
         val author = product.authorId ?: return
+        if (!isTrusted &&
+            productRepository.countByAuthorIdAndVisibilityAndIdNot(author, PUBLIC, product.id) >=
+            PublicationRules.UNTRUSTED_LIMIT
+        ) {
+            throw PublicationLimitException(
+                "Опубликовано ${PublicationRules.UNTRUSTED_LIMIT} продуктов — это предел обычного профиля. " +
+                    "Отправьте заявку на доверенный профиль в разделе «Мои публикации»",
+            )
+        }
         val now = Instant.now()
         val recent = productRepository.countByAuthorIdAndPublishedAtAfter(author, now.minus(1, ChronoUnit.DAYS))
         if (recent >= PublicationRules.DAILY_LIMIT) {

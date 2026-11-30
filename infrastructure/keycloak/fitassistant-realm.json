@@ -24,6 +24,10 @@
         "description": "Premium subscriber role"
       },
       {
+        "name": "ROLE_TRUSTED_AUTHOR",
+        "description": "May keep any number of cards published"
+      },
+      {
         "name": "ROLE_COACH",
         "description": "Coach role for creating meal plans and managing clients"
       }

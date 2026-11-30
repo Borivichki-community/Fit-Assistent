@@ -303,6 +303,7 @@ class CatalogGrpcService(
             val product =
                 catalogService.createUserProduct(
                     authorId = callerUserId,
+                    isTrusted = auth.isTrustedAuthor,
                     name = request.name,
                     barcode = request.barcode,
                     category = request.category,
@@ -353,6 +354,7 @@ class CatalogGrpcService(
                         productId = productId,
                         callerUserId = callerUserId,
                         isAdmin = auth.isAdmin,
+                        isTrusted = auth.isTrustedAuthor,
                         name = request.name,
                         barcode = request.barcode,
                         category = request.category,
@@ -394,6 +396,7 @@ class CatalogGrpcService(
                         productId = productId,
                         callerUserId = callerUserId,
                         isAdmin = auth.isAdmin,
+                        isTrusted = auth.isTrustedAuthor,
                         visibility = visibility,
                     )
                 } catch (ex: SecurityException) {

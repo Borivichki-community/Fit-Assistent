@@ -9,6 +9,7 @@ import dev.andre.nutritionist.recipe.persistence.repository.KeysetSearchResult
 import dev.andre.nutritionist.recipe.persistence.repository.MealPlanRepository
 import dev.andre.nutritionist.recipe.persistence.repository.MealPlanSearchCriteria
 import dev.andre.nutritionist.recipe.persistence.repository.MealPlanSearchRepository
+import dev.andre.nutritionist.recipe.persistence.repository.TrustedAuthorRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -23,6 +24,7 @@ class MealPlanService(
     private val mealPlanSearchRepository: MealPlanSearchRepository,
     private val coachingAccessService: CoachingAccessService,
     private val catalogClient: CatalogClient,
+    private val trustedAuthors: TrustedAuthorRepository,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -93,6 +95,25 @@ class MealPlanService(
         return Pair(plan, canViewItems)
     }
 
+    /** An ordinary profile keeps only a few plans published; curators are not limited. */
+    private fun applyPublicationLimit(
+        plan: MealPlanEntity,
+        wasPublic: Boolean,
+        authContext: AuthContext,
+    ) {
+        if (authContext.isAdmin || wasPublic || plan.visibility != "PUBLIC") return
+        val author = plan.authorId ?: return
+        if (trustedAuthors.existsByUserIdAndState(author, TrustedState.APPROVED.name)) return
+        if (mealPlanRepository.countByAuthorIdAndVisibilityAndIdNot(author, "PUBLIC", plan.id) >=
+            RecipePublicationRules.UNTRUSTED_PLAN_LIMIT
+        ) {
+            throw PublicationLimitException(
+                "Опубликовано ${RecipePublicationRules.UNTRUSTED_PLAN_LIMIT} планов — это предел обычного профиля. " +
+                    "Отправьте заявку на доверенный профиль в разделе «Мои публикации»",
+            )
+        }
+    }
+
     @Transactional
     fun createMealPlan(
         title: String,
@@ -130,6 +151,7 @@ class MealPlanService(
             )
 
         applyItemsAndCalculateDailyAverages(plan, items, durationDays)
+        applyPublicationLimit(plan, wasPublic = false, authContext)
         val saved = mealPlanRepository.save(plan)
         logger.info("Created meal plan id={} title='{}' by user={}", saved.id, saved.title, currentUserId)
         return saved
@@ -160,6 +182,7 @@ class MealPlanService(
         plan.title = title
         plan.description = description
         plan.durationDays = days
+        val wasPublic = plan.visibility == "PUBLIC"
         plan.visibility = visibility.removePrefix("CONTENT_VISIBILITY_").ifBlank { plan.visibility }
         plan.accessMode = accessMode.removePrefix("ACCESS_MODE_").ifBlank { plan.accessMode }
         plan.priceAmountMinor = priceAmountMinor
@@ -168,6 +191,7 @@ class MealPlanService(
 
         plan.items.clear()
         applyItemsAndCalculateDailyAverages(plan, items, days)
+        applyPublicationLimit(plan, wasPublic, authContext)
 
         val updated = mealPlanRepository.save(plan)
         logger.info("Updated meal plan id={} title='{}'", updated.id, updated.title)

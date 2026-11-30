@@ -15,4 +15,10 @@ interface MealPlanRepository : JpaRepository<MealPlanEntity, UUID> {
     fun findWithItemsByIdIn(ids: Collection<UUID>): List<MealPlanEntity>
 
     fun findByAuthorId(authorId: String): List<MealPlanEntity>
+
+    fun countByAuthorIdAndVisibilityAndIdNot(
+        authorId: String,
+        visibility: String,
+        id: UUID,
+    ): Long
 }
