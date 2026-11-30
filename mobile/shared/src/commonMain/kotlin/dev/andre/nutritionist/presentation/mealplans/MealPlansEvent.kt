@@ -17,6 +17,8 @@ data class MealPlansSnapshot(
     val activePlanId: MealPlanTemplateId? = null,
     val targets: PlanTargets = PlanTargets(),
     val favoriteIds: Set<String> = emptySet(),
+    /** Сервер недоступен, планы взяты из памяти устройства. */
+    val isFromCache: Boolean = false,
 )
 
 sealed interface MealPlansEvent {

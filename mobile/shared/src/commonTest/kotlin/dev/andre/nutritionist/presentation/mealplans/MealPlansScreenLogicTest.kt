@@ -83,6 +83,24 @@ class MealPlansScreenLogicTest {
     }
 
     @Test
+    fun slotsAreNamedAsInDiaryAndShowTotalsOnlyWhenExpanded() {
+        val expanded = requireNotNull(assertIs<MealPlansUiState.Content.Success>(mapper.map(state).content).plan)
+        val collapsedState = state.copy(collapsedSlots = setOf(MealType.BREAKFAST))
+        val collapsed = requireNotNull(assertIs<MealPlansUiState.Content.Success>(mapper.map(collapsedState).content).plan)
+
+        assertEquals(
+            listOf("Утренний слот", "Дневной приём", "Вечерний приём", "Перекус & Другое"),
+            expanded.sections.map { it.section.title },
+        )
+        val summary = requireNotNull(expanded.sections.first().summaryLabel)
+        assertTrue("320" in summary && "Б " in summary && "180 ₽" in summary, summary)
+        // У пустого и у свёрнутого слота суммы не видно.
+        assertNull(expanded.sections.last().summaryLabel)
+        assertNull(collapsed.sections.first().summaryLabel)
+        assertEquals("Утренний слот", collapsed.sections.first().section.title)
+    }
+
+    @Test
     fun coachWorkspaceKeepsOnlyOwnClientPlansAndCreatesAssignedPlans() {
         val assigned = plan.copy(id = MealPlanTemplateId("assigned"), accessMode = AccessMode.COACH_ASSIGNED)
         val foreign = assigned.copy(id = MealPlanTemplateId("foreign"), authorId = UserId("another-coach"))

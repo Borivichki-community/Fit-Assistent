@@ -145,25 +145,31 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
         items: List<MealPlanItem>,
         canEdit: Boolean,
     ): PlanSectionUiModel {
-        val calories = items.sumOf { it.nutrition.calories }
-        val title = listOfNotNull(
-            slotLabel(slot),
-            calories.takeIf { items.isNotEmpty() }?.let(NutritionFormatter::formatCalories),
-            costLabel(state, items),
-        ).joinToString(" · ")
+        val total = items.fold(NutritionFacts.ZERO) { acc, item -> acc + item.nutrition }
+        val calories = total.calories
+        val isExpanded = slot !in state.collapsedSlots
         return PlanSectionUiModel(
             section = DiaryMealSectionUiModel(
                 type = slot,
-                title = title,
+                title = slotLabel(slot),
                 caloriesTotal = calories.roundToInt(),
                 caloriesLabel = NutritionFormatter.formatCalories(calories),
                 entries = items.map { record(state, it, canEdit) },
-                isExpanded = slot !in state.collapsedSlots,
+                isExpanded = isExpanded,
             ),
             countLabel = items.size.takeIf { it > 0 }?.let(::dishCountLabel),
             addLabel = addLabel(slot),
+            summaryLabel = if (isExpanded && items.isNotEmpty()) slotSummary(total, costLabel(state, items)) else null,
         )
     }
+
+    private fun slotSummary(total: NutritionFacts, cost: String?): String = listOfNotNull(
+        NutritionFormatter.formatCalories(total.calories),
+        "Б ${NutritionFormatter.formatGram(total.proteins)}",
+        "Ж ${NutritionFormatter.formatGram(total.fats)}",
+        "У ${NutritionFormatter.formatGram(total.carbs)}",
+        cost,
+    ).joinToString(" · ")
 
     /** Карточка блюда плана рисуется той же моделью, что и запись дневника. */
     private fun record(state: MealPlansState, item: MealPlanItem, canEdit: Boolean) = run {
@@ -312,17 +318,18 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
         return "$count $word"
     }
 
+    // Названия те же, что в дневнике.
     private fun slotLabel(slot: MealType): String = when (slot) {
-        MealType.BREAKFAST -> "Завтрак"
-        MealType.LUNCH -> "Обед"
-        MealType.DINNER -> "Ужин"
-        MealType.SNACK -> "Перекус"
+        MealType.BREAKFAST -> "Утренний слот"
+        MealType.LUNCH -> "Дневной приём"
+        MealType.DINNER -> "Вечерний приём"
+        MealType.SNACK -> "Перекус & Другое"
     }
 
     private fun addLabel(slot: MealType): String = when (slot) {
-        MealType.BREAKFAST -> "Добавить блюдо в завтрак"
-        MealType.LUNCH -> "Добавить блюдо в обед"
-        MealType.DINNER -> "Добавить блюдо в ужин"
+        MealType.BREAKFAST -> "Добавить блюдо утром"
+        MealType.LUNCH -> "Добавить блюдо днём"
+        MealType.DINNER -> "Добавить блюдо вечером"
         MealType.SNACK -> "Добавить перекус"
     }
 

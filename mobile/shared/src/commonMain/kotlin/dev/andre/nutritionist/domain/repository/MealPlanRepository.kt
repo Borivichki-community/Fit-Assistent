@@ -10,6 +10,10 @@ interface MealPlanRepository {
         criteria: MealPlanSearchCriteria = MealPlanSearchCriteria(),
     ): Result<PagedResult<MealPlanTemplate>>
 
+    /** Сохранённые на устройстве планы — то, что можно показать без сети. */
+    suspend fun getCachedMealPlans(query: String = ""): Result<List<MealPlanTemplate>> =
+        Result.success(emptyList())
+
     suspend fun getMealPlanById(id: MealPlanTemplateId): Result<MealPlanTemplate>
 
     suspend fun saveMealPlan(plan: MealPlanTemplate): Result<MealPlanTemplate>

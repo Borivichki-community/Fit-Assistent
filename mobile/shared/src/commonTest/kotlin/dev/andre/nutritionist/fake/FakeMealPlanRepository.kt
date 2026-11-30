@@ -9,6 +9,7 @@ import dev.andre.nutritionist.domain.repository.MealPlanRepository
 class FakeMealPlanRepository : MealPlanRepository {
     val plans = mutableListOf<MealPlanTemplate>()
     var errorToThrow: Throwable? = null
+    val cachedPlans = mutableListOf<MealPlanTemplate>()
 
     override suspend fun searchMealPlans(criteria: MealPlanSearchCriteria): Result<PagedResult<MealPlanTemplate>> {
         errorToThrow?.let { return Result.failure(it) }
@@ -20,6 +21,9 @@ class FakeMealPlanRepository : MealPlanRepository {
         }
         return Result.success(PagedResult(items = filtered, totalCount = filtered.size.toLong()))
     }
+
+    override suspend fun getCachedMealPlans(query: String): Result<List<MealPlanTemplate>> =
+        Result.success(cachedPlans.filter { query.isBlank() || it.title.contains(query, ignoreCase = true) })
 
     override suspend fun getMealPlanById(id: MealPlanTemplateId): Result<MealPlanTemplate> {
         errorToThrow?.let { return Result.failure(it) }
