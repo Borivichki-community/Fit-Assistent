@@ -32,7 +32,7 @@ import dev.andre.nutritionist.presentation.notifications.NotificationsUiStateMap
 import dev.andre.nutritionist.presentation.notifications.NotificationsCommandsFlowHandler
 import dev.andre.nutritionist.domain.usecase.GetPublicationsUseCase
 import dev.andre.nutritionist.domain.usecase.GetNotificationsUseCase
-import dev.andre.nutritionist.domain.usecase.ExportUserDataUseCase
+import dev.andre.nutritionist.domain.usecase.BuildDiaryReportUseCase
 import dev.andre.nutritionist.domain.usecase.CopyFromAuthorUseCase
 import dev.andre.nutritionist.domain.repository.LocalCacheRepository
 import dev.andre.nutritionist.data.repository.LocalCacheRepositoryImpl
@@ -126,13 +126,9 @@ import dev.andre.nutritionist.presentation.report.ReportProblemViewModel
 
 val domainModule: Module = module {
     factory {
-        ExportUserDataUseCase(
-            profileRepository = get(),
+        BuildDiaryReportUseCase(
             diaryRepository = get(),
-            recipeCatalogRepository = get(),
-            recipeRepository = get(),
-            catalogRepository = get(),
-            ownedMealPlans = get(),
+            profileRepository = get(),
             dispatchers = get(),
         )
     }
@@ -336,7 +332,7 @@ val presentationModule: Module = module {
             catalogRepository = get(),
             socialRepository = get(),
             localCacheRepository = get(),
-            exportUserData = get(),
+            buildDiaryReport = get(),
         )
     }
     factory { SettingsUiStateMapper() }

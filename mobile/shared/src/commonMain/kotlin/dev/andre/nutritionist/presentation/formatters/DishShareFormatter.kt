@@ -27,16 +27,6 @@ object DishShareFormatter {
             "На 100 г: ${summary(nutritionPer100g)}",
             pricePer100gLabel?.let { "Цена за 100 г: $it" },
         ).joinToString("\n"),
-        json = JsonText.write(
-            mapOf(
-                "formatVersion" to FORMAT_VERSION,
-                "type" to "product",
-                "name" to name,
-                "category" to category,
-                "manufacturer" to manufacturer,
-                "nutritionPer100g" to nutritionPer100g.toJson(),
-            ),
-        ),
     )
 
     fun recipe(
@@ -71,19 +61,6 @@ object DishShareFormatter {
                 steps.forEachIndexed { index, step -> add("${index + 1}. $step") }
             }
         }.joinToString("\n"),
-        json = JsonText.write(
-            mapOf(
-                "formatVersion" to FORMAT_VERSION,
-                "type" to "recipe",
-                "title" to title,
-                "description" to description,
-                "servings" to servings,
-                "totalWeightGrams" to totalWeightGrams,
-                "nutritionPer100g" to nutritionPer100g.toJson(),
-                "ingredients" to components.map { mapOf("name" to it.name, "weightGrams" to it.weightGrams) },
-                "steps" to steps,
-            ),
-        ),
     )
 
     private fun summary(nutrition: NutritionFacts): String =
@@ -91,13 +68,4 @@ object DishShareFormatter {
             "Б ${NutritionFormatter.formatGram(nutrition.proteins)}, " +
             "Ж ${NutritionFormatter.formatGram(nutrition.fats)}, " +
             "У ${NutritionFormatter.formatGram(nutrition.carbs)}"
-
-    private fun NutritionFacts.toJson() = mapOf(
-        "calories" to calories,
-        "proteins" to proteins,
-        "fats" to fats,
-        "carbs" to carbs,
-    )
-
-    private const val FORMAT_VERSION = 1
 }

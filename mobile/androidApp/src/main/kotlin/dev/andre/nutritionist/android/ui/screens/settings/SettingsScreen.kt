@@ -165,7 +165,7 @@ private fun SettingsSections(
                 icon = FitIcons.Share,
                 title = stringResource(R.string.settings_export),
                 subtitle = stringResource(R.string.settings_export_desc),
-                onClick = { onEvent(SettingsEvent.Ui.ExportClicked) },
+                onClick = { onEvent(SettingsEvent.Ui.DialogRequested(SettingsDialog.EXPORT)) },
                 enabled = !isBusy,
             )
             SettingsActionRow(

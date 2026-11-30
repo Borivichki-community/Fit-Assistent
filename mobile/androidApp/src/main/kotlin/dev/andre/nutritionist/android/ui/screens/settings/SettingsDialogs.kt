@@ -60,6 +60,14 @@ fun SettingsDialogs(
             onDismiss = dismiss,
         )
 
+        is SettingsDialogUiModel.Export -> OptionsDialog(
+            title = stringResource(R.string.settings_export),
+            options = dialog.options,
+            onSelect = { onEvent(SettingsEvent.Ui.ExportPeriodSelected(it)) },
+            onDismiss = dismiss,
+            note = stringResource(R.string.settings_export_note),
+        )
+
         SettingsDialogUiModel.ClearCache -> AlertDialog(
             onDismissRequest = dismiss,
             title = { Text(stringResource(R.string.settings_clear_cache)) },

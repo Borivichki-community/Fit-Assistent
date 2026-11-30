@@ -33,8 +33,7 @@ class DishShareTest {
         assertContains(share.text, "• Овсянка — ")
         assertContains(share.text, "1. Сварить")
         assertFalse(share.text.contains("Стоимость"))
-        assertContains(share.json, "\"title\": \"Каша \\\"Утро\\\"\"")
-        assertContains(share.json, "\"type\": \"recipe\"")
+        assertEquals("Каша \"Утро\"", share.subject)
     }
 
     @Test
@@ -49,7 +48,7 @@ class DishShareTest {
 
         val share = assertNotNull(mapper.map(loaded).share)
 
-        assertFalse((share.text + share.json).contains("secret"))
+        assertFalse(share.text.contains("secret"))
         assertNull(mapper.map(loaded.copy(name = " ")).share)
         assertNull(mapper.map(loaded.copy(content = ProductDetailState.Content.Loading)).share)
         assertNull(share.link, "a new card is not on the server yet")

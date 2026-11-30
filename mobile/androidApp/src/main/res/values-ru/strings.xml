@@ -356,14 +356,13 @@
     <string name="publications_trust_title">Заявка на доверенный профиль</string>
     <string name="publications_trust_message">О себе (необязательно)</string>
     <string name="publications_trust_send">Отправить</string>
-    <string name="detail_share_hint">Отправить ссылкой, читаемым текстом или в формате JSON.</string>
+    <string name="detail_share_hint">Отправить ссылкой или читаемым текстом.</string>
     <string name="detail_share_link">Ссылкой</string>
     <string name="detail_share_open">Открыть в приложении: %1$s</string>
     <string name="share_link_private">Пока карточка не опубликована, эта ссылка откроется только у вас.</string>
     <string name="card_link_unknown">Ссылка не распознана</string>
     <string name="profile_share">Поделиться профилем</string>
     <string name="detail_share_text">Текстом</string>
-    <string name="detail_share_json">JSON</string>
     <string name="detail_delete_from_diary">Удалить блюдо из дневника</string>
     <string name="detail_portion_size_label">Размер порции</string>
     <string name="detail_verify_barcode">Проверить</string>
@@ -511,7 +510,8 @@
     <string name="settings_language_note">Часть подписей пока только на русском</string>
     <string name="settings_theme">Тема оформления</string>
     <string name="settings_export">Экспорт данных</string>
-    <string name="settings_export_desc">Профиль, дневник, рецепты, планы и избранное в JSON</string>
+    <string name="settings_export_desc">Дневник, КБЖУ, расходы и статистика в PDF</string>
+    <string name="settings_export_note">Отчёт в PDF: что и когда вы ели, КБЖУ, цены и статистика.</string>
     <string name="settings_clear_cache">Очистить локальный кэш</string>
     <string name="settings_clear_cache_desc">Дневник и избранное сохранятся</string>
     <string name="settings_clear_cache_confirm">Удалятся история поиска, копии чужих рецептов и планов и временные файлы. Дневник, неотправленные изменения, избранное и профиль останутся.</string>

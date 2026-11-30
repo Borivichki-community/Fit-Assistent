@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.settings
 
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.DefaultRegions
+import dev.andre.nutritionist.domain.model.ReportPeriod
 import dev.andre.nutritionist.domain.settings.AppLanguage
 import dev.andre.nutritionist.domain.settings.ThemeMode
 import dev.andre.nutritionist.presentation.formatters.CountFormatter
@@ -46,7 +47,16 @@ class SettingsUiStateMapper : UiStateMapper<SettingsState, SettingsUiState> {
         SettingsDialog.THEME -> SettingsDialogUiModel.Theme(
             ThemeMode.entries.map { SettingsOptionUiModel(it, themeLabel(it), it == state.settings.themeMode) },
         )
+        SettingsDialog.EXPORT -> SettingsDialogUiModel.Export(
+            ReportPeriod.entries.map { SettingsOptionUiModel(it, periodLabel(it), isSelected = false) },
+        )
         SettingsDialog.CLEAR_CACHE -> SettingsDialogUiModel.ClearCache
+    }
+
+    private fun periodLabel(period: ReportPeriod): String = when (period) {
+        ReportPeriod.WEEK -> "Последние 7 дней"
+        ReportPeriod.MONTH -> "Последние 30 дней"
+        ReportPeriod.ALL_TIME -> "Всё время"
     }
 
     private fun languageLabel(language: AppLanguage): String = when (language) {
