@@ -13,6 +13,5 @@
     <string name="student_workspace_profile_title">Client profile</string>
     <string name="coach_filter_all">All</string>
     <string name="coach_filter_attention">Needs attention</string>
-    <string name="coach_filter_active">In touch</string>
     <string name="coach_client_today">ACTUAL / PLAN TODAY</string>
 </resources>

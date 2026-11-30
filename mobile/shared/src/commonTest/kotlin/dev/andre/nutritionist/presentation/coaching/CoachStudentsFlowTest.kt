@@ -56,8 +56,8 @@ class CoachStudentsFlowTest {
             listOf(CoachClientState.REQUEST, CoachClientState.AWAITING_MENU, CoachClientState.OFFLINE),
             clients.map { it.state },
         )
-        // Все, требуют внимания, на связи, офлайн.
-        assertEquals(listOf("3", "2", "0", "1"), all.filters.map { it.countLabel })
+        // Все и требуют внимания.
+        assertEquals(listOf("3", "2"), all.filters.map { it.countLabel })
 
         val searched = CoachStudentsUiStateMapper().map(
             state.copy(searchQuery = "мар", filter = CoachClientFilter.NEEDS_ATTENTION),

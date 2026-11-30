@@ -240,8 +240,6 @@ private fun Filters(
             val label = when (item.filter) {
                 CoachClientFilter.ALL -> R.string.coach_filter_all
                 CoachClientFilter.NEEDS_ATTENTION -> R.string.coach_filter_attention
-                CoachClientFilter.ACTIVE -> R.string.coach_filter_active
-                CoachClientFilter.OFFLINE -> R.string.coach_filter_offline
             }
             Surface(
                 onClick = { onEvent(CoachStudentsEvent.Ui.FilterSelected(item.filter)) },

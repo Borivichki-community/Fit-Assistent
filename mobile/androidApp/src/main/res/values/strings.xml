@@ -545,7 +545,6 @@
     <string name="photo_description">Photo</string>
     <string name="avatar_change">Change profile photo</string>
     <string name="coach_clients_title">Clients</string>
-    <string name="coach_filter_offline">Offline</string>
     <string name="coach_client_withdraw">Withdraw invitation</string>
     <string name="coach_students_allow_diary_hint">The client confirms it when accepting</string>
     <string name="coach_feedback_sent">Your note: %1$s</string>
