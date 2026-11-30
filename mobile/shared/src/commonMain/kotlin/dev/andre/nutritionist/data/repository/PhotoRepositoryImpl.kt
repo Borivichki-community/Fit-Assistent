@@ -19,6 +19,8 @@ import dev.andre.nutritionist.domain.repository.AvatarStore
 import dev.andre.nutritionist.domain.repository.SavedAvatar
 import dev.andre.nutritionist.domain.repository.StoredAvatar
 import dev.andre.nutritionist.domain.sync.SyncScheduler
+import dev.andre.nutritionist.domain.repository.PendingCardPhoto
+import dev.andre.nutritionist.domain.repository.PendingPhotoStore
 
 class PhotoRepositoryImpl(
     private val client: PhotoGrpcServiceClient,
@@ -29,6 +31,7 @@ class PhotoRepositoryImpl(
     private val dispatchers: CoroutineDispatchers,
     private val avatars: AvatarStore,
     private val syncScheduler: SyncScheduler? = null,
+    private val pendingPhotos: PendingPhotoStore? = null,
 ) : PhotoRepository {
 
     override suspend fun load(ref: PhotoRef): Result<ByteArray> = guarded {
@@ -42,8 +45,44 @@ class PhotoRepositoryImpl(
         if (target is PhotoTarget.OfUser) {
             uploadAvatar(target, content)
         } else {
-            send(target, content).also { rememberLocally(target, it) }
+            uploadCard(target, content)
         }
+    }
+
+    override suspend fun pendingCardPhoto(target: PhotoTarget): PendingCardPhoto? =
+        withContext(dispatchers.io) {
+            pendingPhotos?.read(target)?.let { PendingCardPhoto(showable(it)) }
+        }
+
+    override suspend fun syncPendingCardPhotos(): Result<Unit> = guarded {
+        val store = pendingPhotos ?: return@guarded
+        for (target in store.targets()) {
+            val content = store.read(target) ?: continue
+            val sent = try {
+                Result.success(send(target, content))
+            } catch (offline: DomainError.NetworkUnavailable) {
+                throw offline
+            } catch (refused: DomainError) {
+                // Отвергнутое сервером фото повторять бессмысленно: остаётся прежнее.
+                Result.failure(refused)
+            }
+            // Пока шла отправка, могли выбрать другое фото: оно остаётся в очереди.
+            if (store.read(target)?.contentEquals(content) != true) continue
+            sent.onSuccess { rememberLocally(target, it) }
+            store.write(target, null)
+        }
+    }
+
+    private suspend fun uploadCard(target: PhotoTarget, content: ByteArray): ImageId? = try {
+        send(target, content).also {
+            rememberLocally(target, it)
+            pendingPhotos?.write(target, null)
+        }
+    } catch (offline: DomainError.NetworkUnavailable) {
+        val store = pendingPhotos ?: throw offline
+        store.write(target, content)
+        syncScheduler?.scheduleDiarySync()
+        showable(content).also { rememberLocally(target, it) }
     }
 
     override suspend fun savedAvatar(userId: UserId): SavedAvatar? = withContext(dispatchers.io) {

@@ -270,6 +270,7 @@ val dataModule: Module = module {
             dispatchers = get(),
             avatars = get(),
             syncScheduler = getOrNull(),
+            pendingPhotos = getOrNull(),
         )
     }
     single<LocalCacheRepository> {

@@ -130,8 +130,9 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
                 )
             },
             photo = state.imageId?.let { PhotoRef(PhotoKind.PRODUCT, it) },
+            // Автору фото доступно из любого просмотра своей карточки, кроме записи дневника.
             photoTarget = state.productId
-                ?.takeIf { state.isEditable && state.isOwnedByCurrentUser }
+                ?.takeIf { state.isOwnedByCurrentUser && state.mealRecordId == null }
                 ?.let { PhotoTarget.OfProduct(it) },
             isPhotoAvailableAfterSave = state.isEditable && state.productId == null &&
                 state.mealRecordId == null,

@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.catalog
 
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CatalogSearchSource
 import dev.andre.nutritionist.domain.model.Product
@@ -389,10 +390,12 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 val nextContent = if (!state.isOnline) {
                     CatalogState.Content.Offline
                 } else {
-                    val message = ErrorMessageFormatter.format(
-                        event.error,
-                        "Не удалось загрузить каталог. Сохранённые блюда открываются во вкладке «Избранное»",
-                    )
+                    val saved = "Сохранённые блюда открываются во вкладке «Избранное»"
+                    val message = if (event.error is DomainError.NetworkUnavailable) {
+                        "Нет связи с сервером. $saved"
+                    } else {
+                        ErrorMessageFormatter.format(event.error, "Не удалось загрузить каталог. $saved")
+                    }
                     CatalogState.Content.Error(message)
                 }
                 state { copy(content = nextContent) }

@@ -35,6 +35,9 @@ import dev.andre.nutritionist.domain.repository.SavedAvatar
 import dev.andre.nutritionist.domain.repository.AvatarStore
 import dev.andre.nutritionist.domain.repository.StoredAvatar
 import kotlin.test.assertNotNull
+import dev.andre.nutritionist.domain.model.MealRecordId
+import dev.andre.nutritionist.domain.repository.PendingCardPhoto
+import dev.andre.nutritionist.domain.repository.PendingPhotoStore
 
 class PhotoFeatureTest {
 
@@ -53,6 +56,7 @@ class PhotoFeatureTest {
         savedRecipeDao = FakeSavedRecipeDao(),
         dispatchers = TestCoroutineDispatchers(),
         avatars = MemoryAvatarStore(),
+        pendingPhotos = MemoryPendingPhotos(),
     )
 
     @Test
@@ -134,6 +138,35 @@ class PhotoFeatureTest {
     }
 
     @Test
+    fun `card photo picked without network is shown and sent later`() = runTest {
+        val dish = byteArrayOf(5, 6)
+        favorites.upsert(
+            Product(ProductId("p-1"), name = "Тофу", category = "OTHER", nutritionPer100g = NutritionFacts.ZERO)
+                .toFavoriteEntity(),
+        )
+        client.failure = DomainError.NetworkUnavailable("offline")
+
+        val picked = assertNotNull(repository.upload(product, dish).getOrThrow())
+
+        assertTrue(picked.isPendingUpload)
+        assertEquals(picked.raw, favorites.items.getValue("p-1").imageId)
+        assertEquals(PendingCardPhoto(picked), repository.pendingCardPhoto(product))
+        // Карточка пришла со старым фото: экран всё равно показывает выбранное.
+        val bound = update.update(PhotoState(), PhotoEvent.Ui.Bound(product, ImageId("old")))
+        val events = PhotoCommandsFlowHandler(repository, FailingProcessor, FakeSocialRepository())
+            .handle(flowOf(bound.commands.single())).toList()
+        assertEquals(listOf<PhotoEvent>(PhotoEvent.Internal.PendingFound(product, picked)), events)
+        assertTrue(repository.syncPendingCardPhotos().isFailure)
+
+        client.failure = null
+        client.nextImageId = "sent"
+
+        assertTrue(repository.syncPendingCardPhotos().isSuccess)
+        assertEquals("sent", favorites.items.getValue("p-1").imageId)
+        assertNull(repository.pendingCardPhoto(product))
+    }
+
+    @Test
     fun `avatar picked without network is shown and sent later`() = runTest {
         val me = UserId("me")
         val face = byteArrayOf(7, 8)
@@ -186,7 +219,8 @@ class PhotoFeatureTest {
 
         assertEquals(product, detail.map(own).photoTarget)
         assertNull(detail.map(own.copy(authorId = UserId("other"))).photoTarget)
-        assertNull(detail.map(own.copy(isEditable = false)).photoTarget)
+        assertEquals(product, detail.map(own.copy(isEditable = false)).photoTarget)
+        assertNull(detail.map(own.copy(mealRecordId = MealRecordId("record"))).photoTarget)
         assertEquals(ImageId("img"), detail.map(own.copy(isEditable = false)).photo?.id)
         assertTrue(detail.map(ProductDetailState(isEditable = true)).isPhotoAvailableAfterSave)
     }
@@ -219,6 +253,15 @@ class PhotoFeatureTest {
         override suspend fun write(id: ImageId, content: ByteArray) {
             items[id] = content
         }
+    }
+
+    private class MemoryPendingPhotos : PendingPhotoStore {
+        private val items = mutableMapOf<PhotoTarget, ByteArray>()
+        override suspend fun read(target: PhotoTarget): ByteArray? = items[target]
+        override suspend fun write(target: PhotoTarget, content: ByteArray?) {
+            if (content == null) items.remove(target) else items[target] = content
+        }
+        override suspend fun targets(): List<PhotoTarget> = items.keys.toList()
     }
 
     private class MemoryAvatarStore : AvatarStore {
