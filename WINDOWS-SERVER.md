@@ -25,6 +25,19 @@
 - Откат при красной проверке выключен. Включить: `08-Auto-update.cmd -Install -RollbackOnFailure`. Отказ только ИИ откат не вызывает.
 - Сообщения в Telegram по желанию: создай в той же папке файл `telegram.json` с содержимым `{"token": "токен своего бота", "chatId": "id чата"}`. Файл лежит вне репозитория, никому его не отправляй.
 
+## APK из GitHub
+
+Каждый запуск CI прикладывает `fitassistant-debug-apk` (Actions → нужный запуск → Artifacts, хранится 14 дней). Один раз настрой репозиторий в Settings → Secrets and variables → Actions:
+
+- переменная `DEV_BACKEND_HOST` — Tailscale IPv4 сервера;
+- секрет `DEBUG_KEYSTORE_BASE64` — общий debug-ключ, чтобы APK ставились поверх друг друга без удаления приложения. Получить строку на ПК, где уже собирали APK:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\debug.keystore")) | Set-Clipboard
+```
+
+Тот же файл `debug.keystore` положи в `%USERPROFILE%\.android` на остальных ПК команды. Это ключ только для отладочных сборок, для магазинов нужен отдельный.
+
 ## Что происходит во время обновления
 
 Старые поды обслуживают запросы, пока новые не готовы. Keycloak и `diary-service` заменяются с короткой паузой: приложение в это время может показывать ошибку сети.
