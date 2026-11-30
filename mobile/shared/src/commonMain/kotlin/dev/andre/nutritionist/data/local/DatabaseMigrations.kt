@@ -309,4 +309,10 @@ object DatabaseMigrations {
             connection.execSQL("ALTER TABLE `profiles` ADD COLUMN `pendingSync` INTEGER NOT NULL DEFAULT 0")
         }
     }
+
+    val MIGRATION_14_15: Migration = object : Migration(14, 15) {
+        override fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `local_meal_plans` ADD COLUMN `pending_key` TEXT")
+        }
+    }
 }

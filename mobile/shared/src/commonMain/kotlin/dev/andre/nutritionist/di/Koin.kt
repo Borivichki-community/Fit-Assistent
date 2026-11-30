@@ -235,6 +235,7 @@ val dataModule: Module = module {
             localMealPlanDao = get(),
             remoteDataSource = get(),
             dispatchers = get(),
+            syncScheduler = getOrNull(),
         )
     }
     single<SocialRepository> { SocialRepositoryImpl(client = get(), dispatchers = get()) }

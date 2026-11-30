@@ -6,6 +6,7 @@ import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.PagedResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import dev.andre.nutritionist.domain.model.UserId
 
 interface MealPlanRepository {
     suspend fun searchMealPlans(
@@ -26,4 +27,7 @@ interface MealPlanRepository {
     suspend fun updateMealPlan(plan: MealPlanTemplate): Result<MealPlanTemplate> = saveMealPlan(plan)
 
     suspend fun deleteMealPlan(id: MealPlanTemplateId): Result<Unit>
+
+    /** Отправляет изменения планов, сделанные без сети. Ошибка означает «повторить позже». */
+    suspend fun syncPendingMealPlans(userId: UserId): Result<Unit> = Result.success(Unit)
 }

@@ -23,6 +23,7 @@ import dev.andre.nutritionist.domain.model.isFreeToCopy
 private const val MAX_PLAN_DAYS = 30
 private const val OFFLINE_MESSAGE = "Нет сети: показаны сохранённые планы"
 private const val NOT_SAVED_OFFLINE_MESSAGE = "Нет сети: изменение не сохранено"
+private const val SAVED_OFFLINE_MESSAGE = "Сохранено на устройстве, отправится при появлении сети"
 
 class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansCommand, MealPlansNews>() {
 
@@ -410,7 +411,8 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                         content = MealPlansState.Content.Loaded,
                     )
                 }
-                event.message?.let { news(MealPlansNews.ShowSnackbar(it)) }
+                val message = if (event.plan.isPendingSync) SAVED_OFFLINE_MESSAGE else event.message
+                message?.let { news(MealPlansNews.ShowSnackbar(it)) }
             }
 
             is MealPlansEvent.Internal.PlanDetailsLoaded -> {
