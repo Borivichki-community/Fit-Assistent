@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.random.Random
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import kotlin.time.TimeSource
 
 /**
  * Единый gRPC Client Interceptor.
@@ -38,6 +39,8 @@ class UnifiedGrpcClientInterceptor(
     private val idempotencyKeyProvider: (() -> String?)? = null,
     private val devBypass: Boolean = false,
     dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
+    /** Строка на каждый запрос для разбора сбоев: без тел, токенов и описаний ошибок. */
+    private val requestLog: ((String) -> Unit)? = null,
 ) : ClientInterceptor {
 
     private val refreshMutex = Mutex()
@@ -76,8 +79,11 @@ class UnifiedGrpcClientInterceptor(
         private var halfClosed = false
         private var messageCompression: Boolean? = null
         private var cancelled = false
+        private var startedAt = TimeSource.Monotonic.markNow()
+        private var traceId = ""
 
         override fun start(responseListener: Listener<RespT>, headers: Metadata) {
+            startedAt = TimeSource.Monotonic.markNow()
             val attemptToken: String?
             val attemptHeaders = Metadata()
             synchronized(lock) {
@@ -86,6 +92,7 @@ class UnifiedGrpcClientInterceptor(
                 attemptHeaders.merge(originalHeaders)
                 attemptToken = currentAccessToken()
                 injectHeaders(attemptHeaders, attemptToken, stableIdempotencyKey)
+                traceId = attemptHeaders.get(TRACEPARENT_METADATA_KEY)?.split('-')?.getOrNull(1).orEmpty()
             }
             delegate.start(
                 AttemptListener(attemptToken = attemptToken, isRetry = false),
@@ -170,6 +177,7 @@ class UnifiedGrpcClientInterceptor(
 
                 if (!canRetry) {
                     flushPendingHeaders()
+                    report(status)
                     outerListener?.onClose(status, trailers)
                     return
                 }
@@ -200,6 +208,7 @@ class UnifiedGrpcClientInterceptor(
                                 )
                             }
 
+                            traceId = retryHeaders.get(TRACEPARENT_METADATA_KEY)?.split('-')?.getOrNull(1).orEmpty()
                             retryDelegate.start(
                                 AttemptListener(attemptToken = newToken, isRetry = true),
                                 retryHeaders,
@@ -222,10 +231,18 @@ class UnifiedGrpcClientInterceptor(
                             val failureStatus = (if (isNetworkFailure) Status.UNAVAILABLE else Status.UNAUTHENTICATED)
                                 .withDescription(error.message ?: "Authentication refresh failed")
                                 .withCause(error)
+                            report(failureStatus)
                             outerListener?.onClose(failureStatus, trailers)
                         },
                     )
                 }
+            }
+
+            private fun report(status: Status) {
+                requestLog?.invoke(
+                    "${method.fullMethodName} ${status.code} " +
+                        "${startedAt.elapsedNow().inWholeMilliseconds} ms trace=$traceId",
+                )
             }
 
             private fun flushPendingHeaders() {

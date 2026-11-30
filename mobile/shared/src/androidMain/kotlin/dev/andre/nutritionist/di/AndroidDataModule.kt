@@ -36,6 +36,7 @@ import dev.andre.nutritionist.domain.trace.TraceContextHolder
 import dev.andre.nutritionist.network.AndroidConnectivityObserver
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import android.util.Log
 
 fun androidRemoteDataModule(host: String) = module {
     single<TraceContextHolder> { DefaultTraceContextHolder() }
@@ -47,6 +48,7 @@ fun androidRemoteDataModule(host: String) = module {
             tokenProvider = get(),
             traceContextHolder = get(),
             dispatchers = get(),
+            requestLog = { line -> Log.i("FitApi", line) },
         )
     }
     single<ConnectivityObserver> { AndroidConnectivityObserver(context = get()) }
