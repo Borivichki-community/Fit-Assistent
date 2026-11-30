@@ -47,6 +47,12 @@ dependencies {
 
 android {
     namespace = "dev.andre.nutritionist.android"
+    val localSettings = Properties()
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { localSettings.load(it) }
+    // Домен https-ссылок на карточки; пока его нет, ссылки имеют свою схему приложения.
+    val cardLinkDomain = providers.gradleProperty("CARD_LINK_DOMAIN").orNull
+        ?: localSettings.getProperty("CARD_LINK_DOMAIN", "")
+    require(cardLinkDomain.matches(Regex("[A-Za-z0-9.-]*"))) { "CARD_LINK_DOMAIN must be a bare host name" }
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
@@ -57,6 +63,9 @@ android {
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appAuthRedirectScheme"] = "com.budgetntr.fitassistant"
+        buildConfigField("String", "CARD_LINK_DOMAIN", "\"${cardLinkDomain}\"")
+        // Зарезервированный адрес .invalid не существует: без домена https-ссылки не перехватываются.
+        manifestPlaceholders["cardLinkHost"] = cardLinkDomain.ifBlank { "cards.fitassistant.invalid" }
     }
     packaging {
         resources {
@@ -65,10 +74,8 @@ android {
     }
     buildTypes {
         debug {
-            val local = Properties()
-            rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { local.load(it) }
             val host = providers.gradleProperty("DEV_BACKEND_HOST").orNull
-                ?: local.getProperty("DEV_BACKEND_HOST", "10.0.2.2")
+                ?: localSettings.getProperty("DEV_BACKEND_HOST", "10.0.2.2")
             require(host.matches(Regex("[A-Za-z0-9.-]+"))) { "DEV_BACKEND_HOST must be a hostname or IPv4 address" }
             buildConfigField("String", "DEV_BACKEND_HOST", "\"${host}\"")
         }

@@ -16,6 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
+import dev.andre.nutritionist.android.ui.dialogs.ShareLinkDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -82,6 +88,16 @@ fun PlanHeader(
             contentDescription = stringResource(R.string.plans_search_open),
             onClick = onSearchClick,
         )
+        header.share?.let { share ->
+            var isSharing by remember(share) { mutableStateOf(false) }
+            CircleIconButton(
+                icon = FitIcons.Share,
+                contentDescription = stringResource(R.string.detail_share),
+                onClick = { isSharing = true },
+                modifier = Modifier.testTag("plan_share"),
+            )
+            if (isSharing) ShareLinkDialog(share = share, onDismiss = { isSharing = false })
+        }
         if (header.canEdit) {
             CircleIconButton(
                 icon = FitIcons.Edit,

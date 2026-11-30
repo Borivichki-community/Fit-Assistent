@@ -30,6 +30,25 @@
             android:name=".MainActivity"
             android:exported="false" />
 
+        <!-- Ссылки на карточку, рецепт, профиль и план -->
+        <activity
+            android:name=".links.CardLinkActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fitassistant" android:host="card" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${cardLinkHost}" />
+            </intent-filter>
+        </activity>
+
         <!-- AppAuth RedirectUriReceiverActivity для перехвата callback от Keycloak -->
         <activity
             android:name="net.openid.appauth.RedirectUriReceiverActivity"

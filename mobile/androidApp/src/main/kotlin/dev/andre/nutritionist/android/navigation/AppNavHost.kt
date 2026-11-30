@@ -48,6 +48,7 @@ import dev.andre.nutritionist.android.ui.screens.onboarding.RegistrationWizardRo
 import dev.andre.nutritionist.android.ui.screens.productdetail.ProductDetailRoute
 import dev.andre.nutritionist.android.ui.screens.recipedetail.RecipeDetailRoute
 import dev.andre.nutritionist.android.ui.screens.role.RoleSelectionRoute
+import dev.andre.nutritionist.domain.model.CardLink
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealRecord
@@ -82,6 +83,8 @@ fun AppNavHost(
     openInboxRequested: Boolean = false,
     onInboxOpened: () -> Unit = {},
     onMainScreenShown: () -> Unit = {},
+    cardLink: CardLink? = null,
+    onCardLinkOpened: (CardLink) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     var roleSwitchInProgress by remember { mutableStateOf(false) }
@@ -125,6 +128,14 @@ fun AppNavHost(
             onNotificationsOpened()
             navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
         }
+    }
+    // Ссылка открывается поверх рабочего экрана: вход, выбор роли и анкета не прерываются.
+    LaunchedEffect(cardLink, currentEntry) {
+        val link = cardLink ?: return@LaunchedEffect
+        val route = currentEntry?.destination?.route ?: return@LaunchedEffect
+        if (route in routesBeforeStart || !authRepository.isAuthenticated()) return@LaunchedEffect
+        onCardLinkOpened(link)
+        navController.navigate(destinationOf(link).route)
     }
     val openAuthor: (UserId) -> Unit = { authorId ->
         navController.navigate(AppDestination.Author(authorId).route) { launchSingleTop = true }
@@ -740,6 +751,21 @@ fun AppNavHost(
             )
         }
     }
+}
+
+private val routesBeforeStart = setOf(
+    AppDestination.Auth.route,
+    AppDestination.SignUp.route,
+    AppDestination.PostAuth.route,
+    AppDestination.RoleSelection.route,
+    AppDestination.Registration.route,
+)
+
+internal fun destinationOf(link: CardLink): AppDestination = when (link) {
+    is CardLink.OfProduct -> AppDestination.ProductDetail(productId = link.id.raw)
+    is CardLink.OfRecipe -> AppDestination.RecipeDetail(recipeId = link.id.raw)
+    is CardLink.OfProfile -> AppDestination.Author(link.id)
+    is CardLink.OfPlan -> AppDestination.MealPlans(link.id)
 }
 
 /** План из аргументов маршрута; null, если блюдо выбирают для дневника или просто смотрят. */

@@ -25,6 +25,8 @@ import org.robolectric.annotation.Config
 import android.app.Application
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import dev.andre.nutritionist.domain.model.CardLink
+import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.presentation.model.DishShare
 import org.robolectric.Shadows.shadowOf
 
@@ -137,6 +139,38 @@ class ProductDetailScreenTest {
         @Suppress("DEPRECATION")
         val sent = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
         assertEquals("Йогурт, 65 ккал", sent.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    @Test
+    fun `a hidden card is sent as a link with a warning`() {
+        val link = CardLink.OfProduct(ProductId("yogurt-1"))
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = false) {
+                ProductDetailScreen(
+                    uiState = ProductDetailUiState(
+                        title = "Йогурт",
+                        share = DishShare("Йогурт", "Йогурт, 65 ккал", "{}", link = link, isLinkPrivate = true),
+                        content = ProductDetailUiState.Content.Ready(),
+                    ),
+                    onEvent = {},
+                    onBackClick = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("detail_share").performClick()
+        composeTestRule.onNodeWithTag("share_private_hint").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("share_as_link").performClick()
+        composeTestRule.waitForIdle()
+
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        val chooser = requireNotNull(shadowOf(application).nextStartedActivity)
+        @Suppress("DEPRECATION")
+        val sent = requireNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+        assertEquals(
+            "Йогурт\nfitassistant://card/product/yogurt-1",
+            sent.getStringExtra(Intent.EXTRA_TEXT),
+        )
     }
 
     @Test

@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.profile
 
+import dev.andre.nutritionist.domain.model.CardLink
+import dev.andre.nutritionist.presentation.model.LinkShare
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.ActivityLevel
 import dev.andre.nutritionist.domain.model.DefaultRegions
@@ -57,6 +59,8 @@ data class ProfileUiModel(
     val regionId: RegionId? = null,
     val regionLabel: String = DefaultRegions.AVERAGE_LABEL,
     val editStatus: ProfileEditStatus = ProfileEditStatus.IDLE,
+    /** Ссылка на свою страницу, которую видят другие. */
+    val share: LinkShare? = null,
 )
 
 data class ProfileUiState(
@@ -105,6 +109,9 @@ class ProfileUiStateMapper : UiStateMapper<ProfileState, ProfileUiState> {
                         displayName = resolvedName,
                         email = resolvedEmail,
                         userRole = state.userRole,
+                    ).copy(
+                        share = LinkShare(resolvedName, CardLink.OfProfile(content.profile.userId))
+                            .takeIf { it.link.isOnServer },
                     ).let { confirmed ->
                         val draft = state.editDraft ?: return@let confirmed
                         confirmed.copy(

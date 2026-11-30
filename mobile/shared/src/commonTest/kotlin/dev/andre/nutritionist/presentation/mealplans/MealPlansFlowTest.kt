@@ -101,6 +101,28 @@ class MealPlansFlowTest {
     }
 
     @Test
+    fun `a link to a plan that cannot be opened is reported`() = runTest {
+        val dispatchers = TestCoroutineDispatchers()
+        val me = UserId("me")
+        val diaryRepo = FakeDiaryRepository()
+        val handler = MealPlansCommandsFlowHandler(
+            mealPlanRepository = FakeMealPlanRepository(),
+            recipeCatalogRepository = FakeRecipeCatalogRepository(),
+            coachingRepository = FakeCoachingRepository(),
+            logRecipeToDiaryUseCase = LogRecipeToDiaryUseCase(diaryRepo, dispatchers),
+            applyMealPlanDayToDiaryUseCase = ApplyMealPlanDayToDiaryUseCase(diaryRepo, dispatchers),
+            dispatchers = dispatchers,
+        )
+        val command = MealPlansCommand.LoadAll(me, "", MealPlanTemplateId("closed-plan"))
+
+        val loaded = assertIs<MealPlansEvent.Internal.DataLoaded>(handler.handle(flowOf(command)).toList().single())
+
+        assertTrue(loaded.snapshot.isInitialPlanMissing)
+        val next = MealPlansUpdate().update(MealPlansState(currentUserId = me), loaded)
+        assertTrue(next.news.any { it is MealPlansNews.ShowSnackbar })
+    }
+
+    @Test
     fun `handler creates publishes subscribes and logs recipe or plan day to diary`() = runTest {
         val dispatchers = TestCoroutineDispatchers()
         val planRepo = FakeMealPlanRepository()

@@ -17,6 +17,7 @@ import dev.andre.nutritionist.domain.settings.AppLanguage
 import dev.andre.nutritionist.android.settings.AppLocale
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.navigation.compose.rememberNavController
 import dev.andre.nutritionist.android.auth.AuthEvent
+import dev.andre.nutritionist.android.links.PendingCardLinks
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.navigation.AppDestination
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
     private val authRepository: AuthRepository by inject()
     private val settingsRepository: AppSettingsRepository by inject()
     private val photoLoader: PhotoLoader by inject()
+    private val pendingCardLinks: PendingCardLinks by inject()
     private var openNotificationsRequested by mutableStateOf(false)
     private var openInboxRequested by mutableStateOf(false)
     private val notificationPermission =
@@ -82,12 +85,17 @@ class MainActivity : ComponentActivity() {
             FitAssistantTheme(darkTheme = darkTheme) {
                 CompositionLocalProvider(LocalPhotoLoader provides photoLoader) {
                     val navController = rememberNavController()
-                    val targetDestination = intent.getStringExtra(EXTRA_START_DESTINATION)
-                    val startDestination = targetDestination ?: if (authRepository.isAuthenticated()) {
-                        AppDestination.PostAuth.route
-                    } else {
-                        AppDestination.Auth.route
+                    // Начальный экран выбирается один раз: новое намерение (ссылка, уведомление)
+                    // не должно пересобирать навигацию уже открытого приложения.
+                    val startDestination = remember {
+                        intent.getStringExtra(EXTRA_START_DESTINATION) ?: if (authRepository.isAuthenticated()) {
+                            AppDestination.PostAuth.route
+                        } else {
+                            AppDestination.Auth.route
+                        }
                     }
+
+                    val cardLink by pendingCardLinks.link.collectAsState()
 
                     AppNavHost(
                         navController = navController,
@@ -99,6 +107,8 @@ class MainActivity : ComponentActivity() {
                         openInboxRequested = openInboxRequested,
                         onInboxOpened = { openInboxRequested = false },
                         onMainScreenShown = ::askForNotificationsOnce,
+                        cardLink = cardLink,
+                        onCardLinkOpened = pendingCardLinks::consume,
                     )
                 }
             }

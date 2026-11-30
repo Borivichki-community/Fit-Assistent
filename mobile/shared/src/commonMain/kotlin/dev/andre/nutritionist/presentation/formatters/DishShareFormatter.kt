@@ -1,9 +1,10 @@
 package dev.andre.nutritionist.presentation.formatters
 
+import dev.andre.nutritionist.domain.model.CardLink
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.presentation.model.DishShare
 
-/** Что показывает карточка и что из неё уходит получателю: без идентификаторов и данных пользователя. */
+/** Что уходит получателю: содержимое карточки и ссылка на неё, без данных пользователя. */
 object DishShareFormatter {
 
     data class Component(val name: String, val weightGrams: Double)
@@ -14,7 +15,11 @@ object DishShareFormatter {
         manufacturer: String,
         nutritionPer100g: NutritionFacts,
         pricePer100gLabel: String?,
+        link: CardLink? = null,
+        isLinkPrivate: Boolean = false,
     ): DishShare = DishShare(
+        link = link,
+        isLinkPrivate = isLinkPrivate,
         subject = name,
         text = listOfNotNull(
             name,
@@ -43,7 +48,11 @@ object DishShareFormatter {
         nutritionPer100g: NutritionFacts,
         totalWeightGrams: Double,
         costLabel: String?,
+        link: CardLink? = null,
+        isLinkPrivate: Boolean = false,
     ): DishShare = DishShare(
+        link = link,
+        isLinkPrivate = isLinkPrivate,
         subject = title,
         text = buildList {
             add(title)

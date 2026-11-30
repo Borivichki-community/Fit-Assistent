@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
+import dev.andre.nutritionist.presentation.model.LinkShare
 import kotlinx.datetime.LocalDate
 
 data class PlanHeaderUiModel(
@@ -13,6 +14,8 @@ data class PlanHeaderUiModel(
     val planId: MealPlanTemplateId? = null,
     val isActive: Boolean = false,
     val canEdit: Boolean = false,
+    /** null — делиться нечем: плана нет или он ещё не отправлен на сервер. */
+    val share: LinkShare? = null,
 )
 
 data class PlanTabUiModel(

@@ -40,6 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.dialogs.ShareLinkDialog
+import androidx.compose.material3.OutlinedButton
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.HeroPhoto
 import dev.andre.nutritionist.android.ui.components.RemotePhoto
@@ -290,6 +292,15 @@ fun ProfileIdentityCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                }
+
+                profile.share?.let { share ->
+                    var isSharing by remember(share) { mutableStateOf(false) }
+                    OutlinedButton(
+                        onClick = { isSharing = true },
+                        modifier = Modifier.fillMaxWidth().testTag("profile_share"),
+                    ) { Text(stringResource(R.string.profile_share)) }
+                    if (isSharing) ShareLinkDialog(share = share, onDismiss = { isSharing = false })
                 }
             }
         }

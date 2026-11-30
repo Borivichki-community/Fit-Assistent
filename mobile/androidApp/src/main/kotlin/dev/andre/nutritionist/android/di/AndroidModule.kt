@@ -12,6 +12,7 @@ import dev.andre.nutritionist.android.work.WorkManagerReminderScheduler
 import dev.andre.nutritionist.android.settings.AndroidFileCache
 import dev.andre.nutritionist.android.notifications.SystemNotifier
 import dev.andre.nutritionist.android.settings.SharedPreferencesAppSettingsRepository
+import dev.andre.nutritionist.android.links.PendingCardLinks
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.android.auth.AppAuthIntentProvider
 import dev.andre.nutritionist.android.auth.AppAuthTokenExchanger
@@ -109,6 +110,7 @@ val authModule = module {
 }
 
 val workModule = module {
+    single { PendingCardLinks() }
     single<SyncScheduler> { WorkManagerSyncScheduler(context = get()) }
 }
 

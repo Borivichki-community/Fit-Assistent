@@ -3,7 +3,9 @@ package dev.andre.nutritionist.presentation.productdetail
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.calculator.NutritionCalculator
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
+import dev.andre.nutritionist.domain.model.CardLink
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.isHiddenFromOthers
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.PhotoKind
@@ -123,6 +125,8 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
                     name = it,
                     category = state.category,
                     manufacturer = state.manufacturer,
+                    link = state.productId?.let { id -> CardLink.OfProduct(id) },
+                    isLinkPrivate = state.visibility.isHiddenFromOthers,
                     nutritionPer100g = per100g,
                     pricePer100gLabel = parsedPrice?.takeIf { price -> price > 0.0 }?.let { price ->
                         MoneyFormatter.format(
