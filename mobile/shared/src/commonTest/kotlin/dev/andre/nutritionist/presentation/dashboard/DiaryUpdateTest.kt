@@ -56,7 +56,7 @@ class DiaryUpdateTest {
             listOf(
                 DiaryCommand.ObserveDate(1_700_000_000_000L, userId),
                 DiaryCommand.ObserveFavorites,
-                DiaryCommand.ObserveActivePlan(userId),
+                DiaryCommand.ObservePlans(userId),
             ),
             next.commands,
         )

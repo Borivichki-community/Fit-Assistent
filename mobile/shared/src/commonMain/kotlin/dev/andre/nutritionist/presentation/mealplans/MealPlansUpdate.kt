@@ -260,7 +260,7 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 if (state.clientPlansOnly) return
                 state { copy(sheet = null) }
                 // Повторное нажатие на активном плане убирает его из дневника.
-                commands(MealPlansCommand.SetActivePlan(event.planId.takeUnless { it == state.activePlanId }))
+                commands(MealPlansCommand.SetPlanShown(event.planId, event.planId !in state.activePlanIds))
             }
 
             is MealPlansEvent.Ui.DeleteClicked -> {
@@ -339,13 +339,13 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 val ids = plans.map { it.id }.toSet()
                 val selected = state.selectedPlanId?.takeIf { it in ids }
                     ?: state.initialPlanId?.takeIf { it in ids }
-                    ?: snapshot.activePlanId?.takeIf { it in ids }
+                    ?: snapshot.activePlanIds.firstOrNull { it in ids }
                     ?: plans.firstOrNull { it.authorId == state.currentUserId }?.id
                 state {
                     copy(
                         plans = plans,
                         selectedPlanId = selected,
-                        activePlanId = snapshot.activePlanId,
+                        activePlanIds = snapshot.activePlanIds,
                         recipes = snapshot.recipes,
                         targets = snapshot.targets,
                         favoriteIds = snapshot.favoriteIds,
@@ -406,11 +406,14 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 news(MealPlansNews.ShowSnackbar("План удалён"))
             }
 
-            is MealPlansEvent.Internal.ActivePlanChanged -> {
-                state { copy(activePlanId = event.planId) }
+            is MealPlansEvent.Internal.PlanShownChanged -> {
+                state {
+                    val others = activePlanIds - event.planId
+                    copy(activePlanIds = if (event.isShown) others + event.planId else others)
+                }
                 news(
                     MealPlansNews.ShowSnackbar(
-                        if (event.planId != null) "План показан в дневнике" else "План убран из дневника",
+                        if (event.isShown) "План показан в дневнике" else "План убран из дневника",
                     ),
                 )
             }

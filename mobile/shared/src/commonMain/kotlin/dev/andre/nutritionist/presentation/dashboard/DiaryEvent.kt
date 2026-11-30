@@ -9,6 +9,7 @@ import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.datetime.LocalDate
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 
 sealed interface DiaryEvent {
 
@@ -24,7 +25,10 @@ sealed interface DiaryEvent {
         data class ToggleMealSection(val mealType: MealType) : Ui
         data class DeleteRecord(val id: MealRecordId) : Ui
         data object UndoDeleteRecord : Ui
-        data object DismissActivePlan : Ui
+        data object PlanPickerOpened : Ui
+        data object PlanPickerClosed : Ui
+        data class PlanShown(val planId: MealPlanTemplateId) : Ui
+        data class PlanHidden(val planId: MealPlanTemplateId) : Ui
         data class ShowExternalDeletedRecord(val record: MealRecord) : Ui
         data class ToggleFavorite(val id: MealRecordId) : Ui
         data class ScaleRecord(val recordId: MealRecordId, val delta: Double) : Ui
@@ -33,7 +37,7 @@ sealed interface DiaryEvent {
     }
 
     sealed interface Internal : DiaryEvent {
-        data class ActivePlanLoaded(val plan: MealPlanTemplate?) : Internal
+        data class PlansLoaded(val shown: List<MealPlanTemplate>, val hidden: List<MealPlanTemplate>) : Internal
 
         data class RecordsLoaded(
             val records: List<MealRecord>,

@@ -151,7 +151,7 @@ class MealPlansCommandsFlowHandler(
                                         plans = plansResult.getOrNull().orEmpty(),
                                         recipes = mergedRecipes,
                                         initialPlan = selectedPlan,
-                                        activePlanId = settingsRepository?.settings?.value?.activeMealPlanId,
+                                        activePlanIds = settingsRepository?.settings?.value?.shownMealPlanIds.orEmpty(),
                                         targets = PlanTargets(
                                             calories = profile?.nutritionGoal?.targetCalories
                                                 ?.takeIf { it > 0 } ?: PlanTargets.DEFAULT_CALORIES,
@@ -296,11 +296,14 @@ class MealPlansCommandsFlowHandler(
                     )
                 }
 
-                is MealPlansCommand.SetActivePlan -> {
+                is MealPlansCommand.SetPlanShown -> {
                     val settings = settingsRepository
                     if (settings != null) {
-                        settings.update { it.copy(activeMealPlanId = command.planId) }
-                        emit(MealPlansEvent.Internal.ActivePlanChanged(command.planId))
+                        settings.update {
+                            val others = it.shownMealPlanIds - command.planId
+                            it.copy(shownMealPlanIds = if (command.isShown) others + command.planId else others)
+                        }
+                        emit(MealPlansEvent.Internal.PlanShownChanged(command.planId, command.isShown))
                     }
                 }
 

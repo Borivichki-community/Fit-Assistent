@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.model
 
 import dev.andre.nutritionist.domain.model.MealType
 import kotlinx.datetime.LocalDate
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 
 /**
  * UI-модель дня в 7-дневной календарной полосе дневника.
@@ -47,7 +48,7 @@ data class DiaryMealSectionUiModel(
  * UI-модель чипа активного плана питания («Мои планы»).
  */
 data class ActivePlanChipUiModel(
-    val id: String,
+    val id: MealPlanTemplateId,
     val title: String,
     val isPrimaryAccent: Boolean,
 )

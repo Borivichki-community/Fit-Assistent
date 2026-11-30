@@ -10,7 +10,6 @@ import dev.andre.nutritionist.domain.model.ConsumedNutrition
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
-import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.Money
@@ -79,7 +78,7 @@ class DiaryCommandsFlowHandler(
     override fun handle(commands: Flow<DiaryCommand>): Flow<DiaryEvent> = channelFlow {
         val observeChannel = Channel<DiaryCommand.ObserveDate>(Channel.UNLIMITED)
         val favoritesChannel = Channel<Unit>(Channel.CONFLATED)
-        val activePlanChannel = Channel<DiaryCommand.ObserveActivePlan>(Channel.CONFLATED)
+        val plansChannel = Channel<DiaryCommand.ObservePlans>(Channel.CONFLATED)
         val actionChannel = Channel<DiaryCommand>(Channel.UNLIMITED)
         // Удаления идут своей очередью: иначе они ждут, пока соседнее действие дождётся ответа сервера.
         val deleteChannel = Channel<DiaryCommand.DeleteRecord>(Channel.UNLIMITED)
@@ -89,19 +88,19 @@ class DiaryCommandsFlowHandler(
                 when (command) {
                     is DiaryCommand.ObserveDate -> observeChannel.send(command)
                     DiaryCommand.ObserveFavorites -> favoritesChannel.trySend(Unit)
-                    is DiaryCommand.ObserveActivePlan -> activePlanChannel.trySend(command)
+                    is DiaryCommand.ObservePlans -> plansChannel.trySend(command)
                     is DiaryCommand.DeleteRecord -> deleteChannel.send(command)
                     is DiaryCommand.RestoreRecord,
                     is DiaryCommand.ToggleFavorite,
                     is DiaryCommand.ScaleRecord,
                     is DiaryCommand.MoveRecordToMeal,
-                    DiaryCommand.DismissActivePlan,
+                    is DiaryCommand.SetPlanShown,
                     DiaryCommand.SyncPending -> actionChannel.send(command)
                 }
             }
             observeChannel.close()
             favoritesChannel.close()
-            activePlanChannel.close()
+            plansChannel.close()
             actionChannel.close()
             deleteChannel.close()
         }
@@ -131,8 +130,8 @@ class DiaryCommandsFlowHandler(
         }
 
         launch {
-            activePlanChannel.receiveAsFlow()
-                .flatMapLatest { observeActivePlan(it.userId) }
+            plansChannel.receiveAsFlow()
+                .flatMapLatest { observePlans(it.userId) }
                 .collect { send(it) }
         }
 
@@ -145,10 +144,10 @@ class DiaryCommandsFlowHandler(
                         is DiaryCommand.ScaleRecord -> executeScaleRecord(command)
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
-                        DiaryCommand.DismissActivePlan -> dismissActivePlan()
+                        is DiaryCommand.SetPlanShown -> setPlanShown(command)
                         is DiaryCommand.DeleteRecord,
                         is DiaryCommand.ObserveDate,
-                        is DiaryCommand.ObserveActivePlan,
+                        is DiaryCommand.ObservePlans,
                         DiaryCommand.ObserveFavorites -> flow { }
                     }
                 }
@@ -157,30 +156,35 @@ class DiaryCommandsFlowHandler(
     }
 
     /** Чужой личный план, оставшийся от другой учётной записи, в дневник не попадает. */
-    private fun observeActivePlan(commandUserId: UserId?): Flow<DiaryEvent> {
+    private fun observePlans(commandUserId: UserId?): Flow<DiaryEvent> {
         val settings = settingsRepository ?: return emptyFlow()
         val plans = mealPlanRepository ?: return emptyFlow()
         val userId = commandUserId ?: userIdProvider()
         return combine(
-            settings.settings.map { it.activeMealPlanId }.distinctUntilChanged(),
+            settings.settings.map { it.shownMealPlanIds }.distinctUntilChanged(),
             plans.observeCachedMealPlans(),
-        ) { activeId, cached ->
-            cached.firstOrNull { plan ->
-                plan.id == activeId && (
-                    plan.authorId == userId ||
-                        plan.visibility == ContentVisibility.PUBLIC ||
-                        plan.accessMode == AccessMode.COACH_ASSIGNED
-                    )
+        ) { shownIds, cached ->
+            val visible = cached.filter { plan ->
+                plan.authorId == userId ||
+                    plan.visibility == ContentVisibility.PUBLIC ||
+                    plan.accessMode == AccessMode.COACH_ASSIGNED
             }
+            DiaryEvent.Internal.PlansLoaded(
+                shown = shownIds.mapNotNull { id -> visible.firstOrNull { it.id == id } },
+                hidden = visible.filterNot { it.id in shownIds },
+            )
         }
             .distinctUntilChanged()
-            .map<MealPlanTemplate?, DiaryEvent> { DiaryEvent.Internal.ActivePlanLoaded(it) }
-            .catch { emit(DiaryEvent.Internal.ActivePlanLoaded(null)) }
+            .map<DiaryEvent.Internal.PlansLoaded, DiaryEvent> { it }
+            .catch { emit(DiaryEvent.Internal.PlansLoaded(emptyList(), emptyList())) }
             .flowOn(dispatchers.io)
     }
 
-    private fun dismissActivePlan(): Flow<DiaryEvent> = flow {
-        settingsRepository?.update { it.copy(activeMealPlanId = null) }
+    private fun setPlanShown(command: DiaryCommand.SetPlanShown): Flow<DiaryEvent> = flow {
+        settingsRepository?.update {
+            val others = it.shownMealPlanIds - command.planId
+            it.copy(shownMealPlanIds = if (command.isShown) others + command.planId else others)
+        }
     }
 
     private fun observeDate(

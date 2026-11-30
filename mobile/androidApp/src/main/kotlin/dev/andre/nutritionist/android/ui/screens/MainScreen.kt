@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
@@ -58,6 +59,13 @@ import dev.andre.nutritionist.presentation.model.ActivePlanChipUiModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.testTag
+import dev.andre.nutritionist.android.ui.components.FitIcons
 
 /**
  * Главный экран Дневника питания по макету fitapp_1.
@@ -79,7 +87,12 @@ fun MainScreen(
     onMealItemClick: (MealRecordId) -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     hasUnreadNotifications: Boolean = false,
-    onPlanDismissClick: (String) -> Unit = {},
+    onPlanDismissClick: (MealPlanTemplateId) -> Unit = {},
+    onPlanClick: (MealPlanTemplateId) -> Unit = {},
+    onAddPlanClick: () -> Unit = {},
+    onPlanPicked: (MealPlanTemplateId) -> Unit = {},
+    onPlanPickerDismiss: () -> Unit = {},
+    onOpenMyPlans: () -> Unit = {},
     onAddNutritionClick: () -> Unit = {},
     onCompleteProfileClick: () -> Unit = {},
     onDestinationSelected: (AppDestination) -> Unit = {},
@@ -117,6 +130,15 @@ fun MainScreen(
             }
             delay(16L)
         }
+    }
+
+    state.planPicker?.let { options ->
+        PlanPickerDialog(
+            options = options,
+            onPick = onPlanPicked,
+            onDismiss = onPlanPickerDismiss,
+            onOpenMyPlans = onOpenMyPlans,
+        )
     }
 
     Scaffold(
@@ -193,10 +215,12 @@ fun MainScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 2. Секция «Мои планы» (UI-заглушка по макету fitapp_1)
+            // 2. Секция «Мои планы»: отмеченные планы и кнопка «+»
             ActivePlansSection(
                 plans = state.activePlans,
                 onPlanDismissClick = onPlanDismissClick,
+                onPlanClick = onPlanClick,
+                onAddPlanClick = onAddPlanClick,
                 modifier = Modifier.padding(horizontal = Spacing.medium),
             )
 
@@ -302,11 +326,11 @@ fun MainScreen(
 @Composable
 private fun ActivePlansSection(
     plans: List<ActivePlanChipUiModel>,
-    onPlanDismissClick: (String) -> Unit,
+    onPlanDismissClick: (MealPlanTemplateId) -> Unit,
+    onPlanClick: (MealPlanTemplateId) -> Unit,
+    onAddPlanClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (plans.isEmpty()) return
-
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -326,23 +350,72 @@ private fun ActivePlansSection(
                 ),
                 color = MaterialTheme.colorScheme.onBackground,
             )
+            Surface(
+                onClick = onAddPlanClick,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
+                modifier = Modifier.size(28.dp).testTag("diary_add_plan"),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = FitIcons.Plus,
+                        contentDescription = stringResource(R.string.diary_add_plan),
+                        tint = FitThemeTokens.colors.emeraldAccent,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            plans.forEach { plan ->
-                PlanChip(
-                    title = plan.title,
-                    isPrimaryAccent = plan.isPrimaryAccent,
-                    onDismissClick = { onPlanDismissClick(plan.id) },
-                )
+        if (plans.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                plans.forEach { plan ->
+                    PlanChip(
+                        title = plan.title,
+                        isPrimaryAccent = plan.isPrimaryAccent,
+                        onDismissClick = { onPlanDismissClick(plan.id) },
+                        onClick = { onPlanClick(plan.id) },
+                        modifier = Modifier.testTag("diary_plan_${plan.id.raw}"),
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun PlanPickerDialog(
+    options: List<ActivePlanChipUiModel>,
+    onPick: (MealPlanTemplateId) -> Unit,
+    onDismiss: () -> Unit,
+    onOpenMyPlans: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.diary_pick_plan_title)) },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                if (options.isEmpty()) Text(stringResource(R.string.diary_pick_plan_empty))
+                options.forEach { option ->
+                    TextButton(onClick = { onPick(option.id) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(option.title)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onOpenMyPlans) { Text(stringResource(R.string.diary_open_plans)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        },
+    )
 }
 
 @Composable

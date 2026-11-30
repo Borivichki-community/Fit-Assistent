@@ -16,7 +16,7 @@ data class MealPlansSnapshot(
     val plans: List<MealPlanTemplate>,
     val recipes: List<Recipe>,
     val initialPlan: MealPlanTemplate? = null,
-    val activePlanId: MealPlanTemplateId? = null,
+    val activePlanIds: List<MealPlanTemplateId> = emptyList(),
     val targets: PlanTargets = PlanTargets(),
     val favoriteIds: Set<String> = emptySet(),
     /** Сервер недоступен, планы взяты из памяти устройства. */
@@ -100,7 +100,7 @@ sealed interface MealPlansEvent {
         ) : Internal
 
         data class PlanDeleted(val planId: MealPlanTemplateId) : Internal
-        data class ActivePlanChanged(val planId: MealPlanTemplateId?) : Internal
+        data class PlanShownChanged(val planId: MealPlanTemplateId, val isShown: Boolean) : Internal
         data class FavoriteChanged(val sourceId: String, val isFavorite: Boolean) : Internal
         data class RecipeUpdated(val recipe: Recipe, val message: String) : Internal
         data class ActionSucceeded(val message: String) : Internal

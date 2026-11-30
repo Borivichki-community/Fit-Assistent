@@ -58,7 +58,7 @@ class MealPlansUiStateMapper(
                     id = plan.id,
                     title = plan.title.uppercase(),
                     isSelected = plan.id == state.selectedPlanId,
-                    isActive = plan.id == state.activePlanId,
+                    isActive = plan.id in state.activePlanIds,
                     canDelete = state.isOwn(plan),
                 )
             },
@@ -95,7 +95,7 @@ class MealPlansUiStateMapper(
             title = plan.title,
             subtitle = subtitle,
             planId = plan.id,
-            isActive = plan.id == state.activePlanId,
+            isActive = plan.id in state.activePlanIds,
             canEdit = state.isOwn(plan),
         )
     }
@@ -145,7 +145,7 @@ class MealPlansUiStateMapper(
                 ?.let { "Бюджет: ~${MoneyFormatter.format(it)}" },
             canAddDish = canEdit,
             canActivate = !state.clientPlansOnly,
-            isActive = state.activePlanId != null && state.selectedPlan?.id == state.activePlanId,
+            isActive = state.selectedPlan?.id?.let { it in state.activePlanIds } == true,
         )
     }
 
@@ -238,7 +238,7 @@ class MealPlansUiStateMapper(
                     selectedDay = state.selectedDay,
                     canEdit = state.isOwn(it),
                     isPublic = it.visibility == ContentVisibility.PUBLIC,
-                    canSetActive = !state.clientPlansOnly && it.id != state.activePlanId,
+                    canSetActive = !state.clientPlansOnly && it.id !in state.activePlanIds,
                     canApply = !state.clientPlansOnly && it.days.any { day -> day.items.isNotEmpty() },
                 )
             }
