@@ -25,8 +25,18 @@ data class DiaryState(
     val shownPlans: List<MealPlanTemplate> = emptyList(),
     val hiddenPlans: List<MealPlanTemplate> = emptyList(),
     val isPlanPickerOpen: Boolean = false,
+    /** Открытый выбор дат для многодневного плана. */
+    val planCalendar: PlanCalendar? = null,
+    val isApplyingPlan: Boolean = false,
     val content: Content = Content.Loading,
 ) {
+    /** Нужно выбрать ровно столько дат, на сколько дней рассчитан [plan]. */
+    data class PlanCalendar(
+        val plan: MealPlanTemplate,
+        val selected: Set<LocalDate>,
+        val monthEpochMs: Long,
+    )
+
     sealed interface Content {
         data object Loading : Content
         data object Success : Content

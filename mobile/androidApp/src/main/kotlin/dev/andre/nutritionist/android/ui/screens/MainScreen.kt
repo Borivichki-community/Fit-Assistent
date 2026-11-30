@@ -66,6 +66,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.ui.platform.testTag
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import kotlinx.datetime.LocalDate
 
 /**
  * Главный экран Дневника питания по макету fitapp_1.
@@ -93,6 +94,11 @@ fun MainScreen(
     onPlanPicked: (MealPlanTemplateId) -> Unit = {},
     onPlanPickerDismiss: () -> Unit = {},
     onOpenMyPlans: () -> Unit = {},
+    onPlanLongClick: (MealPlanTemplateId) -> Unit = {},
+    onPlanDateToggled: (LocalDate) -> Unit = {},
+    onPlanMonthShifted: (Int) -> Unit = {},
+    onPlanDatesConfirmed: () -> Unit = {},
+    onPlanCalendarDismiss: () -> Unit = {},
     onAddNutritionClick: () -> Unit = {},
     onCompleteProfileClick: () -> Unit = {},
     onDestinationSelected: (AppDestination) -> Unit = {},
@@ -130,6 +136,16 @@ fun MainScreen(
             }
             delay(16L)
         }
+    }
+
+    state.planCalendar?.let { calendar ->
+        PlanCalendarDialog(
+            calendar = calendar,
+            onDateToggled = onPlanDateToggled,
+            onMonthShifted = onPlanMonthShifted,
+            onConfirm = onPlanDatesConfirmed,
+            onDismiss = onPlanCalendarDismiss,
+        )
     }
 
     state.planPicker?.let { options ->
@@ -220,6 +236,7 @@ fun MainScreen(
                 plans = state.activePlans,
                 onPlanDismissClick = onPlanDismissClick,
                 onPlanClick = onPlanClick,
+                onPlanLongClick = onPlanLongClick,
                 onAddPlanClick = onAddPlanClick,
                 modifier = Modifier.padding(horizontal = Spacing.medium),
             )
@@ -328,6 +345,7 @@ private fun ActivePlansSection(
     plans: List<ActivePlanChipUiModel>,
     onPlanDismissClick: (MealPlanTemplateId) -> Unit,
     onPlanClick: (MealPlanTemplateId) -> Unit,
+    onPlanLongClick: (MealPlanTemplateId) -> Unit,
     onAddPlanClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -381,6 +399,7 @@ private fun ActivePlansSection(
                         isPrimaryAccent = plan.isPrimaryAccent,
                         onDismissClick = { onPlanDismissClick(plan.id) },
                         onClick = { onPlanClick(plan.id) },
+                        onLongClick = { onPlanLongClick(plan.id) },
                         modifier = Modifier.testTag("diary_plan_${plan.id.raw}"),
                     )
                 }

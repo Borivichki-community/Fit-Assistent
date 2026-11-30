@@ -418,6 +418,7 @@ val presentationModule: Module = module {
             recipeCatalogRepository = getOrNull(),
             mealPlanRepository = getOrNull(),
             settingsRepository = getOrNull(),
+            applyPlanDay = get(),
         )
     }
     factory { DiaryUiStateMapper() }

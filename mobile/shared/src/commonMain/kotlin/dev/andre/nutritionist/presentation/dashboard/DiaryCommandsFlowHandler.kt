@@ -59,6 +59,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import dev.andre.nutritionist.domain.usecase.ApplyMealPlanDayToDiaryUseCase
+import dev.andre.nutritionist.domain.model.scheduleOn
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 
 class DiaryCommandsFlowHandler(
     private val diaryRepository: DiaryRepository,
@@ -72,6 +77,7 @@ class DiaryCommandsFlowHandler(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val mealPlanRepository: MealPlanRepository? = null,
     private val settingsRepository: AppSettingsRepository? = null,
+    private val applyPlanDay: ApplyMealPlanDayToDiaryUseCase? = null,
 ) : CommandsFlowHandler<DiaryCommand, DiaryEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -95,6 +101,8 @@ class DiaryCommandsFlowHandler(
                     is DiaryCommand.ScaleRecord,
                     is DiaryCommand.MoveRecordToMeal,
                     is DiaryCommand.SetPlanShown,
+                    is DiaryCommand.ApplyPlan,
+                    is DiaryCommand.RemoveApplied,
                     DiaryCommand.SyncPending -> actionChannel.send(command)
                 }
             }
@@ -145,6 +153,8 @@ class DiaryCommandsFlowHandler(
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
                         is DiaryCommand.SetPlanShown -> setPlanShown(command)
+                        is DiaryCommand.ApplyPlan -> flow { emit(applyPlan(command)) }
+                        is DiaryCommand.RemoveApplied -> removeApplied(command)
                         is DiaryCommand.DeleteRecord,
                         is DiaryCommand.ObserveDate,
                         is DiaryCommand.ObservePlans,
@@ -178,6 +188,38 @@ class DiaryCommandsFlowHandler(
             .map<DiaryEvent.Internal.PlansLoaded, DiaryEvent> { it }
             .catch { emit(DiaryEvent.Internal.PlansLoaded(emptyList(), emptyList())) }
             .flowOn(dispatchers.io)
+    }
+
+    private suspend fun applyPlan(command: DiaryCommand.ApplyPlan): DiaryEvent {
+        val apply = applyPlanDay
+            ?: return DiaryEvent.Internal.PlanApplyFailed(IllegalStateException("Планы недоступны"))
+        // Сохранённая копия содержит и неотправленные правки; без блюд план запрашивается целиком.
+        val plan = command.plan.takeIf { saved -> saved.days.any { it.items.isNotEmpty() } }
+            ?: mealPlanRepository?.getMealPlanById(command.plan.id)?.getOrNull()
+            ?: command.plan
+        val schedule = plan.scheduleOn(command.dates)
+        if (schedule.isEmpty()) {
+            return DiaryEvent.Internal.PlanApplyFailed(IllegalStateException("В плане нет блюд"))
+        }
+        // mutable by design: ids of the records added so far, needed to undo them.
+        val added = mutableListOf<MealRecordId>()
+        for ((date, day) in schedule) {
+            // Полдень выбранной даты: запись не уедет в соседний день при смене часового пояса.
+            val noon = date.atTime(LocalTime(hour = 12, minute = 0)).toInstant(timeZone)
+            val records = apply(day = day, recordedAt = noon).getOrElse { error ->
+                if (error is CancellationException) throw error
+                added.forEach { diaryRepository.deleteEntry(it) }
+                return DiaryEvent.Internal.PlanApplyFailed(error)
+            }
+            added += records.map { it.id }
+        }
+        return DiaryEvent.Internal.PlanApplied(plan.title, added.toList(), schedule.size)
+    }
+
+    private fun removeApplied(command: DiaryCommand.RemoveApplied): Flow<DiaryEvent> = flow {
+        command.records.forEach { id ->
+            diaryRepository.deleteEntry(id).onFailure { if (it is CancellationException) throw it }
+        }
     }
 
     private fun setPlanShown(command: DiaryCommand.SetPlanShown): Flow<DiaryEvent> = flow {

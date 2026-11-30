@@ -22,16 +22,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 
 /**
  * Капсульный чип активного плана питания («СУШКА 2400 ККАЛ», «КЕТО БАЛАНС») по макету fitapp_1.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlanChip(
     title: String,
     isPrimaryAccent: Boolean = true,
     onDismissClick: () -> Unit = {},
     onClick: () -> Unit = {},
+    /** Долгое нажатие открывает сам план: обычное вставляет его в дневник. */
+    onLongClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = FitThemeTokens.colors
@@ -39,8 +44,9 @@ fun PlanChip(
     val shadowElevation = if (extendedColors.isDark) 0.dp else 1.dp
 
     Surface(
-        onClick = onClick,
-        modifier = modifier,
+        modifier = modifier
+            .clip(CircleShape)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,

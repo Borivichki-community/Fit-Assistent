@@ -17,6 +17,8 @@ data class DiaryUiState(
     val activePlans: List<ActivePlanChipUiModel> = emptyList(),
     /** Не null, пока открыт выбор плана по кнопке «+». */
     val planPicker: List<ActivePlanChipUiModel>? = null,
+    /** Не null, пока выбираются даты многодневного плана. */
+    val planCalendar: PlanCalendarUiModel? = null,
     val items: List<MealRecordUiModel> = emptyList(),
     val mealSections: List<DiaryMealSectionUiModel> = emptyList(),
     val dailySummary: DailyNutritionUiModel = DailyNutritionUiModel(),
@@ -30,3 +32,20 @@ data class DiaryUiState(
         data class Error(val message: String) : Content
     }
 }
+
+data class PlanCalendarUiModel(
+    val title: String,
+    val counterLabel: String,
+    val monthLabel: String,
+    /** Недели по семь клеток, начиная с понедельника. */
+    val weeks: List<List<PlanCalendarDayUiModel>>,
+    val canConfirm: Boolean,
+)
+
+data class PlanCalendarDayUiModel(
+    val date: LocalDate,
+    val label: String,
+    val isCurrentMonth: Boolean,
+    val isSelected: Boolean,
+    val isEnabled: Boolean,
+)
