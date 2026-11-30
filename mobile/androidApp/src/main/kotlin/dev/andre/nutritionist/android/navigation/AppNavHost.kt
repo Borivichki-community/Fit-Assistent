@@ -138,10 +138,10 @@ fun AppNavHost(
         navController.navigate(destinationOf(link).route)
     }
     val openAuthor: (UserId) -> Unit = { authorId ->
-        navController.navigate(AppDestination.Author(authorId).route) { launchSingleTop = true }
+        navController.navigateOnce(AppDestination.Author(authorId).route) { launchSingleTop = true }
     }
     val openPublication: (PublicationRef) -> Unit = { ref ->
-        navController.navigate(
+        navController.navigateOnce(
             when (ref) {
                 is PublicationRef.Recipe -> AppDestination.RecipeDetail(recipeId = ref.id.raw).route
                 is PublicationRef.Product -> AppDestination.ProductDetail(productId = ref.id.raw).route
@@ -186,7 +186,7 @@ fun AppNavHost(
                     }
                 },
                 onNavigateToSignUp = {
-                    navController.navigate(AppDestination.SignUp.route)
+                    navController.navigateOnce(AppDestination.SignUp.route)
                 },
                 viewModel = authViewModel,
             )
@@ -209,9 +209,7 @@ fun AppNavHost(
                         popUpTo(AppDestination.Auth.route) { inclusive = true }
                     }
                 },
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
+                onNavigateBack = navController.rememberBack(),
                 viewModel = authViewModel,
             )
         }
@@ -236,11 +234,11 @@ fun AppNavHost(
                 onNotificationsClick = openInbox,
                 pendingDeletedRecord = pendingDeletedMealRecord,
                 onPendingDeletedRecordConsumed = { pendingDeletedMealRecord = null },
-                onNavigateToAiGenerator = { slot, date, calories -> navController.navigate(AppDestination.AiRecipe(slot, date, calories).route) },
-                onNavigateToAiPlan = { date, calories -> navController.navigate(AppDestination.AiRecipe(MealType.LUNCH, date, calories, isPlan = true).route) },
-                onOpenPlan = { planId -> navController.navigate(AppDestination.MealPlans(planId).route) },
+                onNavigateToAiGenerator = { slot, date, calories -> navController.navigateOnce(AppDestination.AiRecipe(slot, date, calories).route) { launchSingleTop = true } },
+                onNavigateToAiPlan = { date, calories -> navController.navigateOnce(AppDestination.AiRecipe(MealType.LUNCH, date, calories, isPlan = true).route) { launchSingleTop = true } },
+                onOpenPlan = { planId -> navController.navigateOnce(AppDestination.MealPlans(planId).route) },
                 onNavigateToCatalog = { tab, mealType, dateEpochMs ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.Catalog(
                             mode = AppDestination.Catalog.MODE_PICK_DIARY,
                             tab = tab,
@@ -271,10 +269,10 @@ fun AppNavHost(
                             dateEpochMs = dateEpochMs,
                         )
                     }
-                    navController.navigate(dest.route)
+                    navController.navigateOnce(dest.route)
                 },
                 onNavigateToRegistration = {
-                    navController.navigate(AppDestination.Registration.route)
+                    navController.navigateOnce(AppDestination.Registration.route)
                 },
                 onDestinationSelected = navigateTab,
             )
@@ -313,8 +311,8 @@ fun AppNavHost(
                 if (isPlan) MealType.LUNCH else MealType.valueOf(slot),
                 requireNotNull(args.getString("date")).toLong(),
                 requireNotNull(args.getString("calories")).toInt(),
-                onBackClick = { navController.popBackStack() },
-                onRecipeAdded = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
+                onRecipeAdded = navController.rememberBack(),
                 remainingNutrition = remaining,
                 isPlan = isPlan,
                 planTarget = planTarget,
@@ -360,9 +358,7 @@ fun AppNavHost(
                             ),
                         )
                     },
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    },
+                    onNavigateBack = navController.rememberBack(),
                 )
             }
         }
@@ -373,7 +369,7 @@ fun AppNavHost(
                 isLoggingOut = isLoggingOut,
                 authViewModel = authViewModel,
                 onCreateProfileClick = {
-                    navController.navigate(AppDestination.Registration.route)
+                    navController.navigateOnce(AppDestination.Registration.route)
                 },
                 onLogoutClick = {
                     authViewModel.dispatch(AuthEvent.Ui.LogoutClicked)
@@ -383,28 +379,26 @@ fun AppNavHost(
                         popUpTo(0) { inclusive = true }
                     }
                 },
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
+                onNavigateBack = navController.rememberBack(),
                 onDestinationSelected = navigateTab,
                 onOpenCoachModeClick = {
-                    navController.navigate(AppDestination.CoachStudents.route) {
+                    navController.navigateOnce(AppDestination.CoachStudents.route) {
                         launchSingleTop = true
                     }
                 },
                 onOpenStudentModeClick = {
-                    navController.navigate(AppDestination.StudentCoaching.route) {
+                    navController.navigateOnce(AppDestination.StudentCoaching.route) {
                         launchSingleTop = true
                     }
                 },
                 onSettingsClick = {
-                    navController.navigate(AppDestination.Settings.route) { launchSingleTop = true }
+                    navController.navigateOnce(AppDestination.Settings.route) { launchSingleTop = true }
                 },
                 onNotificationsClick = {
-                    navController.navigate(AppDestination.Notifications.route) { launchSingleTop = true }
+                    navController.navigateOnce(AppDestination.Notifications.route) { launchSingleTop = true }
                 },
                 onOpenPublicationsClick = {
-                    navController.navigate(AppDestination.MyPublications.route) { launchSingleTop = true }
+                    navController.navigateOnce(AppDestination.MyPublications.route) { launchSingleTop = true }
                 },
                 onInboxClick = openInbox,
             )
@@ -412,30 +406,30 @@ fun AppNavHost(
         composable(AppDestination.Settings.route) {
             // Выход идёт тем же путём, что и из профиля: после него сработает переход на экран входа.
             SettingsRoute(
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onLogoutClick = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
             )
         }
         composable(AppDestination.Notifications.route) {
-            NotificationsRoute(onBackClick = { navController.popBackStack() })
+            NotificationsRoute(onBackClick = navController.rememberBack())
         }
         composable(AppDestination.Inbox.route) {
             val currentUserId = authRepository.getUserId() ?: return@composable
             InboxRoute(
                 userId = currentUserId,
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onOpen = { target ->
                     val destination = when (target) {
                         InboxTarget.COACH_CLIENTS -> AppDestination.CoachStudents
                         InboxTarget.CLIENT_COACHES -> AppDestination.StudentCoaching
                         InboxTarget.CLIENT_PLANS -> AppDestination.StudentPlans
                     }
-                    navController.navigate(destination.route) { launchSingleTop = true }
+                    navController.navigateOnce(destination.route) { launchSingleTop = true }
                 },
             )
         }
         composable(AppDestination.MyPublications.route) {
-            MyPublicationsRoute(onBackClick = { navController.popBackStack() }, onOpen = openPublication)
+            MyPublicationsRoute(onBackClick = navController.rememberBack(), onOpen = openPublication)
         }
         composable(
             route = AppDestination.Author.pattern,
@@ -444,7 +438,7 @@ fun AppNavHost(
             val authorId = requireNotNull(entry.arguments?.getString("authorId")) { "authorId argument is required" }
             AuthorRoute(
                 authorId = UserId(Uri.decode(authorId)),
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onOpen = openPublication,
             )
         }
@@ -456,12 +450,12 @@ fun AppNavHost(
                 displayName = authRepository.getUserDisplayName(),
                 email = authRepository.getUserEmail(),
                 onSwitchRole = { switchRole(UserRole.CLIENT) },
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onOpenRecipe = { recipeId ->
-                    navController.navigate(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
+                    navController.navigateOnce(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
                 },
                 onOpenProduct = { productId ->
-                    navController.navigate(AppDestination.ProductDetail(productId = productId.raw).route)
+                    navController.navigateOnce(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
             )
         }
@@ -472,9 +466,9 @@ fun AppNavHost(
                 displayName = authRepository.getUserDisplayName(),
                 email = authRepository.getUserEmail(),
                 onSwitchRole = { switchRole(UserRole.COACH) },
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onNavigateToMealPlan = { planId ->
-                    navController.navigate(AppDestination.MealPlans(planId).route)
+                    navController.navigateOnce(AppDestination.MealPlans(planId).route)
                 },
             )
         }
@@ -486,9 +480,9 @@ fun AppNavHost(
                 displayName = authRepository.getUserDisplayName(),
                 email = authRepository.getUserEmail(),
                 onSwitchRole = { switchRole(UserRole.COACH) },
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onNavigateToMealPlan = { planId ->
-                    navController.navigate(AppDestination.MealPlans(planId).route)
+                    navController.navigateOnce(AppDestination.MealPlans(planId).route)
                 },
             )
         }
@@ -503,15 +497,15 @@ fun AppNavHost(
             ClientDiaryRoute(
                 coachId = coachId,
                 studentId = UserId(Uri.decode(rawStudentId)),
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onNavigateToMealPlans = {
-                    navController.navigate(AppDestination.MealPlans().route)
+                    navController.navigateOnce(AppDestination.MealPlans().route)
                 },
                 onOpenRecipe = { recipeId ->
-                    navController.navigate(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
+                    navController.navigateOnce(AppDestination.RecipeDetail(recipeId = recipeId.raw).route)
                 },
                 onOpenProduct = { productId ->
-                    navController.navigate(AppDestination.ProductDetail(productId = productId.raw).route)
+                    navController.navigateOnce(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
             )
         }
@@ -535,19 +529,19 @@ fun AppNavHost(
                 isCoach = isCoach,
                 initialPlanId = rawPlanId?.let(::MealPlanTemplateId),
                 onDestinationSelected = navigateTab.takeIf { rawPlanId == null },
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onOpenRecipe = { recipeId ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.RecipeDetail(recipeId = recipeId.raw, isEditable = true).route,
                     )
                 },
                 onOpenProduct = { productId ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.ProductDetail(productId = productId.raw, isEditable = true).route,
                     )
                 },
                 onAddFromCatalog = { placement, tab ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.Catalog(
                             mode = AppDestination.Catalog.MODE_PICK_PLAN,
                             tab = tab,
@@ -558,7 +552,7 @@ fun AppNavHost(
                     )
                 },
                 onGenerateDays = { request ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.AiRecipe(
                             mealType = MealType.LUNCH,
                             dateEpochMs = Clock.System.now().toEpochMilliseconds(),
@@ -571,7 +565,7 @@ fun AppNavHost(
                     )
                 },
                 onAddWithAi = { placement, calories ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.AiRecipe(
                             mealType = placement.meal,
                             dateEpochMs = Clock.System.now().toEpochMilliseconds(),
@@ -588,9 +582,9 @@ fun AppNavHost(
                 mode = CatalogLaunchMode.Browse,
                 initialTab = CatalogTab.ALL_DISHES,
                 onDestinationSelected = navigateTab,
-                onNavigateToAuthor = { navController.navigate(AppDestination.Author(it).route) },
+                onNavigateToAuthor = { navController.navigateOnce(AppDestination.Author(it).route) },
                 onNavigateToProductDetail = { productId, isEditable, mealType, dateEpochMs ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.ProductDetail(
                             productId = productId?.raw,
                             isEditable = isEditable,
@@ -600,7 +594,7 @@ fun AppNavHost(
                     )
                 },
                 onNavigateToRecipeDetail = { recipeId, isEditable, mealType, dateEpochMs ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.RecipeDetail(
                             recipeId = recipeId?.raw,
                             isEditable = isEditable,
@@ -641,13 +635,15 @@ fun AppNavHost(
             }
             val planTarget = planPlacement(args, parsedMeal)
 
+            val closeCatalog = navController.rememberBack()
+
             CatalogRoute(
                 mode = launchMode,
                 initialTab = tab,
-                onBackClick = { navController.popBackStack() },
+                onBackClick = closeCatalog,
                 onDestinationSelected = navigateTab,
                 onNavigateToProductDetail = { productId, isEditable, mealType, dateEpochMs ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.ProductDetail(
                             productId = productId?.raw,
                             isEditable = isEditable,
@@ -659,7 +655,7 @@ fun AppNavHost(
                     )
                 },
                 onNavigateToRecipeDetail = { recipeId, isEditable, mealType, dateEpochMs ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.RecipeDetail(
                             recipeId = recipeId?.raw,
                             isEditable = isEditable,
@@ -672,9 +668,9 @@ fun AppNavHost(
                 },
                 onIngredientPicked = { product ->
                     pendingPickedIngredient = product
-                    navController.popBackStack()
+                    closeCatalog()
                 },
-                onNavigateToAuthor = { navController.navigate(AppDestination.Author(it).route) },
+                onNavigateToAuthor = { navController.navigateOnce(AppDestination.Author(it).route) },
             )
         }
 
@@ -711,11 +707,11 @@ fun AppNavHost(
                 onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
                 onNavigateToAuthor = openAuthor,
                 onOpenProduct = { productId ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.ProductDetail(productId = productId.raw, isEditable = true).route,
                     )
                 },
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onCompletedAndReturn = {
                     if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
                     else navController.popBackStack()
@@ -755,24 +751,24 @@ fun AppNavHost(
                 planTarget = planPlacement(args, mealType),
                 onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
                 onOpenRecipe = { recipeId ->
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.RecipeDetail(recipeId = recipeId.raw, isEditable = true).route,
                     )
                 },
                 pickedIngredient = pendingPickedIngredient,
                 onPickedIngredientConsumed = { pendingPickedIngredient = null },
                 onNavigateToIngredient = { productId ->
-                    navController.navigate(AppDestination.ProductDetail(productId = productId.raw, isEditable = false).route)
+                    navController.navigateOnce(AppDestination.ProductDetail(productId = productId.raw, isEditable = false).route)
                 },
                 onNavigateToPickIngredient = {
-                    navController.navigate(
+                    navController.navigateOnce(
                         AppDestination.Catalog(
                             mode = AppDestination.Catalog.MODE_PICK_INGREDIENT,
                             tab = CatalogTab.ALL_DISHES,
                         ).route,
                     )
                 },
-                onBackClick = { navController.popBackStack() },
+                onBackClick = navController.rememberBack(),
                 onCompletedAndReturn = {
                     if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
                     else navController.popBackStack()

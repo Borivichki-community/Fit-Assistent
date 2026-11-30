@@ -196,6 +196,16 @@ class ProfileUpdateTest {
     }
 
     @Test
+    fun `repeated UpdateProfile while saving is ignored`() {
+        val state = ProfileState(content = ProfileState.Content.Success(testProfile))
+        val saving = requireNotNull(update.update(state, ProfileEvent.Ui.UpdateProfile(testProfile)).state)
+
+        val next = update.update(saving, ProfileEvent.Ui.UpdateProfile(testProfile))
+
+        assertEquals(emptyList(), next.commands)
+    }
+
+    @Test
     fun `ChangeWeight event produces UpdateProfile command with mutated weightKg, empty nutritionGoal and sets isSaving true`() {
         val state = ProfileState(content = ProfileState.Content.Success(testProfile))
 
