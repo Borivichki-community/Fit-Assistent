@@ -146,6 +146,14 @@ private fun ActiveCoachRow(
             text = coach.feedback ?: stringResource(R.string.coach_feedback_empty),
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (coach.dayNotes.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.coach_day_notes_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            coach.dayNotes.forEach { Text(text = it, style = MaterialTheme.typography.bodySmall) }
+        }
     }
     DiarySwitch(coach, onEvent)
     OutlinedButton(

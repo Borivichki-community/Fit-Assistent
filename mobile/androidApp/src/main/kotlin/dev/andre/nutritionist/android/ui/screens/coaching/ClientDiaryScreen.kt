@@ -226,6 +226,21 @@ private fun PlanCard(
             content.remainingLabel?.let {
                 Text(it, style = MaterialTheme.typography.labelLarge, color = FitThemeTokens.colors.sunsetAccent)
             }
+            if (content.isDayApproved) {
+                Text(
+                    text = stringResource(R.string.coach_day_approved),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = coachAccent,
+                    modifier = Modifier.testTag("coach_day_approved"),
+                )
+            }
+            content.dayNote?.let {
+                Text(
+                    text = stringResource(R.string.coach_day_note, it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("coach_day_note"),
+                )
+            }
             content.feedback?.let {
                 Text(
                     text = stringResource(R.string.coach_feedback_sent, it),

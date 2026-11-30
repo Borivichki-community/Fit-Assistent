@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachStudentLink
 import dev.andre.nutritionist.domain.model.PublicProfile
@@ -15,6 +16,7 @@ data class StudentCoachingState(
     val diaryConsentOverrides: Map<CoachLinkId, Boolean> = emptyMap(),
     val links: List<CoachStudentLink> = emptyList(),
     val coachNames: Map<UserId, String> = emptyMap(),
+    val dayNotes: Map<CoachLinkId, List<CoachDayNote>> = emptyMap(),
     val busyLinkIds: Set<CoachLinkId> = emptySet(),
     val content: Content = Content.Loading,
 ) {

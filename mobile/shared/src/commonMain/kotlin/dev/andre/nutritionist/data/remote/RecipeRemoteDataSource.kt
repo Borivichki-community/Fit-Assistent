@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.data.remote
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
+import kotlinx.datetime.LocalDate
 import com.budgetntr.proto.recipe.v1.WeekMenuDayProto
 import dev.andre.nutritionist.domain.model.AccessGrant
 import dev.andre.nutritionist.domain.model.AccessGrantId
@@ -48,6 +50,18 @@ interface RecipeRemoteDataSource {
 
     suspend fun listCoachLinks(statusFilter: CoachLinkStatus? = null): Result<List<CoachStudentLink>>
     suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String>
+
+    /** Замечание или одобрение, относящееся к дню клиента. */
+    suspend fun publishDayNote(
+        linkId: CoachLinkId,
+        day: LocalDate,
+        text: String,
+        approved: Boolean,
+        key: IdempotencyKey,
+    ): Result<String> = publishFeedback(linkId, text, key)
+
+    suspend fun getDayNotes(linkId: CoachLinkId, from: LocalDate, to: LocalDate): Result<List<CoachDayNote>> =
+        Result.success(emptyList())
     suspend fun inviteStudent(studentId: UserId, canViewDiary: Boolean = false, idempotencyKey: String? = null): Result<CoachStudentLink>
     suspend fun respondCoachInvite(
         linkId: CoachLinkId,

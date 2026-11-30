@@ -1323,22 +1323,28 @@ internal object PublishCoachFeedbackRequestMarshaller : MethodDescriptor.Marshal
         RecipeCatalogWireCodec.marshall<PublishCoachFeedbackRequest> { output ->
             output.writeString(1, value.linkId)
             output.writeString(2, value.feedback)
+            if (value.day.isNotEmpty()) output.writeString(3, value.day)
+            if (value.approved) output.writeBool(4, true)
         }
 
     override fun parse(stream: InputStream): PublishCoachFeedbackRequest {
         val input = CodedInputStream.newInstance(stream)
-        // mutable by design: fields populated by the decoder.
         var linkId = ""
-        // mutable by design: fields populated by the decoder.
         var feedback = ""
+        var day = ""
+        var approved = false
         while (true) {
-            when (val tag = input.readTag()) {
-                0 -> return PublishCoachFeedbackRequest(linkId, feedback)
-                10 -> linkId = input.readStringRequireUtf8()
-                18 -> feedback = input.readStringRequireUtf8()
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 2 -> linkId = input.readString()
+                (2 shl 3) or 2 -> feedback = input.readString()
+                (3 shl 3) or 2 -> day = input.readString()
+                (4 shl 3) or 0 -> approved = input.readBool()
                 else -> input.skipField(tag)
             }
         }
+        return PublishCoachFeedbackRequest(linkId, feedback, day, approved)
     }
 }
 

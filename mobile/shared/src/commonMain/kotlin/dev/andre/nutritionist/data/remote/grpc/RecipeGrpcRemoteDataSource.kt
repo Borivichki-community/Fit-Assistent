@@ -1,5 +1,9 @@
 package dev.andre.nutritionist.data.remote.grpc
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
+import kotlinx.datetime.LocalDate
+import com.budgetntr.proto.recipe.v1.ListCoachDayNotesRequest
+import com.budgetntr.proto.recipe.v1.ListCoachDayNotesResponse
 import com.budgetntr.proto.recipe.v1.CoachLinkStatusProto
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.CreateMealPlanResponse
@@ -81,6 +85,9 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
 interface RecipeGrpcServiceClient {
+    suspend fun listCoachDayNotes(request: ListCoachDayNotesRequest): ListCoachDayNotesResponse =
+        ListCoachDayNotesResponse(emptyList())
+
     suspend fun generateMealPlan(request: GenerateMealPlanRequest): GenerateMealPlanResponse
     fun generateWeekMenu(request: GenerateWeekMenuRequest): Flow<GenerateWeekMenuResponse>
 
@@ -224,6 +231,26 @@ class RecipeGrpcRemoteDataSource(
             )
             client.listCoachLinks(request).links.map { it.toDomain() }
         }
+
+    override suspend fun publishDayNote(
+        linkId: CoachLinkId,
+        day: LocalDate,
+        text: String,
+        approved: Boolean,
+        key: IdempotencyKey,
+    ): Result<String> = executeMapped {
+        val request = PublishCoachFeedbackRequest(linkId.raw, text, day.toString(), approved)
+        client.publishCoachFeedback(request, key).feedback
+    }
+
+    override suspend fun getDayNotes(
+        linkId: CoachLinkId,
+        from: LocalDate,
+        to: LocalDate,
+    ): Result<List<CoachDayNote>> = executeMapped {
+        client.listCoachDayNotes(ListCoachDayNotesRequest(linkId.raw, from.toString(), to.toString()))
+            .notes.map { CoachDayNote(LocalDate.parse(it.day), it.comment, it.approved) }
+    }
 
     override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
         executeMapped { client.publishCoachFeedback(PublishCoachFeedbackRequest(linkId.raw, feedback), key).feedback }

@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.domain.model.CoachDayNote
+import kotlinx.datetime.LocalDate
 import dev.andre.nutritionist.domain.model.CoachingEvent
 import dev.andre.nutritionist.data.remote.CoachingRemoteDataSource
 import dev.andre.nutritionist.data.remote.RecipeRemoteDataSource
@@ -36,6 +38,21 @@ class CoachingRepositoryImpl(
     override suspend fun getEntitlements(): Result<List<Entitlement>> = coaching.listEntitlements()
 
     override suspend fun getClientTargets(clientId: UserId): Result<ClientTargets> = coaching.getClientTargets(clientId)
+
+    override suspend fun publishDayNote(
+        linkId: CoachLinkId,
+        day: LocalDate,
+        text: String,
+        approved: Boolean,
+        key: IdempotencyKey,
+    ): Result<String> =
+        withContext(dispatchers.io) { remoteDataSource.publishDayNote(linkId, day, text, approved, key) }
+
+    override suspend fun getDayNotes(
+        linkId: CoachLinkId,
+        from: LocalDate,
+        to: LocalDate,
+    ): Result<List<CoachDayNote>> = withContext(dispatchers.io) { remoteDataSource.getDayNotes(linkId, from, to) }
 
     override suspend fun publishFeedback(linkId: CoachLinkId, feedback: String, key: IdempotencyKey): Result<String> =
         withContext(dispatchers.io) { remoteDataSource.publishFeedback(linkId, feedback, key) }

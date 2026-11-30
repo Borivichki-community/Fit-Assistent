@@ -129,7 +129,7 @@ class ClientDiaryFlowTest {
 
         val moved = update.update(state, ClientDiaryEvent.Ui.PreviousWeek)
         assertEquals(
-            listOf(ClientDiaryCommand.LoadWeek(link.studentId, LocalDate(2026, 11, 25))),
+            listOf(ClientDiaryCommand.LoadWeek(link.studentId, LocalDate(2026, 11, 25), link.id)),
             moved.commands,
         )
         val late = ClientDiaryEvent.Internal.WeekLoaded(LocalDate(2026, 11, 30), ClientDiaryState.WeekDiary.Loaded(emptyList()))

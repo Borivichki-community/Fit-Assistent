@@ -83,6 +83,9 @@ data class ClientDiaryUiState(
             val slots: List<ClientMealSlotUi>,
             val assignments: List<ClientAssignmentUi>,
             val canApprove: Boolean,
+            /** Замечание тренера к выбранному дню. */
+            val dayNote: String? = null,
+            val isDayApproved: Boolean = false,
         ) : Content
     }
 }
@@ -165,7 +168,10 @@ class ClientDiaryUiStateMapper(
                 }
             },
             assignments = state.client.overview.assignments.orEmpty().map(::assignment),
-            canApprove = dayRecords.isNotEmpty() && !state.isApproving,
+            canApprove = dayRecords.isNotEmpty() && !state.isApproving &&
+                state.dayNotes[state.selectedDate]?.approved != true,
+            dayNote = state.dayNotes[state.selectedDate]?.comment?.takeIf { it.isNotBlank() },
+            isDayApproved = state.dayNotes[state.selectedDate]?.approved == true,
         )
     }
 

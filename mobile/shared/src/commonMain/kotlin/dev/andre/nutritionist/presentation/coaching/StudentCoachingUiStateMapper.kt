@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import dev.andre.nutritionist.presentation.model.toPersonUiModel
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.CoachLinkInitiator
@@ -47,6 +48,13 @@ class StudentCoachingUiStateMapper : UiStateMapper<StudentCoachingState, Student
             diaryAccessLabel = if (consent) "Тренер видит дневник и нормы" else "Дневник тренеру не виден",
             isBusy = id in state.busyLinkIds,
             feedback = feedback.takeIf { status == CoachLinkStatus.ACTIVE },
+            dayNotes = state.dayNotes[id].orEmpty().sortedByDescending { it.date }.map { note ->
+                listOfNotNull(
+                    DateFormatter.formatDayMonth(note.date),
+                    "одобрен".takeIf { note.approved },
+                    note.comment.takeIf { it.isNotBlank() },
+                ).joinToString(" · ")
+            },
         )
     }
 }
