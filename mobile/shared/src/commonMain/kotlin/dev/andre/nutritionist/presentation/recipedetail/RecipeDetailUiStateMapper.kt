@@ -14,6 +14,7 @@ import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import kotlin.math.roundToInt
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
+import dev.andre.nutritionist.presentation.formatters.DishShareFormatter
 
 class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailUiState> {
 
@@ -109,6 +110,19 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             tagOptions = if (state.isEditable) TagFormatter.options(state.dietTags) else emptyList(),
             foreignAuthorId = state.authorId?.takeIf {
                 state.authorType != RecipeAuthorType.SYSTEM && it.raw.isNotBlank() && it != state.currentUserId
+            },
+            share = state.title.takeIf { it.isNotBlank() && state.content is RecipeDetailState.Content.Ready }?.let {
+                DishShareFormatter.recipe(
+                    title = it,
+                    description = state.description,
+                    steps = steps,
+                    servings = state.servingsCount,
+                    components = draft.ingredients.map { ing -> DishShareFormatter.Component(ing.name, ing.weightGrams) },
+                    nutritionPer100g = draft.nutrition,
+                    totalWeightGrams = totalWeight,
+                    costLabel = draft.estimatedCost.takeIf { cost -> cost.amountMinor > 0L }
+                        ?.let { cost -> MoneyFormatter.format(cost) },
+                )
             },
             photo = state.imageId?.let { PhotoRef(PhotoKind.RECIPE, it) },
             photoTarget = state.recipeId

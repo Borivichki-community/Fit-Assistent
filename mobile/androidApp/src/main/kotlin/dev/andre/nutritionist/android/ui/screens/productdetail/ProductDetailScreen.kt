@@ -46,6 +46,7 @@ import dev.andre.nutritionist.presentation.productdetail.ProductDetailUiState
 import kotlinx.coroutines.launch
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import dev.andre.nutritionist.presentation.publications.AuthorBadgeUiState
+import dev.andre.nutritionist.android.ui.dialogs.ShareDishDialog
 
 @Composable
 fun ProductDetailScreen(
@@ -68,8 +69,8 @@ fun ProductDetailScreen(
 
     var showAddToDiarySheet by remember { mutableStateOf(false) }
 
-    val sharePlaceholderMsg = stringResource(R.string.detail_share)
-    val reportPlaceholderMsg = stringResource(R.string.detail_report_issue)
+    var showShare by remember { mutableStateOf(false) }
+    val reportPlaceholderMsg = stringResource(R.string.detail_report_issue_unavailable)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -87,7 +88,7 @@ fun ProductDetailScreen(
                 },
                 quickAddDescription = previewAddLabel(planTarget),
                 onShareClick = {
-                    coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
+                    showShare = true
                 },
             )
         },
@@ -256,7 +257,7 @@ fun ProductDetailScreen(
                             secondaryRightLabel = stringResource(R.string.detail_share),
                             secondaryRightIcon = FitIcons.Share,
                             onSecondaryRightClick = {
-                                coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
+                                showShare = true
                             },
                             footerLabel = stringResource(R.string.detail_report_issue),
                             footerIsDanger = false,
@@ -290,7 +291,7 @@ fun ProductDetailScreen(
                             secondaryRightLabel = stringResource(R.string.detail_share),
                             secondaryRightIcon = FitIcons.Share,
                             onSecondaryRightClick = {
-                                coroutineScope.launch { snackbarHostState.showSnackbar(sharePlaceholderMsg) }
+                                showShare = true
                             },
                             footerLabel = stringResource(R.string.detail_report_issue),
                             footerIsDanger = false,
@@ -305,6 +306,11 @@ fun ProductDetailScreen(
                 }
             }
         }
+    }
+
+    val share = uiState.share
+    if (showShare && share != null) {
+        ShareDishDialog(share = share, onDismiss = { showShare = false })
     }
 
     DetailPlanPickerDialog(

@@ -352,6 +352,10 @@
     <string name="detail_daily_balance_title">Баланс в дневном рационе</string>
     <string name="detail_share">Поделиться</string>
     <string name="detail_report_issue">Сообщить об ошибке</string>
+    <string name="detail_report_issue_unavailable">Отправка сообщений об ошибках пока не готова</string>
+    <string name="detail_share_hint">Отправить блюдо читаемым текстом или в формате JSON.</string>
+    <string name="detail_share_text">Текстом</string>
+    <string name="detail_share_json">JSON</string>
     <string name="detail_delete_from_diary">Удалить блюдо из дневника</string>
     <string name="detail_portion_size_label">Размер порции</string>
     <string name="detail_verify_barcode">Проверить</string>

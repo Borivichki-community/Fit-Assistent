@@ -8,6 +8,7 @@ import dev.andre.nutritionist.presentation.formatters.DietTagOption
 import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.model.DishShare
 
 data class RecipeIngredientUiModel(
     val id: RecipeIngredientId,
@@ -34,6 +35,8 @@ data class RecipeDetailUiState(
     val canPlanDiaryEntry: Boolean = false,
     /** Чужой автор карточки: по нему показывается аватар с переходом в профиль. */
     val foreignAuthorId: UserId? = null,
+    /** Null, пока карточка не загружена или без названия. */
+    val share: DishShare? = null,
     val description: String = "",
     val instructions: String = "",
     val cookingSteps: List<String> = emptyList(),

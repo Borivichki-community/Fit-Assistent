@@ -9,6 +9,7 @@ import dev.andre.nutritionist.presentation.model.DetailNutritionMatrixUiModel
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.presentation.model.DishShare
 
 data class ProductDetailUiState(
     val planPicker: DetailPlanPicker = DetailPlanPicker.Closed,
@@ -62,6 +63,8 @@ data class ProductDetailUiState(
     val canPlanDiaryEntry: Boolean = false,
     /** Чужой автор карточки: по нему показывается аватар с переходом в профиль. */
     val foreignAuthorId: UserId? = null,
+    /** Null, пока карточка не загружена или без названия. */
+    val share: DishShare? = null,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {
