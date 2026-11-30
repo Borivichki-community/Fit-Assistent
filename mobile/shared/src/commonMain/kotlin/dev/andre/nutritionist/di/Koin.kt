@@ -191,7 +191,17 @@ val localDataModule: Module = module {
     factory {
         dev.andre.nutritionist.domain.usecase.ApplyAssignedPlanDayUseCase(applyDay = get(), coachPlans = get())
     }
+    factory {
+        dev.andre.nutritionist.domain.usecase.ReplaceWithOwnCopyUseCase(
+            catalogRepository = get(),
+            mealPlanRepository = get(),
+            dispatchers = get(),
+            cardMarks = getOrNull(),
+            recipeRepository = get(),
+        )
+    }
     single<FavoriteProductDao> { get<AppDatabase>().favoriteProductDao() }
+    single<dev.andre.nutritionist.data.local.dao.DeviceProductDao> { get<AppDatabase>().deviceProductDao() }
     single<SavedRecipeDao> { get<AppDatabase>().savedRecipeDao() }
     single<DiaryInitialSeeder> {
         RoomDiaryInitialSeeder(mealRecordDao = get(), dispatchers = get(), userIdProvider = get())
@@ -225,6 +235,9 @@ val dataModule: Module = module {
             favoriteProductDao = get(),
             dispatchers = get(),
             cardMarks = getOrNull(),
+            deviceProductDao = get(),
+            userIdProvider = getOrNull(),
+            syncScheduler = getOrNull(),
         )
     }
     single<RecipeRepository> {
@@ -276,6 +289,7 @@ val dataModule: Module = module {
             avatars = get(),
             syncScheduler = getOrNull(),
             pendingPhotos = getOrNull(),
+            deviceProductDao = get(),
         )
     }
     single<LocalCacheRepository> {
@@ -287,6 +301,7 @@ val dataModule: Module = module {
             assignedPlanDao = database.assignedPlanDao(),
             dispatchers = get(),
             platformCache = getOrNull(),
+            deviceProductDao = database.deviceProductDao(),
         )
     }
     single { InboxIndicator(coachingRepository = get(), settingsRepository = get()) }
@@ -510,7 +525,8 @@ val presentationModule: Module = module {
             userIdProvider = getOrNull() ?: UserIdProvider { null },
             dispatchers = get(),
             placeFoodInMealPlans = get(),
-            cardMarks = getOrNull(),
+            replaceWithOwnCopy = get(),
+            photoRepository = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.productdetail.ProductDetailUiStateMapper() }
@@ -534,6 +550,8 @@ val presentationModule: Module = module {
             userIdProvider = getOrNull() ?: UserIdProvider { null },
             dispatchers = get(),
             placeFoodInMealPlans = get(),
+            replaceWithOwnCopy = get(),
+            photoRepository = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.recipedetail.RecipeDetailUiStateMapper() }

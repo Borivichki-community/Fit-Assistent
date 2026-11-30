@@ -28,6 +28,7 @@ import dev.andre.nutritionist.domain.repository.PhotoRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.domain.repository.ErrorReportRepository
 import dev.andre.nutritionist.domain.repository.CardMarkRepository
+import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.model.PhotoTarget
 
@@ -51,6 +52,7 @@ class SyncDiaryWorker(
     private val socialRepository: SocialRepository by inject()
     private val errorReports: ErrorReportRepository by inject()
     private val cardMarks: CardMarkRepository by inject()
+    private val catalog: CatalogRepository by inject()
 
     override suspend fun doWork(): Result {
         val diary = syncPendingEntries(
@@ -63,6 +65,8 @@ class SyncDiaryWorker(
         // Тем же запуском уходят профиль, планы, фото и видимость профиля, изменённые без связи.
         val userId = userIdProvider.getUserId() ?: return diary
         val profileSent = profileRepository.syncPendingProfile(userId).isSuccess
+        // Продукты раньше планов, отметок и фото: все они ссылаются на карточку.
+        val productsSent = catalog.syncPendingProducts(userId).isSuccess
         val plansSent = mealPlanRepository.syncPendingMealPlans(userId).isSuccess
         val avatarSent = photoRepository.syncPendingAvatar(userId).isSuccess
         val visibilitySent = socialRepository.syncPendingVisibility().isSuccess
@@ -75,7 +79,7 @@ class SyncDiaryWorker(
             photoRepository.movePendingCardPhoto(PhotoTarget.OfRecipe(from), PhotoTarget.OfRecipe(to))
         }
         val cardPhotosSent = photoRepository.syncPendingCardPhotos().isSuccess && recipes.isSuccess
-        val isEverythingSent = profileSent && plansSent && avatarSent && visibilitySent && reportsSent && cardPhotosSent
+        val isEverythingSent = profileSent && productsSent && plansSent && avatarSent && visibilitySent && reportsSent && cardPhotosSent
         return if (!isEverythingSent && diary == Result.success() && runAttemptCount < MAX_RETRIES) {
             Result.retry()
         } else {

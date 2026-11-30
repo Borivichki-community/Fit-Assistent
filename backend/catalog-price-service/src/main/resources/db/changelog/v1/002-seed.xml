@@ -5,7 +5,52 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
-    <changeSet id="008-seed-epica-yogurt-product" author="implementer">
+    <changeSet id="seed-initial-regions" author="implementer">
+        <loadData tableName="regions"
+                  file="db/changelog/data/initial_regions.csv"
+                  relativeToChangelogFile="false"
+                  encoding="UTF-8">
+            <column name="id" type="OTHER"/>
+            <column name="name" type="STRING"/>
+            <column name="is_active" type="BOOLEAN"/>
+            <column name="created_at" type="STRING"/>
+        </loadData>
+    </changeSet>
+
+    <changeSet id="seed-initial-products" author="implementer">
+        <loadData tableName="products"
+                  file="db/changelog/data/initial_products.csv"
+                  relativeToChangelogFile="false"
+                  encoding="UTF-8">
+            <column name="id" type="OTHER"/>
+            <column name="name" type="STRING"/>
+            <column name="barcode" type="STRING"/>
+            <column name="category" type="STRING"/>
+            <column name="calories_per_100g" type="NUMERIC"/>
+            <column name="proteins_per_100g" type="NUMERIC"/>
+            <column name="fats_per_100g" type="NUMERIC"/>
+            <column name="carbs_per_100g" type="NUMERIC"/>
+            <column name="version" type="NUMERIC"/>
+            <column name="created_at" type="STRING"/>
+        </loadData>
+    </changeSet>
+
+    <changeSet id="seed-initial-regional-prices" author="implementer">
+        <loadData tableName="regional_prices"
+                  file="db/changelog/data/initial_prices.csv"
+                  relativeToChangelogFile="false"
+                  encoding="UTF-8">
+            <column name="id" type="OTHER"/>
+            <column name="product_id" type="OTHER"/>
+            <column name="region_id" type="OTHER"/>
+            <column name="price" type="NUMERIC"/>
+            <column name="currency" type="STRING"/>
+            <column name="unit" type="STRING"/>
+            <column name="updated_at" type="STRING"/>
+        </loadData>
+    </changeSet>
+
+    <changeSet id="seed-epica-yogurt-product" author="implementer">
         <insert tableName="products">
             <column name="id" value="20000000-0000-0000-0000-000000000112"/>
             <column name="name" value="Йогурт Epica"/>
@@ -20,7 +65,7 @@
         </insert>
     </changeSet>
 
-    <changeSet id="009-seed-epica-yogurt-prices" author="implementer">
+    <changeSet id="seed-epica-yogurt-prices" author="implementer">
         <insert tableName="regional_prices">
             <column name="id" value="30000000-0000-0000-0000-000112000001"/>
             <column name="product_id" value="20000000-0000-0000-0000-000000000112"/>

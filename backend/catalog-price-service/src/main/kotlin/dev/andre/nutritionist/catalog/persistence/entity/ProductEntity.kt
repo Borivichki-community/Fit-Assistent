@@ -72,6 +72,8 @@ class ProductEntity(
     var imageId: UUID? = null, // mutable by design: JPA managed entity
     @Column(name = "published_at")
     var publishedAt: Instant? = null, // mutable by design: JPA managed entity
+    @Column(name = "origin_product_id", updatable = false)
+    val originProductId: UUID? = null,
     // Счётчики меняет только CardMarkService: сохранение карточки не должно затирать их старым значением.
     @Column(name = "likes_count", nullable = false, insertable = false, updatable = false)
     val likesCount: Int = 0,

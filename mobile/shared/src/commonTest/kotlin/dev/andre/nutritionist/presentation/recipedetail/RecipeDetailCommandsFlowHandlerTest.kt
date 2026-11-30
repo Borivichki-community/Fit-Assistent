@@ -11,6 +11,7 @@ import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
+import dev.andre.nutritionist.domain.model.asOwnCopy
 import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
 import dev.andre.nutritionist.fake.FakeCatalogRepository
@@ -49,7 +50,7 @@ class RecipeDetailCommandsFlowHandlerTest {
     }
 
     @Test
-    fun `editing non-owned recipe forks then updates seamlessly without PERMISSION_DENIED`() {
+    fun `editing a foreign recipe saves an own copy linked to the original`() {
         val dispatcher = StandardTestDispatcher()
         runTest(dispatcher) {
             val systemRecipe = Recipe(
@@ -87,7 +88,9 @@ class RecipeDetailCommandsFlowHandlerTest {
                     RecipeDetailCommand.Save(
                         isCreateMode = false,
                         isOwnedByUser = false,
-                        recipe = systemRecipe.copy(title = "Моя гречка с маслом", overrideNutrition = true),
+                        recipe = systemRecipe.copy(title = "Моя гречка с маслом", overrideNutrition = true)
+                            .asOwnCopy(RecipeId("copy-1"), UserId("user-42")),
+                        copiedFrom = systemRecipe.id,
                         portionGrams = 150.0,
                         mealType = MealType.LUNCH,
                         originalMealRecord = null,
@@ -96,7 +99,11 @@ class RecipeDetailCommandsFlowHandlerTest {
                 )
                 runCurrent()
                 val saved = assertIs<RecipeDetailEvent.Internal.Saved>(awaitItem())
-                assertEquals("fork-sys-1", saved.recipe.id.raw)
+                assertEquals("copy-1", saved.recipe.id.raw)
+                assertEquals(systemRecipe.id, saved.recipe.originRecipeId)
+                assertEquals(UserId("user-42"), saved.recipe.authorId)
+                assertEquals(ContentVisibility.PRIVATE, saved.recipe.visibility)
+                assertEquals(systemRecipe.id, saved.copiedFrom)
                 assertEquals("Моя гречка с маслом", saved.recipe.title)
 
                 cancelAndIgnoreRemainingEvents()

@@ -332,9 +332,14 @@ class RecipeGrpcService(
     override suspend fun createRecipe(request: CreateRecipeRequest): CreateRecipeResponse {
         val auth = currentAuthContext()
         val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
+        val requestedId = parseOptionalId(request.recipeId, "recipe_id")
+        val requestedOrigin = parseOptionalId(request.originRecipeId, "origin_recipe_id")
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
             try {
+                // Согласие автора на копирование проверяется до транзакции, как и при обычном копировании.
+                val originId = requestedOrigin?.takeIf { requireCatalog().isReadable(it, auth) }
+                if (originId != null) requireCopyConsent(originId, auth)
                 val created =
                     requireCatalog().createRecipe(
                         title = request.title,
@@ -345,7 +350,10 @@ class RecipeGrpcService(
                         ingredients = request.ingredientsList,
                         authContext = auth,
                         tags = DietaryTags.parse(request.tagsList),
+                        recipeId = requestedId,
+                        originId = originId,
                     )
+                if (requestedId != null) redisStore?.evictCachedRecipe("recipe:public:$requestedId")
                 CreateRecipeResponse.newBuilder().setRecipe(created.toProto()).build()
             } catch (failure: Exception) {
                 throw mapFailure(failure).asException()
@@ -980,6 +988,15 @@ class RecipeGrpcService(
         value: String,
         field: String,
     ): UUID = requireNotNull(value.takeIf(uuidPattern::matches)?.let(UUID::fromString)) { "Invalid $field format" }
+
+    private fun parseOptionalId(
+        raw: String,
+        field: String,
+    ): UUID? {
+        if (raw.isBlank()) return null
+        return runCatching { UUID.fromString(raw) }
+            .getOrElse { throw Status.INVALID_ARGUMENT.withDescription("Invalid $field format").asException() }
+    }
 
     private suspend fun requireCopyConsent(
         originId: UUID,

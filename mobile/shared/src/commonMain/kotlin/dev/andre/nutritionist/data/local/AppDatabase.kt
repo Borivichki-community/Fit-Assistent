@@ -6,6 +6,7 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import dev.andre.nutritionist.data.local.dao.AssignedPlanDao
 import dev.andre.nutritionist.data.local.dao.CatalogSearchHistoryDao
+import dev.andre.nutritionist.data.local.dao.DeviceProductDao
 import dev.andre.nutritionist.data.local.dao.FavoriteProductDao
 import dev.andre.nutritionist.data.local.dao.InboxEventDao
 import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
@@ -16,6 +17,7 @@ import dev.andre.nutritionist.data.local.dao.SavedRecipeDao
 import dev.andre.nutritionist.data.local.entity.AssignedPlanEntity
 import dev.andre.nutritionist.data.local.entity.AssignedPlanItemEntity
 import dev.andre.nutritionist.data.local.entity.CatalogSearchEntryEntity
+import dev.andre.nutritionist.data.local.entity.DeviceProductEntity
 import dev.andre.nutritionist.data.local.entity.FavoriteProductEntity
 import dev.andre.nutritionist.data.local.entity.InboxEventEntity
 import dev.andre.nutritionist.data.local.entity.LocalMealPlanEntity
@@ -40,8 +42,11 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         AssignedPlanEntity::class,
         AssignedPlanItemEntity::class,
         InboxEventEntity::class,
+        DeviceProductEntity::class,
     ],
-    version = 15,
+    // Приложение в стадии MVP: переходов между версиями нет. При любом изменении таблиц
+    // увеличить номер, и база на устройстве создастся заново.
+    version = 1,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -55,6 +60,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun catalogSearchHistoryDao(): CatalogSearchHistoryDao
     abstract fun assignedPlanDao(): AssignedPlanDao
     abstract fun inboxEventDao(): InboxEventDao
+    abstract fun deviceProductDao(): DeviceProductDao
 }
 
 @Suppress("KotlinNoActualForExpect")

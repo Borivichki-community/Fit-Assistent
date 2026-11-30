@@ -5,10 +5,10 @@ import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.NutritionCalculator
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.ContentVisibility
-import dev.andre.nutritionist.domain.model.CardLink
-import dev.andre.nutritionist.domain.repository.CardMarkKind
-import dev.andre.nutritionist.domain.repository.CardMarkRepository
+import dev.andre.nutritionist.domain.model.ProductId
+import dev.andre.nutritionist.domain.repository.PhotoRepository
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealRecord
@@ -39,6 +39,7 @@ import kotlin.time.Instant
 import dev.andre.nutritionist.domain.usecase.PlaceFoodInMealPlansUseCase
 import dev.andre.nutritionist.domain.usecase.PlannedFood
 import dev.andre.nutritionist.domain.usecase.PlannedFoodSource
+import dev.andre.nutritionist.domain.usecase.ReplaceWithOwnCopyUseCase
 import dev.andre.nutritionist.presentation.model.loadDetailPlanPicker
 
 class ProductDetailCommandsFlowHandler(
@@ -50,7 +51,8 @@ class ProductDetailCommandsFlowHandler(
     private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val placeFoodInMealPlans: PlaceFoodInMealPlansUseCase? = null,
-    private val cardMarks: CardMarkRepository? = null,
+    private val replaceWithOwnCopy: ReplaceWithOwnCopyUseCase? = null,
+    private val photoRepository: PhotoRepository? = null,
 ) : CommandsFlowHandler<ProductDetailCommand, ProductDetailEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,7 +76,7 @@ class ProductDetailCommandsFlowHandler(
                         is ProductDetailCommand.Save -> executeSave(cmd)
                         is ProductDetailCommand.Publish -> executePublish(cmd)
                         is ProductDetailCommand.Unpublish -> executeUnpublish(cmd)
-                        is ProductDetailCommand.CloneToMine -> executeCloneToMine(cmd.product)
+                        is ProductDetailCommand.CloneToMine -> executeCloneToMine(cmd)
                         is ProductDetailCommand.AddToDiary -> executeAddToDiary(cmd)
                     }
                 }
@@ -128,9 +130,16 @@ class ProductDetailCommandsFlowHandler(
             return@flow
         }
 
+        if (cmd.isMine && resolvedProduct != null) catalogRepository.keepProductOnDevice(resolvedProduct)
+        val ownCopy = resolvedProduct
+            ?.takeIf { it.authorId != currentUserId }
+            ?.let { catalogRepository.findOwnCopy(it.id) }
+
         emit(
             ProductDetailEvent.Internal.Loaded(
                 product = resolvedProduct,
+                copyId = ProductId.generate(),
+                ownCopyId = ownCopy?.id,
                 mealRecord = mealRecord,
                 currentUserId = currentUserId,
                 isFavorite = favoriteSnapshot != null,
@@ -183,8 +192,8 @@ class ProductDetailCommandsFlowHandler(
 
         val savedProduct = savedResult.getOrElse { err ->
             if (err is CancellationException) throw err
-            // Keep offline edits in favorite snapshot if offline or favorited
-            if (cmd.isFavorite && cmd.existingProductId != null) {
+            // Репозиторий без связи сохраняет сам; снимок избранного — запас на тот же случай.
+            if (cmd.isFavorite && cmd.existingProductId != null && err is DomainError.NetworkUnavailable) {
                 catalogRepository.saveFavoriteProductSnapshot(cmd.product)
                 cmd.product
             } else {
@@ -193,9 +202,18 @@ class ProductDetailCommandsFlowHandler(
             }
         }
 
-        if (cmd.isFavorite) {
+        val isCreated = cmd.persistDraft && cmd.existingProductId == null
+        if (cmd.copiedFrom != null) {
+            replaceOrigin(cmd.copiedFrom, savedProduct)?.let { emit(ProductDetailEvent.Internal.ActionFailed(it)) }
+        }
+        // Своя новая карточка должна находиться и без связи, поэтому попадает в «Избранное».
+        val isNewCard = isCreated && cmd.copiedFrom == null && cmd.placement == null &&
+            cmd.originalMealRecord == null
+        if (cmd.isFavorite || isNewCard) {
             catalogRepository.saveFavoriteProductSnapshot(savedProduct)
         }
+        // Фото, выбранное до появления карточки на сервере, уходит сразу после неё.
+        if (isCreated) photoRepository?.syncPendingCardPhotos()
 
         var updatedRecord: MealRecord? = null
         if (cmd.originalMealRecord != null) {
@@ -222,6 +240,7 @@ class ProductDetailCommandsFlowHandler(
 
         val placement = cmd.placement
         if (placement != null) {
+            catalogRepository.keepProductOnDevice(savedProduct)
             val user = userIdProvider.getUserId()
             val place = placeFoodInMealPlans
             val result = if (user != null && place != null) {
@@ -240,42 +259,51 @@ class ProductDetailCommandsFlowHandler(
                 Result.failure(IllegalStateException("Meal plans are unavailable"))
             }
             if (cmd.persistDraft) {
-            emit(ProductDetailEvent.Internal.Saved(product = savedProduct, updatedMealRecord = updatedRecord))
+                emit(ProductDetailEvent.Internal.Saved(savedProduct, updatedRecord, cmd.copiedFrom))
             }
             result.fold(
                 onSuccess = { emit(ProductDetailEvent.Internal.AddedToPlans) },
                 onFailure = { emit(ProductDetailEvent.Internal.ActionFailed(it)) },
             )
         } else {
-            emit(ProductDetailEvent.Internal.Saved(product = savedProduct, updatedMealRecord = updatedRecord))
+            emit(ProductDetailEvent.Internal.Saved(savedProduct, updatedRecord, cmd.copiedFrom))
         }
+    }
+
+    /** Возвращает ошибку замены; сама копия к этому моменту уже сохранена. */
+    private suspend fun replaceOrigin(originId: ProductId, copy: Product): Throwable? {
+        val user = userIdProvider.getUserId() ?: return null
+        return replaceWithOwnCopy?.invoke(originId, copy, user)?.exceptionOrNull()
     }
 
     private fun executePublish(cmd: ProductDetailCommand.Publish): Flow<ProductDetailEvent> = flow {
         val regionId = userIdProvider.getUserId()
             ?.let { profileRepository.observeProfile(it).firstOrNull() }
             ?.regionId
-        val result = if (cmd.existingProductId != null && cmd.isOwnedByUser) {
-            val updateFirst = catalogRepository.updateProduct(
+        // Сначала сохраняется карточка (изменение снимает прежнюю публикацию), затем она публикуется.
+        val saveFirst = if (cmd.existingProductId != null && cmd.isOwnedByUser) {
+            catalogRepository.updateProduct(
                 product = cmd.product,
                 priceRubles = cmd.priceRubles,
                 unit = cmd.priceUnit,
                 regionId = regionId,
             )
-            val updated = updateFirst.getOrElse { err ->
-                if (err is CancellationException) throw err
-                emit(ProductDetailEvent.Internal.ActionFailed(err))
-                return@flow
-            }
-            catalogRepository.publishProduct(updated.id, ContentVisibility.PUBLIC)
         } else {
             catalogRepository.createProduct(
-                product = cmd.product.copy(visibility = ContentVisibility.PUBLIC),
+                product = cmd.product.copy(visibility = ContentVisibility.PRIVATE),
                 priceRubles = cmd.priceRubles,
                 unit = cmd.priceUnit,
                 regionId = regionId,
             )
         }
+        val saved = saveFirst.getOrElse { err ->
+            if (err is CancellationException) throw err
+            emit(ProductDetailEvent.Internal.ActionFailed(err))
+            return@flow
+        }
+        // Фото, отправленное после публикации, сняло бы карточку с неё.
+        photoRepository?.syncPendingCardPhotos()
+        val result = catalogRepository.publishProduct(saved.id, ContentVisibility.PUBLIC)
 
         result
             .onSuccess { published ->
@@ -286,6 +314,8 @@ class ProductDetailCommandsFlowHandler(
             }
             .onFailure { err ->
                 if (err is CancellationException) throw err
+                // Карточка уже сохранена: показываем её как есть и объясняем, почему не опубликована.
+                emit(ProductDetailEvent.Internal.Saved(product = saved, updatedMealRecord = null))
                 emit(ProductDetailEvent.Internal.ActionFailed(err))
             }
     }
@@ -299,21 +329,21 @@ class ProductDetailCommandsFlowHandler(
             }
     }
 
-    private fun executeCloneToMine(product: Product): Flow<ProductDetailEvent> = flow {
+    private fun executeCloneToMine(cmd: ProductDetailCommand.CloneToMine): Flow<ProductDetailEvent> = flow {
         val currentUserId = userIdProvider.getUserId()
         val regionId = currentUserId?.let { profileRepository.observeProfile(it).firstOrNull() }?.regionId
-        val primaryPrice = product.prices.firstOrNull()?.price
+        val primaryPrice = cmd.product.prices.firstOrNull()?.price
         val created = catalogRepository.createProduct(
-            product = product.copy(visibility = ContentVisibility.PRIVATE),
+            product = cmd.product,
             priceRubles = primaryPrice?.amount?.let { it.amountMinor / 100.0 },
             unit = primaryPrice?.unit ?: "100G",
             regionId = regionId,
-        ).onSuccess {
-            cardMarks?.mark(CardLink.OfProduct(product.id), CardMarkKind.COPY, active = true)
-        }.getOrElse { err ->
+        ).getOrElse { err ->
             if (err is CancellationException) throw err
-            product.copy(authorId = currentUserId, visibility = ContentVisibility.PRIVATE)
+            emit(ProductDetailEvent.Internal.ActionFailed(err))
+            return@flow
         }
+        replaceOrigin(cmd.originId, created)?.let { emit(ProductDetailEvent.Internal.ActionFailed(it)) }
         catalogRepository.saveFavoriteProductSnapshot(created)
         emit(ProductDetailEvent.Internal.Cloned(created))
     }
@@ -334,6 +364,8 @@ class ProductDetailCommandsFlowHandler(
         } else {
             cmd.product
         }
+        // Запись дневника должна открывать карточку и без связи.
+        catalogRepository.keepProductOnDevice(product)
         val nutrition = NutritionCalculator.calculatePortion(
             nutritionPer100g = cmd.product.nutritionPer100g,
             weightGrams = cmd.portionGrams,

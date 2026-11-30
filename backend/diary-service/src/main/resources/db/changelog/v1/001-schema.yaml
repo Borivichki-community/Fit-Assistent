@@ -1,0 +1,152 @@
+databaseChangeLog:
+  - changeSet:
+      id: baseline-diary-entries
+      author: team
+      dbms: postgresql
+      changes:
+        - createTable:
+            tableName: diary_entries
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, primaryKeyName: pk_diary_entries, nullable: false } }
+              - column: { name: user_id, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: idempotency_key, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: food_item_id, type: UUID }
+              - column: { name: food_name, type: VARCHAR(255) }
+              - column: { name: quantity_grams, type: "NUMERIC(10,3)" }
+              - column: { name: calories, type: "NUMERIC(7,2)", constraints: { nullable: false } }
+              - column: { name: proteins, type: "NUMERIC(6,2)", constraints: { nullable: false } }
+              - column: { name: fats, type: "NUMERIC(6,2)", constraints: { nullable: false } }
+              - column: { name: carbs, type: "NUMERIC(6,2)", constraints: { nullable: false } }
+              - column: { name: price, type: "NUMERIC(10,2)" }
+              - column: { name: unit_price_minor, type: BIGINT }
+              - column: { name: price_basis_milligrams, type: BIGINT }
+              - column: { name: meal_type, type: VARCHAR(20), constraints: { nullable: false } }
+              - column: { name: recorded_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+              - column: { name: created_at, type: TIMESTAMPTZ, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: source_type, type: VARCHAR(32), defaultValue: "PRODUCT", constraints: { nullable: false } }
+              - column: { name: source_id, type: UUID }
+              - column: { name: name_snapshot, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: weight_grams, type: "NUMERIC(10,3)", constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: diary_entries
+            columnNames: user_id, idempotency_key
+            constraintName: uq_diary_request
+        - sql:
+            sql: >-
+              ALTER TABLE diary_entries
+              ADD CONSTRAINT ck_diary_price CHECK (price IS NULL OR price >= 0),
+              ADD CONSTRAINT ck_diary_price_basis CHECK (
+                (unit_price_minor IS NULL AND price_basis_milligrams IS NULL) OR
+                (unit_price_minor IS NOT NULL AND price_basis_milligrams IS NOT NULL
+                 AND unit_price_minor >= 0 AND price_basis_milligrams > 0 AND price IS NOT NULL)
+              )
+        - createIndex:
+            tableName: diary_entries
+            indexName: idx_diary_entries_user_date
+            columns:
+              - column: { name: user_id }
+              - column: { name: recorded_at, descending: true }
+      rollback:
+        - dropTable: { tableName: diary_entries }
+  - changeSet:
+      id: baseline-idempotency-keys
+      author: team
+      dbms: postgresql
+      changes:
+        - createTable:
+            tableName: idempotency_keys
+            columns:
+              - column: { name: user_id, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: rpc_method, type: VARCHAR(255), constraints: { nullable: false } }
+              - column: { name: idempotency_key, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: request_hash, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: response_bytes, type: BYTEA }
+              - column: { name: created_at, type: TIMESTAMPTZ, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: expires_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+        - addPrimaryKey:
+            tableName: idempotency_keys
+            columnNames: user_id, rpc_method, idempotency_key
+            constraintName: pk_idempotency_keys
+        - createIndex:
+            tableName: idempotency_keys
+            indexName: idx_idempotency_keys_expires_at
+            columns:
+              - column: { name: expires_at }
+      rollback:
+        - dropTable: { tableName: idempotency_keys }
+  - changeSet:
+      id: baseline-diary-registration
+      author: team
+      dbms: postgresql
+      changes:
+        - createTable:
+            tableName: diary_users
+            columns:
+              - column: { name: user_id, type: VARCHAR(64), constraints: { primaryKey: true, primaryKeyName: pk_diary_users, nullable: false } }
+              - column: { name: registered_at, type: TIMESTAMPTZ, constraints: { nullable: false } }
+              - column: { name: initialized_at, type: TIMESTAMPTZ, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - createTable:
+            tableName: processed_events
+            columns:
+              - column: { name: consumer_name, type: VARCHAR(100), constraints: { nullable: false } }
+              - column: { name: event_key, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: processed_at, type: TIMESTAMPTZ, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+        - addPrimaryKey:
+            tableName: processed_events
+            columnNames: consumer_name, event_key
+            constraintName: pk_processed_events
+      rollback:
+        - dropTable: { tableName: processed_events }
+        - dropTable: { tableName: diary_users }
+  - changeSet:
+      id: baseline-diary-outbox
+      author: team
+      dbms: postgresql
+      changes:
+        - createSequence: { sequenceName: outbox_message_order }
+        - createTable:
+            tableName: outbox_messages
+            columns:
+              - column: { name: id, type: UUID, constraints: { primaryKey: true, primaryKeyName: pk_outbox_messages, nullable: false } }
+              - column: { name: aggregate_type, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: aggregate_id, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: partition_key, type: VARCHAR(64), constraints: { nullable: false } }
+              - column: { name: topic, type: VARCHAR(128), constraints: { nullable: false } }
+              - column: { name: payload, type: BYTEA, constraints: { nullable: false } }
+              - column: { name: traceparent, type: VARCHAR(256) }
+              - column: { name: status, type: VARCHAR(20), defaultValue: PENDING, constraints: { nullable: false } }
+              - column: { name: attempts, type: INTEGER, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: created_at, type: TIMESTAMPTZ, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: published_at, type: TIMESTAMPTZ }
+              - column: { name: sequence_number, type: BIGINT, defaultValueComputed: "nextval('outbox_message_order')", constraints: { nullable: false } }
+              - column: { name: next_attempt_at, type: TIMESTAMPTZ, defaultValueComputed: CURRENT_TIMESTAMP, constraints: { nullable: false } }
+              - column: { name: last_error, type: VARCHAR(256) }
+        - addUniqueConstraint:
+            tableName: outbox_messages
+            columnNames: aggregate_type, aggregate_id, topic
+            constraintName: uq_outbox_diary_event
+        - addUniqueConstraint:
+            tableName: outbox_messages
+            columnNames: sequence_number
+            constraintName: uq_outbox_sequence
+        - createIndex:
+            tableName: outbox_messages
+            indexName: idx_outbox_pending
+            columns:
+              - column: { name: status }
+              - column: { name: created_at }
+        - createIndex:
+            tableName: outbox_messages
+            indexName: idx_outbox_due
+            columns:
+              - column: { name: status }
+              - column: { name: next_attempt_at }
+              - column: { name: sequence_number }
+        - sql:
+            sql: |
+              ALTER SEQUENCE outbox_message_order OWNED BY outbox_messages.sequence_number;
+              CREATE INDEX idx_outbox_unpublished ON outbox_messages (topic, partition_key, sequence_number)
+                  WHERE status <> 'PUBLISHED';
+              ALTER TABLE outbox_messages ADD CONSTRAINT ck_outbox_status CHECK (status IN ('PENDING', 'PUBLISHED', 'FAILED'));
+      rollback:
+        - dropTable: { tableName: outbox_messages }

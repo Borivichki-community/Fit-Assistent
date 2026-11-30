@@ -211,7 +211,7 @@ Diary принимает сохранённые клиентом нутриен�
 
 ### 4.3 Transactional Outbox — действующая реализация T-053
 
-`:backend:outbox` — общая JVM-библиотека: OutboxMessage с типизированным ID, OutboxPublisher, JdbcOutboxStore, OutboxSettings и OutboxProcessor. Diary хранит схему в своей БД; Kafka/Avro-адаптер и расписание находятся в diary-service. Канонические миграции — 004-diary-outbox.yaml и 005-diary-outbox-delivery.yaml, а не учебная XML-схема.
+`:backend:outbox` — общая JVM-библиотека: OutboxMessage с типизированным ID, OutboxPublisher, JdbcOutboxStore, OutboxSettings и OutboxProcessor. Diary хранит схему в своей БД; Kafka/Avro-адаптер и расписание находятся в diary-service. Каноническая схема — `v1/001-schema.yaml` в diary-service, а не учебная XML-схема.
 
 AddEntry атомарно сохраняет запись, бинарный Avro и ответ идемпотентности. Transaction advisory lock канонического UUID пользователя сериализует выделение sequence_number и commit событий одного пользователя. Ключ Kafka — канонический userId; aggregate_id остаётся ID приёма пищи. recorded_at не используется для порядка очереди.
 

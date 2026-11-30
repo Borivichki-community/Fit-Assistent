@@ -1,19 +1,4 @@
 databaseChangeLog:
   - include:
-      file: v1/001-init-diary-table.yaml
-      relativeToChangelogFile: true
-  - include:
-      file: v1/002-idempotency-keys.yaml
-      relativeToChangelogFile: true
-  - include:
-      file: v1/003-diary-registration-consumer.yaml
-      relativeToChangelogFile: true
-  - include:
-      file: v1/004-diary-outbox.yaml
-      relativeToChangelogFile: true
-  - include:
-      file: v1/005-diary-outbox-delivery.yaml
-      relativeToChangelogFile: true
-  - include:
-      file: v1/006-diary-entry-snapshot-source.yaml
+      file: v1/001-schema.yaml
       relativeToChangelogFile: true

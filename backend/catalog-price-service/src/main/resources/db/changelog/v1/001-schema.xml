@@ -5,7 +5,7 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
-    <changeSet id="001-create-regions-table" author="implementer">
+    <changeSet id="baseline-regions" author="implementer">
         <createTable tableName="regions">
             <column name="id" type="uuid">
                 <constraints primaryKey="true" primaryKeyName="pk_regions" nullable="false"/>
@@ -22,7 +22,7 @@
         </createTable>
     </changeSet>
 
-    <changeSet id="002-create-products-table" author="implementer">
+    <changeSet id="baseline-products" author="implementer">
         <createTable tableName="products">
             <column name="id" type="uuid">
                 <constraints primaryKey="true" primaryKeyName="pk_products" nullable="false"/>
@@ -52,7 +52,40 @@
             <column name="created_at" type="timestamptz" defaultValueComputed="CURRENT_TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
+            <column name="author_id" type="VARCHAR(64)"/>
+            <column name="visibility" type="VARCHAR(32)" defaultValue="PUBLIC">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="manufacturer" type="VARCHAR(255)"/>
+            <column name="country" type="VARCHAR(128)"/>
+            <column name="shelf_life" type="VARCHAR(128)"/>
+            <column name="storage_conditions" type="VARCHAR(255)"/>
+            <column name="is_verified" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="image_id" type="UUID"/>
+            <column name="published_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="true"/>
+            </column>
+            <column name="likes_count" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="copies_count" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Карточка, копией которой является эта. -->
+            <column name="origin_product_id" type="uuid"/>
         </createTable>
+
+        <addForeignKeyConstraint baseTableName="products" baseColumnNames="origin_product_id"
+                                 constraintName="fk_products_origin"
+                                 referencedTableName="products" referencedColumnNames="id"
+                                 onDelete="SET NULL"/>
+
+        <createIndex tableName="products" indexName="idx_products_origin">
+            <column name="origin_product_id"/>
+        </createIndex>
 
         <addUniqueConstraint tableName="products"
                              columnNames="barcode"
@@ -81,9 +114,23 @@
         <createIndex tableName="products" indexName="idx_products_name">
             <column name="name"/>
         </createIndex>
+
+        <createIndex tableName="products" indexName="idx_products_visibility_author">
+            <column name="visibility"/>
+            <column name="author_id"/>
+        </createIndex>
+
+        <createIndex tableName="products" indexName="idx_products_image_id">
+            <column name="image_id"/>
+        </createIndex>
+
+        <createIndex tableName="products" indexName="idx_products_author_published">
+            <column name="author_id"/>
+            <column name="published_at"/>
+        </createIndex>
     </changeSet>
 
-    <changeSet id="003-create-regional-prices-table" author="implementer">
+    <changeSet id="baseline-regional-prices" author="implementer">
         <createTable tableName="regional_prices">
             <column name="id" type="uuid">
                 <constraints primaryKey="true" primaryKeyName="pk_regional_prices" nullable="false"/>
@@ -128,7 +175,7 @@
         </createIndex>
     </changeSet>
 
-    <changeSet id="004-pg-trgm-extension-and-index" author="implementer">
+    <changeSet id="baseline-products-name-search" author="implementer">
         <preConditions onFail="MARK_RAN">
             <or>
                 <sqlCheck expectedResult="1">
@@ -143,6 +190,55 @@
             CREATE EXTENSION IF NOT EXISTS pg_trgm;
             CREATE INDEX IF NOT EXISTS idx_products_name_trgm ON products USING gin (name gin_trgm_ops);
         </sql>
+    </changeSet>
+
+    <changeSet id="baseline-product-tags" author="nutritionist">
+        <createTable tableName="product_tags">
+            <column name="product_id" type="UUID">
+                <constraints nullable="false" foreignKeyName="fk_product_tags_product_id"
+                             references="products(id)" deleteCascade="true"/>
+            </column>
+            <column name="tag" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="product_tags" columnNames="product_id, tag" constraintName="pk_product_tags"/>
+        <createIndex tableName="product_tags" indexName="idx_product_tags_tag">
+            <column name="tag"/>
+            <column name="product_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="baseline-product-images" author="nutritionist">
+        <createTable tableName="product_images">
+            <column name="product_id" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="pk_product_images" nullable="false"
+                             foreignKeyName="fk_product_images_product_id" references="products(id)" deleteCascade="true"/>
+            </column>
+            <column name="content" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="baseline-product-marks" author="catalog">
+        <createTable tableName="product_marks">
+            <column name="product_id" type="UUID">
+                <constraints nullable="false" foreignKeyName="fk_product_marks_product_id"
+                             references="products(id)" deleteCascade="true"/>
+            </column>
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="kind" type="VARCHAR(8)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="product_marks" columnNames="product_id, user_id, kind"
+                       constraintName="pk_product_marks"/>
     </changeSet>
 
 </databaseChangeLog>

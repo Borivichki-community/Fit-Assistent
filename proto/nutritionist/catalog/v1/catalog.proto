@@ -89,6 +89,8 @@ message ProductItem {
   // Сколько читателей отметили карточку и скопировали её; от этого зависит место в поиске.
   int32 likes_count = 19;
   int32 copies_count = 20;
+  // The card this one was copied from; empty for an independent card.
+  string origin_product_id = 21;
 }
 
 // What a reader did with a published card. Only one mark of a kind is counted per user,
@@ -216,6 +218,11 @@ message CreateProductRequest {
   string region_id = 14;
   // Диетические отметки автора. Коды: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
   repeated string tags = 15;
+  // Identifier chosen by the device, so that a card created offline keeps it. Empty: the server chooses one.
+  // Repeating a request with the same identifier updates the author's card instead of creating another.
+  string product_id = 16;
+  // The card being copied; its photo is copied too.
+  string origin_product_id = 17;
 }
 
 // Ответ с созданной карточкой продукта.

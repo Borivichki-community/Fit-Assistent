@@ -21,4 +21,6 @@ data class Product(
     val likesCount: Int = 0,
     val copiesCount: Int = 0,
     val imageId: ImageId? = null,
+    /** Карточка, копией которой является эта; null у самостоятельной. */
+    val originId: ProductId? = null,
 )

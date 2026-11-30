@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.CardOwnershipNotice
 import dev.andre.nutritionist.android.ui.components.DetailBottomActionsStack
 import dev.andre.nutritionist.android.ui.components.DetailHeroCard
 import dev.andre.nutritionist.android.ui.components.DetailNutritionMatrixSection
@@ -168,6 +169,15 @@ fun RecipeDetailScreen(
                         },
                     )
 
+                    CardOwnershipNotice(
+                        notice = uiState.ownershipNotice,
+                        hasOwnCopy = uiState.hasOwnCopy,
+                        canMakeOwnCopy = uiState.canMakeOwnCopy,
+                        isEnabled = !content.isSaving,
+                        onOpenOwnCopy = { onEvent(RecipeDetailEvent.Ui.OpenOwnCopyClicked) },
+                        onMakeOwnCopy = { onEvent(RecipeDetailEvent.Ui.ForkToMineClicked) },
+                    )
+
                     uiState.nutritionWarning?.let { NutritionWarning(it) }
 
                     // 3. Карточка размера порции (и правка кол-ва порций при нажатии Ред. внутри плажки)
@@ -276,7 +286,8 @@ fun RecipeDetailScreen(
                             ),
                             secondaryMidIcon = FitIcons.Rocket,
                             secondaryMidTag = if (uiState.isPublic) "recipe_unpublish_button" else "recipe_publish_button",
-                            secondaryMidEnabled = !isBusy && (!uiState.isPublic || uiState.isOwnedByCurrentUser),
+                            secondaryMidEnabled = !isBusy && uiState.canPublish &&
+                                (!uiState.isPublic || uiState.isOwnedByCurrentUser),
                             onSecondaryMidClick = {
                                 onEvent(
                                     if (uiState.isPublic) RecipeDetailEvent.Ui.UnpublishClicked else RecipeDetailEvent.Ui.PublishClicked,

@@ -5,7 +5,7 @@ import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.CardLink
 import dev.andre.nutritionist.domain.repository.CardMarkKind
 import dev.andre.nutritionist.domain.repository.CardMarkRepository
-import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.asOwnCopy
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
@@ -38,13 +38,8 @@ class CopyFromAuthorUseCase(
     suspend fun product(authorId: UserId, product: Product, regionId: RegionId?): Result<Unit> = copy(authorId) {
         val price = (product.prices.firstOrNull { it.regionId == regionId } ?: product.prices.firstOrNull())?.price
         val created = catalogRepository.createProduct(
-            // Штрихкод принадлежит оригиналу и в личную копию не переносится.
-            product = product.copy(
-                id = ProductId(""),
-                barcode = null,
-                visibility = ContentVisibility.PRIVATE,
-                isVerified = false,
-            ),
+            // Копия ссылается на оригинал, поэтому сервер переносит и фото; владельца назначает репозиторий.
+            product = product.asOwnCopy(ProductId.generate(), owner = null),
             priceRubles = price?.amount?.let { it.amountMinor / 100.0 },
             unit = price?.unit ?: "100G",
             regionId = regionId,

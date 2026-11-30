@@ -61,6 +61,7 @@ object FavoriteProductEntityMapper {
             tags = DietTag.decode(tags),
             extraTags = ExtraTags.decode(tags),
             imageId = imageId?.let(::ImageId),
+            originId = originId?.let(::ProductId),
         )
     }
 
@@ -98,6 +99,7 @@ object FavoriteProductEntityMapper {
             currency = Money.CURRENCY_RUB,
             tags = DietTag.encode(tags, extraTags),
             imageId = imageId?.raw,
+            originId = originId?.raw,
         )
     }
 }

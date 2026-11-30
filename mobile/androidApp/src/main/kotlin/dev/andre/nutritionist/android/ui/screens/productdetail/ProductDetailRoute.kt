@@ -35,6 +35,7 @@ fun ProductDetailRoute(
     planTarget: MealPlanPlacement? = null,
     onAddedToPlan: () -> Unit = {},
     onNavigateToAuthor: (UserId) -> Unit = {},
+    onOpenProduct: (ProductId) -> Unit = {},
     onBackClick: () -> Unit = {},
     onCompletedAndReturn: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -67,6 +68,7 @@ fun ProductDetailRoute(
                 ProductDetailNews.AddedToPlans -> if (planTarget != null) onAddedToPlan()
                 is ProductDetailNews.DiaryEntryUpdated -> onCompletedAndReturn()
                 is ProductDetailNews.SavedAndUpdated -> Unit
+                is ProductDetailNews.OpenProduct -> onOpenProduct(news.productId)
             }
         }
     }

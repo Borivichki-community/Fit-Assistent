@@ -65,6 +65,7 @@ sealed interface RecipeDetailEvent {
             val additionalDatesEpochMs: List<Long> = emptyList(),
         ) : Ui
         data object ForkToMineClicked : Ui
+        data object OpenOwnCopyClicked : Ui
         data object OpenPlans : Ui
         data object ClosePlans : Ui
         data class AddToPlansConfirmed(val placement: MealPlanPlacement) : Ui
@@ -94,6 +95,8 @@ sealed interface RecipeDetailEvent {
             val dailyTargetCalories: Int,
             val dailyGoal: NutritionGoal? = null,
             val ingredientPrices: Map<ProductId, Price> = emptyMap(),
+            val copyId: RecipeId? = null,
+            val ownCopyId: RecipeId? = null,
         ) : Internal
 
         data class LoadFailed(val error: Throwable) : Internal
@@ -107,6 +110,8 @@ sealed interface RecipeDetailEvent {
         data class Saved(
             val recipe: Recipe,
             val updatedMealRecord: MealRecord?,
+            /** Рецепт, вместо которого сохранена копия. */
+            val copiedFrom: RecipeId? = null,
         ) : Internal
 
         data class Published(val recipe: Recipe) : Internal

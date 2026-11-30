@@ -14,4 +14,5 @@ sealed interface RecipeDetailNews {
     data class DiaryEntryUpdated(val record: MealRecord) : RecipeDetailNews
     data class DiaryEntryDeleted(val deletedRecord: MealRecord? = null) : RecipeDetailNews
     data class SavedAndUpdated(val recipeId: RecipeId) : RecipeDetailNews
+    data class OpenRecipe(val recipeId: RecipeId) : RecipeDetailNews
 }

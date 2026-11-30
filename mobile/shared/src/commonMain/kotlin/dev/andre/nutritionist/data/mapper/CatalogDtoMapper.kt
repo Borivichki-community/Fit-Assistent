@@ -45,6 +45,7 @@ object CatalogDtoMapper {
         copiesCount = copiesCount,
         imageId = imageId.takeIf { it.isNotBlank() }?.let(::ImageId),
         isVerified = isVerified,
+        originId = originProductId.takeIf { it.isNotBlank() }?.let(::ProductId),
     )
 
     fun Product.toCreateProductRequest(
@@ -78,6 +79,8 @@ object CatalogDtoMapper {
         unit = unit,
         regionId = regionId?.raw.orEmpty(),
         tags = DietTag.codes(tags, extraTags),
+        productId = id.raw,
+        originProductId = originId?.raw.orEmpty(),
     )
 
     fun Product.toUpdateProductRequest(

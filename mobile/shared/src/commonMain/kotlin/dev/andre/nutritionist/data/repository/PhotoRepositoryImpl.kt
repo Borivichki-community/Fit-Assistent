@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.data.local.dao.DeviceProductDao
 import dev.andre.nutritionist.data.local.dao.FavoriteProductDao
 import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
 import dev.andre.nutritionist.data.local.dao.SavedRecipeDao
@@ -33,6 +34,7 @@ class PhotoRepositoryImpl(
     private val avatars: AvatarStore,
     private val syncScheduler: SyncScheduler? = null,
     private val pendingPhotos: PendingPhotoStore? = null,
+    private val deviceProductDao: DeviceProductDao? = null,
 ) : PhotoRepository {
 
     override suspend fun load(ref: PhotoRef): Result<ByteArray> = guarded {
@@ -166,8 +168,13 @@ class PhotoRepositoryImpl(
     /** Обновляет локальные копии карточки, чтобы «Избранное» сразу показывало новое фото. */
     private suspend fun rememberLocally(target: PhotoTarget, imageId: ImageId?) {
         when (target) {
-            is PhotoTarget.OfProduct -> favoriteProductDao.getById(target.id.raw)?.let {
-                favoriteProductDao.upsert(it.copy(imageId = imageId?.raw))
+            is PhotoTarget.OfProduct -> {
+                favoriteProductDao.getById(target.id.raw)?.let {
+                    favoriteProductDao.upsert(it.copy(imageId = imageId?.raw))
+                }
+                deviceProductDao?.getById(target.id.raw)?.let {
+                    deviceProductDao.upsert(it.copy(card = it.card.copy(imageId = imageId?.raw)))
+                }
             }
 
             is PhotoTarget.OfRecipe -> {

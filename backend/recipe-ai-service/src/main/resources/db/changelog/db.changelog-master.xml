@@ -5,16 +5,7 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
-    <include file="001-init-recipe-schema.xml" relativeToChangelogFile="true"/>
+    <include file="001-schema.xml" relativeToChangelogFile="true"/>
     <include file="002-seed-system-recipes.xml" relativeToChangelogFile="true"/>
-    <include file="003-coach-feedback.xml" relativeToChangelogFile="true"/>
-    <include file="004-recipe-tags.xml" relativeToChangelogFile="true"/>
-    <include file="005-recipe-images.xml" relativeToChangelogFile="true"/>
-    <include file="006-coaching-assignments.xml" relativeToChangelogFile="true"/>
-    <include file="007-coaching-events.xml" relativeToChangelogFile="true"/>
-    <include file="008-recipe-published-at.xml" relativeToChangelogFile="true"/>
-    <include file="009-trusted-authors.xml" relativeToChangelogFile="true"/>
-    <include file="010-card-marks.xml" relativeToChangelogFile="true"/>
-    <include file="011-coach-day-notes.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

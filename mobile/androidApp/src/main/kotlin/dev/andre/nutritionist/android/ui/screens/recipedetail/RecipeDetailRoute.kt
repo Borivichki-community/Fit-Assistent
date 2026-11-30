@@ -46,6 +46,7 @@ fun RecipeDetailRoute(
     onNavigateToIngredient: (ProductId) -> Unit = {},
     onNavigateToPickIngredient: () -> Unit = {},
     onNavigateToAuthor: (UserId) -> Unit = {},
+    onOpenRecipe: (RecipeId) -> Unit = {},
     onBackClick: () -> Unit = {},
     onCompletedAndReturn: () -> Unit = {},
     onDiaryRecordDeleted: (MealRecord?) -> Unit = {},
@@ -103,6 +104,7 @@ fun RecipeDetailRoute(
                     onCompletedAndReturn()
                 }
                 is RecipeDetailNews.SavedAndUpdated -> Unit
+                is RecipeDetailNews.OpenRecipe -> onOpenRecipe(news.recipeId)
             }
         }
     }

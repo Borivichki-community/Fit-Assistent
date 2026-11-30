@@ -366,6 +366,8 @@ data class CreateRecipeRequest(
     val servingsCount: Int = 1,
     val ingredients: List<RecipeIngredientDtoProto> = emptyList(),
     val tags: List<String> = emptyList(),
+    val recipeId: String = "",
+    val originRecipeId: String = "",
 )
 
 data class CreateRecipeResponse(

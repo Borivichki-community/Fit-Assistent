@@ -594,6 +594,11 @@ message CreateRecipeRequest {
   int32 servings_count = 5;
   repeated RecipeIngredientProto ingredients = 6;
   repeated string tags = 7;
+  // Identifier chosen by the device, so that a recipe created offline keeps it. Empty: the server chooses one.
+  // Repeating a request with the same identifier updates the author's recipe instead of creating another.
+  string recipe_id = 8;
+  // The recipe being copied; its photo is copied too.
+  string origin_recipe_id = 9;
 }
 
 // CreateRecipeResponse returns the newly created recipe.

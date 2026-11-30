@@ -62,6 +62,12 @@ data class RecipeDetailState(
     val extraTags: ExtraTags = ExtraTags.NONE,
     val tagInput: String = "",
     val imageId: ImageId? = null,
+    /** Идентификатор, который получит копия чужого рецепта при первом изменении. */
+    val copyId: RecipeId? = null,
+    /** Копия открытого рецепта, уже сделанная пользователем. */
+    val ownCopyId: RecipeId? = null,
+    /** Рецепт в том виде, в каком его показали: с ним сравнивается правка. */
+    val loadedDraft: Recipe? = null,
 ) {
     val isCreating: Boolean
         get() = recipeId == null && mealRecordId == null
@@ -72,6 +78,10 @@ data class RecipeDetailState(
 
     val isOwnedByCurrentUser: Boolean
         get() = recipeId == null || (currentUserId != null && authorId == currentUserId)
+
+    /** Чужой рецепт, открытый из дневника, планов или избранного: изменение создаёт копию. */
+    val isCopiedOnChange: Boolean
+        get() = isEditable && originalRecipe != null && !isOwnedByCurrentUser
 
     data class RemovedIngredientSnapshot(
         val ingredient: RecipeIngredient,

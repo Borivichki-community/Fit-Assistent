@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.CardOwnershipNotice
 import dev.andre.nutritionist.android.ui.components.DetailBottomActionsStack
 import dev.andre.nutritionist.android.ui.components.DetailHeroCard
 import dev.andre.nutritionist.android.ui.components.DetailNutritionMatrixSection
@@ -168,6 +169,15 @@ fun ProductDetailScreen(
                         },
                     )
 
+                    CardOwnershipNotice(
+                        notice = uiState.ownershipNotice,
+                        hasOwnCopy = uiState.hasOwnCopy,
+                        canMakeOwnCopy = uiState.canMakeOwnCopy,
+                        isEnabled = !content.isSaving,
+                        onOpenOwnCopy = { onEvent(ProductDetailEvent.Ui.OpenOwnCopyClicked) },
+                        onMakeOwnCopy = { onEvent(ProductDetailEvent.Ui.CloneToMineClicked) },
+                    )
+
                     uiState.nutritionWarning?.let { NutritionWarning(it) }
 
                     // 3. Компактный степпер порции + отдельная правка цены / единицы
@@ -260,7 +270,8 @@ fun ProductDetailScreen(
                             ),
                             secondaryMidIcon = FitIcons.Rocket,
                             secondaryMidTag = if (uiState.isPublic) "product_unpublish_button" else "product_publish_button",
-                            secondaryMidEnabled = !isBusy && (!uiState.isPublic || uiState.isOwnedByCurrentUser),
+                            secondaryMidEnabled = !isBusy && uiState.canPublish &&
+                                (!uiState.isPublic || uiState.isOwnedByCurrentUser),
                             onSecondaryMidClick = {
                                 onEvent(
                                     if (uiState.isPublic) ProductDetailEvent.Ui.UnpublishClicked else ProductDetailEvent.Ui.PublishClicked,

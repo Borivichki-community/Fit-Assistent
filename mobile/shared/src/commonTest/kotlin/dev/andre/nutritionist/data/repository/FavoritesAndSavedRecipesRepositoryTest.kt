@@ -45,6 +45,7 @@ class FavoritesAndSavedRecipesRepositoryTest {
         catalogRepository = CatalogRepositoryImpl(
             remoteDataSource = catalogRemote,
             favoriteProductDao = favoriteProductDao,
+            deviceProductDao = dev.andre.nutritionist.fake.FakeDeviceProductDao(),
             dispatchers = dispatchers,
         )
 

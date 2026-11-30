@@ -21,4 +21,7 @@ interface RecipeRepository {
     suspend fun toggleFavoriteRecipe(recipe: Recipe): Result<Boolean>
     suspend fun getSavedRecipeById(id: RecipeId): Recipe?
     fun observeSavedRecipes(): Flow<List<Recipe>>
+
+    /** Копия занимает место оригинала в избранном; отметка «нравится» остаётся у оригинала. */
+    suspend fun replaceSavedRecipeWithCopy(originId: RecipeId, copy: Recipe) = Unit
 }

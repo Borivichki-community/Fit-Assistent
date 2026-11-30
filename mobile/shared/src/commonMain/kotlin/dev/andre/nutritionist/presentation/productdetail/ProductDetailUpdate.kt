@@ -11,6 +11,8 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.model.RegionalPrice
+import dev.andre.nutritionist.domain.model.asOwnCopy
+import dev.andre.nutritionist.domain.model.isPendingUpload
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 
 import dev.andre.nutritionist.presentation.model.DetailPlanPicker
@@ -55,7 +57,13 @@ class ProductDetailUpdate :
                             content = ProductDetailState.Content.Loading,
                         )
                     }
-                    commands(ProductDetailCommand.Load(productId = event.productId, mealRecordId = event.mealRecordId))
+                    commands(
+                        ProductDetailCommand.Load(
+                            productId = event.productId,
+                            mealRecordId = event.mealRecordId,
+                            isMine = event.isEditable || event.mealRecordId != null,
+                        ),
+                    )
                 }
             }
 
@@ -140,10 +148,14 @@ class ProductDetailUpdate :
             ProductDetailEvent.Ui.CloneToMineClicked -> {
                 val ready = state.content as? ProductDetailState.Content.Ready ?: return
                 if (ready.isSaving) return
+                val originId = state.productId ?: return
                 val product = buildDraftProduct(state) ?: return
                 state { copy(content = ready.copy(isSaving = true)) }
-                commands(ProductDetailCommand.CloneToMine(product))
+                commands(ProductDetailCommand.CloneToMine(copyOf(state, product, originId), originId))
             }
+
+            ProductDetailEvent.Ui.OpenOwnCopyClicked ->
+                state.ownCopyId?.let { news(ProductDetailNews.OpenProduct(it)) }
 
             ProductDetailEvent.Ui.OpenPlans -> {
                 state { copy(planPicker = DetailPlanPicker.Loading) }
@@ -152,8 +164,30 @@ class ProductDetailUpdate :
 
             ProductDetailEvent.Ui.ClosePlans -> state { copy(planPicker = DetailPlanPicker.Closed) }
 
-            is ProductDetailEvent.Ui.PhotoChanged -> state {
-                copy(imageId = event.imageId, originalProduct = originalProduct?.copy(imageId = event.imageId))
+            is ProductDetailEvent.Ui.PhotoChanged -> {
+                val originId = state.productId
+                val ready = state.content as? ProductDetailState.Content.Ready
+                val isNewPhoto = event.imageId != state.imageId
+                if (state.isCopiedOnChange && originId != null && ready != null && isNewPhoto) {
+                    // Фото чужой карточки не меняется: оно достаётся копии, которая тут же сохраняется.
+                    val draft = buildDraftProduct(state)?.copy(imageId = event.imageId) ?: return
+                    state { copy(imageId = event.imageId, content = ready.copy(isSaving = true)) }
+                    commands(saveCommand(state, copyOf(state, draft, originId), copiedFrom = originId))
+                } else {
+                    // Новое фото своей опубликованной карточки снимает её с публикации, как и на сервере.
+                    val isUnpublished = isNewPhoto && originId != null && state.isOwnedByCurrentUser &&
+                        state.visibility == ContentVisibility.PUBLIC
+                    state {
+                        copy(
+                            imageId = event.imageId,
+                            originalProduct = originalProduct?.copy(imageId = event.imageId),
+                            visibility = if (isUnpublished) ContentVisibility.PRIVATE else visibility,
+                        )
+                    }
+                    if (isUnpublished) {
+                        news(ProductDetailNews.ShowSnackbar("Продукт снят с публикации: изменилось фото"))
+                    }
+                }
             }
 
             is ProductDetailEvent.Ui.DietTagToggled -> ifEditable {
@@ -185,27 +219,25 @@ class ProductDetailUpdate :
                 val product = buildDraftProduct(state) ?: return
                 // «В планы» из записи дневника ничего не меняет ни в дневнике, ни в самой карточке.
                 val isOnlyPlanning = placement != null && state.mealRecordId != null
+                val originId = state.productId
+                val isChanged = isCardChanged(state)
+                val isPersisted = state.isEditable && !isOnlyPlanning && isChanged
+                val copiedFrom = originId.takeIf { isPersisted && state.isCopiedOnChange }
+                val saved = if (copiedFrom != null) copyOf(state, product, copiedFrom) else product
                 state { copy(content = ready.copy(isSaving = true)) }
                 commands(
-                    ProductDetailCommand.Save(
-                        existingProductId = state.productId,
-                        isOwnedByUser = state.isOwnedByCurrentUser,
-                        product = product,
-                        priceRubles = parseDecimal(state.priceInput),
-                        priceUnit = state.priceUnit,
-                        portionGrams = state.portionGrams,
-                        mealRecordId = state.mealRecordId,
+                    saveCommand(state, saved, copiedFrom).copy(
                         originalMealRecord = state.originalMealRecord.takeUnless { isOnlyPlanning },
-                        isFavorite = state.isFavorite,
                         placement = placement,
-                        persistDraft = state.isEditable && !isOnlyPlanning,
+                        persistDraft = isPersisted,
                     ),
                 )
             }
 
             ProductDetailEvent.Ui.PublishClicked -> {
                 val ready = state.content as? ProductDetailState.Content.Ready ?: return
-                if (!state.isEditable || ready.isPublishing) return
+                // Чужую карточку публиковать нечего: сначала появляется своя копия.
+                if (!state.isEditable || state.isCopiedOnChange || ready.isPublishing) return
                 if (state.name.isBlank()) {
                     news(ProductDetailNews.ShowSnackbar("Введите название продукта перед публикацией"))
                     return
@@ -235,7 +267,13 @@ class ProductDetailUpdate :
 
             ProductDetailEvent.Ui.Retry -> {
                 state { copy(content = ProductDetailState.Content.Loading) }
-                commands(ProductDetailCommand.Load(productId = state.productId, mealRecordId = state.mealRecordId))
+                commands(
+                    ProductDetailCommand.Load(
+                        productId = state.productId,
+                        mealRecordId = state.mealRecordId,
+                        isMine = state.isEditable || state.mealRecordId != null,
+                    ),
+                )
             }
 
             is ProductDetailEvent.Internal.PlansLoaded -> {
@@ -286,6 +324,8 @@ class ProductDetailUpdate :
                             targetMealType = rec?.mealType ?: targetMealType,
                             originalProduct = p,
                             originalMealRecord = rec,
+                            copyId = event.copyId,
+                            ownCopyId = event.ownCopyId,
                             content = ProductDetailState.Content.Ready(),
                         )
                     }
@@ -335,30 +375,42 @@ class ProductDetailUpdate :
             is ProductDetailEvent.Internal.Saved -> {
                 val saved = event.product
                 val primaryPrice = saved.prices.firstOrNull()?.price
+                val isUnpublished = event.copiedFrom == null && state.productId == saved.id &&
+                    state.visibility == ContentVisibility.PUBLIC && saved.visibility != ContentVisibility.PUBLIC
                 state {
                     copy(
                         productId = saved.id,
                         authorId = saved.authorId ?: currentUserId,
                         visibility = saved.visibility,
                         originalProduct = saved,
+                        isVerified = saved.isVerified,
+                        barcode = saved.barcode.orEmpty(),
                         dietTags = saved.tags,
                         extraTags = saved.extraTags,
                         tagInput = "",
-                        imageId = saved.imageId,
+                        // Ещё не отправленное фото новее того, что вернулось с карточкой.
+                        imageId = imageId?.takeIf { it.isPendingUpload } ?: saved.imageId,
+                        ownCopyId = null,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
                         priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) } ?: priceInput,
                         content = ProductDetailState.Content.Ready(),
                     )
                 }
+                val message = when {
+                    event.copiedFrom != null -> "Сохранена ваша копия. Оригинал не изменился"
+                    isUnpublished -> "Изменения сохранены. Продукт снят с публикации"
+                    event.updatedMealRecord != null -> "Изменения сохранены"
+                    else -> "Продукт сохранён"
+                }
                 if (event.updatedMealRecord != null) {
                     news(
                         ProductDetailNews.DiaryEntryUpdated(event.updatedMealRecord),
-                        ProductDetailNews.ShowSnackbar("Изменения сохранены"),
+                        ProductDetailNews.ShowSnackbar(message),
                     )
                 } else {
                     news(
                         ProductDetailNews.SavedAndUpdated(saved.id),
-                        ProductDetailNews.ShowSnackbar("Продукт сохранён"),
+                        ProductDetailNews.ShowSnackbar(message),
                     )
                 }
             }
@@ -402,10 +454,11 @@ class ProductDetailUpdate :
                         tagInput = "",
                         imageId = cloned.imageId,
                         originalProduct = cloned,
+                        isVerified = cloned.isVerified,
                         content = ProductDetailState.Content.Ready(),
                     )
                 }
-                news(ProductDetailNews.ShowSnackbar("Добавлено в «Избранное» для редактирования"))
+                news(ProductDetailNews.ShowSnackbar("Ваша копия добавлена в «Избранное»"))
             }
 
             is ProductDetailEvent.Internal.AddedToDiary -> {
@@ -430,6 +483,51 @@ class ProductDetailUpdate :
                 news(ProductDetailNews.ShowSnackbar(message))
             }
         }
+    }
+
+    private fun saveCommand(state: ProductDetailState, product: Product, copiedFrom: ProductId?) =
+        ProductDetailCommand.Save(
+            existingProductId = state.productId.takeIf { copiedFrom == null },
+            isOwnedByUser = state.isOwnedByCurrentUser,
+            product = product,
+            priceRubles = parseDecimal(state.priceInput),
+            priceUnit = state.priceUnit,
+            portionGrams = state.portionGrams,
+            mealRecordId = state.mealRecordId,
+            originalMealRecord = state.originalMealRecord,
+            isFavorite = state.isFavorite,
+            copiedFrom = copiedFrom,
+        )
+
+    private fun copyOf(state: ProductDetailState, draft: Product, originId: ProductId): Product {
+        val copy = draft.asOwnCopy(state.copyId ?: ProductId(""), state.currentUserId, source = originId)
+        // Свой штрихкод, введённый вместо чужого, остаётся за копией.
+        val ownBarcode = draft.barcode?.takeIf { it != state.originalProduct?.barcode }
+        return copy.copy(barcode = ownBarcode)
+    }
+
+    /** Поля сравниваются в том виде, в каком их показали, чтобы округление не считалось изменением. */
+    private fun isCardChanged(s: ProductDetailState): Boolean {
+        if (s.productId == null) return true
+        val original = s.originalProduct ?: return false
+        val price = original.prices.firstOrNull()?.price
+            ?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) }.orEmpty()
+        val per100g = original.nutritionPer100g
+        return s.name != original.name ||
+            s.category != original.category ||
+            s.barcode != original.barcode.orEmpty() ||
+            s.description != original.description.orEmpty() ||
+            s.manufacturer != original.manufacturer.orEmpty() ||
+            s.country != original.country.orEmpty() ||
+            s.shelfLife != original.shelfLife.orEmpty() ||
+            s.storageConditions != original.storageConditions.orEmpty() ||
+            s.caloriesInput != NutritionFormatter.formatMacroValue(per100g.calories) ||
+            s.proteinsInput != NutritionFormatter.formatMacroValue(per100g.proteins) ||
+            s.fatsInput != NutritionFormatter.formatMacroValue(per100g.fats) ||
+            s.carbsInput != NutritionFormatter.formatMacroValue(per100g.carbs) ||
+            s.priceInput != price ||
+            s.dietTags != original.tags ||
+            s.extraTags.adding(CustomTag.normalize(s.tagInput)) != original.extraTags
     }
 
     private inline fun NextBuilder<ProductDetailState, ProductDetailCommand, ProductDetailNews>.ifEditable(

@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.presentation.recipedetail
 
+import dev.andre.nutritionist.domain.model.asOwnCopy
+import dev.andre.nutritionist.domain.model.hasSameContentAs
+import dev.andre.nutritionist.domain.model.isPendingUpload
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CustomTag
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
@@ -228,8 +231,17 @@ class RecipeDetailUpdate :
                 val originId = state.recipeId ?: return
                 if (ready.isSaving) return
                 state { copy(content = ready.copy(isSaving = true)) }
-                commands(RecipeDetailCommand.ForkToMine(originId = originId, newTitle = state.title.takeIf { it.isNotBlank() }))
+                commands(
+                    RecipeDetailCommand.ForkToMine(
+                        originId = originId,
+                        newTitle = state.title.takeIf { it.isNotBlank() },
+                        localCopy = copyOf(state, buildDraftRecipe(state), originId),
+                    ),
+                )
             }
+
+            RecipeDetailEvent.Ui.OpenOwnCopyClicked ->
+                state.ownCopyId?.let { news(RecipeDetailNews.OpenRecipe(it)) }
 
             RecipeDetailEvent.Ui.OpenPlans -> {
                 state { copy(planPicker = DetailPlanPicker.Loading) }
@@ -238,8 +250,30 @@ class RecipeDetailUpdate :
 
             RecipeDetailEvent.Ui.ClosePlans -> state { copy(planPicker = DetailPlanPicker.Closed) }
 
-            is RecipeDetailEvent.Ui.PhotoChanged -> state {
-                copy(imageId = event.imageId, originalRecipe = originalRecipe?.copy(imageId = event.imageId))
+            is RecipeDetailEvent.Ui.PhotoChanged -> {
+                val originId = state.recipeId
+                val ready = state.content as? RecipeDetailState.Content.Ready
+                val isNewPhoto = event.imageId != state.imageId
+                if (state.isCopiedOnChange && originId != null && ready != null && isNewPhoto) {
+                    // Фото чужого рецепта не меняется: оно достаётся копии, которая тут же сохраняется.
+                    val copy = copyOf(state, buildDraftRecipe(state).copy(imageId = event.imageId), originId)
+                    state { copy(imageId = event.imageId, content = ready.copy(isSaving = true)) }
+                    commands(saveCommand(state, copy, originId))
+                } else {
+                    // Новое фото своей опубликованной карточки снимает её с публикации, как и на сервере.
+                    val isUnpublished = isNewPhoto && originId != null && state.isOwnedByCurrentUser &&
+                        state.visibility == ContentVisibility.PUBLIC
+                    state {
+                        copy(
+                            imageId = event.imageId,
+                            originalRecipe = originalRecipe?.copy(imageId = event.imageId),
+                            visibility = if (isUnpublished) ContentVisibility.PRIVATE else visibility,
+                        )
+                    }
+                    if (isUnpublished) {
+                        news(RecipeDetailNews.ShowSnackbar("Рецепт снят с публикации: изменилось фото"))
+                    }
+                }
             }
 
             is RecipeDetailEvent.Ui.DietTagToggled -> ifEditable {
@@ -271,18 +305,16 @@ class RecipeDetailUpdate :
                 val draft = buildDraftRecipe(state)
                 // «В планы» из записи дневника ничего не меняет ни в дневнике, ни в самой карточке.
                 val isOnlyPlanning = placement != null && state.mealRecordId != null
+                val originId = state.recipeId
+                val isPersisted = state.isEditable && !isOnlyPlanning && isCardChanged(state)
+                val copiedFrom = originId.takeIf { isPersisted && state.isCopiedOnChange }
+                val saved = if (copiedFrom != null) copyOf(state, draft, copiedFrom) else draft
                 state { copy(content = ready.copy(isSaving = true)) }
                 commands(
-                    RecipeDetailCommand.Save(
-                        isCreateMode = state.recipeId == null,
-                        isOwnedByUser = state.isOwnedByCurrentUser,
-                        recipe = draft,
-                        portionGrams = state.portionGrams,
-                        mealType = state.targetMealType,
+                    saveCommand(state, saved, copiedFrom).copy(
                         originalMealRecord = state.originalMealRecord.takeUnless { isOnlyPlanning },
-                        isFavorite = state.isFavorite,
                         placement = placement,
-                        persistDraft = state.isEditable && !isOnlyPlanning,
+                        persistDraft = isPersisted,
                     ),
                 )
             }
@@ -298,7 +330,8 @@ class RecipeDetailUpdate :
 
             RecipeDetailEvent.Ui.PublishClicked -> {
                 val ready = state.content as? RecipeDetailState.Content.Ready ?: return
-                if (!state.isEditable || ready.isPublishing) return
+                // Чужой рецепт публиковать нечего: сначала появляется своя копия.
+                if (!state.isEditable || state.isCopiedOnChange || ready.isPublishing) return
                 if (state.title.isBlank()) {
                     news(RecipeDetailNews.ShowSnackbar("Введите название рецепта перед публикацией"))
                     return
@@ -394,8 +427,10 @@ class RecipeDetailUpdate :
                             fallbackCostMinor = r.estimatedCost.amountMinor,
                             originalRecipe = r,
                             originalMealRecord = rec,
+                            copyId = event.copyId,
+                            ownCopyId = event.ownCopyId,
                             content = RecipeDetailState.Content.Ready(),
-                        )
+                        ).withLoadedDraft()
                     }
                 } else if (rec != null) {
                     val factor = if (rec.weightGrams > 0.0) 100.0 / rec.weightGrams else 1.0
@@ -465,6 +500,8 @@ class RecipeDetailUpdate :
 
             is RecipeDetailEvent.Internal.Saved -> {
                 val saved = event.recipe
+                val isUnpublished = event.copiedFrom == null && state.recipeId == saved.id &&
+                    state.visibility == ContentVisibility.PUBLIC && saved.visibility != ContentVisibility.PUBLIC
                 state {
                     copy(
                         recipeId = saved.id,
@@ -477,20 +514,28 @@ class RecipeDetailUpdate :
                         dietTags = saved.tags,
                         extraTags = saved.extraTags,
                         tagInput = "",
-                        imageId = saved.imageId,
+                        // Ещё не отправленное фото новее того, что вернулось с рецептом.
+                        imageId = imageId?.takeIf { it.isPendingUpload } ?: saved.imageId,
+                        ownCopyId = null,
                         originalMealRecord = event.updatedMealRecord ?: originalMealRecord,
                         content = RecipeDetailState.Content.Ready(),
-                    )
+                    ).withLoadedDraft()
+                }
+                val message = when {
+                    event.copiedFrom != null -> "Сохранена ваша копия. Оригинал не изменился"
+                    isUnpublished -> "Изменения сохранены. Рецепт снят с публикации"
+                    event.updatedMealRecord != null -> "Изменения сохранены"
+                    else -> "Рецепт сохранён"
                 }
                 if (event.updatedMealRecord != null) {
                     news(
                         RecipeDetailNews.DiaryEntryUpdated(event.updatedMealRecord),
-                        RecipeDetailNews.ShowSnackbar("Изменения сохранены"),
+                        RecipeDetailNews.ShowSnackbar(message),
                     )
                 } else {
                     news(
                         RecipeDetailNews.SavedAndUpdated(saved.id),
-                        RecipeDetailNews.ShowSnackbar("Рецепт сохранён"),
+                        RecipeDetailNews.ShowSnackbar(message),
                     )
                 }
             }
@@ -543,10 +588,11 @@ class RecipeDetailUpdate :
                         tagInput = "",
                         imageId = forked.imageId,
                         originalRecipe = forked,
+                        ownCopyId = null,
                         content = RecipeDetailState.Content.Ready(),
-                    )
+                    ).withLoadedDraft()
                 }
-                news(RecipeDetailNews.ShowSnackbar("Рецепт добавлен в «Избранное» для редактирования"))
+                news(RecipeDetailNews.ShowSnackbar("Ваша копия добавлена в «Избранное»"))
             }
 
             is RecipeDetailEvent.Internal.AddedToDiary -> {
@@ -581,6 +627,29 @@ class RecipeDetailUpdate :
             }
         }
     }
+
+    private fun saveCommand(state: RecipeDetailState, recipe: Recipe, copiedFrom: RecipeId?) =
+        RecipeDetailCommand.Save(
+            isCreateMode = state.recipeId == null,
+            isOwnedByUser = state.isOwnedByCurrentUser,
+            recipe = recipe,
+            portionGrams = state.portionGrams,
+            mealType = state.targetMealType,
+            originalMealRecord = state.originalMealRecord,
+            isFavorite = state.isFavorite,
+            copiedFrom = copiedFrom,
+        )
+
+    private fun copyOf(state: RecipeDetailState, draft: Recipe, originId: RecipeId) =
+        draft.asOwnCopy(state.copyId ?: RecipeId(""), state.currentUserId, source = originId)
+
+    private fun isCardChanged(state: RecipeDetailState): Boolean {
+        if (state.recipeId == null) return true
+        val shown = state.loadedDraft ?: return false
+        return !buildDraftRecipe(state).hasSameContentAs(shown)
+    }
+
+    private fun RecipeDetailState.withLoadedDraft(): RecipeDetailState = copy(loadedDraft = buildDraftRecipe(this))
 
     private inline fun NextBuilder<RecipeDetailState, RecipeDetailCommand, RecipeDetailNews>.ifEditable(
         transform: RecipeDetailState.() -> RecipeDetailState,

@@ -53,6 +53,14 @@ data class RecipeDetailUiState(
     val photo: PhotoRef? = null,
     /** Карточка, фото которой пользователь может менять; null, если менять нельзя. */
     val photoTarget: PhotoTarget? = null,
+    /** Что произойдёт с рецептом при изменении; null, если пояснять нечего. */
+    val ownershipNotice: String? = null,
+    /** Чужой рецепт из поиска можно скопировать себе кнопкой. */
+    val canMakeOwnCopy: Boolean = false,
+    /** У открытого чужого рецепта уже есть копия пользователя. */
+    val hasOwnCopy: Boolean = false,
+    /** Чужой рецепт публиковать нечего. */
+    val canPublish: Boolean = true,
     /** Новая карточка получает фото после первого сохранения. */
     val isPhotoAvailableAfterSave: Boolean = false,
     val selectedMealType: MealType = MealType.LUNCH,
