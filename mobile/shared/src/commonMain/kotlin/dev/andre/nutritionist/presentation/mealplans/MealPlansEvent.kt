@@ -9,6 +9,7 @@ import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
+import kotlinx.datetime.LocalDate
 
 /** Данные, загружаемые при открытии экрана и повторном поиске. */
 data class MealPlansSnapshot(
@@ -72,7 +73,11 @@ sealed interface MealPlansEvent {
         data class DeleteClicked(val planId: MealPlanTemplateId) : Ui
         data object DeleteConfirmed : Ui
         data class SubscribeToPlanClicked(val planId: MealPlanTemplateId) : Ui
-        data class ApplyPlanDayClicked(val planId: MealPlanTemplateId, val dayNumber: Int = 1) : Ui
+        data class ApplyToDatesClicked(val planId: MealPlanTemplateId) : Ui
+        data class ApplyDateToggled(val date: LocalDate) : Ui
+        /** Дата из системного календаря: он отдаёт полночь по UTC. */
+        data class ApplyDatePicked(val utcEpochMs: Long) : Ui
+        data object ApplyDatesConfirmed : Ui
 
         data class PublishRecipeClicked(val recipeId: RecipeId) : Ui
         data class ForkRecipeClicked(val recipeId: RecipeId) : Ui

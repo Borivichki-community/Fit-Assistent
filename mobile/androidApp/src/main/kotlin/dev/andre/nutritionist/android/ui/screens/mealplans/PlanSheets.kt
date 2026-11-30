@@ -43,6 +43,13 @@ import dev.andre.nutritionist.android.ui.screens.AddMealBottomSheet
 import dev.andre.nutritionist.presentation.addmeal.AddMealEvent
 import dev.andre.nutritionist.presentation.addmeal.AddMealUiState
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 /** Нижние шторки и диалог подтверждения экрана планов. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,9 +94,63 @@ fun PlanSheets(
             is PlanSheetUiModel.Menu -> PlanMenuSheet(sheet, onEvent)
             is PlanSheetUiModel.Settings -> PlanSettingsSheet(sheet, isSubmitting, onEvent)
             is PlanSheetUiModel.AddDish -> PlanAddDishSheet(sheet, isSubmitting, onEvent)
+            is PlanSheetUiModel.ApplyDates -> ApplyDatesSheet(sheet, isSubmitting, onEvent)
             is PlanSheetUiModel.AddOptions,
             is PlanSheetUiModel.ConfirmDelete,
             -> Unit
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun ApplyDatesSheet(
+    sheet: PlanSheetUiModel.ApplyDates,
+    isSubmitting: Boolean,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    var showCalendar by remember { mutableStateOf(false) }
+    SheetColumn(sheet.title) {
+        Text(
+            text = sheet.hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            sheet.days.forEach { day ->
+                FitChoiceChip(
+                    label = day.label,
+                    selected = day.isSelected,
+                    onClick = { onEvent(MealPlansEvent.Ui.ApplyDateToggled(day.date)) },
+                    modifier = Modifier.testTag("apply_date_${day.date}"),
+                )
+            }
+        }
+        SecondaryAction(
+            label = stringResource(R.string.add_to_diary_pick_date),
+            onClick = { showCalendar = true },
+        )
+        PrimaryAction(stringResource(R.string.add_to_diary_confirm), enabled = sheet.canConfirm && !isSubmitting) {
+            onEvent(MealPlansEvent.Ui.ApplyDatesConfirmed)
+        }
+    }
+    if (showCalendar) {
+        val pickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showCalendar = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { onEvent(MealPlansEvent.Ui.ApplyDatePicked(it)) }
+                        showCalendar = false
+                    },
+                ) { Text(stringResource(R.string.common_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCalendar = false }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        ) {
+            DatePicker(state = pickerState)
         }
     }
 }
@@ -291,9 +352,9 @@ private fun EditPlanSheet(
 @Composable
 private fun PlanMenuSheet(sheet: PlanSheetUiModel.Menu, onEvent: (MealPlansEvent.Ui) -> Unit) {
     SheetColumn(sheet.title) {
-        if (sheet.canApplyDay) {
-            PrimaryAction(stringResource(R.string.plans_apply_day_format, sheet.selectedDay), enabled = true) {
-                onEvent(MealPlansEvent.Ui.ApplyPlanDayClicked(sheet.planId, sheet.selectedDay))
+        if (sheet.canApply) {
+            PrimaryAction(stringResource(R.string.plans_apply_dates), enabled = true) {
+                onEvent(MealPlansEvent.Ui.ApplyToDatesClicked(sheet.planId))
             }
         }
         if (sheet.canSetActive) {

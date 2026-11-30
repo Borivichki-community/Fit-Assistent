@@ -9,6 +9,7 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
+import kotlinx.datetime.LocalDate
 
 sealed interface MealPlansCommand {
     data class LoadAll(
@@ -44,7 +45,7 @@ sealed interface MealPlansCommand {
     data class SetActivePlan(val planId: MealPlanTemplateId?) : MealPlansCommand
     data class ToggleFavorite(val item: MealPlanItem) : MealPlansCommand
     data class SubscribeToPlan(val userId: UserId, val planId: MealPlanTemplateId) : MealPlansCommand
-    data class ApplyPlanDay(val plan: MealPlanTemplate, val dayNumber: Int) : MealPlansCommand
+    data class ApplyPlanToDates(val plan: MealPlanTemplate, val dates: List<LocalDate>) : MealPlansCommand
     data class PublishRecipe(val recipeId: RecipeId) : MealPlansCommand
     data class ForkRecipe(val recipeId: RecipeId) : MealPlansCommand
     data class LogRecipeToDiary(val recipe: Recipe) : MealPlansCommand

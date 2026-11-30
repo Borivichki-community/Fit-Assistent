@@ -22,8 +22,17 @@ import dev.andre.nutritionist.presentation.mappers.MealRecordUiMapper.toUiModel
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
 import kotlin.math.roundToInt
 import kotlin.time.Instant
+import dev.andre.nutritionist.presentation.formatters.DateFormatter
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
-class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
+class MealPlansUiStateMapper(
+    private val today: () -> LocalDate = { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
+) : UiStateMapper<MealPlansState, MealPlansUiState> {
 
     override fun map(state: MealPlansState): MealPlansUiState {
         val content = when (val c = state.content) {
@@ -230,7 +239,7 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
                     canEdit = state.isOwn(it),
                     isPublic = it.visibility == ContentVisibility.PUBLIC,
                     canSetActive = !state.clientPlansOnly && it.id != state.activePlanId,
-                    canApplyDay = !state.clientPlansOnly && it.itemsOfDay(state.selectedDay).isNotEmpty(),
+                    canApply = !state.clientPlansOnly && it.days.any { day -> day.items.isNotEmpty() },
                 )
             }
             MealPlansSheet.Settings -> plan?.let {
@@ -254,9 +263,37 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
                 )
             }
             is MealPlansSheet.AddOptions -> PlanSheetUiModel.AddOptions(sheet.slot, slotLabel(sheet.slot))
+            is MealPlansSheet.ApplyDates -> state.plans.firstOrNull { it.id == sheet.planId }
+                ?.let { applyDates(it, sheet.dates) }
             is MealPlansSheet.ConfirmDelete -> state.plans.firstOrNull { it.id == sheet.planId }
                 ?.let { PlanSheetUiModel.ConfirmDelete(it.title) }
         }
+    }
+
+    /** Две недели вперёд плюс даты, выбранные в календаре за их пределами. */
+    private fun applyDates(plan: MealPlanTemplate, selected: Set<LocalDate>): PlanSheetUiModel.ApplyDates {
+        val start = today()
+        val dates = (List(APPLY_DAYS_AHEAD) { start.plus(it, DateTimeUnit.DAY) } + selected).distinct().sorted()
+        val last = selected.maxOrNull()?.plus(plan.durationDays - 1, DateTimeUnit.DAY)
+        val hint = if (plan.durationDays > 1) {
+            val period = if (last == null) "" else " · по ${DateFormatter.formatDayMonth(last)}"
+            "План на ${plan.durationDays} дн.: выберите первый день$period"
+        } else {
+            "Можно отметить несколько дней"
+        }
+        return PlanSheetUiModel.ApplyDates(
+            title = plan.title,
+            hint = hint,
+            days = dates.map { date ->
+                val label = when (date) {
+                    start -> "Сегодня"
+                    start.plus(1, DateTimeUnit.DAY) -> "Завтра"
+                    else -> DateFormatter.formatWeekDayTitle(date)
+                }
+                ApplyDateUiModel(date, label, date in selected)
+            },
+            canConfirm = selected.isNotEmpty(),
+        )
     }
 
     private fun recipeOption(state: MealPlansState, recipe: Recipe): PlanRecipeOptionUiModel {
@@ -332,6 +369,7 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
     }
 
     private companion object {
+        const val APPLY_DAYS_AHEAD = 14
         const val PROTEIN_KCAL = 4.0
         const val FAT_KCAL = 9.0
         const val CARB_KCAL = 4.0

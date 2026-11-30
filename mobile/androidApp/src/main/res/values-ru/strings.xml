@@ -438,8 +438,7 @@
     <string name="plans_macros">Макронутриенты (Б/Ж/У)</string>
     <string name="plans_total_cost">Общая стоимость блюд: %1$s</string>
     <string name="plans_add_dish">Добавить блюдо</string>
-    <string name="plans_apply_day">Добавить день в дневник</string>
-    <string name="plans_apply_day_format">Добавить день %1$d в дневник</string>
+    <string name="plans_apply_dates">Применить в дневнике</string>
     <string name="plans_settings">Настройки плана</string>
     <string name="plans_edit">Изменить план</string>
     <string name="plans_menu">Действия с планом</string>

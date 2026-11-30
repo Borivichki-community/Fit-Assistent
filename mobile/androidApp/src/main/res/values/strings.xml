@@ -438,8 +438,7 @@
     <string name="plans_macros">Macros (P/F/C)</string>
     <string name="plans_total_cost">Total dish cost: %1$s</string>
     <string name="plans_add_dish">Add dish</string>
-    <string name="plans_apply_day">Add this day to the diary</string>
-    <string name="plans_apply_day_format">Add day %1$d to the diary</string>
+    <string name="plans_apply_dates">Add to the diary on dates</string>
     <string name="plans_settings">Plan settings</string>
     <string name="plans_edit">Edit plan</string>
     <string name="plans_menu">Plan actions</string>
