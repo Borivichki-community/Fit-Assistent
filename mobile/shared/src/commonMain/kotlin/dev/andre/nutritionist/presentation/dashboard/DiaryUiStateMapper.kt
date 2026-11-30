@@ -2,12 +2,16 @@ package dev.andre.nutritionist.presentation.dashboard
 
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.presentation.formatters.DateFormatter
+import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter
 import dev.andre.nutritionist.presentation.model.ActivePlanChipUiModel
 import dev.andre.nutritionist.presentation.model.DiaryMealSectionUiModel
-import kotlinx.datetime.TimeZone
+import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlin.time.Clock
+import kotlinx.datetime.TimeZone
 
 class DiaryUiStateMapper(
     private val nowProvider: () -> Long = { Clock.System.now().toEpochMilliseconds() },
@@ -54,6 +58,9 @@ class DiaryUiStateMapper(
                 caloriesLabel = NutritionFormatter.formatCalories(slotCalories.toDouble()),
                 entries = slotEntries,
                 isExpanded = state.expandedMeals.contains(mealType),
+                summaryLabel = slotEntries
+                    .takeIf { it.isNotEmpty() && mealType in state.expandedMeals }
+                    ?.let(::slotSummary),
             )
         }
 
@@ -75,6 +82,17 @@ class DiaryUiStateMapper(
             showCompleteProfileBanner = state.showCompleteProfileBanner,
             content = uiContent,
         )
+    }
+
+    private fun slotSummary(entries: List<MealRecordUiModel>): String {
+        val total = entries.fold(NutritionFacts.ZERO) { acc, entry -> acc + entry.nutrition }
+        val prices = entries.mapNotNull { it.cost }
+        // Часть цен неизвестна — сумма помечается как приблизительная.
+        val cost = prices.takeIf { it.isNotEmpty() }?.let { known ->
+            val sum = MoneyFormatter.format(Money.fromMinor(known.sumOf { it.amountMinor }))
+            if (known.size < entries.size) "≈ $sum" else sum
+        }
+        return NutritionFormatter.formatSlotSummary(total, cost)
     }
 
     private fun MealType.toSlotTitle(): String = when (this) {

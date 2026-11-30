@@ -3,6 +3,8 @@ package dev.andre.nutritionist.presentation.model
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.SyncStatus
 
 data class MealRecordUiModel(
@@ -31,4 +33,7 @@ data class MealRecordUiModel(
     val portionsLabel: String = "",
     val portionWeight: Double? = null,
     val canScalePortions: Boolean = false,
+    /** Числа для суммы по слоту; готовые строки для показа лежат выше. */
+    val nutrition: NutritionFacts = NutritionFacts.ZERO,
+    val cost: Money? = null,
 )

@@ -56,14 +56,6 @@ fun PlanMealSection(
             canDelete = canEdit,
             showEmptyBreakfastCard = false,
         )
-        section.summaryLabel?.let { summary ->
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("plan_summary_${meal.type.name}"),
-            )
-        }
         if (canEdit && meal.isExpanded) {
             AddDishRow(
                 label = section.addLabel,

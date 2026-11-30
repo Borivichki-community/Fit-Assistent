@@ -233,6 +233,23 @@ fun MealSectionCard(
                 }
             }
         }
+        meal.summaryLabel?.let { summary ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
+            ) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .testTag("slot_summary_${meal.type.name}"),
+                )
+            }
+        }
         if (showEmptyBreakfastCard && meal.isExpanded && meal.type == MealType.BREAKFAST && meal.entries.isEmpty()) {
             EmptyBreakfastCard(
                 onGenerate = onGenerateBreakfast,

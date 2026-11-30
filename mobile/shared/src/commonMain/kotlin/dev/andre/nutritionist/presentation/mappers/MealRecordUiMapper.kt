@@ -65,6 +65,8 @@ object MealRecordUiMapper {
             canScalePortions = weightGrams.isFinite() && weightGrams > 0.0 &&
                 (sourceType == EntrySourceType.PRODUCT || sourceType == EntrySourceType.RECIPE && !sourceId.isNullOrBlank()),
             portionsLabel = "Порций: ${NutritionFormatter.formatMacroValue(portions)}",
+            nutrition = nutrition,
+            cost = cost,
         )
     }
 

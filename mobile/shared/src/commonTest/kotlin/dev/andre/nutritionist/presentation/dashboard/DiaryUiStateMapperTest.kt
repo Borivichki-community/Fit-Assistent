@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.ConsumedNutrition
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.NutritionGoal
 import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.presentation.mappers.DailyNutritionUiMapper.toUiModel
@@ -24,6 +25,39 @@ class DiaryUiStateMapperTest {
         nowProvider = { satNov7Ms },
         timeZone = TimeZone.UTC,
     )
+
+    @Test
+    fun `expanded slot shows totals and marks an incomplete price`() {
+        fun entry(id: String, calories: Double, cost: Money?) = MealRecordUiModel(
+            id = MealRecordId(id),
+            mealType = MealType.LUNCH,
+            mealTypeLabel = "Обед",
+            title = id,
+            weightLabel = "100 г",
+            caloriesLabel = "",
+            proteinsLabel = "",
+            fatsLabel = "",
+            carbsLabel = "",
+            macrosLabel = "",
+            costLabel = null,
+            syncStatus = SyncStatus.SYNCED,
+            syncStatusLabel = "",
+            timeLabel = "",
+            nutrition = NutritionFacts(calories, 10.0, 5.0, 20.0),
+            cost = cost,
+        )
+        val state = DiaryState(
+            selectedDateEpochMs = satNov7Ms,
+            items = listOf(entry("soup", 200.0, Money.fromMinor(9_000L)), entry("bread", 100.0, null)),
+            expandedMeals = setOf(MealType.LUNCH),
+        )
+
+        val summary = requireNotNull(mapper.map(state).mealSections[1].summaryLabel)
+
+        assertTrue("300" in summary && "≈ 90 ₽" in summary, summary)
+        val collapsed = mapper.map(state.copy(expandedMeals = emptySet())).mealSections
+        assertTrue(collapsed.all { it.summaryLabel == null })
+    }
 
     @Test
     fun `map formats calendar week, monthYear, weekNumber and four meal sections from state`() {
