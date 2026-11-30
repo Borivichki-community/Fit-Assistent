@@ -179,6 +179,8 @@ class MealPlansCommandsFlowHandler(
                                         ),
                                         favoriteIds = favorites,
                                         isFromCache = loadedPlans.isFromCache,
+                                        isInitialPlanMissing = command.initialPlanId != null && selectedPlan == null &&
+                                            plansResult.getOrNull().orEmpty().none { it.id == command.initialPlanId },
                                     ),
                                 )
                             }

@@ -17,6 +17,10 @@ enum class ContentVisibility {
     PUBLIC,
 }
 
+/** Карточку видит только автор: ссылка на неё у других не откроется. */
+val ContentVisibility.isHiddenFromOthers: Boolean
+    get() = this == ContentVisibility.PRIVATE || this == ContentVisibility.UNSPECIFIED
+
 data class RecipeIngredient(
     val id: RecipeIngredientId = RecipeIngredientId(""),
     val productId: ProductId? = null,

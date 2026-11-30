@@ -356,7 +356,12 @@
     <string name="publications_trust_title">Заявка на доверенный профиль</string>
     <string name="publications_trust_message">О себе (необязательно)</string>
     <string name="publications_trust_send">Отправить</string>
-    <string name="detail_share_hint">Отправить блюдо читаемым текстом или в формате JSON.</string>
+    <string name="detail_share_hint">Отправить ссылкой, читаемым текстом или в формате JSON.</string>
+    <string name="detail_share_link">Ссылкой</string>
+    <string name="detail_share_open">Открыть в приложении: %1$s</string>
+    <string name="share_link_private">Пока карточка не опубликована, эта ссылка откроется только у вас.</string>
+    <string name="card_link_unknown">Ссылка не распознана</string>
+    <string name="profile_share">Поделиться профилем</string>
     <string name="detail_share_text">Текстом</string>
     <string name="detail_share_json">JSON</string>
     <string name="detail_delete_from_diary">Удалить блюдо из дневника</string>

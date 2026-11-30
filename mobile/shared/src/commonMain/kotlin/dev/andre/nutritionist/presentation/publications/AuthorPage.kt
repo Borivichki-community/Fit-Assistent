@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.publications
 
+import dev.andre.nutritionist.domain.model.CardLink
+import dev.andre.nutritionist.presentation.model.LinkShare
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.core.kotea.UiStateMapper
@@ -221,6 +223,7 @@ data class AuthorPageUiState(val content: Content = Content.Loading) {
             val recipes: List<PublicationItemUiModel>,
             val products: List<PublicationItemUiModel>,
             val avatar: PhotoRef? = null,
+            val share: LinkShare? = null,
         ) : Content
 
         data class Error(val message: String) : Content
@@ -252,6 +255,10 @@ class AuthorPageUiStateMapper : UiStateMapper<AuthorPageState, AuthorPageUiState
                     recipes = c.publications.recipes.map { PublicationItemMapper.map(it, state.copying?.key) },
                     products = c.publications.products.map { PublicationItemMapper.map(it, state.copying?.key) },
                     avatar = profile.avatarImageId?.let { PhotoRef(PhotoKind.AVATAR, it) },
+                    share = LinkShare(
+                        subject = AuthorNameFormatter.format(profile.userId, profile.displayName),
+                        link = CardLink.OfProfile(profile.userId),
+                    ).takeIf { it.link.isOnServer },
                 )
             }
         },

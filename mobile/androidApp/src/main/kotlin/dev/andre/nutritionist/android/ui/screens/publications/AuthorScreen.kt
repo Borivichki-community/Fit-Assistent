@@ -23,6 +23,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.testTag
+import dev.andre.nutritionist.android.ui.dialogs.ShareLinkDialog
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -172,6 +178,14 @@ private fun AuthorCard(content: AuthorPageUiState.Content.Success, onEvent: (Aut
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            content.share?.let { share ->
+                var isSharing by remember(share) { mutableStateOf(false) }
+                OutlinedButton(
+                    onClick = { isSharing = true },
+                    modifier = Modifier.fillMaxWidth().testTag("author_share"),
+                ) { Text(stringResource(R.string.profile_share)) }
+                if (isSharing) ShareLinkDialog(share = share, onDismiss = { isSharing = false })
             }
             content.followLabel?.let { label ->
                 Button(

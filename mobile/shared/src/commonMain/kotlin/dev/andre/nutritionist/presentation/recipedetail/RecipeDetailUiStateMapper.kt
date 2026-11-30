@@ -2,7 +2,9 @@ package dev.andre.nutritionist.presentation.recipedetail
 
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
+import dev.andre.nutritionist.domain.model.CardLink
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.isHiddenFromOthers
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.PhotoKind
@@ -125,6 +127,8 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
                     components = draft.ingredients.map { ing -> DishShareFormatter.Component(ing.name, ing.weightGrams) },
                     nutritionPer100g = draft.nutrition,
                     totalWeightGrams = totalWeight,
+                    link = state.recipeId?.let { id -> CardLink.OfRecipe(id) },
+                    isLinkPrivate = state.visibility.isHiddenFromOthers,
                     costLabel = draft.estimatedCost.takeIf { cost -> cost.amountMinor > 0L }
                         ?.let { cost -> MoneyFormatter.format(cost) },
                 )

@@ -2,7 +2,10 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.AccessMode
+import dev.andre.nutritionist.domain.model.CardLink
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.isHiddenFromOthers
+import dev.andre.nutritionist.presentation.model.LinkShare
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealPlanItem
@@ -101,6 +104,9 @@ class MealPlansUiStateMapper(
             planId = plan.id,
             isActive = plan.id in state.activePlanIds,
             canEdit = state.isOwn(plan),
+            share = CardLink.OfPlan(plan.id)
+                .takeIf { it.isOnServer }
+                ?.let { LinkShare(plan.title, it, plan.visibility.isHiddenFromOthers) },
         )
     }
 

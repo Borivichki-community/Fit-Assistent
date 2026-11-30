@@ -356,7 +356,12 @@
     <string name="publications_trust_title">Request a trusted profile</string>
     <string name="publications_trust_message">About you (optional)</string>
     <string name="publications_trust_send">Send</string>
-    <string name="detail_share_hint">Send the dish as readable text or as JSON.</string>
+    <string name="detail_share_hint">Send a link, readable text or JSON.</string>
+    <string name="detail_share_link">As a link</string>
+    <string name="detail_share_open">Open in the app: %1$s</string>
+    <string name="share_link_private">Only you can open this link until the card is published.</string>
+    <string name="card_link_unknown">The link is not recognised</string>
+    <string name="profile_share">Share profile</string>
     <string name="detail_share_text">As text</string>
     <string name="detail_share_json">As JSON</string>
     <string name="detail_delete_from_diary">Remove from diary</string>
