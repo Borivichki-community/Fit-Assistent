@@ -36,10 +36,10 @@ object InboxTextFormatter {
                 if (own) "Вы открыли дневник тренеру" else "Клиент открыл дневник"
             CoachingEventType.DIARY_ACCESS_REVOKED ->
                 if (own) "Вы закрыли дневник от тренера" else "Клиент закрыл дневник"
-            CoachingEventType.PLAN_PROPOSED -> if (own) "Рацион отправлен клиенту" else "Тренер предложил рацион"
-            CoachingEventType.PLAN_ACCEPTED -> if (own) "Вы приняли рацион" else "Клиент принял рацион"
-            CoachingEventType.PLAN_DECLINED -> if (own) "Вы отклонили рацион" else "Клиент отклонил рацион"
-            CoachingEventType.PLAN_CANCELLED -> if (own) "Вы отозвали рацион" else "Тренер отозвал рацион"
+            CoachingEventType.PLAN_PROPOSED -> if (own) "План отправлен клиенту" else "Тренер предложил план"
+            CoachingEventType.PLAN_ACCEPTED -> if (own) "Вы приняли план" else "Клиент принял план"
+            CoachingEventType.PLAN_DECLINED -> if (own) "Вы отклонили план" else "Клиент отклонил план"
+            CoachingEventType.PLAN_CANCELLED -> if (own) "Вы отозвали план" else "Тренер отозвал план"
             CoachingEventType.FEEDBACK_PUBLISHED -> if (own) "Замечание отправлено" else "Замечание тренера"
             CoachingEventType.UNSPECIFIED -> "Уведомление"
         }

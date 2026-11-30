@@ -6,7 +6,7 @@ import dev.andre.nutritionist.domain.model.PlanAssignmentId
 import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.datetime.LocalDate
 
-/** Рационы тренера глазами клиента: предложения, принятые рационы и права доступа. */
+/** Планы тренера глазами клиента: предложения, принятые рационы и права доступа. */
 data class AssignedPlansState(
     val userId: UserId = UserId(""),
     val today: LocalDate = LocalDate(1970, 1, 1),

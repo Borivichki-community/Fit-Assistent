@@ -90,7 +90,7 @@ class AssignedPlansUpdate :
                 state { copy(busy = busy - event.id) }
                 news(
                     AssignedPlansNews.ShowSnackbar(
-                        if (event.accepted) "Рацион принят: он доступен и без сети" else "Предложение отклонено",
+                        if (event.accepted) "План принят: он доступен и без сети" else "Предложение отклонено",
                     ),
                 )
                 commands(AssignedPlansCommand.Refresh(state.userId))

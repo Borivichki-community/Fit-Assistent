@@ -176,8 +176,8 @@ class CoachingScreensTest {
         }
 
         composeRule.onNodeWithText("Сушка · день 3 из 7").assertIsDisplayed()
-        composeRule.onNodeWithText("Назначить рацион").performClick()
-        composeRule.onNodeWithText("Одобрить рацион за день").performClick()
+        composeRule.onNodeWithText("Назначить план").performClick()
+        composeRule.onNodeWithText("Одобрить план за день").performClick()
         assertEquals(listOf(ClientDiaryEvent.Ui.OpenAssign, ClientDiaryEvent.Ui.ApproveDay), events)
     }
 

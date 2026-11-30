@@ -101,7 +101,7 @@ class ClientDiaryFlowTest {
         )
 
         val command = assertIs<ClientDiaryCommand.SendFeedback>(first.commands.single())
-        assertEquals("Рацион за 2 декабря одобрен", command.text)
+        assertEquals("План за 2 декабря одобрен", command.text)
         assertEquals(first.commands, retried.commands)
     }
 

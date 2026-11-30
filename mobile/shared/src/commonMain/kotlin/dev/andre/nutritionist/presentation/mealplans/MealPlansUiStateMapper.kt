@@ -73,8 +73,8 @@ class MealPlansUiStateMapper : UiStateMapper<MealPlansState, MealPlansUiState> {
 
     private fun header(state: MealPlansState, plan: MealPlanTemplate?): PlanHeaderUiModel {
         if (plan == null) {
-            val title = if (state.clientPlansOnly) "Рационы клиентов" else "Мои планы"
-            return PlanHeaderUiModel(title = title, subtitle = "Создайте первый рацион")
+            val title = if (state.clientPlansOnly) "Планы клиентов" else "Мои планы"
+            return PlanHeaderUiModel(title = title, subtitle = "Создайте первый план")
         }
         val description = plan.description?.takeIf { it.isNotBlank() }
         val subtitle = when {

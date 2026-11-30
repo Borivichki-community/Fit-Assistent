@@ -169,9 +169,9 @@ class ClientDiaryUiStateMapper(
         )
     }
 
-    /** Принятый рацион, действующий в выбранный день, иначе состояние назначений. */
+    /** Принятый план, действующий в выбранный день, иначе состояние назначений. */
     private fun planLabel(state: ClientDiaryState): String {
-        val assignments = state.client.overview.assignments ?: return "Рационы не загрузились"
+        val assignments = state.client.overview.assignments ?: return "Планы не загрузились"
         val current = assignments
             .filter { it.status == PlanAssignmentStatus.ACCEPTED }
             .firstNotNullOfOrNull { assignment ->
@@ -180,8 +180,8 @@ class ClientDiaryUiStateMapper(
         return when {
             current != null ->
                 "${current.first.plan.title} · день ${current.second} из ${current.first.plan.durationDays}"
-            assignments.any { it.status == PlanAssignmentStatus.PROPOSED } -> "Рацион ждёт ответа клиента"
-            else -> "Рацион на этот день не назначен"
+            assignments.any { it.status == PlanAssignmentStatus.PROPOSED } -> "План ждёт ответа клиента"
+            else -> "План на этот день не назначен"
         }
     }
 

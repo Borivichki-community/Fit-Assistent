@@ -46,7 +46,7 @@ import dev.andre.nutritionist.presentation.assignedplans.AssignedPlansUiState
 import dev.andre.nutritionist.presentation.assignedplans.EntitlementUi
 import dev.andre.nutritionist.presentation.assignedplans.PlanProposalUi
 
-/** Рационы тренера у клиента: ответ на предложения, перенос дней в дневник и права доступа. */
+/** Планы тренера у клиента: ответ на предложения, перенос дней в дневник и права доступа. */
 @Composable
 fun AssignedPlansScreen(
     state: AssignedPlansUiState,
