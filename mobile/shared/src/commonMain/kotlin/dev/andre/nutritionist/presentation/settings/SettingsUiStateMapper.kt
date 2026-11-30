@@ -21,7 +21,10 @@ class SettingsUiStateMapper : UiStateMapper<SettingsState, SettingsUiState> {
                     VisibilityState.Unavailable -> VisibilityUiModel.Unavailable
                     is VisibilityState.Loaded -> VisibilityUiModel.Loaded(
                         isOpen = visibility.profile.isOpen,
-                        followersLabel = CountFormatter.followers(visibility.profile.followersCount),
+                        followersLabel = listOfNotNull(
+                            CountFormatter.followers(visibility.profile.followersCount),
+                            "отправится при появлении сети".takeIf { visibility.profile.isPending },
+                        ).joinToString(" · "),
                     )
                 },
                 regionLabel = DefaultRegions.resolveName(state.profile?.regionId, state.regions),

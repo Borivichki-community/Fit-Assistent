@@ -14,4 +14,7 @@ interface SocialRepository {
     ): Result<PublicProfile>
 
     suspend fun setFollow(authorId: UserId, follow: Boolean): Result<PublicProfile>
+
+    /** Отправляет видимость профиля, изменённую без связи. */
+    suspend fun syncPendingVisibility(): Result<Unit> = Result.success(Unit)
 }

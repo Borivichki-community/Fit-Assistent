@@ -2,6 +2,7 @@ package dev.andre.nutritionist.domain.settings
 
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.UserId
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -26,4 +27,14 @@ data class AppSettings(
     val inboxSeenAt: Map<String, Long> = emptyMap(),
     /** Системный запрос разрешения на уведомления уже показывали: повторно после входа не спрашиваем. */
     val notificationPermissionAsked: Boolean = false,
+    /** Видимость своего профиля, чтобы настройки показывали и меняли её без связи. */
+    val profileVisibility: SavedVisibility? = null,
+)
+
+/** [isPending] — изменение ещё не отправлено на сервер. */
+data class SavedVisibility(
+    val userId: UserId,
+    val isOpen: Boolean,
+    val followersCount: Long,
+    val isPending: Boolean = false,
 )

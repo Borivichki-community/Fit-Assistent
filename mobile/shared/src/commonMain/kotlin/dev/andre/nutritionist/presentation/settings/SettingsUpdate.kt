@@ -100,7 +100,12 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
                 if (previous != null && previous.isOpen != event.profile.isOpen) {
                     news(
                         SettingsNews.ShowMessage(
-                            if (event.profile.isOpen) "Профиль открыт" else "Профиль закрыт для подписок и копирования",
+                            when {
+                                event.profile.isPending ->
+                                    "Нет связи: изменение отправится позже, пока профиль виден по-прежнему"
+                                event.profile.isOpen -> "Профиль открыт"
+                                else -> "Профиль закрыт для подписок и копирования"
+                            },
                         ),
                     )
                 }

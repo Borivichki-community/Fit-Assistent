@@ -20,6 +20,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
+import io.grpc.StatusException
+import io.grpc.StatusRuntimeException
 
 /** Android-реализация социальных методов ProfileService с бинарным Protobuf-кодированием. */
 class AndroidSocialGrpcServiceClient(
@@ -29,8 +31,14 @@ class AndroidSocialGrpcServiceClient(
     override suspend fun getPublicProfiles(request: GetPublicProfilesRequest): GetPublicProfilesResponse =
         call(getPublicProfilesMethod, request)
 
-    override suspend fun updatePublicProfile(request: UpdatePublicProfileRequest): PublicProfileProto =
+    /** Ошибка приходит доменной, чтобы отсутствие связи отличалось от отказа сервера. */
+    override suspend fun updatePublicProfile(request: UpdatePublicProfileRequest): PublicProfileProto = try {
         call(updatePublicProfileMethod, request)
+    } catch (e: StatusException) {
+        throw GrpcErrorMapper.map(e)
+    } catch (e: StatusRuntimeException) {
+        throw GrpcErrorMapper.map(e)
+    }
 
     override suspend fun setFollow(request: SetFollowRequest): PublicProfileProto = call(setFollowMethod, request)
 
