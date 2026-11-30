@@ -167,6 +167,7 @@ class DiaryRepositoryImpl(
                     val pendingLocal = ownRecords(owner, fromEpochMs, toEpochMs)
                         .filter { it.syncStatus == SyncStatus.PENDING && it.id.raw !in deletedIds }
                     val filteredRemote = remoteRecords.filterNot { it.id.raw in deletedIds }
+                    if (owner != null) keepForOffline(owner, filteredRemote)
                     val mergedById = LinkedHashMap<String, MealRecord>(filteredRemote.size + pendingLocal.size)
                     for (record in filteredRemote) {
                         mergedById[record.id.raw] = record
@@ -299,6 +300,19 @@ class DiaryRepositoryImpl(
             if (currentOwner() != owner) return
             claim(owner, remote.getOrDefault(emptyList()).map { it.id.raw })
             from = until.plus(1, DateTimeUnit.DAY)
+        }
+    }
+
+    /**
+     * Сохраняет присланные сервером записи, чтобы аналитика и дневник видели их без сети.
+     * Локальные правки и удаления, ещё не дошедшие до сервера, не перезаписываются.
+     */
+    private suspend fun keepForOffline(owner: String, remoteRecords: List<MealRecord>) {
+        for (record in remoteRecords) {
+            val local = dao.getById(owner, record.id.raw)
+            if (local == null || (!local.isDeleted && local.syncStatus == SyncStatus.SYNCED.name)) {
+                dao.insert(record.copy(syncStatus = SyncStatus.SYNCED).toEntity(owner))
+            }
         }
     }
 
