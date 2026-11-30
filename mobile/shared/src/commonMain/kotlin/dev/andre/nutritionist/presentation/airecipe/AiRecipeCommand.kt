@@ -3,10 +3,15 @@ package dev.andre.nutritionist.presentation.airecipe
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import kotlinx.datetime.LocalDate
 
 sealed interface AiRecipeCommand {
     data class Generate(val prompt: AiRecipePrompt, val excludedTitles: List<String> = emptyList()) : AiRecipeCommand
     data class AddRecipeToDiary(val recipe: Recipe, val mealType: MealType, val dateEpochMs: Long) : AiRecipeCommand
     data class AddRecipeToPlan(val recipe: Recipe, val placement: MealPlanPlacement) : AiRecipeCommand
+    data class RegenerateDay(val prompt: AiRecipePrompt, val day: Int, val excludedTitles: List<String>) : AiRecipeCommand
+    data class AddPlanToDiary(val days: List<PlannedDay>) : AiRecipeCommand
     data object Cancel : AiRecipeCommand
 }
+
+data class PlannedDay(val date: LocalDate, val meals: List<Recipe>)

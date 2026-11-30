@@ -45,6 +45,8 @@ import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeEvent.Ui
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeUiState
 import dev.andre.nutritionist.presentation.airecipe.AiRecipeUiState.Content
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 
 private val ResultBackdrop = Color(0xA6000000)
 private val ResultSheetBg: Color @Composable get() = AiPalette.sheet
@@ -242,17 +244,38 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         c.notice?.let { AiTemplateNotice(it) }
-                        c.days.forEach { (day, meals) -> AiPlanDayCard(day = day, meals = meals) }
+                        c.days.forEachIndexed { index, day ->
+                            AiPlanDayCard(
+                                index = index,
+                                day = day,
+                                enabled = !c.isBusy,
+                                onRegenerate = { onEvent(Ui.PlanDayRegenerateClicked(index)) },
+                                onRemove = { meal -> onEvent(Ui.PlanMealRemoved(index, meal)) },
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = { onEvent(Ui.AddPlanToDiaryClicked) },
+                        enabled = c.canAdd,
+                        modifier = Modifier.fillMaxWidth().height(50.dp).testTag("ai_plan_add"),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ResultMint,
+                            contentColor = AiPalette.onAccent,
+                        ),
+                    ) {
+                        Text(c.addLabel, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     OutlinedButton(
                         onClick = { onEvent(Ui.RegenerateClicked) },
+                        enabled = !c.isBusy,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, ResultMint.copy(alpha = 0.35f)),
                     ) {
                         Icon(FitIcons.Sparkle, contentDescription = null, tint = ResultMint, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Перегенерировать", color = ResultMint, fontWeight = FontWeight.Bold)
+                        Text("Перегенерировать всё", color = ResultMint, fontWeight = FontWeight.Bold)
                     }
                 }
                 is Content.Error -> {
@@ -308,7 +331,13 @@ private fun AiTemplateNotice(text: String) {
 }
 
 @Composable
-private fun AiPlanDayCard(day: String, meals: List<String>) {
+private fun AiPlanDayCard(
+    index: Int,
+    day: AiRecipeUiState.PlanDay,
+    enabled: Boolean,
+    onRegenerate: () -> Unit,
+    onRemove: (Int) -> Unit,
+) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier = Modifier
@@ -317,16 +346,44 @@ private fun AiPlanDayCard(day: String, meals: List<String>) {
             .background(ResultCardBg)
             .border(1.dp, ResultOutline, shape)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(day, color = ResultMint, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-        meals.forEach { meal ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                day.label,
+                color = ResultMint,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(
+                onClick = onRegenerate,
+                enabled = enabled,
+                modifier = Modifier.testTag("ai_plan_replace_$index"),
+            ) {
+                Text(if (day.isRegenerating) "Подбираем…" else "Заменить", color = ResultMint, fontSize = 12.sp)
+            }
+        }
+        if (day.meals.isEmpty()) Text("Блюд нет", color = AiPalette.muted, fontSize = 13.sp)
+        day.meals.forEachIndexed { meal, label ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Box(Modifier.size(6.dp).background(ResultMint, CircleShape))
-                Text(meal, color = AiPalette.title, fontSize = 14.sp, lineHeight = 18.sp)
+                Text(label, color = AiPalette.title, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                IconButton(
+                    onClick = { onRemove(meal) },
+                    enabled = enabled,
+                    modifier = Modifier.testTag("ai_plan_remove_${index}_$meal"),
+                ) {
+                    Icon(
+                        FitIcons.Close,
+                        contentDescription = "Убрать блюдо",
+                        tint = AiPalette.muted,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
             }
         }
     }

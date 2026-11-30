@@ -4,6 +4,12 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 enum class AiPlanPeriod(val days: Int) { DAY(1), WEEK(7) }
 enum class AiNutritionField(val label: String) {
@@ -20,6 +26,8 @@ data class AiRecipePrompt(
     val fitRemaining: Boolean = true,
     val manualNutrition: Map<AiNutritionField, String> = emptyMap(),
     val planPeriod: AiPlanPeriod? = null,
+    /** Даты меню, выбранные в календаре; пусто — подряд по длине периода. */
+    val planDates: List<LocalDate> = emptyList(),
 ) {
     private val automaticNutrition: NutritionFacts
         get() = if (fitRemaining && remainingNutrition.calories > 0) {
@@ -51,6 +59,9 @@ data class AiRecipePrompt(
 
         /** Совпадает с ограничением `excluded_titles` в recipe-ai-service. */
         const val MAX_EXCLUDED_TITLES = 50
+
+        /** Каждый день — отдельный запрос к ИИ, поэтому за раз не больше недели. */
+        const val MAX_PLAN_DAYS = 7
         const val MAX_SUPPORTED_BUDGET_RUB = 10_000_000
         private const val REMAINDER_SHARE_PER_SLOT = 0.25
     }
@@ -64,13 +75,33 @@ data class AiRecipeState(
     /** Не null, когда блюдо генерируется для слота плана, а не для дневника. */
     val planTarget: MealPlanPlacement? = null,
 ) {
+    fun startDate(timeZone: TimeZone): LocalDate =
+        Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
+
+    /** Даты, для которых будет составлено меню; пусто вне генерации меню. */
+    fun planDates(timeZone: TimeZone): List<LocalDate> {
+        val period = prompt.planPeriod ?: return emptyList()
+        return prompt.planDates.ifEmpty {
+            List(period.days) { startDate(timeZone).plus(it, DateTimeUnit.DAY) }
+        }
+    }
+
     sealed interface Content {
         data object Configuring : Content
         data class Generating(val phaseText: String, val progress: Float) : Content
         /** [isTemplate]: ИИ не ответил, и сервер прислал шаблонное блюдо из справочника. */
         data class Success(val recipe: Recipe, val isSaving: Boolean = false, val isTemplate: Boolean = false) : Content
         /** [templateDays]: номера дней (с единицы), для которых пришёл шаблон вместо ответа ИИ. */
-        data class PlanSuccess(val days: List<List<Recipe>>, val templateDays: List<Int> = emptyList()) : Content
+        data class PlanSuccess(
+            val days: List<List<Recipe>>,
+            val templateDays: List<Int> = emptyList(),
+            /** Дата каждого дня из [days]. */
+            val dates: List<LocalDate> = emptyList(),
+            val regeneratingDay: Int? = null,
+            val isSaving: Boolean = false,
+        ) : Content {
+            val isBusy: Boolean get() = regeneratingDay != null || isSaving
+        }
         data class Error(val message: String) : Content
     }
 }

@@ -30,6 +30,25 @@ class AiRecipeScreenTest {
         compose.onNodeWithContentDescription("Подбор").assertIsDisplayed()
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "65%")).assertIsDisplayed()
     }
+    @Test fun menuResultReplacesDaysRemovesDishesAndAdds() {
+        val events = mutableListOf<AiRecipeEvent.Ui>()
+        val content = AiRecipeUiState.Content.PlanSuccess(
+            days = listOf(AiRecipeUiState.PlanDay("Пн, 30 ноября", listOf("Обед: Суп"), isRegenerating = false)),
+            addLabel = "Добавить в дневник (1)",
+            canAdd = true,
+        )
+        compose.setContent { AiRecipeScreen(AiRecipeUiState("На день", content)) { events.add(it) } }
+        compose.onNodeWithText("Пн, 30 ноября").assertIsDisplayed()
+        listOf("ai_plan_replace_0", "ai_plan_remove_0_0", "ai_plan_add").forEach { compose.onNodeWithTag(it).performClick() }
+        assertEquals(
+            listOf(
+                AiRecipeEvent.Ui.PlanDayRegenerateClicked(0),
+                AiRecipeEvent.Ui.PlanMealRemoved(0, 0),
+                AiRecipeEvent.Ui.AddPlanToDiaryClicked,
+            ),
+            events,
+        )
+    }
     @Test fun resultActions() {
         val events = mutableListOf<AiRecipeEvent.Ui>()
         val content = AiRecipeUiState.Content.Success("Каша","","400 ккал",emptyList(),emptyList(),"","Добавить в обед",true)

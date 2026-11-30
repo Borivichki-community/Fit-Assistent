@@ -1,0 +1,175 @@
+package dev.andre.nutritionist.presentation.airecipe
+
+import dev.andre.nutritionist.domain.model.MealPlan
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.RecipeId
+import dev.andre.nutritionist.domain.model.TargetPeriod
+import dev.andre.nutritionist.domain.usecase.GenerateBudgetMenuUseCase
+import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
+import dev.andre.nutritionist.fake.FakeCatalogRepository
+import dev.andre.nutritionist.fake.FakeDiaryRepository
+import dev.andre.nutritionist.fake.FakeRecipeRepository
+import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+class AiMenuPlanTest {
+
+    private val update = AiRecipeUpdate(TimeZone.UTC)
+    private val mapper = AiRecipeUiStateMapper(TimeZone.UTC)
+    private val monday = LocalDate(2026, 11, 30)
+    private val tuesday = LocalDate(2026, 12, 1)
+    private val friday = LocalDate(2026, 12, 4)
+    private val start = AiRecipeState(
+        prompt = AiRecipePrompt(MealType.LUNCH, 2_000, planPeriod = AiPlanPeriod.DAY),
+        dateEpochMs = Instant.parse("2026-11-30T09:00:00Z").toEpochMilliseconds(),
+    )
+
+    private fun dish(title: String, meal: MealType = MealType.LUNCH) = Recipe(
+        id = RecipeId(title),
+        title = title,
+        mealType = meal,
+        totalWeightGrams = 200.0,
+        nutrition = NutritionFacts(100.0, 5.0, 5.0, 10.0),
+    )
+
+    private fun AiRecipeState.on(event: AiRecipeEvent): AiRecipeState = update.update(this, event).state ?: this
+
+    private fun result(vararg days: List<Recipe>) = start.copy(
+        content = AiRecipeState.Content.PlanSuccess(days.toList(), dates = listOf(monday, tuesday).take(days.size)),
+    )
+
+    private fun plan(state: AiRecipeState) = assertIs<AiRecipeState.Content.PlanSuccess>(state.content)
+
+    @Test
+    fun `calendar picks any days and sends them with the request`() {
+        val picked = start.on(AiRecipeEvent.Ui.PlanDateToggled(friday))
+
+        assertEquals(listOf(monday, friday), picked.planDates(TimeZone.UTC))
+        val configuring = assertIs<AiRecipeUiState.Content.Configuring>(mapper.map(picked).content)
+        assertEquals(listOf("Пн 30", "Пт 4"), configuring.dates.filter { it.selected }.map { it.label })
+        assertNull(configuring.preset)
+        assertEquals("Выбрано дней: 2", mapper.map(picked).slot)
+        assertEquals(AiPlanPeriod.DAY, assertIs<AiRecipeUiState.Content.Configuring>(mapper.map(start).content).preset)
+
+        val generating = update.update(picked, AiRecipeEvent.Ui.GenerateClicked)
+        val command = assertIs<AiRecipeCommand.Generate>(generating.commands.single())
+        assertEquals(listOf(monday, friday), command.prompt.planDates)
+
+        val done = requireNotNull(generating.state)
+            .on(AiRecipeEvent.Internal.PlanGenerated(listOf(listOf(dish("Каша")), listOf(dish("Суп")))))
+        assertEquals(listOf(monday, friday), plan(done).dates)
+    }
+
+    @Test
+    fun `last day stays selected and a week is the limit`() {
+        assertEquals(listOf(monday), start.on(AiRecipeEvent.Ui.PlanDateToggled(monday)).planDates(TimeZone.UTC))
+
+        val week = start.on(AiRecipeEvent.Ui.PlanPeriodChanged(AiPlanPeriod.WEEK))
+        val eighth = update.update(week, AiRecipeEvent.Ui.PlanDateToggled(LocalDate(2026, 12, 10)))
+
+        assertNull(eighth.state)
+        assertIs<AiRecipeNews.ShowSnackbar>(eighth.news.single())
+    }
+
+    @Test
+    fun `one day is replaced while the others stay`() {
+        val state = result(listOf(dish("Каша")), listOf(dish("Суп")))
+
+        val asked = update.update(state, AiRecipeEvent.Ui.PlanDayRegenerateClicked(1))
+        val command = assertIs<AiRecipeCommand.RegenerateDay>(asked.commands.single())
+        assertEquals(listOf("Каша", "Суп"), command.excludedTitles)
+        val busy = requireNotNull(asked.state)
+        assertTrue(update.update(busy, AiRecipeEvent.Ui.AddPlanToDiaryClicked).commands.isEmpty())
+
+        val replaced = busy.on(AiRecipeEvent.Internal.DayRegenerated(1, listOf(dish("Рагу")), isTemplate = true))
+
+        assertEquals(listOf("Каша", "Рагу"), plan(replaced).days.flatten().map { it.title })
+        assertEquals(listOf(2), plan(replaced).templateDays)
+        assertNull(plan(replaced).regeneratingDay)
+        val failed = busy.on(AiRecipeEvent.Internal.DayRegenerationFailed(RuntimeException("boom")))
+        assertEquals(listOf("Каша", "Суп"), plan(failed).days.flatten().map { it.title })
+    }
+
+    @Test
+    fun `removed dish is not added and an empty menu cannot be added`() {
+        val state = result(listOf(dish("Каша", MealType.BREAKFAST), dish("Суп")))
+
+        val trimmed = state.on(AiRecipeEvent.Ui.PlanMealRemoved(0, 0))
+        val command = update.update(trimmed, AiRecipeEvent.Ui.AddPlanToDiaryClicked).commands.single()
+
+        assertEquals(
+            listOf("Суп"),
+            assertIs<AiRecipeCommand.AddPlanToDiary>(command).days.single().meals.map { it.title },
+        )
+        val shown = assertIs<AiRecipeUiState.Content.PlanSuccess>(mapper.map(trimmed).content)
+        assertEquals("Добавить в дневник (1)", shown.addLabel)
+        assertEquals(listOf("Обед: Суп · 200 ккал"), shown.days.single().meals)
+
+        val empty = trimmed.on(AiRecipeEvent.Ui.PlanMealRemoved(0, 0))
+        assertTrue(update.update(empty, AiRecipeEvent.Ui.AddPlanToDiaryClicked).commands.isEmpty())
+    }
+
+    @Test
+    fun `menu is written on its dates and a failure keeps only the rest`() = runTest {
+        val diary = FakeDiaryRepository()
+        val dispatchers = TestCoroutineDispatchers()
+        val catalog = FakeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(FakeRecipeRepository(), catalog, dispatchers),
+            catalog,
+            LogRecipeToDiaryUseCase(diary, dispatchers),
+            timeZone = TimeZone.UTC,
+        )
+        val command = AiRecipeCommand.AddPlanToDiary(
+            listOf(PlannedDay(monday, listOf(dish("Каша"))), PlannedDay(tuesday, listOf(dish("Суп")))),
+        )
+        diary.failOnAddCallNumber = 2
+
+        val failed = handler.handle(flowOf<AiRecipeCommand>(command)).toList().single()
+
+        assertEquals(
+            listOf(emptyList(), listOf("Суп")),
+            assertIs<AiRecipeEvent.Internal.PlanSaveFailed>(failed).remaining.map { day -> day.map { it.title } },
+        )
+        val recorded = diary.addedRecords.single().recordedAt.toLocalDateTime(TimeZone.UTC)
+        assertEquals(monday to 12, recorded.date to recorded.hour)
+    }
+
+    @Test
+    fun `regeneration asks for one day only`() = runTest {
+        val recipes = FakeRecipeRepository().apply {
+            planToReturn = MealPlan("plan", TargetPeriod.DAY, listOf(dish("Рагу")), NutritionFacts.ZERO, Money.ZERO)
+        }
+        val dispatchers = TestCoroutineDispatchers()
+        val catalog = FakeCatalogRepository()
+        val handler = AiRecipeCommandsFlowHandler(
+            GenerateBudgetMenuUseCase(recipes, catalog, dispatchers),
+            catalog,
+            LogRecipeToDiaryUseCase(FakeDiaryRepository(), dispatchers),
+        )
+        val prompt = start.prompt.copy(planDates = listOf(monday, tuesday))
+
+        val event = handler
+            .handle(flowOf<AiRecipeCommand>(AiRecipeCommand.RegenerateDay(prompt, 1, listOf("Суп"))))
+            .toList()
+            .single()
+
+        assertEquals(1, assertIs<AiRecipeEvent.Internal.DayRegenerated>(event).day)
+        assertEquals(1, recipes.generateCallCount)
+        assertTrue("день 2 из 2" in recipes.requestedParams.single().userNote)
+    }
+}

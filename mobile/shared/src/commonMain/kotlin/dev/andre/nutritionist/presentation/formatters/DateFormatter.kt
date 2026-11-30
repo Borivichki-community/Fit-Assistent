@@ -38,6 +38,13 @@ object DateFormatter {
         }
     }
 
+    /** «Пн, 30 ноября». */
+    fun formatDate(date: LocalDate): String =
+        "${shortDayOfWeek(date.dayOfWeek)}, ${date.day} ${monthGenitive(date.month)}"
+
+    /** Короткая подпись дня для выбора дат: «Пн 30». */
+    fun formatDayChip(date: LocalDate): String = "${shortDayOfWeek(date.dayOfWeek)} ${date.day}"
+
     fun formatTime(
         epochMs: Long,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
