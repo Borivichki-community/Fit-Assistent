@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.android.work
 
 import android.content.Context
+import dev.andre.nutritionist.core.journal.EventJournal
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -57,6 +58,26 @@ class SyncDiaryWorker(
     private val progress: ProgressRepository by inject()
 
     override suspend fun doWork(): Result {
+        val result = try {
+            synchronize()
+        } catch (failure: CancellationException) {
+            EventJournal.write("work", "SyncDiaryWorker cancelled attempt=$runAttemptCount")
+            throw failure
+        } catch (failure: Exception) {
+            EventJournal.write("error", "SyncDiaryWorker failed on attempt $runAttemptCount: $failure")
+            throw failure
+        }
+        val name = when (result) {
+            is Result.Success -> "success"
+            is Result.Retry -> "retry"
+            is Result.Failure -> "failure"
+            else -> "finished"
+        }
+        EventJournal.write("work", "SyncDiaryWorker $name attempt=$runAttemptCount")
+        return result
+    }
+
+    private suspend fun synchronize(): Result {
         val diary = syncPendingEntries(
             mealRecordDao = mealRecordDao,
             diaryRemoteDataSource = diaryRemoteDataSource,

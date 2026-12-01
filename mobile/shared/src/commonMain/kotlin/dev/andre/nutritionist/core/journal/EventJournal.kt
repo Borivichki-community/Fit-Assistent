@@ -7,15 +7,24 @@ object EventJournal {
     @Volatile
     private var receiver: ((String) -> Unit)? = null
 
+    @Volatile
+    private var observer: ((tag: String, message: String) -> Unit)? = null
+
     fun connect(receiver: ((String) -> Unit)?) {
         this.receiver = receiver
     }
 
-    val isConnected: Boolean get() = receiver != null
+    /** Второй получатель тех же записей (статистика и отчёты о сбоях): видит тег и уже очищенный текст. */
+    fun observe(observer: ((tag: String, message: String) -> Unit)?) {
+        this.observer = observer
+    }
+
+    val isConnected: Boolean get() = receiver != null || observer != null
 
     fun write(tag: String, message: String) {
-        val target = receiver ?: return
-        target("$tag ${JournalRedactor.hide(message)}")
+        val hidden = JournalRedactor.hide(message)
+        receiver?.invoke("$tag $hidden")
+        observer?.invoke(tag, hidden)
     }
 }
 

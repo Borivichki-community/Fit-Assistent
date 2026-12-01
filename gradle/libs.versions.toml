@@ -31,6 +31,10 @@ sqlite-bundled = "2.7.1"
 turbine = "1.2.1"
 grpc = "1.69.0"
 grpc-kotlin = "1.5.0"
+firebase-bom = "35.2.0"
+tracer = "1.6.1"
+google-services = "4.6.0"
+firebase-crashlytics-plugin = "3.0.8"
 
 resilience4j = "2.3.0"
 logstash-logback-encoder = "8.1"
@@ -101,6 +105,10 @@ protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "p
 grpc-stub = { module = "io.grpc:grpc-stub", version.ref = "grpc" }
 grpc-protobuf-lite = { module = "io.grpc:grpc-protobuf-lite", version.ref = "grpc" }
 grpc-kotlin-stub = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpc-kotlin" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+tracer-crash-report = { module = "ru.ok.tracer:tracer-crash-report", version.ref = "tracer" }
 
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" }
@@ -166,6 +174,9 @@ kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 room = { id = "androidx.room", version.ref = "room" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+googleServices = { id = "com.google.gms.google-services", version.ref = "google-services" }
+tracer = { id = "ru.ok.tracer", version.ref = "tracer" }
+firebaseCrashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-plugin" }
 
 springBoot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 kotlinSpring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }

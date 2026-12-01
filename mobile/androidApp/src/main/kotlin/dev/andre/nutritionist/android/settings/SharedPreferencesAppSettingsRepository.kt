@@ -56,6 +56,7 @@ class SharedPreferencesAppSettingsRepository(
                 .toSet(),
             systemAlertsEnabled = preferences.getBoolean(KEY_ALERTS, defaults.systemAlertsEnabled),
             festiveEffectsEnabled = preferences.getBoolean(KEY_FESTIVE, defaults.festiveEffectsEnabled),
+            telemetryEnabled = preferences.getBoolean(KEY_TELEMETRY, defaults.telemetryEnabled),
             announcedNotificationKeys = preferences.getStringSet(KEY_ANNOUNCED, null).orEmpty().toSet(),
             notificationPermissionAsked = preferences.getBoolean(KEY_PERMISSION_ASKED, false),
             profileVisibility = preferences.getString(KEY_VISIBILITY_USER, null)?.let { userId ->
@@ -84,6 +85,7 @@ class SharedPreferencesAppSettingsRepository(
             .putStringSet(KEY_REMINDERS, settings.mealReminders.map { it.name }.toSet())
             .putBoolean(KEY_ALERTS, settings.systemAlertsEnabled)
             .putBoolean(KEY_FESTIVE, settings.festiveEffectsEnabled)
+            .putBoolean(KEY_TELEMETRY, settings.telemetryEnabled)
             .putStringSet(KEY_ANNOUNCED, settings.announcedNotificationKeys)
             .putBoolean(KEY_PERMISSION_ASKED, settings.notificationPermissionAsked)
             .putStringSet(
@@ -100,7 +102,7 @@ class SharedPreferencesAppSettingsRepository(
             .commit()
     }
 
-    private companion object {
+    companion object {
         const val FILE_NAME = "app_settings"
         const val KEY_ACTIVE_PLAN = "active_meal_plan_id"
         const val KEY_SHOWN_PLANS = "shown_meal_plan_ids"
@@ -110,6 +112,7 @@ class SharedPreferencesAppSettingsRepository(
         const val KEY_REMINDERS = "meal_reminders"
         const val KEY_ALERTS = "system_alerts"
         const val KEY_FESTIVE = "festive_effects"
+        const val KEY_TELEMETRY = "telemetry_enabled"
         const val KEY_ANNOUNCED = "announced_notifications"
         const val KEY_INBOX_SEEN = "inbox_seen_at"
         const val KEY_PERMISSION_ASKED = "notification_permission_asked"

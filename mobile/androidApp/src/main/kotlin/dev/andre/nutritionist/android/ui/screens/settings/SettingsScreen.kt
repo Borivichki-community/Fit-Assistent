@@ -177,6 +177,13 @@ private fun SettingsSections(
                 onCheckedChange = { onEvent(SettingsEvent.Ui.FestiveEffectsToggled(it)) },
                 modifier = Modifier.testTag("settings_festive"),
             )
+            FitSwitchRow(
+                title = stringResource(R.string.settings_telemetry),
+                subtitle = stringResource(R.string.settings_telemetry_desc),
+                checked = content.telemetry,
+                onCheckedChange = { onEvent(SettingsEvent.Ui.TelemetryToggled(it)) },
+                modifier = Modifier.testTag("settings_telemetry"),
+            )
             SettingsActionRow(
                 icon = FitIcons.Document,
                 title = stringResource(R.string.settings_journal),

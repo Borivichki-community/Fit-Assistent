@@ -1,4 +1,6 @@
 import java.util.Properties
+import org.gradle.api.NamedDomainObjectContainer
+import ru.ok.tracer.mapping_plugin.TracerConfig
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -9,6 +11,34 @@ plugins {
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
+    }
+}
+
+// Firebase подключается файлом google-services.json (см. docs/planning/firebase-setup.md); без него приложение собирается
+// и работает как прежде, а отчёты никуда не уходят.
+if (file("google-services.json").isFile) {
+    apply(plugin = libs.plugins.googleServices.get().pluginId)
+    apply(plugin = libs.plugins.firebaseCrashlytics.get().pluginId)
+}
+
+// Tracer: токены берутся в личном кабинете apptracer.ru. Без них плагин не подключается, SDK выключен.
+val tracerLocal = Properties()
+rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { tracerLocal.load(it) }
+fun tracerSetting(name: String): String =
+    providers.gradleProperty(name).orNull ?: tracerLocal.getProperty(name, "")
+val tracerPluginToken = tracerSetting("TRACER_PLUGIN_TOKEN")
+val tracerAppToken = tracerSetting("TRACER_APP_TOKEN")
+val isTracerConfigured = tracerPluginToken.isNotBlank() && tracerAppToken.isNotBlank()
+if (isTracerConfigured) {
+    apply(plugin = libs.plugins.tracer.get().pluginId)
+    extensions.configure<NamedDomainObjectContainer<TracerConfig>>("tracer") {
+        maybeCreate("defaultConfig").apply {
+            pluginToken = tracerPluginToken
+            appToken = tracerAppToken
+            // Отладочные сборки не сжимаются, файл соответствия имён им не нужен.
+            uploadMapping = false
+        }
+        maybeCreate("release").apply { uploadMapping = true }
     }
 }
 dependencies {
@@ -29,6 +59,12 @@ dependencies {
     implementation(libs.kotlinx.datetime)
     implementation(libs.appauth)
     implementation(libs.androidx.security.crypto)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
+    // Tracer (VK/RuStore): сбои и ANR без сервисов Google; включается токенами, см. docs/planning/firebase-setup.md
+    implementation(libs.tracer.crash.report)
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
@@ -64,6 +100,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appAuthRedirectScheme"] = "com.budgetntr.fitassistant"
         buildConfigField("String", "CARD_LINK_DOMAIN", "\"${cardLinkDomain}\"")
+        buildConfigField("boolean", "TRACER_ENABLED", isTracerConfigured.toString())
         // Зарезервированный адрес .invalid не существует: без домена https-ссылки не перехватываются.
         manifestPlaceholders["cardLinkHost"] = cardLinkDomain.ifBlank { "cards.fitassistant.invalid" }
     }
