@@ -17,6 +17,7 @@ import dev.andre.nutritionist.android.notifications.NotificationChannelKind
 import dev.andre.nutritionist.android.notifications.SystemNotifier
 import dev.andre.nutritionist.domain.notification.AnnouncementPlan
 import dev.andre.nutritionist.domain.repository.SocialRepository
+import dev.andre.nutritionist.core.journal.EventJournal
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.domain.usecase.GetNotificationsUseCase
 import dev.andre.nutritionist.presentation.notifications.NotificationTextFormatter
@@ -66,6 +67,7 @@ class NotificationsWorker(
         settingsRepository.update {
             it.copy(announcedNotificationKeys = plan.stillAnnounced + shown.map { item -> item.key })
         }
+        EventJournal.write("work", "NotificationsWorker success shown=${shown.size}")
         return Result.success()
     }
 

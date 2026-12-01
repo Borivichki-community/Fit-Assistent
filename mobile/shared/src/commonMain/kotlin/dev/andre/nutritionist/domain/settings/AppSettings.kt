@@ -31,6 +31,8 @@ data class AppSettings(
     val profileVisibility: SavedVisibility? = null,
     /** Гирлянда при запуске и снег в новогодний сезон. */
     val festiveEffectsEnabled: Boolean = true,
+    /** Анонимная статистика и отчёты о сбоях в Firebase: имена экранов и вызовов, без содержимого записей. */
+    val telemetryEnabled: Boolean = true,
 )
 
 /** [isPending] — изменение ещё не отправлено на сервер. */

@@ -649,6 +649,8 @@
     <string name="crash_report_hint">New Year decorations are switched off (you can turn them on in Settings). Copy the report and send it to the developer.</string>
     <string name="crash_report_copy">Copy</string>
     <string name="crash_report_continue">Continue</string>
+    <string name="settings_telemetry">Usage statistics and crash reports</string>
+    <string name="settings_telemetry_desc">Anonymous: which screens and actions, how server calls end, why the app crashed. Dish names, weights and profile data are not sent</string>
     <string name="settings_journal">Developer log</string>
     <string name="settings_journal_desc">Send a file with recent actions and errors. It may contain dish and entry names; passwords, tokens and e-mail addresses are hidden</string>
     <string name="settings_journal_share">Send the log</string>
