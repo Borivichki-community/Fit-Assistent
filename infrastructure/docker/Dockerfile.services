@@ -20,7 +20,10 @@ ARG SERVICES
 RUN --mount=type=cache,target=/root/.gradle,sharing=locked \
     set -eu; \
     tasks=""; \
-    for service in $SERVICES; do tasks="$tasks :backend:$service:bootJar"; done; \
+    for service in $SERVICES; do \
+        tasks="$tasks :backend:$service:bootJar"; \
+        rm -rf "backend/$service/build/libs"; \
+    done; \
     ./gradlew \
     --no-daemon \
     --parallel \
@@ -30,7 +33,10 @@ RUN --mount=type=cache,target=/root/.gradle,sharing=locked \
     "-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" \
     $tasks; \
     mkdir -p /out; \
-    for service in $SERVICES; do cp backend/$service/build/libs/*.jar /out/$service.jar; done
+    for service in $SERVICES; do \
+        jar="$(ls backend/$service/build/libs/*.jar | grep -v -- '-plain.jar$')"; \
+        cp "$jar" "/out/$service.jar"; \
+    done
 
 # ── Runtime Stage ─────────────────────────────────────────────────────────────
 FROM azul/zulu-openjdk:21-jre@sha256:c7cc727a2b13c7018f238c2e113f72fa7744fed8143321ecbb5b6c0d1193ff53 AS runtime
