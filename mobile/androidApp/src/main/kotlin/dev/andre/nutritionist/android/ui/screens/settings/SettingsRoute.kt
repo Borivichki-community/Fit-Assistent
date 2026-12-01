@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andre.nutritionist.android.diagnostics.JournalExporter
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.auth.AuthConfig
 import dev.andre.nutritionist.android.auth.AuthRepository
@@ -50,6 +51,8 @@ fun SettingsRoute(
     // Путь к готовому отчёту переживает пересоздание экрана, пока открыт системный выбор файла.
     var pendingExport by rememberSaveable { mutableStateOf<String?>(null) }
     val noBrowserMessage = stringResource(R.string.link_open_failed)
+    val journalFailedMessage = stringResource(R.string.settings_journal_failed)
+    val journalTitle = stringResource(R.string.settings_journal_share)
 
     val saveFile = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf"),
@@ -99,6 +102,9 @@ fun SettingsRoute(
                         pendingExport = report.path
                         saveFile.launch(news.document.fileName)
                     }
+                }
+                SettingsNews.ShareJournal -> launch {
+                    if (!JournalExporter.share(context, journalTitle)) snackbarHostState.showSnackbar(journalFailedMessage)
                 }
                 is SettingsNews.ApplyLanguage ->
                     context.findActivity()?.let { AppLocale.apply(it, news.language) }
