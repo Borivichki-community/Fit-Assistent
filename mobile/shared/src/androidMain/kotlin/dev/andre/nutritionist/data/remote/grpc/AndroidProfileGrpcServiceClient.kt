@@ -13,6 +13,8 @@ import com.google.protobuf.CodedOutputStream
 import io.grpc.CallOptions
 import io.grpc.ManagedChannel
 import io.grpc.MethodDescriptor
+import io.grpc.StatusException
+import io.grpc.StatusRuntimeException
 import io.grpc.stub.ClientCalls
 import io.grpc.stub.StreamObserver
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -32,12 +34,19 @@ class AndroidProfileGrpcServiceClient(
     private val channel: ManagedChannel,
 ) : ProfileGrpcServiceClient {
 
-    override suspend fun getProfile(request: GetProfileRequest): ProfileProto {
-        return channel.unaryCall(getProfileMethod, request)
-    }
+    override suspend fun getProfile(request: GetProfileRequest): ProfileProto =
+        withDomainErrors { channel.unaryCall(getProfileMethod, request) }
 
-    override suspend fun updateProfile(request: UpdateProfileRequest): ProfileProto {
-        return channel.unaryCall(updateProfileMethod, request)
+    override suspend fun updateProfile(request: UpdateProfileRequest): ProfileProto =
+        withDomainErrors { channel.unaryCall(updateProfileMethod, request) }
+
+    /** Без перевода в доменные ошибки «профиля ещё нет» и «нет связи» неотличимы от поломки. */
+    private suspend fun <T> withDomainErrors(call: suspend () -> T): T = try {
+        call()
+    } catch (failure: StatusRuntimeException) {
+        throw GrpcErrorMapper.map(failure)
+    } catch (failure: StatusException) {
+        throw GrpcErrorMapper.map(failure)
     }
 
     companion object {
