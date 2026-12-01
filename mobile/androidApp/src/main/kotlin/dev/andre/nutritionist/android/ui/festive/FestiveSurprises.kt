@@ -3,13 +3,8 @@ package dev.andre.nutritionist.android.ui.festive
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,8 +45,7 @@ private val hatRed = Color(0xFFE0434F)
 private val trim = Color(0xFFF4F9FF)
 private val trimEdge = Color(0xFFA9C6E6)
 private val gold = Color(0xFFFFC23D)
-private const val SWAY_DEGREES = 7f
-private const val KICK_DEGREES = 32f
+private const val KICK_DEGREES = 28f
 private const val REACT_EVERY_MILLIS = 4_000L
 
 /** Общие новогодние эффекты: сюрприз просит снегопад, а слой снега его показывает. */
@@ -163,7 +157,7 @@ private fun rememberWish(): () -> Unit {
     }
 }
 
-/** Лёгкое покачивание; нажатие даёт толчок, который плавно затухает. */
+/** Нажатие, на которое сюрприз ответил, качает его; постоянной анимации нет. */
 @Composable
 private fun Swinging(
     description: String,
@@ -172,12 +166,6 @@ private fun Swinging(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val sway = rememberInfiniteTransition(label = "sway").animateFloat(
-        initialValue = -SWAY_DEGREES,
-        targetValue = SWAY_DEGREES,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1_700), RepeatMode.Reverse),
-        label = "sway",
-    )
     val kick = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     Box(
@@ -186,14 +174,14 @@ private fun Swinging(
                 if (onClick()) {
                     scope.launch {
                         kick.snapTo(KICK_DEGREES)
-                        kick.animateTo(0f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessLow))
+                        kick.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow))
                     }
                 }
             }
             // Угол читается только при отрисовке слоя: покачивание не пересобирает экран.
             .graphicsLayer {
                 transformOrigin = pivot
-                rotationZ = sway.value + kick.value
+                rotationZ = kick.value
             }
             .semantics { contentDescription = description },
     ) {

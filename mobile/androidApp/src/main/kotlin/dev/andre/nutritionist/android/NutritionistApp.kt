@@ -3,6 +3,7 @@ package dev.andre.nutritionist.android
 import dev.andre.nutritionist.android.work.NotificationsWorker
 import android.app.Application
 import dev.andre.nutritionist.android.auth.AuthRepository
+import dev.andre.nutritionist.android.diagnostics.LastCrash
 import dev.andre.nutritionist.android.di.androidAppModule
 import dev.andre.nutritionist.di.initKoin
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ class NutritionistApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        keepLastCrash()
         if (GlobalContext.getOrNull() == null) {
             initKoin {
                 androidContext(this@NutritionistApp)
@@ -32,6 +34,15 @@ class NutritionistApp : Application() {
         installCrashReports()
         // WorkManager недоступен в части unit-тестов, а запуск приложения от него не зависит.
         runCatching { NotificationsWorker.schedule(this) }
+    }
+
+    /** Ставится первым: отчёт сохраняется, даже если падает сама сборка зависимостей. */
+    private fun keepLastCrash() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { LastCrash.save(this, error) }
+            previous?.uncaughtException(thread, error)
+        }
     }
 
     /** Падение сохраняется на устройстве и отправляется при следующем запуске. */
