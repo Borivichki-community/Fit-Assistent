@@ -2,13 +2,8 @@ package dev.andre.nutritionist.android.ui.festive
 
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,7 +45,7 @@ private val hatRed = Color(0xFFE0434F)
 private val trim = Color(0xFFF4F9FF)
 private val trimEdge = Color(0xFFA9C6E6)
 private val gold = Color(0xFFFFC23D)
-private const val SWAY_DEGREES = 7f
+private const val SWAY_DEGREES = 16f
 private const val KICK_DEGREES = 32f
 
 /** Общие новогодние эффекты: сюрприз просит снегопад, а слой снега его показывает. */
@@ -91,11 +87,14 @@ fun FestiveHatCorner(modifier: Modifier = Modifier, content: @Composable () -> U
 /** Ёлочный шар на нитке: качается, а после нажатия желает что-нибудь весёлое. */
 @Composable
 fun FestiveBauble(modifier: Modifier = Modifier) {
-    if (LocalFestive.current == null) return
+    val festive = LocalFestive.current ?: return
     val wish = rememberWish()
     Swinging(
         description = stringResource(R.string.festive_surprise),
-        onClick = wish,
+        onClick = {
+            festive.startSnowStorm()
+            wish()
+        },
         pivot = TransformOrigin(0.5f, 0f),
         modifier = modifier.testTag("festive_bauble"),
     ) {
@@ -119,11 +118,14 @@ fun FestiveBauble(modifier: Modifier = Modifier) {
 /** Новогодний значок (подарок, ёлка): сначала считает дни до Нового года, потом желает весёлое. */
 @Composable
 fun FestiveEmoji(emoji: String, modifier: Modifier = Modifier) {
-    if (LocalFestive.current == null) return
+    val festive = LocalFestive.current ?: return
     val wish = rememberWish()
     Swinging(
         description = stringResource(R.string.festive_surprise),
-        onClick = wish,
+        onClick = {
+            festive.startSnowStorm()
+            wish()
+        },
         pivot = TransformOrigin(0.5f, 1f),
         modifier = modifier.testTag("festive_emoji"),
     ) {
@@ -160,13 +162,12 @@ private fun Swinging(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val sway = rememberInfiniteTransition(label = "sway").animateFloat(
-        initialValue = -SWAY_DEGREES,
-        targetValue = SWAY_DEGREES,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1_700), RepeatMode.Reverse),
-        label = "sway",
-    )
+    // Качается, когда появляется и когда нажали, а потом замирает: постоянной анимации нет.
     val kick = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        kick.snapTo(SWAY_DEGREES)
+        kick.animateTo(0f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessVeryLow))
+    }
     val scope = rememberCoroutineScope()
     Box(
         modifier = modifier
@@ -180,7 +181,7 @@ private fun Swinging(
             // Угол читается только при отрисовке слоя: покачивание не пересобирает экран.
             .graphicsLayer {
                 transformOrigin = pivot
-                rotationZ = sway.value + kick.value
+                rotationZ = kick.value
             }
             .semantics { contentDescription = description },
     ) {
