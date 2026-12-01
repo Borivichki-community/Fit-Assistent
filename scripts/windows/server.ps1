@@ -28,9 +28,8 @@ function PrepareChart($stage,$commit,$ip) {
     $res = New-Item "$chart/resources" -ItemType Directory
     $apps = @(Get-ChildItem infrastructure/k8s/apps -Directory | Where-Object { Test-Path "$($_.FullName)/deployment.yaml" })
     Copy-Item infrastructure/k8s/recipe/envoy-client-tls.patch.yaml "$chart/envoy-client-tls.patch.yaml"
-    $images = @{}
+    $images = Get-ServiceImages @($apps | ForEach-Object { $_.Name })
     foreach ($app in $apps) {
-        $images[$app.Name] = "$($app.Name):dev-$commit"
         $dir = New-Item "$res/$($app.Name)" -ItemType Directory
         Copy-Item "$($app.FullName)/*.yaml" $dir
     }
@@ -44,6 +43,7 @@ function PrepareChart($stage,$commit,$ip) {
     [IO.File]::WriteAllText("$stage/values.json",($values | ConvertTo-Json -Depth 12))
     return $images
 }
+. "$PSScriptRoot/service-images.ps1"
 Set-Location $source
 $stage = Join-Path ([IO.Path]::GetTempPath()) ("fitassistant-"+[guid]::NewGuid())
 $lock = New-Object Threading.Mutex($false,'Local\FitAssistantDevServer')
@@ -162,13 +162,9 @@ try {
             $bootstrap = @('upgrade','--install') + $chartArgs + @('--create-namespace','--set','bootstrap=true','--set-string','revision=bootstrap','--wait=hookOnly')
             Invoke-DevHelm @bootstrap
         }
-        foreach ($svc in $images.Keys) {
-            Write-Host "Building and loading $svc at $commit"
-            if (!(Test-DevCommand docker @('image','inspect',$images[$svc]))) {
-                Run docker @('build','-f','infrastructure/docker/Dockerfile.service','--build-arg',"SERVICE_NAME=$svc",'-t',$images[$svc],'.')
-            }
-            Run kind @('load','docker-image',$images[$svc],'--name',$cluster)
-        }
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        Publish-ServiceImages $images $cluster $node
+        Write-Host ("Images are ready in {0:n1} min." -f $timer.Elapsed.TotalMinutes)
         if (!$old -or $old.revision -eq 'bootstrap') {
             Invoke-DevKubectl -n $ns rollout status statefulset/postgres --timeout=20m
             Invoke-DevKubectl -n $ns rollout status deployment/kafka --timeout=10m
