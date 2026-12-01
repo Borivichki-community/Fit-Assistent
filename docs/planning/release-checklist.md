@@ -28,3 +28,8 @@
   пересоздаются с потерей данных. До релиза: убрать `fallbackToDestructiveMigration` в `AndroidDatabaseBuilder`,
   вернуть миграции Room, на сервере менять только новыми changeset, убрать правило MVP из `AGENTS.md`.
 - [ ] Если в релизной сборке включить сжатие кода, сохранять файл соответствия имён, иначе стек в отчётах об ошибках не прочитать.
+- [ ] **Firebase (статистика и сбои)**: завести проект и положить `google-services.json`, см. [firebase-setup.md](firebase-setup.md).
+  Перед релизом назвать Firebase в политике конфиденциальности и показать выбор при первом запуске (сейчас отправка
+  включена, а выключатель есть в «Настройки → Статистика и отчёты о сбоях»). Для релизной сборки с сжатием кода
+  плагин Crashlytics сам загружает файл соответствия имён.
+- [ ] **Tracer**: завести проект на apptracer.ru и вписать `TRACER_PLUGIN_TOKEN` и `TRACER_APP_TOKEN` в `local.properties`, см. [firebase-setup.md](firebase-setup.md). Для iOS: Firebase iOS и/или Tracer iOS через тот же `TelemetryClient`.
