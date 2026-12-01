@@ -515,7 +515,7 @@
     <string name="settings_language_note">Часть подписей пока только на русском</string>
     <string name="settings_theme">Тема оформления</string>
     <string name="settings_festive">Новогоднее оформление</string>
-    <string name="settings_festive_desc">Гирлянда и снеговик при запуске, снег и сюрпризы с 1 декабря по 14 января</string>
+    <string name="settings_festive_desc">Гирлянда при запуске и снег с 1 декабря по 14 января</string>
     <string name="settings_username">Имя пользователя</string>
     <string name="settings_username_hint">Задаётся при регистрации; без него вас находят по почте</string>
     <string name="settings_export">Экспорт данных</string>
@@ -645,8 +645,4 @@
         <item>Селёдка под шубой одобряет вашу норму белка 🐟</item>
         <item>Прогулка под снегом засчитывается дважды: за шаги и за настроение ❄️</item>
     </string-array>
-    <string name="crash_report_title">Приложение недавно закрылось с ошибкой</string>
-    <string name="crash_report_hint">Новогоднее оформление выключено (его можно включить в настройках). Скопируйте отчёт и пришлите разработчику.</string>
-    <string name="crash_report_copy">Скопировать</string>
-    <string name="crash_report_continue">Продолжить</string>
 </resources>

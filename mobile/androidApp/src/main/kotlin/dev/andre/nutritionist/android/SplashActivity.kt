@@ -1,8 +1,6 @@
 package dev.andre.nutritionist.android
 
 import android.annotation.SuppressLint
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -16,14 +14,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import dev.andre.nutritionist.android.auth.AuthRepository
-import dev.andre.nutritionist.android.diagnostics.LastCrash
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import dev.andre.nutritionist.domain.settings.showsFestiveDecor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
@@ -41,11 +37,6 @@ class SplashActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
-        // После падения украшения выключаются: приложение должно открыться, а вернуть их можно в настройках.
-        val crashed = LastCrash.read(this) != null
-        if (crashed && settingsRepository.settings.value.festiveEffectsEnabled) {
-            runBlocking { settingsRepository.update { it.copy(festiveEffectsEnabled = false) } }
-        }
         if (settingsRepository.settings.value.showsFestiveDecor()) {
             showGarland()
             showSnowman()
@@ -177,28 +168,8 @@ class SplashActivity : ComponentActivity() {
                 runCatching { authRepository.isAuthenticated() }.getOrDefault(defaultValue = false)
             }
             delay(splashDuration)
-            val report = LastCrash.read(this@SplashActivity)
-            if (report == null) navigateToMain(isAuth) else showCrashReport(report) { navigateToMain(isAuth) }
+            navigateToMain(isAuth)
         }
-    }
-
-    /** Отчёт о прошлом падении: его можно скопировать и переслать. */
-    private fun showCrashReport(report: String, onClose: () -> Unit) {
-        val close = {
-            LastCrash.forget(this)
-            onClose()
-        }
-        android.app.AlertDialog.Builder(this)
-            .setTitle(R.string.crash_report_title)
-            .setMessage(getString(R.string.crash_report_hint) + "\n\n" + report)
-            .setPositiveButton(R.string.crash_report_copy) { _, _ ->
-                val clipboard = getSystemService(ClipboardManager::class.java)
-                clipboard.setPrimaryClip(ClipData.newPlainText("crash", report))
-                close()
-            }
-            .setNegativeButton(R.string.crash_report_continue) { _, _ -> close() }
-            .setCancelable(false)
-            .show()
     }
 
     private fun navigateToMain(isAuth: Boolean) {
