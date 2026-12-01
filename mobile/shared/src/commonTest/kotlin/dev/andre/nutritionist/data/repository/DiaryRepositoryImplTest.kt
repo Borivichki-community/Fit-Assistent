@@ -14,6 +14,8 @@ import dev.andre.nutritionist.fake.FakeDiaryRemoteDataSource
 import dev.andre.nutritionist.fake.FakeMealRecordDao
 import dev.andre.nutritionist.fake.FakeSyncScheduler
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -26,6 +28,8 @@ private const val OWNER = "user-owner"
 
 class DiaryRepositoryImplTest {
 
+    // Планировщик общий у диспетчера и runTest: ожидание ответа сервера ограничено временем теста.
+    private val scheduler = TestCoroutineScheduler()
     private lateinit var dao: FakeMealRecordDao
     private lateinit var remoteDataSource: FakeDiaryRemoteDataSource
     private lateinit var syncScheduler: FakeSyncScheduler
@@ -37,7 +41,7 @@ class DiaryRepositoryImplTest {
         dao = FakeMealRecordDao()
         remoteDataSource = FakeDiaryRemoteDataSource()
         syncScheduler = FakeSyncScheduler()
-        dispatchers = TestCoroutineDispatchers()
+        dispatchers = TestCoroutineDispatchers(UnconfinedTestDispatcher(scheduler))
         repository = DiaryRepositoryImpl(
             dao = dao,
             remoteDataSource = remoteDataSource,
@@ -48,7 +52,7 @@ class DiaryRepositoryImplTest {
     }
 
     @Test
-    fun `addEntry happy path saves to Room as PENDING then updates to SYNCED on remote success`() = runTest {
+    fun `addEntry happy path saves to Room as PENDING then updates to SYNCED on remote success`() = runTest(scheduler) {
         val key = IdempotencyKey.generate()
         val record = createRecord(id = "rec-1", key = key)
 
@@ -71,7 +75,7 @@ class DiaryRepositoryImplTest {
     }
 
     @Test
-    fun `addEntry offline-first saves PENDING preserves idempotencyKey and schedules background sync`() = runTest {
+    fun `addEntry offline-first saves PENDING preserves idempotencyKey and schedules background sync`() = runTest(scheduler) {
         remoteDataSource.shouldFail = RuntimeException("Network timeout")
         val key = IdempotencyKey.generate()
         val record = createRecord(id = "rec-offline", key = key)
@@ -92,7 +96,22 @@ class DiaryRepositoryImplTest {
     }
 
     @Test
-    fun `syncPendingRecords resends PENDING records with SAME idempotencyKey and marks SYNCED`() = runTest {
+    fun `addEntry does not wait for a silent server and leaves the record PENDING for later sync`() = runTest(scheduler) {
+        remoteDataSource.isSilent = true
+        val key = IdempotencyKey.generate()
+
+        val result = repository.addEntry(createRecord(id = "rec-slow", key = key))
+
+        assertTrue(result.isSuccess)
+        assertEquals(SyncStatus.PENDING, result.getOrThrow().syncStatus)
+        assertEquals(1, syncScheduler.scheduleCallCount)
+        val inRoom = assertNotNull(dao.getById(OWNER, "rec-slow"))
+        assertEquals("PENDING", inRoom.syncStatus)
+        assertEquals(key.raw, inRoom.idempotencyKey)
+    }
+
+    @Test
+    fun `syncPendingRecords resends PENDING records with SAME idempotencyKey and marks SYNCED`() = runTest(scheduler) {
         // Prepare offline record in Room
         val key = IdempotencyKey.generate()
         remoteDataSource.shouldFail = RuntimeException("Network offline")
@@ -119,7 +138,7 @@ class DiaryRepositoryImplTest {
     }
 
     @Test
-    fun `observeDailyRecords emits Room changes reactively`() = runTest {
+    fun `observeDailyRecords emits Room changes reactively`() = runTest(scheduler) {
         val fromEpoch = 1700000000000L
         val toEpoch = 1700086400000L
 
@@ -141,7 +160,7 @@ class DiaryRepositoryImplTest {
     }
 
     @Test
-    fun `another account neither sees nor sends the records left on the device`() = runTest {
+    fun `another account neither sees nor sends the records left on the device`() = runTest(scheduler) {
         var account: UserId? = UserId(OWNER)
         val shared = DiaryRepositoryImpl(dao, remoteDataSource, dispatchers, { account }, syncScheduler)
         remoteDataSource.shouldFail = RuntimeException("Offline")
@@ -167,7 +186,7 @@ class DiaryRepositoryImplTest {
     }
 
     @Test
-    fun `reopening the diary claims the records the server confirms and requeues pending ones`() = runTest {
+    fun `reopening the diary claims the records the server confirms and requeues pending ones`() = runTest(scheduler) {
         remoteDataSource.shouldFail = RuntimeException("Offline")
         repository.addEntry(createRecord(id = "rec-waiting", key = IdempotencyKey.generate()))
         remoteDataSource.shouldFail = null

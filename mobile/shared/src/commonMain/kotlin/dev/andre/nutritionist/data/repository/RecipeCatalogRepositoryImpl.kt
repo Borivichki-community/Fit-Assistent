@@ -63,7 +63,13 @@ class RecipeCatalogRepositoryImpl(
                 return@withContext Result.success(local.toDomain())
             }
 
-            remoteDataSource.getRecipe(id)
+            // Рецепт, уже лежащий на устройстве, не ждёт молчащий сервер дольше пары секунд.
+            val remoteRecipe = if (local != null) {
+                sendWithoutWaiting { remoteDataSource.getRecipe(id) }
+            } else {
+                remoteDataSource.getRecipe(id)
+            }
+            remoteRecipe
                 .onSuccess { remote ->
                     cacheSyncedRecipePreservingPending(remote)
                 }

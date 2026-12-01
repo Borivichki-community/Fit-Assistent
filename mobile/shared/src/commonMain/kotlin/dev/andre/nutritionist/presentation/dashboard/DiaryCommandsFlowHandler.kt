@@ -16,6 +16,8 @@ import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.NutritionGoal
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
@@ -262,18 +264,32 @@ class DiaryCommandsFlowHandler(
                 diaryInitialSeeder?.ensureSeeded()
             }
 
-        val recipePortionWeights = combine(
+        val cardInfo = combine(
             recipeRepository?.observeSavedRecipes() ?: flowOf(emptyList()),
             recipeCatalogRepository?.observeCachedRecipes() ?: flowOf(emptyList()),
-        ) { saved, owned ->
-            (saved + owned).associate { recipe ->
-                recipe.id to (recipe.totalWeightGrams / recipe.servingsCount.coerceAtLeast(1))
-            }
+            catalogRepository?.observeDeviceProducts() ?: flowOf(emptyList()),
+            catalogRepository?.observeFavoriteProducts() ?: flowOf(emptyList()),
+        ) { saved, owned, devices, favorites ->
+            val recipes = saved + owned
+            CardInfo(
+                portionWeights = recipes.associate { recipe ->
+                    recipe.id to (recipe.totalWeightGrams / recipe.servingsCount.coerceAtLeast(1))
+                },
+                photos = buildMap {
+                    // Карточка с устройства новее копии в избранном, поэтому кладётся позже.
+                    (favorites + devices).forEach { product ->
+                        product.imageId?.let { put(cardPhotoKey(PhotoKind.PRODUCT, product.id.raw), PhotoRef(PhotoKind.PRODUCT, it)) }
+                    }
+                    recipes.forEach { recipe ->
+                        recipe.imageId?.let { put(cardPhotoKey(PhotoKind.RECIPE, recipe.id.raw), PhotoRef(PhotoKind.RECIPE, it)) }
+                    }
+                },
+            )
         }.catch { error ->
             if (error is CancellationException) throw error
-            emit(emptyMap())
+            emit(CardInfo())
         }
-        val recordsWithPortionWeights = combine(weekRecordsFlow, recipePortionWeights, ::Pair)
+        val recordsWithPortionWeights = combine(weekRecordsFlow, cardInfo, ::Pair)
 
         val combinedFlow: Flow<DiaryEvent> = if (profileRepository != null && effectiveUserId != null) {
             channelFlow {
@@ -285,7 +301,7 @@ class DiaryCommandsFlowHandler(
                 combine(
                     recordsWithPortionWeights,
                     profileRepository.observeProfile(effectiveUserId),
-                ) { (weekRecords, portionWeights), profile ->
+                ) { (weekRecords, cards), profile ->
                     val dayRecords = weekRecords.filter {
                         it.recordedAt.toEpochMilliseconds() in dayStart..dayEnd
                     }
@@ -293,12 +309,12 @@ class DiaryCommandsFlowHandler(
                         dayRecords = dayRecords,
                         weekRecords = weekRecords,
                         profile = profile,
-                        recipePortionWeights = portionWeights,
+                        cards = cards,
                     )
                 }.collect { send(it) }
             }
         } else {
-            recordsWithPortionWeights.map { (weekRecords, portionWeights) ->
+            recordsWithPortionWeights.map { (weekRecords, cards) ->
                 val dayRecords = weekRecords.filter {
                     it.recordedAt.toEpochMilliseconds() in dayStart..dayEnd
                 }
@@ -306,7 +322,7 @@ class DiaryCommandsFlowHandler(
                     dayRecords = dayRecords,
                     weekRecords = weekRecords,
                     profile = null,
-                    recipePortionWeights = portionWeights,
+                    cards = cards,
                 )
             }
         }
@@ -505,7 +521,7 @@ class DiaryCommandsFlowHandler(
         dayRecords: List<MealRecord>,
         weekRecords: List<MealRecord>,
         profile: Profile?,
-        recipePortionWeights: Map<RecipeId, Double>,
+        cards: CardInfo,
     ): DiaryEvent.Internal.RecordsLoaded {
         val effectiveGoal = profile?.nutritionGoal?.takeIf { it.targetCalories > 0 } ?: DEFAULT_GOAL
         val consumed = ConsumedNutrition(
@@ -532,9 +548,16 @@ class DiaryCommandsFlowHandler(
             targetCalories = effectiveGoal.targetCalories,
             loggedDatesInWeek = loggedDates,
             showCompleteProfileBanner = showBanner,
-            recipePortionWeights = recipePortionWeights,
+            recipePortionWeights = cards.portionWeights,
+            cardPhotos = cards.photos,
         )
     }
+
+    /** Сведения о карточках на устройстве, нужные записям дневника. */
+    private data class CardInfo(
+        val portionWeights: Map<RecipeId, Double> = emptyMap(),
+        val photos: Map<String, PhotoRef> = emptyMap(),
+    )
 
     companion object {
         private const val CARD_LOOKUP_MS = 1_500L

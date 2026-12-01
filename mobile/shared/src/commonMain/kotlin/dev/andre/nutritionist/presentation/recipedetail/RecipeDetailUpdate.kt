@@ -184,6 +184,19 @@ class RecipeDetailUpdate :
             }
 
             RecipeDetailEvent.Ui.ToggleFavorite -> {
+                // Новый рецепт, ещё не сохранённый, целиком становится своим: в «Избранное» уходит не пустой снимок.
+                if (state.recipeId == null && state.mealRecordId == null && !state.isFavorite) {
+                    val ready = state.content as? RecipeDetailState.Content.Ready ?: return
+                    if (ready.isSaving) return
+                    if (state.title.isBlank()) {
+                        news(RecipeDetailNews.ShowSnackbar("Введите название рецепта"))
+                        return
+                    }
+                    val newRecipe = buildDraftRecipe(state)
+                    state { copy(isFavorite = true, content = ready.copy(isSaving = true)) }
+                    commands(saveCommand(state, newRecipe, null).copy(isFavorite = true, persistDraft = true))
+                    return
+                }
                 val draft = buildDraftRecipe(state)
                 state { copy(isFavorite = !isFavorite) }
                 commands(RecipeDetailCommand.ToggleFavorite(draft))
@@ -525,6 +538,7 @@ class RecipeDetailUpdate :
                     event.copiedFrom != null -> "Сохранена ваша копия. Оригинал не изменился"
                     isUnpublished -> "Изменения сохранены. Рецепт снят с публикации"
                     event.updatedMealRecord != null -> "Изменения сохранены"
+                    state.isFavorite -> "Рецепт сохранён и добавлен в избранное"
                     else -> "Рецепт сохранён"
                 }
                 if (event.updatedMealRecord != null) {

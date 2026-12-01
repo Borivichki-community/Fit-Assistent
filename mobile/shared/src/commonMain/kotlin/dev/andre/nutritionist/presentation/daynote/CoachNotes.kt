@@ -19,6 +19,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlin.time.Duration.Companion.seconds
 
 /** Замечание одного тренера о дне. */
 data class CoachNote(
@@ -99,11 +102,19 @@ class CoachNotesCommandsFlowHandler(
 
     override fun handle(commands: Flow<CoachNotesCommand>): Flow<CoachNotesEvent> = channelFlow {
         var loading: Job? = null // mutable by design: прежняя неделя больше не нужна
+        var lastLoad: Pair<CoachNotesCommand.Load, TimeMark>? = null // mutable by design: пауза между повторами
         commands.collect { command ->
             when (command) {
                 is CoachNotesCommand.Load -> {
+                    // Дневник открывается при каждом переключении вкладок: те же замечания не запрашиваем чаще раза в минуту.
+                    val recent = lastLoad?.takeIf { (previous, mark) -> previous == command && mark.elapsedNow() < REFRESH_PAUSE }
+                    if (recent != null) return@collect
                     loading?.cancel()
-                    loading = launch { load(command)?.let { send(it) } }
+                    lastLoad = command to TimeSource.Monotonic.markNow()
+                    loading = launch {
+                        val event = load(command)
+                        if (event == null) lastLoad = null else send(event)
+                    }
                 }
             }
         }
@@ -140,6 +151,7 @@ class CoachNotesCommandsFlowHandler(
 
     private companion object {
         const val LAST_DAY_OFFSET = 6
+        val REFRESH_PAUSE = 60.seconds
     }
 }
 

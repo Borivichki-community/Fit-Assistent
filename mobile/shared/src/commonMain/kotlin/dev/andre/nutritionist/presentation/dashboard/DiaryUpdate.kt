@@ -3,6 +3,8 @@ package dev.andre.nutritionist.presentation.dashboard
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.presentation.formatters.DateFormatter
@@ -230,7 +232,7 @@ class DiaryUpdate(
                     ).withFavoriteFlag(
                         favoriteProductIds = state.favoriteProductIds,
                         favoriteRecipeIds = state.favoriteRecipeIds,
-                    )
+                    ).withCardPhoto(event.cardPhotos)
                 }
                 val summaryUi = event.balance.toUiModel(
                     totalCost = event.totalCost,
@@ -313,6 +315,18 @@ class DiaryUpdate(
                 news(DiaryNews.ShowSnackbar(message))
             }
         }
+    }
+
+    private fun MealRecordUiModel.withCardPhoto(photos: Map<String, PhotoRef>): MealRecordUiModel {
+        val id = sourceId?.takeIf { it.isNotBlank() } ?: return this
+        val kind = when (sourceType) {
+            EntrySourceType.PRODUCT -> PhotoKind.PRODUCT
+            EntrySourceType.RECIPE -> PhotoKind.RECIPE
+            EntrySourceType.CUSTOM,
+            EntrySourceType.UNSPECIFIED,
+            -> return this
+        }
+        return copy(photo = photos[cardPhotoKey(kind, id)])
     }
 
     private fun MealRecordUiModel.withFavoriteFlag(

@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToLong
@@ -108,7 +109,13 @@ class ProductDetailCommandsFlowHandler(
         }
 
         val favoriteSnapshot = catalogRepository.getFavoriteProductById(targetProductId)
-        val remoteResult = catalogRepository.getProduct(targetProductId, regionId = regionId)
+        // Карточка, уже лежащая на устройстве, открывается сразу: молчащий сервер её не задерживает.
+        val remoteResult = if (favoriteSnapshot != null || mealRecord != null) {
+            withTimeoutOrNull(LOCAL_FIRST_MILLIS) { catalogRepository.getProduct(targetProductId, regionId = regionId) }
+                ?: Result.failure(DomainError.NetworkUnavailable("The server has not answered yet"))
+        } else {
+            catalogRepository.getProduct(targetProductId, regionId = regionId)
+        }
 
         val resolvedProduct = remoteResult.fold(
             onSuccess = { remote ->
@@ -430,5 +437,8 @@ class ProductDetailCommandsFlowHandler(
 
     companion object {
         private const val NOON_OFFSET_MILLIS: Long = 12L * 3_600_000L
+
+        /** Сколько открывающаяся карточка ждёт сервер, если её копия уже есть на устройстве. */
+        private const val LOCAL_FIRST_MILLIS: Long = 2_000L
     }
 }

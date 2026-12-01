@@ -6,10 +6,15 @@ import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import kotlinx.datetime.LocalDate
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+
+/** Ключ фото карточки в [DiaryEvent.Internal.RecordsLoaded.cardPhotos]: продукт и рецепт могут делить номер. */
+internal fun cardPhotoKey(kind: PhotoKind, id: String): String = "${kind.name}:$id"
 
 sealed interface DiaryEvent {
 
@@ -56,6 +61,8 @@ sealed interface DiaryEvent {
             val loggedDatesInWeek: Set<LocalDate> = emptySet(),
             val showCompleteProfileBanner: Boolean = false,
             val recipePortionWeights: Map<RecipeId, Double> = emptyMap(),
+            /** Фото карточек по ключу [cardPhotoKey]: записи дневника показывают их рядом с названием. */
+            val cardPhotos: Map<String, PhotoRef> = emptyMap(),
         ) : Internal
 
         data class FavoritesUpdated(

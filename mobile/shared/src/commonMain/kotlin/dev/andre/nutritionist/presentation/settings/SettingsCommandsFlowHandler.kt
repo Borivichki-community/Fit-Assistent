@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class SettingsCommandsFlowHandler(
     private val settingsRepository: AppSettingsRepository,
@@ -34,13 +35,14 @@ class SettingsCommandsFlowHandler(
     private suspend fun execute(command: SettingsCommand): SettingsEvent = when (command) {
         is SettingsCommand.Load -> {
             // Без профиля настройки приложения всё равно должны открыться.
+            // Медленный сервер не задерживает экран: профиль и список регионов ждут недолго.
             val profile = runCatching {
                 profileRepository.observeProfile(command.userId).first()
-                    ?: profileRepository.getProfile(command.userId)
+                    ?: withTimeoutOrNull(SERVER_WAIT_MILLIS) { profileRepository.getProfile(command.userId) }
             }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-            val regions = catalogRepository.listRegions()
-                .onFailure { if (it is CancellationException) throw it }
-                .getOrNull()
+            val regions = withTimeoutOrNull(SERVER_WAIT_MILLIS) { catalogRepository.listRegions() }
+                ?.onFailure { if (it is CancellationException) throw it }
+                ?.getOrNull()
                 ?.takeIf { it.isNotEmpty() }
                 ?: DefaultRegions.ALL
             SettingsEvent.Internal.Loaded(profile, regions, settingsRepository.settings.value)
@@ -92,5 +94,10 @@ class SettingsCommandsFlowHandler(
     private suspend fun save(transform: (AppSettings) -> AppSettings): SettingsEvent {
         settingsRepository.update(transform)
         return SettingsEvent.Internal.SettingsChanged(settingsRepository.settings.value)
+    }
+
+    private companion object {
+        /** Сколько экран настроек ждёт сервер, прежде чем показаться с тем, что есть на устройстве. */
+        const val SERVER_WAIT_MILLIS = 2_000L
     }
 }

@@ -15,6 +15,8 @@ import dev.andre.nutritionist.fake.FakeDiaryRemoteDataSource
 import dev.andre.nutritionist.fake.FakeMealRecordDao
 import dev.andre.nutritionist.fake.FakeSyncScheduler
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -30,6 +32,8 @@ class DiaryTombstoneSyncTest {
 
     private lateinit var dao: FakeMealRecordDao
     private lateinit var remoteDataSource: FakeDiaryRemoteDataSource
+    // Планировщик общий у диспетчера и runTest: ожидание ответа сервера ограничено временем теста.
+    private val scheduler = TestCoroutineScheduler()
     private lateinit var syncScheduler: FakeSyncScheduler
     private lateinit var dispatchers: TestCoroutineDispatchers
     private lateinit var repository: DiaryRepositoryImpl
@@ -39,7 +43,7 @@ class DiaryTombstoneSyncTest {
         dao = FakeMealRecordDao()
         remoteDataSource = FakeDiaryRemoteDataSource()
         syncScheduler = FakeSyncScheduler()
-        dispatchers = TestCoroutineDispatchers()
+        dispatchers = TestCoroutineDispatchers(UnconfinedTestDispatcher(scheduler))
         repository = DiaryRepositoryImpl(
             dao = dao,
             remoteDataSource = remoteDataSource,
@@ -50,7 +54,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `deleteEntry hides record at once without waiting for the server and sync removes it`() = runTest {
+    fun `deleteEntry hides record at once without waiting for the server and sync removes it`() = runTest(scheduler) {
         val fromEpoch = 1700000000000L
         val toEpoch = 1700086400000L
         val record = createRecord(id = "rec-del-online", timestampMs = 1700005000000L)
@@ -76,7 +80,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `record deleted while it is being sent stays queued for deletion`() = runTest {
+    fun `record deleted while it is being sent stays queued for deletion`() = runTest(scheduler) {
         val record = createRecord(id = "rec-race")
         repository.addEntry(record)
         repository.deleteEntry(record.id)
@@ -88,7 +92,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `deleteEntry offline creates DELETED_PENDING tombstone excludes from UI queries and schedules sync`() = runTest {
+    fun `deleteEntry offline creates DELETED_PENDING tombstone excludes from UI queries and schedules sync`() = runTest(scheduler) {
         val fromEpoch = 1700000000000L
         val toEpoch = 1700086400000L
         val record = createRecord(id = "rec-del-offline", timestampMs = 1700005000000L)
@@ -122,7 +126,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `syncPendingRecords syncs both PENDING additions and DELETED_PENDING tombstones`() = runTest {
+    fun `syncPendingRecords syncs both PENDING additions and DELETED_PENDING tombstones`() = runTest(scheduler) {
         // 1. Add rec-1 while online so it exists on remote, then delete it while offline
         val toDelete = createRecord(id = "rec-to-delete", timestampMs = 1700005000000L)
         repository.addEntry(toDelete)
@@ -156,7 +160,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `syncPendingRecords drops a tombstone the server does not have or cannot accept`() = runTest {
+    fun `syncPendingRecords drops a tombstone the server does not have or cannot accept`() = runTest(scheduler) {
         listOf(
             DomainError.NotFound(entity = "Resource", id = "gone"),
             DomainError.ValidationError(field = "argument", reason = "Invalid UUID"),
@@ -176,7 +180,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `syncPendingRecords keeps a tombstone while the server only refuses access`() = runTest {
+    fun `syncPendingRecords keeps a tombstone while the server only refuses access`() = runTest(scheduler) {
         val record = createRecord(id = "rec-forbidden")
         repository.addEntry(record)
         remoteDataSource.shouldFailDelete = DomainError.Forbidden("No access")
@@ -189,7 +193,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `getRange hides DELETED_PENDING tombstones returned by remote and merges local PENDING entries`() = runTest {
+    fun `getRange hides DELETED_PENDING tombstones returned by remote and merges local PENDING entries`() = runTest(scheduler) {
         // Record on 2023-11-15 (epoch 1700006400_000 is 2023-11-15T00:00:00Z, 1700010000_000 is 01:00:00Z)
         val syncedRecord = createRecord(id = "rec-synced", timestampMs = 1700010000000L)
         val tombstonedRecord = createRecord(id = "rec-tombstone", timestampMs = 1700015000000L)
@@ -220,7 +224,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `records received from the server stay available without a connection`() = runTest {
+    fun `records received from the server stay available without a connection`() = runTest(scheduler) {
         val fromServer = createRecord(id = "rec-other-device", timestampMs = 1700010000000L)
         val editedHere = createRecord(id = "rec-edited", timestampMs = 1700012000000L)
         remoteDataSource.shouldFail = DomainError.NetworkUnavailable("Offline")
@@ -240,7 +244,7 @@ class DiaryTombstoneSyncTest {
     }
 
     @Test
-    fun `getRange with targetUserId queries remote for coach student and does not fall back to own Room`() = runTest {
+    fun `getRange with targetUserId queries remote for coach student and does not fall back to own Room`() = runTest(scheduler) {
         val ownRecord = createRecord(id = "rec-own", timestampMs = 1700010000000L)
         repository.addEntry(ownRecord)
 

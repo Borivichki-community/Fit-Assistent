@@ -76,7 +76,14 @@ class CoachingRepositoryImpl(
     override suspend fun getCoachLinks(statusFilter: CoachLinkStatus?): Result<List<CoachStudentLink>> =
         withContext(dispatchers.io) {
             val user = userIdProvider?.getUserId()
-            remoteDataSource.listCoachLinks(statusFilter)
+            // Список, уже лежащий на устройстве, не ждёт молчащий сервер дольше пары секунд.
+            val hasSaved = user != null && linkCache?.read(user) != null
+            val remote = if (hasSaved) {
+                sendWithoutWaiting { remoteDataSource.listCoachLinks(statusFilter) }
+            } else {
+                remoteDataSource.listCoachLinks(statusFilter)
+            }
+            remote
                 .onSuccess { links ->
                     // Сохраняется только полный список: отобранный по статусу его не заменяет.
                     if (statusFilter == null && user != null) linkCache?.write(user, links)

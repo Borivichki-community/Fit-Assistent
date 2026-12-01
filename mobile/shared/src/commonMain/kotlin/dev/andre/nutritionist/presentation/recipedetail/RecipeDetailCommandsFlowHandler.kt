@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -125,7 +126,13 @@ class RecipeDetailCommandsFlowHandler(
         }
 
         val savedSnapshot = recipeRepository.getSavedRecipeById(targetId)
-        val remoteResult = recipeCatalogRepository.getRecipeById(targetId)
+        // Рецепт, уже лежащий на устройстве, открывается сразу: молчащий сервер его не задерживает.
+        val remoteResult = if (savedSnapshot != null || mealRecord != null) {
+            withTimeoutOrNull(LOCAL_FIRST_MILLIS) { recipeCatalogRepository.getRecipeById(targetId) }
+                ?: Result.failure(DomainError.NetworkUnavailable("The server has not answered yet"))
+        } else {
+            recipeCatalogRepository.getRecipeById(targetId)
+        }
 
         val resolvedRecipe = remoteResult.fold(
             onSuccess = { remote ->
@@ -162,11 +169,14 @@ class RecipeDetailCommandsFlowHandler(
 
         val productIds = resolvedRecipe?.ingredients?.mapNotNull { it.productId }?.distinct().orEmpty()
         val priceItemMap: Map<ProductId, Price> = if (productIds.isNotEmpty()) {
-            catalogRepository.getAveragePriceItems(productIds, regionId = regionId)
-                .getOrElse { err ->
-                    if (err is CancellationException) throw err
-                    emptyMap()
-                }
+            // Цены ингредиентов необязательны для показа рецепта: дольше пары секунд их не ждут.
+            withTimeoutOrNull(LOCAL_FIRST_MILLIS) {
+                catalogRepository.getAveragePriceItems(productIds, regionId = regionId)
+                    .getOrElse { err ->
+                        if (err is CancellationException) throw err
+                        emptyMap()
+                    }
+            } ?: emptyMap()
         } else {
             emptyMap()
         }
@@ -466,5 +476,8 @@ class RecipeDetailCommandsFlowHandler(
 
     companion object {
         private const val NOON_OFFSET_MILLIS: Long = 12L * 3_600_000L
+
+        /** Сколько открывающаяся карточка ждёт сервер, если её копия уже есть на устройстве. */
+        private const val LOCAL_FIRST_MILLIS: Long = 2_000L
     }
 }

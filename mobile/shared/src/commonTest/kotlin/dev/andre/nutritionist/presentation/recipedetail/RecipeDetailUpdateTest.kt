@@ -14,6 +14,7 @@ import dev.andre.nutritionist.domain.model.RegionalPrice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class RecipeDetailUpdateTest {
@@ -155,5 +156,43 @@ class RecipeDetailUpdateTest {
         assertEquals("Овсянка", afterUndo.ingredients[0].name)
         assertEquals("Банан", afterUndo.ingredients[1].name)
         assertEquals(null, afterUndo.lastRemovedIngredient)
+    }
+
+    @Test
+    fun `Liking a new unsaved recipe saves the whole recipe with its ingredients`() {
+        val init = requireNotNull(
+            update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(isEditable = true)).state,
+        )
+        val titled = requireNotNull(update.update(init, RecipeDetailEvent.Ui.TitleChanged("Овсянка")).state)
+        val oats = Product(
+            id = ProductId("p-oats"),
+            name = "Овсянка",
+            category = "GRAINS",
+            nutritionPer100g = NutritionFacts(350.0, 12.0, 6.0, 60.0),
+        )
+        val withIngredient = requireNotNull(
+            update.update(titled, RecipeDetailEvent.Ui.IngredientAdded(oats, 100.0)).state,
+        )
+
+        val liked = update.update(withIngredient, RecipeDetailEvent.Ui.ToggleFavorite)
+
+        val save = assertIs<RecipeDetailCommand.Save>(liked.commands.single())
+        assertTrue(save.isFavorite)
+        assertTrue(save.persistDraft)
+        assertTrue(save.isCreateMode)
+        assertEquals(listOf("Овсянка"), save.recipe.ingredients.map { it.name })
+        assertTrue(liked.state?.isFavorite == true)
+    }
+
+    @Test
+    fun `Liking a new recipe without a title asks for the title and saves nothing`() {
+        val init = requireNotNull(
+            update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(isEditable = true)).state,
+        )
+
+        val liked = update.update(init, RecipeDetailEvent.Ui.ToggleFavorite)
+
+        assertTrue(liked.commands.isEmpty())
+        assertEquals(listOf(RecipeDetailNews.ShowSnackbar("Введите название рецепта")), liked.news)
     }
 }
