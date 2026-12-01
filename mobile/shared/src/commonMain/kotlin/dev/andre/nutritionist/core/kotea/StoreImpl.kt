@@ -16,6 +16,7 @@
 
 package dev.andre.nutritionist.core.kotea
 
+import dev.andre.nutritionist.core.journal.EventJournal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +42,8 @@ class StoreImpl<State : Any, Event : Any, UiEvent : Event, Command : Any, News :
     private val _news = Channel<News>(Channel.BUFFERED)
     override val news: Flow<News> = _news.receiveAsFlow()
 
+    private val name = update::class.simpleName ?: "Store"
+
     private val eventsChannel = Channel<Event>(Channel.UNLIMITED)
     private val commandsChannel = Channel<Command>(Channel.UNLIMITED)
 
@@ -59,12 +62,24 @@ class StoreImpl<State : Any, Event : Any, UiEvent : Event, Command : Any, News :
     }
 
     override fun dispatch(event: UiEvent) {
+        if (EventJournal.isConnected) EventJournal.write("ui", "$name ${event.toString().take(MAX_PAYLOAD)}")
         eventsChannel.trySend(event)
     }
 
     private suspend fun processEvent(event: Event) {
         val currentState = _state.value
-        val next = update.update(currentState, event)
+        val eventName = event::class.simpleName ?: "Event"
+        if (EventJournal.isConnected) {
+            // Содержимое пишется только для сбоев: данные экранов большие и в журнале не нужны.
+            val detail = if (FAILURE_WORDS.any { eventName.contains(it) }) event.toString().take(MAX_PAYLOAD) else eventName
+            EventJournal.write("event", "$name $detail")
+        }
+        val next = try {
+            update.update(currentState, event)
+        } catch (failure: Throwable) {
+            EventJournal.write("error", "$name cannot handle $eventName: $failure")
+            throw failure
+        }
 
         next.state?.let { newState ->
             _state.value = newState
@@ -75,7 +90,13 @@ class StoreImpl<State : Any, Event : Any, UiEvent : Event, Command : Any, News :
         }
 
         next.commands.forEach { command ->
+            if (EventJournal.isConnected) EventJournal.write("command", "$name ${command::class.simpleName}")
             commandsChannel.send(command)
         }
+    }
+
+    private companion object {
+        const val MAX_PAYLOAD = 400
+        val FAILURE_WORDS = listOf("Fail", "Error", "Denied", "Unavailable", "Rejected", "Timeout")
     }
 }

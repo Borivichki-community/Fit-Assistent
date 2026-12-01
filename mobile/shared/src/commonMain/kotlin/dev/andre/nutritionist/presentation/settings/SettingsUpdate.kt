@@ -74,6 +74,8 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
                 commands(SettingsCommand.Export(state.userId, event.period, state.displayName))
             }
 
+            SettingsEvent.Ui.ShareJournalClicked -> news(SettingsNews.ShareJournal)
+
             is SettingsEvent.Ui.ExportFinished -> news(
                 SettingsNews.ShowMessage(if (event.saved) "Файл сохранён" else "Файл не сохранён"),
             )

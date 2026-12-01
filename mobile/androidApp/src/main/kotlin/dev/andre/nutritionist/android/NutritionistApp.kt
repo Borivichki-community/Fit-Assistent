@@ -3,6 +3,7 @@ package dev.andre.nutritionist.android
 import dev.andre.nutritionist.android.work.NotificationsWorker
 import android.app.Application
 import dev.andre.nutritionist.android.auth.AuthRepository
+import dev.andre.nutritionist.android.diagnostics.AppJournal
 import dev.andre.nutritionist.android.diagnostics.LastCrash
 import dev.andre.nutritionist.android.di.androidAppModule
 import dev.andre.nutritionist.di.initKoin
@@ -20,6 +21,7 @@ class NutritionistApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppJournal.start(this)
         keepLastCrash()
         if (GlobalContext.getOrNull() == null) {
             initKoin {
@@ -40,6 +42,7 @@ class NutritionistApp : Application() {
     private fun keepLastCrash() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { AppJournal.crash(error) }
             runCatching { LastCrash.save(this, error) }
             previous?.uncaughtException(thread, error)
         }

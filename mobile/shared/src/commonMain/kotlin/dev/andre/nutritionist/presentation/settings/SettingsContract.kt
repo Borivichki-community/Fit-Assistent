@@ -52,6 +52,7 @@ sealed interface SettingsEvent {
         data class FestiveEffectsToggled(val enabled: Boolean) : Ui
         data class ExportPeriodSelected(val period: ReportPeriod) : Ui
         data class ExportFinished(val saved: Boolean) : Ui
+        data object ShareJournalClicked : Ui
         data object ClearCacheConfirmed : Ui
     }
 
@@ -85,4 +86,5 @@ sealed interface SettingsNews {
     data class ShowMessage(val message: String) : SettingsNews
     data class SaveExportFile(val document: DiaryReportDocument) : SettingsNews
     data class ApplyLanguage(val language: AppLanguage) : SettingsNews
+    data object ShareJournal : SettingsNews
 }

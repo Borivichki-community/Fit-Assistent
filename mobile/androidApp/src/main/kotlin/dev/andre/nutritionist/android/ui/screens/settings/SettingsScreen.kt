@@ -178,6 +178,12 @@ private fun SettingsSections(
                 modifier = Modifier.testTag("settings_festive"),
             )
             SettingsActionRow(
+                icon = FitIcons.Document,
+                title = stringResource(R.string.settings_journal),
+                subtitle = stringResource(R.string.settings_journal_desc),
+                onClick = { onEvent(SettingsEvent.Ui.ShareJournalClicked) },
+            )
+            SettingsActionRow(
                 icon = FitIcons.Share,
                 title = stringResource(R.string.settings_export),
                 subtitle = stringResource(R.string.settings_export_desc),

@@ -37,6 +37,7 @@ import dev.andre.nutritionist.network.AndroidConnectivityObserver
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import android.util.Log
+import dev.andre.nutritionist.core.journal.EventJournal
 import dev.andre.nutritionist.data.remote.grpc.AndroidAuthorStatusGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.AndroidCardMarkGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.CardMarkGrpcServiceClient
@@ -54,7 +55,10 @@ fun androidRemoteDataModule(host: String) = module {
             tokenProvider = get(),
             traceContextHolder = get(),
             dispatchers = get(),
-            requestLog = { line -> Log.i("FitApi", line) },
+            requestLog = { line ->
+                Log.i("FitApi", line)
+                EventJournal.write("grpc", line)
+            },
         )
     }
     single<ConnectivityObserver> { AndroidConnectivityObserver(context = get()) }
