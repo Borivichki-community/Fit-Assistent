@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.festive
 
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,17 +45,27 @@ private val hatRed = Color(0xFFE0434F)
 private val trim = Color(0xFFF4F9FF)
 private val trimEdge = Color(0xFFA9C6E6)
 private val gold = Color(0xFFFFC23D)
-private const val SWAY_DEGREES = 16f
-private const val KICK_DEGREES = 32f
+private const val KICK_DEGREES = 28f
+private const val REACT_EVERY_MILLIS = 4_000L
 
 /** Общие новогодние эффекты: сюрприз просит снегопад, а слой снега его показывает. */
 @Stable
-class FestiveEffects {
+class FestiveEffects(private val clock: () -> Long = SystemClock::elapsedRealtime) {
     var snowStorms by mutableIntStateOf(0) // mutable by design: счётчик просьб о снегопаде
         private set
+    private var reactedAt: Long? = null // mutable by design: время последнего ответа на нажатие
 
-    fun startSnowStorm() {
+    /**
+     * Сюрпризы отвечают не чаще раза в несколько секунд, как бы часто по ним ни нажимали.
+     * Возвращает false, если нажатие пропущено; иначе начинает снегопад.
+     */
+    fun react(): Boolean {
+        val now = clock()
+        val last = reactedAt
+        if (last != null && now - last < REACT_EVERY_MILLIS) return false
+        reactedAt = now
         snowStorms++
+        return true
     }
 }
 
@@ -71,7 +81,7 @@ fun FestiveHatCorner(modifier: Modifier = Modifier, content: @Composable () -> U
         if (festive != null) {
             Swinging(
                 description = stringResource(R.string.festive_hat),
-                onClick = festive::startSnowStorm,
+                onClick = festive::react,
                 pivot = TransformOrigin(0.5f, 0.8f),
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -91,10 +101,7 @@ fun FestiveBauble(modifier: Modifier = Modifier) {
     val wish = rememberWish()
     Swinging(
         description = stringResource(R.string.festive_surprise),
-        onClick = {
-            festive.startSnowStorm()
-            wish()
-        },
+        onClick = { festive.react().also { if (it) wish() } },
         pivot = TransformOrigin(0.5f, 0f),
         modifier = modifier.testTag("festive_bauble"),
     ) {
@@ -122,10 +129,7 @@ fun FestiveEmoji(emoji: String, modifier: Modifier = Modifier) {
     val wish = rememberWish()
     Swinging(
         description = stringResource(R.string.festive_surprise),
-        onClick = {
-            festive.startSnowStorm()
-            wish()
-        },
+        onClick = { festive.react().also { if (it) wish() } },
         pivot = TransformOrigin(0.5f, 1f),
         modifier = modifier.testTag("festive_emoji"),
     ) {
@@ -153,29 +157,25 @@ private fun rememberWish(): () -> Unit {
     }
 }
 
-/** Лёгкое покачивание; нажатие даёт толчок, который плавно затухает. */
+/** Нажатие, на которое сюрприз ответил, качает его; постоянной анимации нет. */
 @Composable
 private fun Swinging(
     description: String,
-    onClick: () -> Unit,
+    onClick: () -> Boolean,
     pivot: TransformOrigin,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    // Качается, когда появляется и когда нажали, а потом замирает: постоянной анимации нет.
     val kick = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        kick.snapTo(SWAY_DEGREES)
-        kick.animateTo(0f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessVeryLow))
-    }
     val scope = rememberCoroutineScope()
     Box(
         modifier = modifier
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                onClick()
-                scope.launch {
-                    kick.snapTo(KICK_DEGREES)
-                    kick.animateTo(0f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessLow))
+                if (onClick()) {
+                    scope.launch {
+                        kick.snapTo(KICK_DEGREES)
+                        kick.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow))
+                    }
                 }
             }
             // Угол читается только при отрисовке слоя: покачивание не пересобирает экран.

@@ -645,4 +645,8 @@
         <item>Селёдка под шубой одобряет вашу норму белка 🐟</item>
         <item>Прогулка под снегом засчитывается дважды: за шаги и за настроение ❄️</item>
     </string-array>
+    <string name="crash_report_title">Приложение недавно закрылось с ошибкой</string>
+    <string name="crash_report_hint">Новогоднее оформление выключено (его можно включить в настройках). Скопируйте отчёт и пришлите разработчику.</string>
+    <string name="crash_report_copy">Скопировать</string>
+    <string name="crash_report_continue">Продолжить</string>
 </resources>

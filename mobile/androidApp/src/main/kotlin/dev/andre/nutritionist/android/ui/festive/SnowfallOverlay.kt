@@ -8,10 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -22,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -87,35 +84,31 @@ fun SnowfallOverlay(effects: FestiveEffects, modifier: Modifier = Modifier) {
     var seconds by remember { mutableFloatStateOf(0f) } // mutable by design: часы анимации
     var calm by remember { mutableFloatStateOf(0f) } // mutable by design: видимость обычного снега
     var strength by remember { mutableFloatStateOf(0f) } // mutable by design: сила снегопада
-    var isSnowing by remember { mutableStateOf(false) } // mutable by design: идёт ли снег сейчас
-    LaunchedEffect(effects) {
-        // Ноль — приветствие при открытии, каждое следующее число — нажатие на сюрприз.
-        snapshotFlow { effects.snowStorms }.collectLatest { request ->
-            isSnowing = true
-            var left = if (request == 0) GREETING_SECONDS else STORM_SECONDS // mutable by design: остаток
-            var previous = withFrameNanos { it } // mutable by design: время прошлого кадра
-            while (left > 0f || calm > 0f) {
-                withFrameNanos { now ->
-                    // Долгая пауза (приложение было свёрнуто) не заставляет снег прыгать.
-                    val passed = ((now - previous) / NANOS_PER_SECOND).coerceIn(0f, LONGEST_FRAME_SECONDS)
-                    previous = now
-                    left -= passed
-                    calm = faded(calm, isRising = left > 0f, passed)
-                    strength = faded(strength, isRising = left > 0f && request > 0, passed)
-                    seconds += passed
-                }
+    // Ноль — приветствие при открытии, каждое следующее число — нажатие на сюрприз.
+    val request = effects.snowStorms
+    LaunchedEffect(request) {
+        var left = if (request == 0) GREETING_SECONDS else STORM_SECONDS // mutable by design: остаток
+        var previous = withFrameNanos { it } // mutable by design: время прошлого кадра
+        // Кадры запрашиваются, только пока есть что показывать.
+        while (left > 0f || calm > 0f || strength > 0f) {
+            withFrameNanos { now ->
+                // Долгая пауза (приложение было свёрнуто) не заставляет снег прыгать.
+                val passed = ((now - previous) / NANOS_PER_SECOND).coerceIn(0f, LONGEST_FRAME_SECONDS)
+                previous = now
+                left -= passed
+                calm = faded(calm, isRising = left > 0f, passed)
+                strength = faded(strength, isRising = left > 0f && request > 0, passed)
+                seconds += passed
             }
-            isSnowing = false
         }
     }
-    if (!isSnowing) return
     // Время читается только при рисовании: кадры не пересобирают экран.
     Canvas(modifier = modifier.fillMaxSize().testTag("snowfall")) {
         val time = seconds
         val visible = calm
-        flakes.forEach { flake -> draw(flake, time, color.copy(alpha = flake.alpha * visible)) }
         val boost = strength
-        if (boost > 0f) storm.forEach { flake -> draw(flake, time, color.copy(alpha = flake.alpha * boost)) }
+        if (visible > 0f) flakes.forEach { draw(it, time, color.copy(alpha = it.alpha * visible)) }
+        if (boost > 0f) storm.forEach { draw(it, time, color.copy(alpha = it.alpha * boost)) }
     }
 }
 
