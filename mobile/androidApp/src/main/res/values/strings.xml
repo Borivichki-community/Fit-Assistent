@@ -645,4 +645,8 @@
         <item>Herring under a fur coat approves your protein 🐟</item>
         <item>A snowy walk counts twice: for steps and for mood ❄️</item>
     </string-array>
+    <string name="crash_report_title">The app recently closed with an error</string>
+    <string name="crash_report_hint">New Year decorations are switched off (you can turn them on in Settings). Copy the report and send it to the developer.</string>
+    <string name="crash_report_copy">Copy</string>
+    <string name="crash_report_continue">Continue</string>
 </resources>

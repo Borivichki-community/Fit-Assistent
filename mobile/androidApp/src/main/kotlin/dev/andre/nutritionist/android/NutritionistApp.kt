@@ -3,6 +3,7 @@ package dev.andre.nutritionist.android
 import dev.andre.nutritionist.android.work.NotificationsWorker
 import android.app.Application
 import dev.andre.nutritionist.android.auth.AuthRepository
+import dev.andre.nutritionist.android.diagnostics.LastCrash
 import dev.andre.nutritionist.android.di.androidAppModule
 import dev.andre.nutritionist.di.initKoin
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +41,7 @@ class NutritionistApp : Application() {
         val reports = runCatching { koin.get<ErrorReportRepository>() }.getOrNull() ?: return
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { LastCrash.save(this, error) }
             runCatching { reports.recordCrash(error) }
             previous?.uncaughtException(thread, error)
         }
