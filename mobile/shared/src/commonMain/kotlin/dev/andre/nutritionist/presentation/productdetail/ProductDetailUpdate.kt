@@ -98,6 +98,19 @@ class ProductDetailUpdate :
             }
 
             ProductDetailEvent.Ui.ToggleFavorite -> {
+                // Новая карточка, ещё не сохранённая, целиком становится своей: в «Избранное» уходит не пустой снимок.
+                if (state.productId == null && state.mealRecordId == null && !state.isFavorite) {
+                    val ready = state.content as? ProductDetailState.Content.Ready ?: return
+                    if (ready.isSaving) return
+                    if (state.name.isBlank()) {
+                        news(ProductDetailNews.ShowSnackbar("Введите название продукта"))
+                        return
+                    }
+                    val product = buildDraftProduct(state) ?: return
+                    state { copy(isFavorite = true, content = ready.copy(isSaving = true)) }
+                    commands(saveCommand(state, product, null).copy(isFavorite = true, persistDraft = true))
+                    return
+                }
                 val draftProduct = buildDraftProduct(state) ?: return
                 state { copy(isFavorite = !isFavorite) }
                 commands(ProductDetailCommand.ToggleFavorite(draftProduct))
@@ -400,6 +413,7 @@ class ProductDetailUpdate :
                     event.copiedFrom != null -> "Сохранена ваша копия. Оригинал не изменился"
                     isUnpublished -> "Изменения сохранены. Продукт снят с публикации"
                     event.updatedMealRecord != null -> "Изменения сохранены"
+                    state.isFavorite -> "Продукт сохранён и добавлен в избранное"
                     else -> "Продукт сохранён"
                 }
                 if (event.updatedMealRecord != null) {

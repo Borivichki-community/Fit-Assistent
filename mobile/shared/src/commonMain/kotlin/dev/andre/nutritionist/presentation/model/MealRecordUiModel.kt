@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.SyncStatus
 
 data class MealRecordUiModel(
@@ -36,4 +37,6 @@ data class MealRecordUiModel(
     /** Числа для суммы по слоту; готовые строки для показа лежат выше. */
     val nutrition: NutritionFacts = NutritionFacts.ZERO,
     val cost: Money? = null,
+    /** Фото карточки блюда или продукта, из которой сделана запись; без него показывается значок. */
+    val photo: PhotoRef? = null,
 )

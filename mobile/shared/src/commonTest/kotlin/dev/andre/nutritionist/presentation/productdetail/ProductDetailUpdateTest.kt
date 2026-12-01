@@ -111,4 +111,38 @@ class ProductDetailUpdateTest {
         assertTrue(cmd.isOwnedByUser)
         assertEquals("100G", cmd.priceUnit)
     }
+
+    @Test
+    fun `Liking a new unsaved product saves the whole card instead of a bare snapshot`() {
+        val draft = ProductDetailState(
+            isEditable = true,
+            name = "Домашний творог",
+            caloriesInput = "120",
+            proteinsInput = "18",
+            fatsInput = "4",
+            carbsInput = "3",
+            content = ProductDetailState.Content.Ready(),
+        )
+
+        val liked = update.update(draft, ProductDetailEvent.Ui.ToggleFavorite)
+
+        val save = assertIs<ProductDetailCommand.Save>(liked.commands.single())
+        assertTrue(save.isFavorite)
+        assertTrue(save.persistDraft)
+        assertEquals(null, save.existingProductId)
+        assertEquals("Домашний творог", save.product.name)
+        assertEquals(120.0, save.product.nutritionPer100g.calories)
+        assertTrue(liked.state?.isFavorite == true)
+        assertTrue((liked.state?.content as? ProductDetailState.Content.Ready)?.isSaving == true)
+    }
+
+    @Test
+    fun `Liking a new product without a name asks for the name and saves nothing`() {
+        val draft = ProductDetailState(isEditable = true, content = ProductDetailState.Content.Ready())
+
+        val liked = update.update(draft, ProductDetailEvent.Ui.ToggleFavorite)
+
+        assertTrue(liked.commands.isEmpty())
+        assertEquals(listOf(ProductDetailNews.ShowSnackbar("Введите название продукта")), liked.news)
+    }
 }

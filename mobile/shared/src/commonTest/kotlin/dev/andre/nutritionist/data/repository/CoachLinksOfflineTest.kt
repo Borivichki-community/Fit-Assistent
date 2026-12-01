@@ -18,6 +18,8 @@ import dev.andre.nutritionist.domain.repository.CoachDayNoteCache
 import dev.andre.nutritionist.domain.repository.CoachLinkCache
 import dev.andre.nutritionist.fake.FakeRecipeRemoteDataSource
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -27,6 +29,8 @@ import kotlin.test.assertTrue
 /** Список связей «тренер — клиент» открывается без сети. */
 class CoachLinksOfflineTest {
 
+    // Планировщик общий у диспетчера и runTest: ожидание ответа сервера ограничено временем теста.
+    private val scheduler = TestCoroutineScheduler()
     private val me = UserId("me")
     private val remote = FakeRecipeRemoteDataSource()
     private val cache = object : CoachLinkCache {
@@ -46,7 +50,7 @@ class CoachLinksOfflineTest {
     private val repository = CoachingRepositoryImpl(
         remoteDataSource = remote,
         coaching = UnusedCoaching,
-        dispatchers = TestCoroutineDispatchers(),
+        dispatchers = TestCoroutineDispatchers(UnconfinedTestDispatcher(scheduler)),
         linkCache = cache,
         userIdProvider = UserIdProvider { me },
         dayNoteCache = noteCache,
@@ -55,7 +59,7 @@ class CoachLinksOfflineTest {
     private val pending = active.copy(id = CoachLinkId("p"), status = CoachLinkStatus.PENDING)
 
     @Test
-    fun `saved links are shown without network and filtered by status`() = runTest {
+    fun `saved links are shown without network and filtered by status`() = runTest(scheduler) {
         remote.coachLinks = Result.success(listOf(active, pending))
         repository.getCoachLinks().getOrThrow()
 
@@ -66,7 +70,7 @@ class CoachLinksOfflineTest {
     }
 
     @Test
-    fun `never received list and a refusal stay errors`() = runTest {
+    fun `never received list and a refusal stay errors`() = runTest(scheduler) {
         remote.coachLinks = Result.failure(DomainError.NetworkUnavailable("offline"))
         assertTrue(repository.getCoachLinks().isFailure)
 
@@ -76,7 +80,7 @@ class CoachLinksOfflineTest {
     }
 
     @Test
-    fun `saved day notes of the asked days are shown without network`() = runTest {
+    fun `saved day notes of the asked days are shown without network`() = runTest(scheduler) {
         val monday = LocalDate(2026, 11, 23)
         val sunday = LocalDate(2026, 11, 29)
         val note = CoachDayNote(monday, "Мало белка")

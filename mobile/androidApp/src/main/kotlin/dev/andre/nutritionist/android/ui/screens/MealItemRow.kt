@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.RemotePhoto
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 
@@ -269,7 +271,7 @@ fun MealItemRow(
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
-                    DishThumbnailCircle()
+                    DishThumbnailCircle(photo = entry.photo)
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +314,7 @@ private fun DotSeparator() {
 }
 
 @Composable
-private fun DishThumbnailCircle() {
+private fun DishThumbnailCircle(photo: PhotoRef?) {
     val extendedColors = FitThemeTokens.colors
     Surface(
         shape = CircleShape,
@@ -331,12 +333,14 @@ private fun DishThumbnailCircle() {
             ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = FitIcons.Bowl,
-                contentDescription = null,
-                tint = extendedColors.emeraldAccent,
-                modifier = Modifier.size(20.dp),
-            )
+            RemotePhoto(ref = photo, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    imageVector = FitIcons.Bowl,
+                    contentDescription = null,
+                    tint = extendedColors.emeraldAccent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }

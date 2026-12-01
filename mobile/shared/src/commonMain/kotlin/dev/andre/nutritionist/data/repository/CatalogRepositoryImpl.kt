@@ -91,13 +91,20 @@ class CatalogRepositoryImpl(
             if (saved != null && saved.syncStatus == SyncStatus.PENDING.name) {
                 return@withContext Result.success(saved.card.toDomain())
             }
-            remoteDataSource.getProduct(id, regionId)
+            val fallback = saved?.card?.toDomain() ?: favoriteProductDao.getById(id.raw)?.toDomain()
+            // Карточка, уже лежащая на устройстве, не ждёт молчащий сервер дольше пары секунд.
+            val remoteCard = if (fallback != null) {
+                sendWithoutWaiting { remoteDataSource.getProduct(id, regionId) }
+            } else {
+                remoteDataSource.getProduct(id, regionId)
+            }
+            remoteCard
                 .onSuccess { remote ->
                     if (saved != null) deviceProductDao.upsert(remote.onDevice(saved.regionId, SyncStatus.SYNCED, true))
                 }
                 .recoverCatching { error ->
                     if (error is CancellationException) throw error
-                    saved?.card?.toDomain() ?: throw error
+                    fallback ?: throw error
                 }
         }
 

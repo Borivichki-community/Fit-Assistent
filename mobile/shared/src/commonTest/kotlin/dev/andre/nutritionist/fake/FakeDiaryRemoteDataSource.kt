@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.fake
 
+import kotlinx.coroutines.awaitCancellation
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.UserId
@@ -12,6 +13,8 @@ class FakeDiaryRemoteDataSource : DiaryRemoteDataSource {
     val deletedEntryIds = mutableListOf<String>()
     val recordsByTargetUser = mutableMapOf<String, List<MealRecord>>()
     var shouldFail: Throwable? = null
+    /** Сервер принял соединение, но не отвечает. */
+    var isSilent: Boolean = false
     var shouldFailDelete: Throwable? = null
     var addEntryCallCount: Int = 0
     var getRangeCallCount: Int = 0
@@ -24,6 +27,7 @@ class FakeDiaryRemoteDataSource : DiaryRemoteDataSource {
     override suspend fun addEntry(record: MealRecord): Result<MealRecord> {
         addEntryCallCount++
         receivedIdempotencyKeys.add(record.idempotencyKey.raw)
+        if (isSilent) awaitCancellation()
         val error = shouldFail
         if (error != null) {
             return Result.failure(error)
@@ -33,6 +37,7 @@ class FakeDiaryRemoteDataSource : DiaryRemoteDataSource {
     }
 
     override suspend fun updateEntry(record: MealRecord): Result<MealRecord> {
+        if (isSilent) awaitCancellation()
         val error = shouldFail
         if (error != null) return Result.failure(error)
         val idx = sentRecords.indexOfFirst { it.id == record.id }

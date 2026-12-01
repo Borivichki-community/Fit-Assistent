@@ -51,8 +51,9 @@ class DiaryRepositoryImpl(
                 // b. Save immediately to Room local DB -> UI updates instantly via Flow
                 dao.insert(pendingRecord.toEntity(owner))
 
-                // c. Attempt to send to remote diary-service
-                val remoteResult = remoteDataSource.addEntry(pendingRecord)
+                // c. Attempt to send to remote diary-service; a slow link must not keep the screen waiting,
+                // the record is sent later with the same idempotency key
+                val remoteResult = sendWithoutWaiting { remoteDataSource.addEntry(pendingRecord) }
 
                 // d. If remote call succeeded -> update Room status to SYNCED
                 if (remoteResult.isSuccess) {
@@ -78,7 +79,7 @@ class DiaryRepositoryImpl(
                 val updatedPending = record.copy(idempotencyKey = effectiveKey, syncStatus = SyncStatus.PENDING)
                 dao.insert(updatedPending.toEntity(owner))
 
-                val remoteResult = remoteDataSource.updateEntry(updatedPending)
+                val remoteResult = sendWithoutWaiting { remoteDataSource.updateEntry(updatedPending) }
                 if (remoteResult.isSuccess) {
                     val synced = updatedPending.copy(syncStatus = SyncStatus.SYNCED)
                     dao.markSynced(owner, updatedPending.id.raw)

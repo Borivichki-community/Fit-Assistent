@@ -10,6 +10,9 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.NutritionGoal
+import dev.andre.nutritionist.domain.model.ImageId
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.SyncStatus
@@ -302,5 +305,41 @@ class DiaryUpdateTest {
 
         val restored = update.update(requireNotNull(undone.state), DiaryEvent.Internal.RecordRestored)
         assertEquals(listOf(DiaryNews.ShowSnackbar("Блюдо восстановлено")), restored.news)
+    }
+
+    @Test
+    fun `RecordsLoaded gives a diary record the photo of its product card`() {
+        val record = epicaRecord()
+        val photo = PhotoRef(PhotoKind.PRODUCT, ImageId("pending-42"))
+        val balance = DailyNutritionBalanceCalculator.calculate(
+            goal = NutritionGoal(
+                targetCalories = 2000,
+                targetProteinsGrams = 100.0,
+                targetFatsGrams = 70.0,
+                targetCarbsGrams = 250.0,
+            ),
+            consumed = ConsumedNutrition(calories = 85, proteinsGrams = 4.93, fatsGrams = 1.25, carbsGrams = 13.8),
+        )
+
+        val withPhoto = update.update(
+            DiaryState(),
+            DiaryEvent.Internal.RecordsLoaded(
+                records = listOf(record),
+                balance = balance,
+                cardPhotos = mapOf(cardPhotoKey(PhotoKind.PRODUCT, requireNotNull(record.sourceId)) to photo),
+            ),
+        )
+        assertEquals(photo, withPhoto.state?.items?.single()?.photo)
+
+        // Фото рецепта с тем же номером чужому продукту не достаётся.
+        val otherKind = update.update(
+            DiaryState(),
+            DiaryEvent.Internal.RecordsLoaded(
+                records = listOf(record),
+                balance = balance,
+                cardPhotos = mapOf(cardPhotoKey(PhotoKind.RECIPE, requireNotNull(record.sourceId)) to photo),
+            ),
+        )
+        assertEquals(null, otherKind.state?.items?.single()?.photo)
     }
 }
