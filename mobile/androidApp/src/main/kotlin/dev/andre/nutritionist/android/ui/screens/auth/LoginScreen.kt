@@ -46,6 +46,8 @@ fun LoginScreen(
     onCreateAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
     onTelegramClick: () -> Unit = {},
+    /** Провайдер Google настроен в Keycloak. */
+    showGoogle: Boolean = true,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -124,13 +126,15 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(Spacing.medium))
 
-                    // 5. Кнопка "Войти через Google" (kc_idp_hint=google)
-                    AuthActionButton(
-                        text = stringResource(R.string.auth_via_google),
-                        onClick = onGoogleClick,
-                        style = AuthButtonStyle.SECONDARY_DARK,
-                        icon = FitIcons.Google,
-                    )
+                    if (showGoogle) {
+                        // 5. Кнопка "Войти через Google" (kc_idp_hint=google)
+                        AuthActionButton(
+                            text = stringResource(R.string.auth_via_google),
+                            onClick = onGoogleClick,
+                            style = AuthButtonStyle.SECONDARY_DARK,
+                            icon = FitIcons.Google,
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(Spacing.large))
 

@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.data.local
 
+import androidx.room.AutoMigration
+import dev.andre.nutritionist.data.local.dao.FavoriteProductRoomDao
+import dev.andre.nutritionist.data.local.dao.SavedRecipeRoomDao
 import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
@@ -7,14 +10,12 @@ import androidx.room.RoomDatabaseConstructor
 import dev.andre.nutritionist.data.local.dao.AssignedPlanDao
 import dev.andre.nutritionist.data.local.dao.CatalogSearchHistoryDao
 import dev.andre.nutritionist.data.local.dao.DeviceProductDao
-import dev.andre.nutritionist.data.local.dao.FavoriteProductDao
 import dev.andre.nutritionist.data.local.dao.InboxEventDao
 import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
 import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
 import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.dao.ProfileDao
 import dev.andre.nutritionist.data.local.dao.ProgressDao
-import dev.andre.nutritionist.data.local.dao.SavedRecipeDao
 import dev.andre.nutritionist.data.local.entity.AssignedPlanEntity
 import dev.andre.nutritionist.data.local.entity.AssignedPlanItemEntity
 import dev.andre.nutritionist.data.local.entity.CatalogSearchEntryEntity
@@ -47,10 +48,11 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         DeviceProductEntity::class,
         ProgressEntryEntity::class,
     ],
-    // Приложение в стадии MVP: переходов между версиями нет. При любом изменении таблиц
-    // увеличить номер, и база на устройстве создастся заново.
-    version = 4,
+    // Начиная с версии 4 база переносится, а не пересоздаётся: на устройствах лежат несохранённые на сервере
+    // данные. При изменении таблиц увеличить номер и добавить переход.
+    version = 5,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 4, to = 5)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -58,8 +60,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun mealRecordDao(): MealRecordDao
     abstract fun localRecipeDao(): LocalRecipeDao
     abstract fun localMealPlanDao(): LocalMealPlanDao
-    abstract fun favoriteProductDao(): FavoriteProductDao
-    abstract fun savedRecipeDao(): SavedRecipeDao
+    abstract fun favoriteProductRoomDao(): FavoriteProductRoomDao
+    abstract fun savedRecipeRoomDao(): SavedRecipeRoomDao
     abstract fun catalogSearchHistoryDao(): CatalogSearchHistoryDao
     abstract fun assignedPlanDao(): AssignedPlanDao
     abstract fun inboxEventDao(): InboxEventDao

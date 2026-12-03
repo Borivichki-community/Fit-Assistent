@@ -277,14 +277,6 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 }
             }
 
-            CatalogEvent.Ui.AddCustomDishClicked -> {
-                news(CatalogNews.NavigateToCreateRecipe)
-            }
-
-            CatalogEvent.Ui.CreateProductClicked -> {
-                news(CatalogNews.NavigateToCreateProduct)
-            }
-
             CatalogEvent.Ui.Retry -> {
                 if (state.activeTab == CatalogTab.ALL_DISHES) {
                     if (!state.isOnline) {
@@ -502,8 +494,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
     ) {
         when (val launchMode = state.mode) {
             CatalogLaunchMode.Browse -> {
-                // Сохранённое на устройстве открывается как своё: без связи и с правом изменить.
-                val isEditable = state.activeTab == CatalogTab.FAVORITES || state.showsDeviceItems
+                // Правка доступна из «Избранного»; карточка из поиска, в том числе без связи, только открывается.
+                val isEditable = state.activeTab == CatalogTab.FAVORITES
                 when (kind) {
                     CatalogItemKind.PRODUCT ->
                         news(CatalogNews.NavigateToProductDetail(ProductId(id), isEditable = isEditable))

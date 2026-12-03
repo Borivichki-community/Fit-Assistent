@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.mealplans
 
+import dev.andre.nutritionist.presentation.addmeal.NewCardKind
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.MealPlanItemId
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
@@ -68,6 +69,7 @@ sealed interface MealPlansEvent {
         data class SlotAddClicked(val slot: MealType) : Ui
         data class AddFromCatalogClicked(val tab: CatalogTab) : Ui
         data object AddWithAiClicked : Ui
+        data class CreateCardClicked(val kind: NewCardKind) : Ui
         /** «+» в сводке: составить меню на несколько дней плана. */
         data object GenerateDaysClicked : Ui
         /** Экран снова на виду: блюдо могли добавить из каталога или генератора. */

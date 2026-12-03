@@ -2,11 +2,10 @@ package dev.andre.nutritionist.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-@Entity(tableName = "favorite_products")
+@Entity(tableName = "favorite_products", primaryKeys = ["owner_id", "id"])
 data class FavoriteProductEntity(
-    @PrimaryKey val id: String,
+    val id: String,
     @ColumnInfo(name = "product_id") val productId: String,
     val name: String,
     val category: String,
@@ -30,4 +29,6 @@ data class FavoriteProductEntity(
     @ColumnInfo(name = "tags", defaultValue = "''") val tags: String = "",
     @ColumnInfo(name = "image_id") val imageId: String? = null,
     @ColumnInfo(name = "origin_id") val originId: String? = null,
+    /** Чей это список: на одном телефоне может быть несколько аккаунтов. */
+    @ColumnInfo(name = "owner_id", defaultValue = "''") val ownerId: String = "",
 )

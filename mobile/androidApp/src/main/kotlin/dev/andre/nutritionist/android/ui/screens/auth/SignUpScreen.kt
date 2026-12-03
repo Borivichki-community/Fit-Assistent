@@ -37,6 +37,8 @@ fun SignUpScreen(
     onNavigateBack: () -> Unit,
     onGoogleSignUpClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Провайдер Google настроен в Keycloak. */
+    showGoogle: Boolean = true,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -87,13 +89,15 @@ fun SignUpScreen(
 
             Spacer(modifier = Modifier.height(Spacing.medium))
 
-            // 5. Быстрая регистрация через Google
-            AuthActionButton(
-                text = stringResource(R.string.signup_via_google),
-                onClick = onGoogleSignUpClick,
-                style = AuthButtonStyle.SECONDARY_DARK,
-                icon = FitIcons.Google,
-            )
+            if (showGoogle) {
+                // 5. Быстрая регистрация через Google
+                AuthActionButton(
+                    text = stringResource(R.string.signup_via_google),
+                    onClick = onGoogleSignUpClick,
+                    style = AuthButtonStyle.SECONDARY_DARK,
+                    icon = FitIcons.Google,
+                )
+            }
 
             Spacer(modifier = Modifier.height(Spacing.large))
 

@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.domain.auth.UserIdProvider
+import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
 import dev.andre.nutritionist.data.mapper.RecipeEntityMapper.toDomain
 import dev.andre.nutritionist.data.mapper.RecipeEntityMapper.toEntity
@@ -30,17 +32,25 @@ class RecipeCatalogRepositoryImpl(
     private val remoteDataSource: RecipeRemoteDataSource,
     private val dispatchers: CoroutineDispatchers,
     private val syncScheduler: SyncScheduler? = null,
+    private val userIdProvider: UserIdProvider? = null,
 ) : RecipeCatalogRepository {
+
+    /** Кэш рецептов на устройстве общий; чужие личные рецепты другому аккаунту не показываются. */
+    private fun Recipe.isVisibleToSession(): Boolean {
+        val users = userIdProvider ?: return true
+        return visibility == ContentVisibility.PUBLIC || authorType == RecipeAuthorType.SYSTEM ||
+            authorId == null || authorId == users.getUserId()
+    }
 
     override fun observeMyRecipes(): Flow<List<Recipe>> =
         localRecipeDao.observeMyRecipes()
             .distinctUntilChanged()
-            .map { entities -> entities.map { it.toDomain() } }
+            .map { entities -> entities.map { it.toDomain() }.filter { it.isVisibleToSession() } }
             .flowOn(dispatchers.io)
 
     override fun observeCachedRecipes(): Flow<List<Recipe>> =
         localRecipeDao.observeAllActive()
-            .map { recipes -> recipes.map { it.toDomain() } }
+            .map { recipes -> recipes.map { it.toDomain() }.filter { it.isVisibleToSession() } }
             .flowOn(dispatchers.io)
 
     override suspend fun searchPublicRecipes(criteria: RecipeSearchCriteria): Result<PagedResult<Recipe>> =

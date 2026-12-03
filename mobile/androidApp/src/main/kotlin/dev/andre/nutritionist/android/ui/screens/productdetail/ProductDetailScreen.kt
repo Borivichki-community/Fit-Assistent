@@ -57,6 +57,8 @@ fun ProductDetailScreen(
     isDiaryPreview: Boolean = false,
     /** Не null, когда блюдо выбирают для слота плана. */
     planTarget: MealPlanPlacement? = null,
+    /** Карточка создаётся из слота дневника: главная кнопка добавляет её туда. */
+    isNewForDiary: Boolean = false,
     onEvent: (ProductDetailEvent.Ui) -> Unit,
     onBackClick: () -> Unit,
     isPhotoBusy: Boolean = false,
@@ -235,13 +237,6 @@ fun ProductDetailScreen(
                             Text(stringResource(previewAddLabel(planTarget)))
                         }
                     } else if (uiState.isEditable) {
-                        if (!uiState.isCreateMode && !uiState.isDiaryEditMode) {
-                            TextButton(
-                                onClick = { onEvent(ProductDetailEvent.Ui.SaveClicked) },
-                                enabled = !isBusy,
-                                modifier = Modifier.fillMaxWidth().testTag("product_save_button"),
-                            ) { Text(stringResource(R.string.detail_save_changes)) }
-                        }
                         if (uiState.canPlanDiaryEntry) {
                             TextButton(
                                 onClick = { onEvent(ProductDetailEvent.Ui.OpenPlans) },
@@ -250,11 +245,25 @@ fun ProductDetailScreen(
                             ) { Text(stringResource(R.string.detail_add_to_plans)) }
                         }
                         DetailBottomActionsStack(
-                            primaryLabel = stringResource(if (uiState.isDiaryEditMode) R.string.detail_save_changes else R.string.detail_add_to_plans),
+                            primaryLabel = stringResource(
+                                when {
+                                    uiState.isDiaryEditMode -> R.string.common_done
+                                    planTarget != null -> R.string.add_to_plan_confirm
+                                    isNewForDiary -> R.string.add_to_diary_confirm
+                                    else -> R.string.detail_add_to_plans
+                                },
+                            ),
                             primaryTag = if (uiState.isDiaryEditMode) "product_save_button" else "product_add_to_plans_button",
                             primaryEnabled = !isBusy,
                             onPrimaryClick = {
-                                onEvent(if (uiState.isDiaryEditMode) ProductDetailEvent.Ui.SaveClicked else ProductDetailEvent.Ui.OpenPlans)
+                                onEvent(
+                                    when {
+                                        uiState.isDiaryEditMode -> ProductDetailEvent.Ui.SaveClicked
+                                        planTarget != null -> ProductDetailEvent.Ui.AddToPlansConfirmed(planTarget)
+                                        isNewForDiary -> ProductDetailEvent.Ui.AddToDiaryClicked
+                                        else -> ProductDetailEvent.Ui.OpenPlans
+                                    },
+                                )
                             },
                             secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
                             secondaryLeftIcon = FitIcons.Document,

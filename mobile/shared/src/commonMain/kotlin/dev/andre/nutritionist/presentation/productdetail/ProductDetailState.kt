@@ -46,6 +46,10 @@ data class ProductDetailState(
     val originalProduct: Product? = null,
     val originalMealRecord: MealRecord? = null,
     val content: Content = Content.Loading,
+    /** Уход с карточки ждёт окончания сохранения. */
+    val isLeaving: Boolean = false,
+    /** Сохранить при уходе не вышло: следующий уход не удерживает пользователя на экране. */
+    val leaveFailed: Boolean = false,
     val dietTags: Set<DietTag> = emptySet(),
     val extraTags: ExtraTags = ExtraTags.NONE,
     val tagInput: String = "",

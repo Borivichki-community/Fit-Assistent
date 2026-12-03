@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.domain.notification
 
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.CoachingRepository
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
@@ -25,6 +28,16 @@ class InboxIndicator(
             (newest[userId] ?: 0L) > (settings.inboxSeenAt[userId.raw] ?: 0L)
         }.distinctUntilChanged()
 
+    private val checkedAt = MutableStateFlow<Map<UserId, TimeMark>>(emptyMap())
+
+    /** Проверяет ленту, только если прошлая проверка была давно: экранов с колокольчиком несколько. */
+    suspend fun refreshIfStale(userId: UserId) {
+        val last = checkedAt.value[userId]
+        if (last != null && last.elapsedNow() < STALE_AFTER) return
+        checkedAt.update { it + (userId to TimeSource.Monotonic.markNow()) }
+        refresh(userId)
+    }
+
     /** Без сети состояние остаётся прежним. */
     suspend fun refresh(userId: UserId) {
         val result = coachingRepository.getEvents()
@@ -33,6 +46,10 @@ class InboxIndicator(
         val newest = events.filter { it.actorId != userId }
             .maxOfOrNull { it.createdAt.toEpochMilliseconds() } ?: 0L
         newestIncoming.update { it + (userId to newest) }
+    }
+
+    private companion object {
+        val STALE_AFTER = 55.seconds
     }
 
     suspend fun markSeen(userId: UserId, upToEpochMs: Long) {

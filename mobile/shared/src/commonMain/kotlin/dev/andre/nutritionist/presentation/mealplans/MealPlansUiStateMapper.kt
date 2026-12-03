@@ -36,6 +36,7 @@ import kotlin.time.Clock
 import dev.andre.nutritionist.domain.model.isFreeToCopy
 
 class MealPlansUiStateMapper(
+    private val paidAccessEnabled: Boolean = true,
     private val today: () -> LocalDate = { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
 ) : UiStateMapper<MealPlansState, MealPlansUiState> {
 
@@ -341,7 +342,7 @@ class MealPlansUiStateMapper(
     private fun accessOptions(state: MealPlansState): List<AccessOptionUiModel> {
         val modes = when {
             state.clientPlansOnly -> listOf(AccessMode.COACH_ASSIGNED)
-            state.isCoach -> listOf(AccessMode.FREE, AccessMode.PAID)
+            state.isCoach && paidAccessEnabled -> listOf(AccessMode.FREE, AccessMode.PAID)
             else -> listOf(AccessMode.FREE)
         }
         return modes.map { AccessOptionUiModel(it, accessName(it), it == state.accessMode) }

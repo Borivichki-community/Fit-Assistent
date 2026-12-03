@@ -6,9 +6,9 @@ import dev.andre.nutritionist.domain.model.Product
 import dev.andre.nutritionist.domain.model.ProductId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** Приложение работает прежде всего без сети: вместо ошибки поиска показано сохранённое. */
 class CatalogOfflineTest {
@@ -26,7 +26,7 @@ class CatalogOfflineTest {
         update.update(state, event).state ?: state
 
     @Test
-    fun `without network saved items replace the search error and open as own`() {
+    fun `without network saved items replace the search error and open for viewing only`() {
         val loaded = reduce(CatalogState(), CatalogEvent.Internal.DeviceItemsUpdated(listOf(saved), emptyList()))
 
         val offline = reduce(loaded, CatalogEvent.Internal.OnlineLoadFailed(DomainError.NetworkUnavailable("offline")))
@@ -37,7 +37,8 @@ class CatalogOfflineTest {
         assertNotNull(ui.offlineNotice)
         val click = update.update(offline, CatalogEvent.Ui.ItemClicked("saved", CatalogItemKind.PRODUCT))
         val opened = click.news.single() as CatalogNews.NavigateToProductDetail
-        assertTrue(opened.isEditable)
+        // Правка из поиска без связи не предлагается: изменять свои карточки можно из «Избранного».
+        assertFalse(opened.isEditable)
     }
 
     @Test

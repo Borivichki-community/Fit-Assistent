@@ -22,8 +22,9 @@ class AndroidDatabaseBuilder(
         )
             .setDriver(driver)
             .setQueryCoroutineContext(Dispatchers.IO)
-            // До релиза старая база удаляется, а не переносится (см. AGENTS.md).
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            // Пересоздаются только базы отладочных сборок до версии 4; дальше данные переносятся.
+            .fallbackToDestructiveMigrationFrom(true, 1, 2, 3)
+            .fallbackToDestructiveMigrationOnDowngrade(true)
             .build()
     }
 }

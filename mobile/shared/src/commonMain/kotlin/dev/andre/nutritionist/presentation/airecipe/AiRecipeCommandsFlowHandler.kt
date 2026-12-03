@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.airecipe
 
+import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.MealPlan
@@ -170,7 +171,7 @@ class AiRecipeCommandsFlowHandler(
                     val recipe = command.recipe
                     val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
                     val record = try {
-                        logRecipe(recipe, weight / recipe.servingsCount.coerceAtLeast(1), command.mealType, Instant.fromEpochMilliseconds(command.dateEpochMs)).getOrThrow()
+                        logRecipe(stored(recipe), weight / recipe.servingsCount.coerceAtLeast(1), command.mealType, Instant.fromEpochMilliseconds(command.dateEpochMs)).getOrThrow()
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
@@ -268,7 +269,7 @@ class AiRecipeCommandsFlowHandler(
             days.forEachIndexed { index, planned ->
                 val noon = planned.date.atTime(NOON_HOUR, 0).toInstant(timeZone)
                 planned.meals.forEach { recipe ->
-                    logRecipe(recipe, portionGrams(recipe), recipe.mealType, noon).getOrThrow()
+                    logRecipe(stored(recipe), portionGrams(recipe), recipe.mealType, noon).getOrThrow()
                     remaining[index].remove(recipe)
                 }
             }
@@ -278,6 +279,13 @@ class AiRecipeCommandsFlowHandler(
         } catch (failure: Exception) {
             AiRecipeEvent.Internal.PlanSaveFailed(remaining.map { it.toList() }, failure)
         }
+    }
+
+    /** Сгенерированного блюда ещё нигде нет: без сохранения запись дневника открылась бы без состава. */
+    private suspend fun stored(recipe: Recipe): Recipe {
+        val repository = recipeCatalog ?: return recipe
+        if (ownDishes().any { it.id == recipe.id }) return recipe
+        return repository.saveRecipe(recipe.copy(visibility = ContentVisibility.PRIVATE), create = true).getOrThrow()
     }
 
     private fun portionGrams(recipe: Recipe): Double {

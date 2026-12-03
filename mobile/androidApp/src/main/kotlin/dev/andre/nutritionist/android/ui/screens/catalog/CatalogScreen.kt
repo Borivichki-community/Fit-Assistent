@@ -243,7 +243,7 @@ fun CatalogScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .testTag("catalog_items_list"),
-                                contentPadding = PaddingValues(bottom = if (isBrowseMode) 84.dp else 18.dp),
+                                contentPadding = PaddingValues(bottom = 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 items(
@@ -263,52 +263,6 @@ fun CatalogScreen(
                                 }
                             }
                         }
-                    }
-                }
-            }
-
-            if (isBrowseMode) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(
-                        onClick = { onEvent(CatalogEvent.Ui.CreateProductClicked) },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        modifier = Modifier.testTag("catalog_create_product_btn"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.catalog_add_product),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                        )
-                    }
-                    Button(
-                        onClick = { onEvent(CatalogEvent.Ui.AddCustomDishClicked) },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = extendedColors.emeraldAccent,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        modifier = Modifier.testTag("catalog_create_recipe_btn"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.catalog_add_custom_dish),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
                     }
                 }
             }
@@ -567,12 +521,11 @@ private fun CatalogFilterStrip(
     ) {
         if (allowTypeSelection) {
             listOf(
-                Triple(CatalogFilterType.ALL, R.string.catalog_filter_all, "catalog_filter_all"),
                 Triple(CatalogFilterType.PRODUCTS, R.string.catalog_filter_products, "catalog_filter_products"),
                 Triple(CatalogFilterType.RECIPES, R.string.catalog_filter_recipes, "catalog_filter_recipes"),
             ).forEach { (type, label, tag) ->
                 FilterChip(
-                    selected = if (type == CatalogFilterType.ALL) selectedTypes.isEmpty() else type in selectedTypes,
+                    selected = type in selectedTypes,
                     onClick = { onEvent(CatalogEvent.Ui.FilterTypeSelected(type)) },
                     label = { Text(stringResource(label), maxLines = 1) },
                     modifier = Modifier.testTag(tag),

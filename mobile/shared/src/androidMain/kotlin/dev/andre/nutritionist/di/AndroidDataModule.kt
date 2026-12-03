@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.di
 
+import dev.andre.nutritionist.network.reconnectOnNetworkChange
 import dev.andre.nutritionist.data.remote.CatalogRemoteDataSource
 import dev.andre.nutritionist.data.remote.CoachingRemoteDataSource
 import dev.andre.nutritionist.data.remote.grpc.AndroidCoachingGrpcServiceClient
@@ -68,7 +69,7 @@ fun androidRemoteDataModule(host: String, port: Int = 9090, tls: Boolean = false
             port = port,
             unifiedInterceptor = get(),
             tls = tls,
-        )
+        ).also { reconnectOnNetworkChange(get(), it) }
     } bind io.grpc.Channel::class
     single<ProfileGrpcServiceClient> { AndroidProfileGrpcServiceClient(channel = get()) }
     single<SocialGrpcServiceClient> { AndroidSocialGrpcServiceClient(channel = get()) }

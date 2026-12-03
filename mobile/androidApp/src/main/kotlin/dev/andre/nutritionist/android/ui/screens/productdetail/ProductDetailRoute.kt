@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.productdetail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,6 +64,7 @@ fun ProductDetailRoute(
     LaunchedEffect(viewModel) {
         viewModel.news.collect { news ->
             when (news) {
+                ProductDetailNews.Leave -> onBackClick()
                 is ProductDetailNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
                 is ProductDetailNews.DiaryEntryAdded -> onCompletedAndReturn()
                 ProductDetailNews.AddedToPlans -> if (planTarget != null) onAddedToPlan()
@@ -72,6 +74,9 @@ fun ProductDetailRoute(
             }
         }
     }
+
+    // Системная кнопка «Назад» тоже сохраняет изменения.
+    BackHandler { viewModel.dispatch(ProductDetailEvent.Ui.BackRequested) }
 
     val photoEditor = rememberPhotoEditor(
         target = uiState.photoTarget,
@@ -96,9 +101,10 @@ fun ProductDetailRoute(
         onRemovePhoto = photoEditor.remove,
         isDiaryPreview = isDiaryPreview,
         planTarget = planTarget,
+        isNewForDiary = productId == null && mealRecordId == null && mealType != null && planTarget == null,
         uiState = uiState,
         onEvent = viewModel::dispatch,
-        onBackClick = onBackClick,
+        onBackClick = { viewModel.dispatch(ProductDetailEvent.Ui.BackRequested) },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )

@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.recipedetail
 
 import androidx.compose.material3.SnackbarDuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -85,6 +86,7 @@ fun RecipeDetailRoute(
             when (news) {
                 is RecipeDetailNews.NavigateToIngredient -> onNavigateToIngredient(news.productId)
                 RecipeDetailNews.NavigateToPickIngredient -> onNavigateToPickIngredient()
+                RecipeDetailNews.Leave -> onBackClick()
                 is RecipeDetailNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
                 is RecipeDetailNews.ShowUndoRemoveIngredient -> {
                     val result = snackbarHostState.showSnackbar(
@@ -109,6 +111,9 @@ fun RecipeDetailRoute(
         }
     }
 
+    // Системная кнопка «Назад» тоже сохраняет изменения.
+    BackHandler { viewModel.dispatch(RecipeDetailEvent.Ui.BackRequested) }
+
     val photoEditor = rememberPhotoEditor(
         target = uiState.photoTarget,
         imageId = uiState.photo?.id,
@@ -132,9 +137,10 @@ fun RecipeDetailRoute(
         onRemovePhoto = photoEditor.remove,
         isDiaryPreview = isDiaryPreview,
         planTarget = planTarget,
+        isNewForDiary = recipeId == null && mealRecordId == null && mealType != null && planTarget == null,
         uiState = uiState,
         onEvent = viewModel::dispatch,
-        onBackClick = onBackClick,
+        onBackClick = { viewModel.dispatch(RecipeDetailEvent.Ui.BackRequested) },
         snackbarHostState = snackbarHostState,
         modifier = modifier,
     )

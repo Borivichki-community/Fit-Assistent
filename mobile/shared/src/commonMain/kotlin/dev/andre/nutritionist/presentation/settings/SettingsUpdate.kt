@@ -83,6 +83,12 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
                 SettingsNews.ShowMessage(if (event.saved) "Файл сохранён" else "Файл не сохранён"),
             )
 
+            SettingsEvent.Ui.DeleteAccountConfirmed -> {
+                if (state.isBusy) return
+                state { copy(dialog = null, isBusy = true) }
+                commands(SettingsCommand.DeleteAccount(state.userId))
+            }
+
             SettingsEvent.Ui.ClearCacheConfirmed -> {
                 if (state.isBusy) return
                 state { copy(dialog = null, isBusy = true) }
@@ -158,6 +164,15 @@ class SettingsUpdate : DslUpdate<SettingsState, SettingsEvent, SettingsCommand, 
             SettingsEvent.Internal.ExportFailed -> {
                 state { copy(isBusy = false) }
                 news(SettingsNews.ShowMessage("Не удалось подготовить отчёт"))
+            }
+
+            is SettingsEvent.Internal.AccountDeletionSent -> {
+                state { copy(isBusy = false) }
+                if (event.isSent) {
+                    news(SettingsNews.AccountDeletionAccepted)
+                } else {
+                    news(SettingsNews.ShowMessage("Нет связи: запрос на удаление не отправлен. Повторите, когда появится интернет"))
+                }
             }
 
             is SettingsEvent.Internal.CacheCleared -> {

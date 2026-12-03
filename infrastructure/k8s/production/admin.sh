@@ -66,6 +66,42 @@ SQL
             sql recipe_db -c "update trusted_authors set state='$state', decided_at=now() where user_id='$user'"
         fi
         ;;
+    delete-user)
+        user=${2:?Supply the user ID}
+        [[ "$user" =~ ^[0-9a-fA-F-]{36}$ ]]
+        read -rp "Delete account $user and all its data? Type DELETE: " answer
+        [[ "$answer" == DELETE ]]
+        for database in profile_db diary_db catalog_db recipe_db; do
+            sql "$database" -q -v "id=$user" <<'SQL'
+select set_config('fit.user', :'id', false);
+do $$
+declare
+    target record;
+    remaining int := 4;
+begin
+    -- Ссылки между таблицами снимаются за несколько проходов.
+    while remaining > 0 loop
+        for target in
+            select c.table_schema, c.table_name, c.column_name from information_schema.columns c
+            join information_schema.tables t using (table_schema, table_name)
+            where t.table_type = 'BASE TABLE' and c.table_schema not in ('pg_catalog', 'information_schema')
+              and c.column_name in ('user_id', 'author_id', 'owner_id', 'coach_id', 'student_id', 'client_id', 'follower_id', 'target_user_id', 'actor_id')
+        loop
+            begin
+                execute format('delete from %I.%I where %I::text = $1', target.table_schema, target.table_name, target.column_name)
+                    using current_setting('fit.user');
+            exception when foreign_key_violation then null;
+            end;
+        end loop;
+        remaining := remaining - 1;
+    end loop;
+end $$;
+SQL
+            printf 'Cleared %s\n' "$database"
+        done
+        keycloak delete "users/$user" -r FitAssistant
+        printf 'Account deleted\n'
+        ;;
     backup)
         job="postgres-manual-$(date +%s)"
         k create job --from=cronjob/postgres-backup "$job"
@@ -85,5 +121,5 @@ SQL
         PGSERVICE="$target" psql -X -At -v ON_ERROR_STOP=1 -c "select count(*) from pg_roles where rolname = 'postgres'" | grep -Fxq 0
         gzip -dc "$archive" | PGSERVICE="$target" psql -X -v ON_ERROR_STOP=1
         ;;
-    *) printf 'Usage: %s status|reports [id]|trusted [approve|reject id]|backup|backups|restore file recovery-service\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s status|reports [id]|trusted [approve|reject id]|delete-user id|backup|backups|restore file recovery-service\n' "$0" >&2; exit 2 ;;
 esac
