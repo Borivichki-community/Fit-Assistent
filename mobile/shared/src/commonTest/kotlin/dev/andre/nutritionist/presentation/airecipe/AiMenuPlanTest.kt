@@ -58,6 +58,29 @@ class AiMenuPlanTest {
     private fun plan(state: AiRecipeState) = assertIs<AiRecipeState.Content.PlanSuccess>(state.content)
 
     @Test
+    fun `each meal of the shown day is replaced added or left empty separately`() {
+        val menu = result(listOf(dish("Каша", MealType.BREAKFAST), dish("Суп")), listOf(dish("Рыба", MealType.DINNER)))
+
+        val second = menu.on(AiRecipeEvent.Ui.PlanDayShown(1))
+        assertEquals(1, assertIs<AiRecipeUiState.Content.PlanSuccess>(mapper.map(second).content).selectedDay)
+        val slots = assertIs<AiRecipeUiState.Content.PlanSuccess>(mapper.map(menu).content).days.first().slots
+        assertEquals(MealType.entries.toList(), slots.map { it.type })
+        assertTrue(slots.single { it.type == MealType.DINNER }.meals.isEmpty())
+
+        val asked = update.update(menu, AiRecipeEvent.Ui.PlanSlotGenerateClicked(0, MealType.LUNCH, 1))
+        val command = assertIs<AiRecipeCommand.GenerateSlot>(asked.commands.single())
+        assertEquals(MealType.LUNCH, command.mealType)
+        val swapped = requireNotNull(asked.state)
+            .on(AiRecipeEvent.Internal.SlotGenerated(0, 1, dish("Плов")))
+        assertEquals(listOf("Каша", "Плов"), plan(swapped).days.first().map { it.title })
+        assertEquals(listOf("Рыба"), plan(swapped).days[1].map { it.title })
+
+        val filling = swapped.on(AiRecipeEvent.Ui.PlanSlotGenerateClicked(0, MealType.DINNER, null))
+        val filled = filling.on(AiRecipeEvent.Internal.SlotGenerated(0, null, dish("Омлет", MealType.DINNER)))
+        assertEquals(listOf("Каша", "Плов", "Омлет"), plan(filled).days.first().map { it.title })
+    }
+
+    @Test
     fun `calendar picks any days and sends them with the request`() {
         val picked = start.on(AiRecipeEvent.Ui.PlanDateToggled(friday))
 
@@ -120,7 +143,7 @@ class AiMenuPlanTest {
         )
         val shown = assertIs<AiRecipeUiState.Content.PlanSuccess>(mapper.map(trimmed).content)
         assertEquals("Добавить в дневник (1)", shown.addLabel)
-        assertEquals(listOf("Обед: Суп · 200 ккал"), shown.days.single().meals)
+        assertEquals(listOf("Суп · 200 ккал"), shown.days.single().slots.flatMap { it.meals }.map { it.label })
 
         val empty = trimmed.on(AiRecipeEvent.Ui.PlanMealRemoved(0, 0))
         assertTrue(update.update(empty, AiRecipeEvent.Ui.AddPlanToDiaryClicked).commands.isEmpty())

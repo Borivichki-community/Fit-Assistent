@@ -293,6 +293,15 @@ class RecipeFlowTest {
                     .mealsList
                     .single()
                     .title
+            val day = runBlocking { rpc.generateMealPlan(request.toBuilder().setPeriod(TargetPeriod.TARGET_PERIOD_DAY).build()) }
+            assertEquals(
+                4,
+                day.mealsList
+                    .map { it.type }
+                    .distinct()
+                    .size,
+            )
+            assertEquals(day.mealsList.sumOf { it.nutrition.calories }, day.totalNutrition.calories, 0.001)
             val bothShown = request.toBuilder().addAllExcludedTitles(listOf(first, second)).build()
             val third =
                 runBlocking { rpc.generateMealPlan(bothShown) }

@@ -1,5 +1,9 @@
 package dev.andre.nutritionist.android.ui.screens.airecipe
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.ScrollState
+import dev.andre.nutritionist.domain.model.MealType
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -239,20 +243,32 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                     }
                 }
                 is Content.PlanSuccess -> {
+                    if (c.days.size > 1) {
+                        AiPlanDayTabs(c.days, c.selectedDay) { onEvent(Ui.PlanDayShown(it)) }
+                    }
+                    val dayScroll = remember(c.selectedDay) { ScrollState(0) }
                     Column(
-                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        modifier = Modifier.weight(1f).verticalScroll(dayScroll),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         c.notice?.let { AiTemplateNotice(it) }
-                        c.days.forEachIndexed { index, day ->
+                        c.days.getOrNull(c.selectedDay)?.let { day ->
+                            val index = c.selectedDay
                             AiPlanDayCard(
                                 index = index,
                                 day = day,
                                 enabled = !c.isBusy,
                                 onRegenerate = { onEvent(Ui.PlanDayRegenerateClicked(index)) },
                                 onRemove = { meal -> onEvent(Ui.PlanMealRemoved(index, meal)) },
+                                onSlot = { type, meal -> onEvent(Ui.PlanSlotGenerateClicked(index, type, meal)) },
                                 onAddOwn = { onEvent(Ui.OwnDishClicked(index)) },
                             )
+                        }
+                        if (c.selectedDay < c.days.lastIndex) {
+                            TextButton(
+                                onClick = { onEvent(Ui.PlanDayShown(c.selectedDay + 1)) },
+                                modifier = Modifier.fillMaxWidth().testTag("ai_plan_next_day"),
+                            ) { Text("Следующий день", color = ResultMint, fontWeight = FontWeight.Bold) }
                         }
                     }
                     Button(
@@ -340,6 +356,32 @@ private fun AiTemplateNotice(text: String) {
 }
 
 @Composable
+private fun AiPlanDayTabs(days: List<AiRecipeUiState.PlanDay>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        days.forEachIndexed { index, day ->
+            val shape = RoundedCornerShape(12.dp)
+            val active = index == selected
+            Text(
+                day.chip,
+                color = if (active) AiPalette.onAccent else AiPalette.text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(shape)
+                    .background(if (active) ResultMint else ResultCardBg)
+                    .border(1.dp, ResultOutline, shape)
+                    .clickable { onSelect(index) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .testTag("ai_plan_day_$index"),
+            )
+        }
+    }
+}
+
+@Composable
 private fun AiPlanDayCard(
     index: Int,
     day: AiRecipeUiState.PlanDay,
@@ -347,6 +389,7 @@ private fun AiPlanDayCard(
     onRegenerate: () -> Unit,
     onRemove: (Int) -> Unit,
     onAddOwn: () -> Unit,
+    onSlot: (MealType, Int?) -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -371,28 +414,41 @@ private fun AiPlanDayCard(
                 enabled = enabled,
                 modifier = Modifier.testTag("ai_plan_replace_$index"),
             ) {
-                Text(if (day.isRegenerating) "Подбираем…" else "Заменить", color = ResultMint, fontSize = 12.sp)
+                Text(if (day.isRegenerating) "Подбираем…" else "Заменить день", color = ResultMint, fontSize = 12.sp)
             }
         }
-        if (day.meals.isEmpty()) Text("Блюд нет", color = AiPalette.muted, fontSize = 13.sp)
-        day.meals.forEachIndexed { meal, label ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Box(Modifier.size(6.dp).background(ResultMint, CircleShape))
-                Text(label, color = AiPalette.title, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
-                IconButton(
-                    onClick = { onRemove(meal) },
-                    enabled = enabled,
-                    modifier = Modifier.testTag("ai_plan_remove_${index}_$meal"),
+        // Каждый приём пищи отдельно: блюдо можно заменить, убрать или оставить слот пустым.
+        day.slots.forEach { slot ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(slot.title, color = AiPalette.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (slot.meals.isEmpty()) {
+                    TextButton(
+                        onClick = { onSlot(slot.type, null) },
+                        enabled = enabled,
+                        modifier = Modifier.testTag("ai_plan_fill_${index}_${slot.type.name}"),
+                    ) { Text("Подобрать", color = ResultMint, fontSize = 12.sp) }
+                }
+            }
+            if (slot.meals.isEmpty()) Text("Пусто — в этот слот ничего не добавится", color = AiPalette.muted, fontSize = 12.sp)
+            slot.meals.forEach { meal ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        FitIcons.Close,
-                        contentDescription = "Убрать блюдо",
-                        tint = AiPalette.muted,
-                        modifier = Modifier.size(14.dp),
-                    )
+                    Box(Modifier.size(6.dp).background(ResultMint, CircleShape))
+                    Text(meal.label, color = AiPalette.title, fontSize = 14.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
+                    TextButton(
+                        onClick = { onSlot(slot.type, meal.index) },
+                        enabled = enabled,
+                        modifier = Modifier.testTag("ai_plan_swap_${index}_${meal.index}"),
+                    ) { Text("Другое", color = ResultMint, fontSize = 12.sp) }
+                    IconButton(
+                        onClick = { onRemove(meal.index) },
+                        enabled = enabled,
+                        modifier = Modifier.testTag("ai_plan_remove_${index}_${meal.index}"),
+                    ) {
+                        Icon(FitIcons.Close, contentDescription = "Убрать блюдо", tint = AiPalette.muted, modifier = Modifier.size(14.dp))
+                    }
                 }
             }
         }
