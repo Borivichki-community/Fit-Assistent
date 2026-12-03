@@ -20,6 +20,7 @@ sealed interface DiaryCommand {
     data class DeleteRecord(val id: MealRecordId) : DiaryCommand
     data class ApplyPlan(val plan: MealPlanTemplate, val dates: List<LocalDate>) : DiaryCommand
     data class RemoveApplied(val records: List<MealRecordId>) : DiaryCommand
+    data class CopyDayToPlan(val dateEpochMs: Long, val userId: UserId?, val title: String) : DiaryCommand
     data class RestoreRecord(val record: MealRecord) : DiaryCommand
     data class ToggleFavorite(val id: MealRecordId) : DiaryCommand
     data class ScaleRecord(val recordId: MealRecordId, val delta: Double, val portionWeight: Double?) : DiaryCommand

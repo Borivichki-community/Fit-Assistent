@@ -215,6 +215,9 @@ fun DashboardRoute(
             )
         },
         onScaleMeal = { id, delta -> diaryViewModel.dispatch(DiaryEvent.Ui.ScaleRecord(id, delta)) },
+        onCopyDayClick = { diaryViewModel.dispatch(DiaryEvent.Ui.CopyDayClicked) },
+        onCopyDayConfirm = { diaryViewModel.dispatch(DiaryEvent.Ui.CopyDayConfirmed(it)) },
+        onCopyDayDismiss = { diaryViewModel.dispatch(DiaryEvent.Ui.CopyDayDismissed) },
         onAddNutritionClick = { onNavigateToAiPlan(uiState.selectedDateEpochMs, uiState.dailySummary.dailyTargetCalories) },
         onGenerateBreakfast = {
             addMealViewModel.dispatch(

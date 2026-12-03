@@ -219,6 +219,30 @@ class DiaryUpdate(
                 )
             }
 
+            DiaryEvent.Ui.CopyDayClicked -> {
+                if (state.items.isEmpty()) {
+                    news(DiaryNews.ShowSnackbar("В этом дне пока нет блюд"))
+                } else {
+                    state { copy(isCopyDayOpen = true) }
+                }
+            }
+
+            DiaryEvent.Ui.CopyDayDismissed -> state { copy(isCopyDayOpen = false) }
+
+            is DiaryEvent.Ui.CopyDayConfirmed -> {
+                val title = event.title.trim()
+                if (!state.isCopyDayOpen || title.isEmpty()) return
+                state { copy(isCopyDayOpen = false) }
+                commands(DiaryCommand.CopyDayToPlan(state.selectedDateEpochMs, state.currentUserId, title))
+            }
+
+            is DiaryEvent.Internal.DayCopied -> {
+                val note = if (event.skipped > 0) ". Записей без карточки пропущено: ${event.skipped}" else ""
+                news(DiaryNews.ShowSnackbar("План «${event.title}» сохранён в «Моих планах»$note"))
+            }
+
+            is DiaryEvent.Internal.DayCopyFailed -> news(DiaryNews.ShowSnackbar(event.reason))
+
             DiaryEvent.Ui.ManualSyncClicked -> {
                 commands(DiaryCommand.SyncPending)
             }

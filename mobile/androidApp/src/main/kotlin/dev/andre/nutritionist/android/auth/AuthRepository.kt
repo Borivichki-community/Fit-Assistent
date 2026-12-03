@@ -38,6 +38,9 @@ interface AuthRepository : AuthTokenProvider {
      */
     fun getUserDisplayName(): String?
 
+    /** Логин, под которым пользователь входит; изменить его нельзя. */
+    fun getUsername(): String? = null
+
     /**
      * Возвращает email текущего пользователя (claim "email" из ID Token / Access Token), либо null.
      */

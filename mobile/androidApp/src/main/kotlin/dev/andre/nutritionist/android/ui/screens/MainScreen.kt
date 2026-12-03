@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.saveable.rememberSaveable
 import dev.andre.nutritionist.android.ui.festive.FestiveHatCorner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.scrollBy
@@ -101,6 +103,9 @@ fun MainScreen(
     onPlanDatesConfirmed: () -> Unit = {},
     onPlanCalendarDismiss: () -> Unit = {},
     onAddNutritionClick: () -> Unit = {},
+    onCopyDayClick: () -> Unit = {},
+    onCopyDayConfirm: (String) -> Unit = {},
+    onCopyDayDismiss: () -> Unit = {},
     onCompleteProfileClick: () -> Unit = {},
     onDestinationSelected: (AppDestination) -> Unit = {},
     onRetryClick: () -> Unit = {},
@@ -251,10 +256,15 @@ fun MainScreen(
             DashboardNutritionKpiBar(
                 summary = state.dailySummary,
                 onAddClick = onAddNutritionClick,
+                onCopyClick = onCopyDayClick,
                 modifier = Modifier.padding(horizontal = Spacing.medium),
             )
 
             Spacer(modifier = Modifier.height(14.dp))
+
+            if (state.isCopyDayOpen) {
+                CopyDayDialog(onConfirm = onCopyDayConfirm, onDismiss = onCopyDayDismiss)
+            }
 
             coachNotes()
 
@@ -476,4 +486,28 @@ private fun DiaryErrorBanner(
             }
         }
     }
+}
+
+@Composable
+private fun CopyDayDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var title by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.diary_copy_day_title)) },
+        text = {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it.take(80) },
+                label = { Text(stringResource(R.string.diary_copy_day_name)) },
+                singleLine = true,
+                modifier = Modifier.testTag("copy_day_name"),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(title) }, enabled = title.isNotBlank(), modifier = Modifier.testTag("copy_day_save")) {
+                Text(stringResource(R.string.diary_copy_day_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
+    )
 }

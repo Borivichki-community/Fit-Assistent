@@ -1,5 +1,11 @@
 package dev.andre.nutritionist.presentation.dashboard
 
+import dev.andre.nutritionist.domain.model.MealPlanDay
+import dev.andre.nutritionist.domain.model.MealPlanItem
+import dev.andre.nutritionist.domain.model.MealPlanItemId
+import dev.andre.nutritionist.domain.model.MealPlanTemplate
+import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.PlanItemType
 import dev.andre.nutritionist.domain.model.isCoachingPlanOf
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.data.local.DiaryInitialSeeder
@@ -110,6 +116,7 @@ class DiaryCommandsFlowHandler(
                     is DiaryCommand.SetPlanShown,
                     is DiaryCommand.ApplyPlan,
                     is DiaryCommand.RemoveApplied,
+                    is DiaryCommand.CopyDayToPlan,
                     DiaryCommand.SyncPending -> actionChannel.send(command)
                 }
             }
@@ -168,6 +175,7 @@ class DiaryCommandsFlowHandler(
                         is DiaryCommand.SetPlanShown -> setPlanShown(command)
                         is DiaryCommand.ApplyPlan -> flow { emit(applyPlan(command)) }
                         is DiaryCommand.RemoveApplied -> removeApplied(command)
+                        is DiaryCommand.CopyDayToPlan -> copyDayToPlan(command)
                         is DiaryCommand.ToggleFavorite,
                         is DiaryCommand.DeleteRecord,
                         is DiaryCommand.ObserveDate,
@@ -239,6 +247,59 @@ class DiaryCommandsFlowHandler(
             diaryRepository.deleteEntry(id).onFailure { if (it is CancellationException) throw it }
         }
     }
+
+    @OptIn(ExperimentalUuidApi::class)
+    /** Собирает из записей выбранного дня свой план на один день. */
+    private fun copyDayToPlan(command: DiaryCommand.CopyDayToPlan): Flow<DiaryEvent> = flow {
+        val plans = mealPlanRepository
+        val user = command.userId ?: userIdProvider()
+        if (plans == null || user == null) {
+            emit(DiaryEvent.Internal.DayCopyFailed("Войдите в аккаунт, чтобы сохранять планы"))
+            return@flow
+        }
+        val (start, end) = DateFormatter.dayRangeEpochMs(command.dateEpochMs, timeZone)
+        val records = diaryRepository.getDailyRecords(start, end).getOrDefault(emptyList())
+        val planId = MealPlanTemplateId(Uuid.random().toString())
+        val items = records.mapNotNull { record ->
+            val sourceId = record.sourceId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val type = when (record.sourceType) {
+                EntrySourceType.PRODUCT -> PlanItemType.PRODUCT
+                EntrySourceType.RECIPE -> PlanItemType.RECIPE
+                EntrySourceType.CUSTOM, EntrySourceType.UNSPECIFIED -> return@mapNotNull null
+            }
+            MealPlanItem(
+                id = MealPlanItemId(Uuid.random().toString()),
+                planId = planId,
+                dayNumber = 1,
+                mealSlot = record.mealType,
+                itemType = type,
+                itemId = sourceId,
+                nameSnapshot = record.nameSnapshot,
+                weightGrams = record.weightGrams,
+                nutrition = record.nutrition,
+                estimatedCost = record.cost,
+            )
+        }
+        if (items.isEmpty()) {
+            emit(DiaryEvent.Internal.DayCopyFailed("В этом дне нет блюд из карточек: копировать нечего"))
+            return@flow
+        }
+        val plan = MealPlanTemplate(
+            id = planId,
+            authorId = user,
+            authorType = RecipeAuthorType.USER,
+            title = command.title,
+            durationDays = 1,
+            days = listOf(MealPlanDay(dayNumber = 1, items = items)),
+        )
+        plans.saveMealPlan(plan).fold(
+            onSuccess = { emit(DiaryEvent.Internal.DayCopied(command.title, records.size - items.size)) },
+            onFailure = {
+                if (it is CancellationException) throw it
+                emit(DiaryEvent.Internal.DayCopyFailed("Не удалось сохранить план"))
+            },
+        )
+    }.flowOn(dispatchers.io)
 
     private fun setPlanShown(command: DiaryCommand.SetPlanShown): Flow<DiaryEvent> = flow {
         settingsRepository?.update {

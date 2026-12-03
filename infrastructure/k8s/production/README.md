@@ -46,16 +46,9 @@ sudo nginx -t && sudo systemctl reload nginx
 Конфиги Nginx на шлюзе — копии `edge/http.conf` и `edge/https.conf` в `/etc/nginx/conf.d/fitassistant-*.conf`.
 Обычная выкатка их не копирует. Сертификат: `/etc/letsencrypt/live/fit-assistent.ru/`, действует до **3 марта 2027**.
 
-**Внимание: сейчас он не продлится сам.** Он получен ручной DNS-проверкой (`authenticator = manual`): таймер certbot
-будет ждать TXT-записи, которые некому добавить. Порт 80 уже отдаёт `/.well-known/acme-challenge/` из
-`/var/www/fitassistant-acme`, поэтому продление переводится на HTTP-проверку одной командой на шлюзе
-(certbot сначала проверит её пробным выпуском и сохранит настройку только при успехе):
-
-```bash
-sudo mkdir -p /var/www/fitassistant-acme
-sudo certbot reconfigure --cert-name fit-assistent.ru --webroot --webroot-path /var/www/fitassistant-acme --deploy-hook "systemctl reload nginx"
-sudo certbot renew --cert-name fit-assistent.ru --dry-run
-```
+Продление автоматическое: certbot проверяет домен по HTTP через `/var/www/fitassistant-acme` (порт 80 отдаёт
+`/.well-known/acme-challenge/`), после выпуска перезагружает Nginx. Настроено 04.12; прежняя настройка сохранена в
+`/root/fit-assistent.ru.renewal.bak` на шлюзе. Проверить: `sudo certbot renew --cert-name fit-assistent.ru --dry-run`.
 
 ## Обслуживание
 
