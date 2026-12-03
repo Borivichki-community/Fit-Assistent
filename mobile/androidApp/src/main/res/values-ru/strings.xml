@@ -672,4 +672,15 @@
     <string name="diary_copy_day_save">Сохранить</string>
     <string name="settings_edit_name">Имя и фамилия</string>
     <string name="settings_edit_name_desc">Логин: %1$s (изменить нельзя)</string>
+    <string name="coach_search_open">Поиск тренеров</string>
+    <string name="coach_search_reset">Сбросить</string>
+    <string name="coach_work_city">Город</string>
+    <string name="coach_work_gym">Зал</string>
+    <string name="coach_search_plans_only">Только планы</string>
+    <string name="coach_search_home_visits">Выезд</string>
+    <string name="coach_search_private">Частный тренер</string>
+    <string name="coach_search_apply">Найти</string>
+    <string name="coach_card_plans_only">Только составляю планы, без очных занятий</string>
+    <string name="coach_card_home_visits">Выезжаю к клиенту</string>
+    <string name="coach_card_private">Частный тренер</string>
 </resources>

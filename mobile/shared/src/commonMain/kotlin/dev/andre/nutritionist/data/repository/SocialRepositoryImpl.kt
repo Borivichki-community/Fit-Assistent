@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.domain.model.CoachWork
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.PublicProfileProto
@@ -40,13 +41,33 @@ class SocialRepositoryImpl(
         client.searchPeople(SearchPeopleRequest(query.trim())).profiles.map { it.toDomain() }
     }
 
-    override suspend fun listCoaches(pageToken: String?): Result<PagedResult<PublicProfile>> = call {
-        val page = client.listCoaches(ListCoachesRequest(pageToken = pageToken.orEmpty()))
+    override suspend fun listCoaches(pageToken: String?, filter: CoachWork): Result<PagedResult<PublicProfile>> = call {
+        val request = ListCoachesRequest(
+            pageToken = pageToken.orEmpty(),
+            city = filter.city,
+            gym = filter.gym,
+            plansOnly = filter.plansOnly,
+            homeVisits = filter.homeVisits,
+            privateTrainer = filter.privateTrainer,
+        )
+        val page = client.listCoaches(request)
         PagedResult(page.profiles.map { it.toDomain() }, page.nextPageToken.ifBlank { null })
     }
 
-    override suspend fun updateMyCoachCard(offersCoaching: Boolean, about: String): Result<PublicProfile> = call {
-        val request = UpdatePublicProfileRequest(offersCoaching = offersCoaching, coachingAbout = about)
+    override suspend fun updateMyCoachCard(
+        offersCoaching: Boolean,
+        about: String,
+        work: CoachWork,
+    ): Result<PublicProfile> = call {
+        val request = UpdatePublicProfileRequest(
+            offersCoaching = offersCoaching,
+            coachingAbout = about,
+            coachCity = work.city,
+            coachGym = work.gym,
+            plansOnly = work.plansOnly,
+            homeVisits = work.homeVisits,
+            privateTrainer = work.privateTrainer,
+        )
         client.updatePublicProfile(request).toDomain()
     }
 
@@ -119,6 +140,7 @@ class SocialRepositoryImpl(
         username = username.takeIf { it.isNotBlank() },
         offersCoaching = offersCoaching,
         coachingAbout = coachingAbout,
+        work = CoachWork(coachCity, coachGym, plansOnly, homeVisits, privateTrainer),
     )
 
     private companion object {

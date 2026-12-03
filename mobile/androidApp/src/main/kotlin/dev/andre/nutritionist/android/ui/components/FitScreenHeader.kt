@@ -21,6 +21,7 @@ fun FitScreenHeader(
     title: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -42,6 +43,7 @@ fun FitScreenHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        action?.invoke()
         FestiveBauble()
     }
 }

@@ -15,4 +15,25 @@ data class PublicProfile(
     /** Человек сам внёс себя в список тренеров. */
     val offersCoaching: Boolean = false,
     val coachingAbout: String = "",
+    val work: CoachWork = CoachWork(),
 )
+
+/** Где и как работает тренер. В поиске тренеров пустое поле и снятый признак никого не отсеивают. */
+data class CoachWork(
+    val city: String = "",
+    val gym: String = "",
+    /** Только составляет планы, без очных занятий. */
+    val plansOnly: Boolean = false,
+    val homeVisits: Boolean = false,
+    val privateTrainer: Boolean = false,
+) {
+    fun trimmed(): CoachWork = copy(city = city.trim(), gym = gym.trim())
+
+    /** Обрезает названия до того, что примет сервер. */
+    fun limited(): CoachWork = copy(city = city.take(MAX_CITY), gym = gym.take(MAX_GYM))
+
+    private companion object {
+        const val MAX_CITY = 80
+        const val MAX_GYM = 120
+    }
+}

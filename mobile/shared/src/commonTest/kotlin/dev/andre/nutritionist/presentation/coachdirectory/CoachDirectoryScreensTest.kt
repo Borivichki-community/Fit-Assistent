@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coachdirectory
 
+import dev.andre.nutritionist.domain.model.CoachWork
 import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.CoachLinkId
@@ -42,6 +43,33 @@ class CoachDirectoryScreensTest {
     private val boris = PublicProfile(UserId("b"), "Борис", isOpen = true, offersCoaching = true)
 
     @Test
+    fun searchStartsTheListAgainAndIgnoresTheOldAnswer() {
+        val update = CoachDirectoryUpdate()
+        val loading = requireNotNull(update.update(CoachDirectoryState(), CoachDirectoryEvent.Ui.Load).state)
+        val typed = requireNotNull(
+            update.update(loading, CoachDirectoryEvent.Ui.DraftChanged(CoachWork(city = " Казань ", homeVisits = true))).state,
+        )
+        val searched = update.update(typed, CoachDirectoryEvent.Ui.SearchClicked)
+        val wanted = CoachWork(city = "Казань", homeVisits = true)
+        assertEquals(CoachDirectoryCommand.Load(null, wanted), searched.commands.single())
+
+        val state = requireNotNull(searched.state)
+        assertNull(update.update(state, CoachDirectoryEvent.Internal.Loaded(null, listOf(anna), null)).state)
+        val found = requireNotNull(
+            update.update(
+                state,
+                CoachDirectoryEvent.Internal.Loaded(null, listOf(boris.copy(work = wanted)), null, wanted),
+            ).state,
+        )
+        val shown = CoachDirectoryUiStateMapper().map(found)
+        assertEquals("Казань · выезд", shown.filterLabel)
+        assertEquals("Казань · выезд", shown.coaches.single().workLabel)
+
+        val cleared = update.update(found, CoachDirectoryEvent.Ui.SearchCleared)
+        assertEquals(CoachDirectoryCommand.Load(null), cleared.commands.single())
+    }
+
+    @Test
     fun directoryAddsNextPagesAndKeepsThemAfterAFailure() {
         val update = CoachDirectoryUpdate()
         val loading = update.update(CoachDirectoryState(), CoachDirectoryEvent.Ui.Load)
@@ -58,7 +86,7 @@ class CoachDirectoryScreensTest {
         val more = update.update(first, CoachDirectoryEvent.Ui.LoadMore)
         assertEquals(CoachDirectoryCommand.Load("next"), more.commands.single())
         val failed = requireNotNull(
-            update.update(requireNotNull(more.state), CoachDirectoryEvent.Internal.LoadFailed).state,
+            update.update(requireNotNull(more.state), CoachDirectoryEvent.Internal.LoadFailed()).state,
         )
         assertEquals(listOf(anna), failed.coaches)
         assertTrue(CoachDirectoryUiStateMapper().map(failed).canRetry)
@@ -133,11 +161,17 @@ class CoachDirectoryScreensTest {
 
         var state = requireNotNull(update.update(loaded, CoachCardEvent.Ui.ListedChanged(true)).state)
         state = requireNotNull(update.update(state, CoachCardEvent.Ui.AboutChanged("О себе ")).state)
+        state = requireNotNull(
+            update.update(state, CoachCardEvent.Ui.WorkChanged(CoachWork(city = "Казань ", plansOnly = true))).state,
+        )
         assertTrue(mapper.map(state).canSave)
         assertTrue(requireNotNull(mapper.map(state).notice).startsWith("Профиль закрыт"))
         val saving = update.update(state, CoachCardEvent.Ui.SaveClicked)
 
-        assertEquals(CoachCardCommand.Save(offersCoaching = true, about = "О себе"), saving.commands.single())
+        assertEquals(
+            CoachCardCommand.Save(offersCoaching = true, about = "О себе", work = CoachWork(city = "Казань", plansOnly = true)),
+            saving.commands.single(),
+        )
         val failed = requireNotNull(
             update.update(requireNotNull(saving.state), CoachCardEvent.Internal.SaveFailed).state,
         )
@@ -168,7 +202,7 @@ class CoachDirectoryScreensTest {
             handler.handle(flowOf(command)).toList().single(),
         )
         social.errorToThrow = DomainError.NetworkUnavailable("offline")
-        assertEquals(CoachDirectoryEvent.Internal.LoadFailed, handler.handle(flowOf(command)).toList().single())
+        assertEquals(CoachDirectoryEvent.Internal.LoadFailed(), handler.handle(flowOf(command)).toList().single())
     }
 
     private fun plan(

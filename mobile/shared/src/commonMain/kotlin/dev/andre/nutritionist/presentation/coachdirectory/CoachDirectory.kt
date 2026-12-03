@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.coachdirectory
 
+import dev.andre.nutritionist.domain.model.CoachWork
+import dev.andre.nutritionist.presentation.formatters.CoachWorkFormatter
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.core.kotea.UiStateMapper
@@ -22,25 +24,38 @@ data class CoachDirectoryState(
     val isLoading: Boolean = false,
     val hasFailed: Boolean = false,
     val isLoaded: Boolean = false,
+    val isSearchOpen: Boolean = false,
+    /** Что набрано в поиске. */
+    val draft: CoachWork = CoachWork(),
+    /** По чему отобран показанный список. */
+    val filter: CoachWork = CoachWork(),
 )
 
 sealed interface CoachDirectoryEvent {
     sealed interface Ui : CoachDirectoryEvent {
         data object Load : Ui
         data object LoadMore : Ui
+        data object SearchToggled : Ui
+        data class DraftChanged(val draft: CoachWork) : Ui
+        data object SearchClicked : Ui
+        data object SearchCleared : Ui
     }
 
     sealed interface Internal : CoachDirectoryEvent {
-        data class Loaded(val pageToken: String?, val coaches: List<PublicProfile>, val nextPageToken: String?) :
-            Internal
+        data class Loaded(
+            val pageToken: String?,
+            val coaches: List<PublicProfile>,
+            val nextPageToken: String?,
+            val filter: CoachWork = CoachWork(),
+        ) : Internal
 
-        data object LoadFailed : Internal
+        data class LoadFailed(val filter: CoachWork = CoachWork()) : Internal
     }
 }
 
 sealed interface CoachDirectoryCommand {
     /** @param pageToken null — первая порция. */
-    data class Load(val pageToken: String?) : CoachDirectoryCommand
+    data class Load(val pageToken: String?, val filter: CoachWork = CoachWork()) : CoachDirectoryCommand
 }
 
 class CoachDirectoryUpdate :
@@ -57,7 +72,19 @@ class CoachDirectoryUpdate :
                 load(token)
             }
 
-            is CoachDirectoryEvent.Internal.Loaded -> state {
+            CoachDirectoryEvent.Ui.SearchToggled -> state { copy(isSearchOpen = !isSearchOpen) }
+
+            is CoachDirectoryEvent.Ui.DraftChanged -> state { copy(draft = event.draft.limited()) }
+
+            CoachDirectoryEvent.Ui.SearchClicked -> search(state.draft.trimmed())
+
+            CoachDirectoryEvent.Ui.SearchCleared -> {
+                state { copy(draft = CoachWork()) }
+                if (state.filter != CoachWork()) search(CoachWork())
+            }
+
+            // Ответ на прежний поиск уже не нужен.
+            is CoachDirectoryEvent.Internal.Loaded -> if (event.filter == state.filter) state {
                 val shown = if (event.pageToken == null) emptyList() else coaches
                 copy(
                     coaches = (shown + event.coaches).distinctBy { it.userId },
@@ -68,14 +95,33 @@ class CoachDirectoryUpdate :
                 )
             }
 
-            CoachDirectoryEvent.Internal.LoadFailed -> state { copy(isLoading = false, hasFailed = true) }
+            is CoachDirectoryEvent.Internal.LoadFailed -> if (event.filter == state.filter) {
+                state { copy(isLoading = false, hasFailed = true) }
+            }
         }
     }
 
     private fun NextBuilder<CoachDirectoryState, CoachDirectoryCommand, Nothing>.load(pageToken: String?) {
         if (state.isLoading) return
         state { copy(isLoading = true, hasFailed = false) }
-        commands(CoachDirectoryCommand.Load(pageToken))
+        commands(CoachDirectoryCommand.Load(pageToken, state.filter))
+    }
+
+    /** Новый отбор начинает список сначала, даже если прежний ещё грузится. */
+    private fun NextBuilder<CoachDirectoryState, CoachDirectoryCommand, Nothing>.search(filter: CoachWork) {
+        state {
+            copy(
+                filter = filter,
+                draft = filter,
+                coaches = emptyList(),
+                nextPageToken = null,
+                isLoaded = false,
+                isLoading = true,
+                hasFailed = false,
+                isSearchOpen = false,
+            )
+        }
+        commands(CoachDirectoryCommand.Load(null, filter))
     }
 }
 
@@ -87,13 +133,18 @@ class CoachDirectoryCommandsFlowHandler(
         commands.collect { command ->
             when (command) {
                 is CoachDirectoryCommand.Load -> emit(
-                    socialRepository.listCoaches(command.pageToken).fold(
+                    socialRepository.listCoaches(command.pageToken, command.filter).fold(
                         onSuccess = {
-                            CoachDirectoryEvent.Internal.Loaded(command.pageToken, it.items, it.nextPageToken)
+                            CoachDirectoryEvent.Internal.Loaded(
+                                command.pageToken,
+                                it.items,
+                                it.nextPageToken,
+                                command.filter,
+                            )
                         },
                         onFailure = {
                             if (it is CancellationException) throw it
-                            CoachDirectoryEvent.Internal.LoadFailed
+                            CoachDirectoryEvent.Internal.LoadFailed(command.filter)
                         },
                     ),
                 )
@@ -108,6 +159,7 @@ data class CoachListItemUi(
     val followersLabel: String,
     val about: String?,
     val avatar: PhotoRef?,
+    val workLabel: String? = null,
 )
 
 data class CoachDirectoryUiState(
@@ -117,6 +169,10 @@ data class CoachDirectoryUiState(
     val message: String? = null,
     val canRetry: Boolean = false,
     val canLoadMore: Boolean = false,
+    val isSearchOpen: Boolean = false,
+    val draft: CoachWork = CoachWork(),
+    /** По чему отобран список; null — показаны все. */
+    val filterLabel: String? = null,
 )
 
 class CoachDirectoryUiStateMapper : UiStateMapper<CoachDirectoryState, CoachDirectoryUiState> {
@@ -128,15 +184,21 @@ class CoachDirectoryUiStateMapper : UiStateMapper<CoachDirectoryState, CoachDire
                 followersLabel = CountFormatter.followers(coach.followersCount),
                 about = coach.coachingAbout.takeIf { it.isNotBlank() },
                 avatar = coach.avatarImageId?.let { PhotoRef(PhotoKind.AVATAR, it) },
+                workLabel = CoachWorkFormatter.format(coach.work),
             )
         },
         isLoading = state.isLoading,
         message = when {
             state.hasFailed -> "Список тренеров не загрузился: нужна связь с сервером"
+            state.isLoaded && state.coaches.isEmpty() && state.filter != CoachWork() ->
+                "Никого не нашлось. Измените условия поиска"
             state.isLoaded && state.coaches.isEmpty() -> "Пока никто не предлагает сопровождение"
             else -> null
         },
         canRetry = state.hasFailed && !state.isLoading,
         canLoadMore = !state.hasFailed && !state.isLoading && state.nextPageToken != null,
+        isSearchOpen = state.isSearchOpen,
+        draft = state.draft,
+        filterLabel = CoachWorkFormatter.format(state.filter),
     )
 }
