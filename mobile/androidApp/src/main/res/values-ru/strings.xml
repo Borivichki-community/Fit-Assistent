@@ -660,4 +660,10 @@
     <string name="photo_source_gallery">Выбрать из галереи</string>
     <string name="photo_source_no_camera">Не нашлось приложения камеры</string>
     <string name="common_done">Готово</string>
+    <string name="settings_privacy">Политика конфиденциальности</string>
+    <string name="settings_privacy_desc">Что хранит приложение и как это удалить</string>
+    <string name="settings_delete_account">Удалить аккаунт</string>
+    <string name="settings_delete_account_desc">Аккаунт и все ваши данные будут удалены</string>
+    <string name="settings_delete_account_confirm">Аккаунт и все ваши данные на сервере будут удалены в течение 7 дней. Данные на этом телефоне стираются сразу, и вы выйдете из аккаунта.</string>
+    <string name="settings_delete_account_action">Удалить</string>
 </resources>

@@ -11,7 +11,7 @@ import dev.andre.nutritionist.domain.settings.AppLanguage
 import dev.andre.nutritionist.domain.settings.AppSettings
 import dev.andre.nutritionist.domain.settings.ThemeMode
 
-enum class SettingsDialog { REGION, UNITS, LANGUAGE, THEME, EXPORT, CLEAR_CACHE }
+enum class SettingsDialog { REGION, UNITS, LANGUAGE, THEME, EXPORT, CLEAR_CACHE, DELETE_ACCOUNT }
 
 /** Видимость профиля хранится на сервере и может быть временно недоступна. */
 sealed interface VisibilityState {
@@ -55,6 +55,7 @@ sealed interface SettingsEvent {
         data class ExportFinished(val saved: Boolean) : Ui
         data object ShareJournalClicked : Ui
         data object ClearCacheConfirmed : Ui
+        data object DeleteAccountConfirmed : Ui
     }
 
     sealed interface Internal : SettingsEvent {
@@ -68,6 +69,7 @@ sealed interface SettingsEvent {
         data object ExportEmpty : Internal
         data object ExportFailed : Internal
         data class CacheCleared(val success: Boolean) : Internal
+        data class AccountDeletionSent(val isSent: Boolean) : Internal
     }
 }
 
@@ -82,6 +84,7 @@ sealed interface SettingsCommand {
     data class SetTelemetry(val enabled: Boolean) : SettingsCommand
     data class Export(val userId: UserId, val period: ReportPeriod, val userName: String?) : SettingsCommand
     data class ClearCache(val userId: UserId) : SettingsCommand
+    data class DeleteAccount(val userId: UserId) : SettingsCommand
 }
 
 sealed interface SettingsNews {
@@ -89,4 +92,6 @@ sealed interface SettingsNews {
     data class SaveExportFile(val document: DiaryReportDocument) : SettingsNews
     data class ApplyLanguage(val language: AppLanguage) : SettingsNews
     data object ShareJournal : SettingsNews
+    /** Запрос на удаление принят сервером: приложение выходит из аккаунта. */
+    data object AccountDeletionAccepted : SettingsNews
 }

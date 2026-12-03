@@ -660,4 +660,10 @@
     <string name="photo_source_gallery">Choose from gallery</string>
     <string name="photo_source_no_camera">No camera app found</string>
     <string name="common_done">Done</string>
+    <string name="settings_privacy">Privacy policy</string>
+    <string name="settings_privacy_desc">What the app stores and how to delete it</string>
+    <string name="settings_delete_account">Delete account</string>
+    <string name="settings_delete_account_desc">Your account and all your data will be deleted</string>
+    <string name="settings_delete_account_confirm">We will delete the account and all your data on the server within 7 days. Data on this phone is erased now and you will be signed out.</string>
+    <string name="settings_delete_account_action">Delete</string>
 </resources>

@@ -106,6 +106,8 @@ android {
         buildConfigField("String", "AUTH_REDIRECT", "\"com.budgetntr.fitassistant://oauth2redirect\"")
         buildConfigField("String", "CARD_LINK_DOMAIN", "\"${cardLinkDomain}\"")
         buildConfigField("boolean", "TRACER_ENABLED", isTracerConfigured.toString())
+        // Кнопка Google появляется, когда провайдер настроен в Keycloak: GOOGLE_LOGIN_ENABLED=true.
+        buildConfigField("boolean", "GOOGLE_LOGIN_ENABLED", (localSetting("GOOGLE_LOGIN_ENABLED") == "true").toString())
         // Зарезервированный адрес .invalid не существует: без домена https-ссылки не перехватываются.
         manifestPlaceholders["cardLinkHost"] = cardLinkDomain.ifBlank { "cards.fitassistant.invalid" }
     }

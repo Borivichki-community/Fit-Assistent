@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.settings
 
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +32,8 @@ import dev.andre.nutritionist.presentation.settings.SettingsDialog
 import dev.andre.nutritionist.presentation.settings.SettingsEvent
 import dev.andre.nutritionist.presentation.settings.SettingsUiState
 import dev.andre.nutritionist.presentation.settings.VisibilityUiModel
+
+private const val PRIVACY_URL = "https://fit-assistent.ru/#privacy"
 
 @Composable
 fun SettingsScreen(
@@ -195,6 +198,20 @@ private fun SettingsSections(
                 title = stringResource(R.string.settings_export),
                 subtitle = stringResource(R.string.settings_export_desc),
                 onClick = { onEvent(SettingsEvent.Ui.DialogRequested(SettingsDialog.EXPORT)) },
+                enabled = !isBusy,
+            )
+            val uriHandler = LocalUriHandler.current
+            SettingsActionRow(
+                icon = FitIcons.Document,
+                title = stringResource(R.string.settings_privacy),
+                subtitle = stringResource(R.string.settings_privacy_desc),
+                onClick = { runCatching { uriHandler.openUri(PRIVACY_URL) } },
+            )
+            SettingsActionRow(
+                icon = FitIcons.Trash,
+                title = stringResource(R.string.settings_delete_account),
+                subtitle = stringResource(R.string.settings_delete_account_desc),
+                onClick = { onEvent(SettingsEvent.Ui.DialogRequested(SettingsDialog.DELETE_ACCOUNT)) },
                 enabled = !isBusy,
             )
             SettingsActionRow(

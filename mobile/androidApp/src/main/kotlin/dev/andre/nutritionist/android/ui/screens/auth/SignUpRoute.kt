@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.auth
 
+import dev.andre.nutritionist.android.BuildConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ fun SignUpRoute(
     }
 
     SignUpScreen(
+        showGoogle = BuildConfig.GOOGLE_LOGIN_ENABLED,
         onRegisterKeycloakClick = {
             viewModel.dispatch(AuthEvent.Ui.StartLogin(prompt = "create"))
         },

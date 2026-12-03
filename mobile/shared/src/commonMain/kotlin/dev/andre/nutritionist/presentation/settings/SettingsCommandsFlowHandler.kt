@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.settings
 
+import dev.andre.nutritionist.domain.repository.ErrorReportRepository
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.repository.CatalogRepository
@@ -25,6 +27,7 @@ class SettingsCommandsFlowHandler(
     private val localCacheRepository: LocalCacheRepository,
     private val buildDiaryReport: BuildDiaryReportUseCase,
     private val formatter: DiaryReportFormatter = DiaryReportFormatter(),
+    private val errorReports: ErrorReportRepository? = null,
 ) : CommandsFlowHandler<SettingsCommand, SettingsEvent> {
 
     override fun handle(commands: Flow<SettingsCommand>): Flow<SettingsEvent> = channelFlow {
@@ -89,8 +92,22 @@ class SettingsCommandsFlowHandler(
             onFailure = { SettingsEvent.Internal.ExportFailed },
         )
 
+        is SettingsCommand.DeleteAccount -> SettingsEvent.Internal.AccountDeletionSent(requestDeletion(command.userId))
+
         is SettingsCommand.ClearCache ->
             SettingsEvent.Internal.CacheCleared(localCacheRepository.clear(command.userId).isSuccess)
+    }
+
+    /** Запрос уходит на сервер вместе с обращениями пользователя; без связи он не считается принятым. */
+    private suspend fun requestDeletion(userId: UserId): Boolean {
+        val reports = errorReports ?: return false
+        val sent = reports.reportProblem("$ACCOUNT_DELETION_SUBJECT ${userId.raw}", "Пользователь просит удалить аккаунт и все данные")
+        sent.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+        if (sent.isFailure) return false
+        withTimeoutOrNull(SEND_WAIT_MILLIS) { reports.sendPending() }
+        if (reports.hasPending()) return false
+        localCacheRepository.clear(userId)
+        return true
     }
 
     private suspend fun save(transform: (AppSettings) -> AppSettings): SettingsEvent {
@@ -101,5 +118,7 @@ class SettingsCommandsFlowHandler(
     private companion object {
         /** Сколько экран настроек ждёт сервер, прежде чем показаться с тем, что есть на устройстве. */
         const val SERVER_WAIT_MILLIS = 2_000L
+        const val SEND_WAIT_MILLIS = 15_000L
+        const val ACCOUNT_DELETION_SUBJECT = "account-deletion"
     }
 }

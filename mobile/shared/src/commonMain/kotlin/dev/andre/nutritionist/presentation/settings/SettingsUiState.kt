@@ -19,6 +19,7 @@ sealed interface SettingsDialogUiModel {
     data class Theme(val options: List<SettingsOptionUiModel<ThemeMode>>) : SettingsDialogUiModel
     data class Export(val options: List<SettingsOptionUiModel<ReportPeriod>>) : SettingsDialogUiModel
     data object ClearCache : SettingsDialogUiModel
+    data object DeleteAccount : SettingsDialogUiModel
 }
 
 sealed interface VisibilityUiModel {

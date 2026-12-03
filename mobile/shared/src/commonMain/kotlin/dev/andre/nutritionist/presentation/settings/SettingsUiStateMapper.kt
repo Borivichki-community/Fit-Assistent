@@ -55,6 +55,7 @@ class SettingsUiStateMapper : UiStateMapper<SettingsState, SettingsUiState> {
             ReportPeriod.entries.map { SettingsOptionUiModel(it, periodLabel(it), isSelected = false) },
         )
         SettingsDialog.CLEAR_CACHE -> SettingsDialogUiModel.ClearCache
+        SettingsDialog.DELETE_ACCOUNT -> SettingsDialogUiModel.DeleteAccount
     }
 
     private fun periodLabel(period: ReportPeriod): String = when (period) {

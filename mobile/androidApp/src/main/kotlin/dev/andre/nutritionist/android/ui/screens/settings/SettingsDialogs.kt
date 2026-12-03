@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.settings
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,6 +67,19 @@ fun SettingsDialogs(
             onSelect = { onEvent(SettingsEvent.Ui.ExportPeriodSelected(it)) },
             onDismiss = dismiss,
             note = stringResource(R.string.settings_export_note),
+        )
+
+        SettingsDialogUiModel.DeleteAccount -> AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.settings_delete_account)) },
+            text = { Text(stringResource(R.string.settings_delete_account_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = { onEvent(SettingsEvent.Ui.DeleteAccountConfirmed) },
+                    modifier = Modifier.testTag("settings_delete_confirm"),
+                ) { Text(stringResource(R.string.settings_delete_account_action), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.plans_cancel)) } },
         )
 
         SettingsDialogUiModel.ClearCache -> AlertDialog(

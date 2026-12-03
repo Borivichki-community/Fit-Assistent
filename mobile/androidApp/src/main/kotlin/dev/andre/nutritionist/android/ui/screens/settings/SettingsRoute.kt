@@ -103,6 +103,7 @@ fun SettingsRoute(
                         saveFile.launch(news.document.fileName)
                     }
                 }
+                SettingsNews.AccountDeletionAccepted -> onLogoutClick()
                 SettingsNews.ShareJournal -> launch {
                     if (!JournalExporter.share(context, journalTitle)) snackbarHostState.showSnackbar(journalFailedMessage)
                 }
