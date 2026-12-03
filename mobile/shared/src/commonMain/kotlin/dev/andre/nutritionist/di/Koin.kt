@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.di
 
+import dev.andre.nutritionist.data.local.dao.OwnedFavoriteProductDao
+import dev.andre.nutritionist.data.local.dao.OwnedSavedRecipeDao
+import org.koin.core.scope.Scope
 import kotlinx.coroutines.withTimeoutOrNull
 import dev.andre.nutritionist.domain.notification.InboxIndicator
 import dev.andre.nutritionist.domain.usecase.GetInboxUseCase
@@ -201,9 +204,9 @@ val localDataModule: Module = module {
             recipeRepository = get(),
         )
     }
-    single<FavoriteProductDao> { get<AppDatabase>().favoriteProductDao() }
+    single<FavoriteProductDao> { OwnedFavoriteProductDao(get<AppDatabase>().favoriteProductRoomDao(), sessionUser()) }
     single<dev.andre.nutritionist.data.local.dao.DeviceProductDao> { get<AppDatabase>().deviceProductDao() }
-    single<SavedRecipeDao> { get<AppDatabase>().savedRecipeDao() }
+    single<SavedRecipeDao> { OwnedSavedRecipeDao(get<AppDatabase>().savedRecipeRoomDao(), sessionUser()) }
     single<dev.andre.nutritionist.data.local.dao.ProgressDao> { get<AppDatabase>().progressDao() }
     single<DiaryInitialSeeder> {
         RoomDiaryInitialSeeder(mealRecordDao = get(), dispatchers = get(), userIdProvider = get())
@@ -256,6 +259,7 @@ val dataModule: Module = module {
             remoteDataSource = get(),
             dispatchers = get(),
             syncScheduler = getOrNull(),
+            userIdProvider = sessionUser(),
         )
     }
     // Появляется там, где платформа даёт очередь и клиента отметок.
@@ -757,3 +761,9 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) =
         appDeclaration()
         modules(sharedModule)
     }
+
+/** Кто вошёл, спрашивается при каждом обращении: аккаунт меняется без перезапуска приложения. */
+private fun Scope.sessionUser(): UserIdProvider {
+    val koin = this
+    return UserIdProvider { koin.getOrNull<UserIdProvider>()?.getUserId() }
+}
