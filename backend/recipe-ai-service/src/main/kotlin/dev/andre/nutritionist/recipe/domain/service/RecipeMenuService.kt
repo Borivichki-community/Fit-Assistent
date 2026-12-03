@@ -93,59 +93,99 @@ class RecipeMenuService(
         }.also { meters.counter("recipe.mealplan.responses", "source", it.source.name).increment() }
     }
 
+    /** Запасное меню без ИИ: на день — все четыре приёма пищи, иначе одно блюдо запрошенного приёма. */
     private fun createFallbackMealPlan(
         request: MealPlanRequest,
         products: List<CatalogProduct>,
     ): GeneratedMealPlan {
-        val candidate =
-            selectFallbackProduct(products, request.excludedTitles)
-                ?: CatalogProduct(
-                    dev.andre.nutritionist.recipe.domain.model
-                        .ProductId("fallback"),
-                    "Базовый продукт",
-                    150.0,
-                    10.0,
-                    3.0,
-                    20.0,
-                    100L,
-                )
-        val grams = ((request.targetNutrition.calories / candidate.caloriesPer100g) * 100).toInt().coerceIn(50, 1000)
-        val mealType =
-            when (request.period) {
-                TargetPeriod.BREAKFAST -> MealType.MEAL_TYPE_BREAKFAST
-                TargetPeriod.LUNCH -> MealType.MEAL_TYPE_LUNCH
-                TargetPeriod.DINNER -> MealType.MEAL_TYPE_DINNER
-                TargetPeriod.SNACK -> MealType.MEAL_TYPE_SNACK
-                else -> MealType.MEAL_TYPE_DINNER
+        val shown = request.excludedTitles.toMutableList()
+        val meals =
+            fallbackSlots(request.period).map { (mealType, share) ->
+                val candidate = selectFallbackProduct(products, shown) ?: baseProduct()
+                shown += fallbackTitle(candidate)
+                fallbackMeal(mealType, candidate, request.targetNutrition.calories * share)
             }
-        val cost = (candidate.pricePer100gMinor * grams + 50) / 100
-        val meal =
-            GeneratedMeal(
-                type = mealType,
-                title = fallbackTitle(candidate),
-                ingredients = listOf(MenuIngredient(candidate.id.raw, candidate.name, grams)),
-                nutrition =
-                    TargetNutrition(
-                        calories = candidate.caloriesPer100g * grams / 100.0,
-                        proteinsGrams = candidate.proteinsPer100g * grams / 100.0,
-                        fatsGrams = candidate.fatsPer100g * grams / 100.0,
-                        carbsGrams = candidate.carbsPer100g * grams / 100.0,
-                    ),
-                estimatedCostMinor = cost,
-                cookingTimeMinutes = 20,
-            )
         return GeneratedMealPlan(
             planId = UUID.randomUUID().toString(),
             period = request.period,
-            meals = listOf(meal),
-            totalNutrition = meal.nutrition,
-            estimatedCostMinor = meal.estimatedCostMinor,
+            meals = meals,
+            totalNutrition =
+                TargetNutrition(
+                    calories = meals.sumOf { it.nutrition.calories },
+                    proteinsGrams = meals.sumOf { it.nutrition.proteinsGrams },
+                    fatsGrams = meals.sumOf { it.nutrition.fatsGrams },
+                    carbsGrams = meals.sumOf { it.nutrition.carbsGrams },
+                ),
+            estimatedCostMinor = meals.sumOf { it.estimatedCostMinor },
             currency = request.currency,
             cookingInstructions =
-                "1. Подготовьте ${candidate.name} ($grams г).\n" +
-                    "2. Доведите до готовности привычным способом (варка/запекание).\n" +
-                    "3. Приятного аппетита!",
+                meals.joinToString("\n") { meal ->
+                    val product = meal.ingredients.single()
+                    "${product.name} (${product.grams} г): доведите до готовности привычным способом."
+                },
             source = MenuSource.MENU_SOURCE_FALLBACK,
+        )
+    }
+
+    private fun fallbackSlots(period: TargetPeriod): List<Pair<MealType, Double>> =
+        when (period) {
+            TargetPeriod.BREAKFAST -> {
+                listOf(MealType.MEAL_TYPE_BREAKFAST to 1.0)
+            }
+
+            TargetPeriod.LUNCH -> {
+                listOf(MealType.MEAL_TYPE_LUNCH to 1.0)
+            }
+
+            TargetPeriod.DINNER -> {
+                listOf(MealType.MEAL_TYPE_DINNER to 1.0)
+            }
+
+            TargetPeriod.SNACK -> {
+                listOf(MealType.MEAL_TYPE_SNACK to 1.0)
+            }
+
+            TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> {
+                listOf(
+                    MealType.MEAL_TYPE_BREAKFAST to BREAKFAST_SHARE,
+                    MealType.MEAL_TYPE_LUNCH to LUNCH_SHARE,
+                    MealType.MEAL_TYPE_DINNER to DINNER_SHARE,
+                    MealType.MEAL_TYPE_SNACK to SNACK_SHARE,
+                )
+            }
+        }
+
+    private fun baseProduct(): CatalogProduct =
+        CatalogProduct(
+            dev.andre.nutritionist.recipe.domain.model
+                .ProductId("fallback"),
+            "Базовый продукт",
+            150.0,
+            10.0,
+            3.0,
+            20.0,
+            100L,
+        )
+
+    private fun fallbackMeal(
+        mealType: MealType,
+        candidate: CatalogProduct,
+        calories: Double,
+    ): GeneratedMeal {
+        val grams = ((calories / candidate.caloriesPer100g) * 100).toInt().coerceIn(50, 1000)
+        return GeneratedMeal(
+            type = mealType,
+            title = fallbackTitle(candidate),
+            ingredients = listOf(MenuIngredient(candidate.id.raw, candidate.name, grams)),
+            nutrition =
+                TargetNutrition(
+                    calories = candidate.caloriesPer100g * grams / 100.0,
+                    proteinsGrams = candidate.proteinsPer100g * grams / 100.0,
+                    fatsGrams = candidate.fatsPer100g * grams / 100.0,
+                    carbsGrams = candidate.carbsPer100g * grams / 100.0,
+                ),
+            estimatedCostMinor = (candidate.pricePer100gMinor * grams + 50) / 100,
+            cookingTimeMinutes = 20,
         )
     }
 
@@ -275,6 +315,10 @@ class RecipeMenuService(
     private fun WeekMenu.withSource(source: MenuSource): WeekMenu = toBuilder().setSummary(summary.toBuilder().setSource(source)).build()
 
     companion object {
+        private const val BREAKFAST_SHARE = 0.25
+        private const val LUNCH_SHARE = 0.35
+        private const val DINNER_SHARE = 0.30
+        private const val SNACK_SHARE = 0.10
         private const val FALLBACK_MIN_PROTEINS = 5.0
 
         internal fun isDependencyFailure(error: Exception): Boolean =

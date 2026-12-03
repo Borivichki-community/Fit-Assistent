@@ -11,6 +11,10 @@ import tools.jackson.databind.json.JsonMapper
 class MealPlanPromptBuilder(
     private val json: JsonMapper,
 ) {
+    private companion object {
+        const val FULL_DAY = "рацион на полный день (завтрак, обед, ужин и перекус): не меньше одного блюда на каждый type"
+    }
+
     fun buildMealPlanPrompt(
         request: MealPlanRequest,
         products: List<CatalogProduct>,
@@ -29,7 +33,7 @@ class MealPlanPromptBuilder(
             }
         val targetDesc =
             when (request.period) {
-                TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> "рацион на полный день (завтрак, обед, ужин и перекус)"
+                TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> FULL_DAY
                 TargetPeriod.BREAKFAST -> "одно блюдо на завтрак (type: breakfast)"
                 TargetPeriod.LUNCH -> "одно блюдо на обед (type: lunch)"
                 TargetPeriod.DINNER -> "одно блюдо на ужин (type: dinner)"
