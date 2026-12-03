@@ -659,4 +659,5 @@
     <string name="photo_source_camera">Сфотографировать</string>
     <string name="photo_source_gallery">Выбрать из галереи</string>
     <string name="photo_source_no_camera">Не нашлось приложения камеры</string>
+    <string name="common_done">Готово</string>
 </resources>

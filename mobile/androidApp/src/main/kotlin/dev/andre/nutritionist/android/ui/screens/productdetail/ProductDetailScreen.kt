@@ -237,13 +237,6 @@ fun ProductDetailScreen(
                             Text(stringResource(previewAddLabel(planTarget)))
                         }
                     } else if (uiState.isEditable) {
-                        if (!uiState.isCreateMode && !uiState.isDiaryEditMode) {
-                            TextButton(
-                                onClick = { onEvent(ProductDetailEvent.Ui.SaveClicked) },
-                                enabled = !isBusy,
-                                modifier = Modifier.fillMaxWidth().testTag("product_save_button"),
-                            ) { Text(stringResource(R.string.detail_save_changes)) }
-                        }
                         if (uiState.canPlanDiaryEntry) {
                             TextButton(
                                 onClick = { onEvent(ProductDetailEvent.Ui.OpenPlans) },
@@ -254,7 +247,7 @@ fun ProductDetailScreen(
                         DetailBottomActionsStack(
                             primaryLabel = stringResource(
                                 when {
-                                    uiState.isDiaryEditMode -> R.string.detail_save_changes
+                                    uiState.isDiaryEditMode -> R.string.common_done
                                     planTarget != null -> R.string.add_to_plan_confirm
                                     isNewForDiary -> R.string.add_to_diary_confirm
                                     else -> R.string.detail_add_to_plans
