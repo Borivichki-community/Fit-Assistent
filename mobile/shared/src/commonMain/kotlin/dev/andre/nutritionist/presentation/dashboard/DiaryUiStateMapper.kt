@@ -88,6 +88,7 @@ class DiaryUiStateMapper(
             mealSections = mealSections,
             dailySummary = state.dailySummary,
             showCompleteProfileBanner = state.showCompleteProfileBanner,
+            isCopyDayOpen = state.isCopyDayOpen,
             content = uiContent,
         )
     }

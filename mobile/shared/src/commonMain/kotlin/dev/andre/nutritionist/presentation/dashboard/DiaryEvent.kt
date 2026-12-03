@@ -45,6 +45,9 @@ sealed interface DiaryEvent {
         data class ScaleRecord(val recordId: MealRecordId, val delta: Double) : Ui
         data class MoveRecordToMeal(val recordId: MealRecordId, val targetMealType: MealType) : Ui
         data object ManualSyncClicked : Ui
+        data object CopyDayClicked : Ui
+        data object CopyDayDismissed : Ui
+        data class CopyDayConfirmed(val title: String) : Ui
     }
 
     sealed interface Internal : DiaryEvent {
@@ -74,6 +77,9 @@ sealed interface DiaryEvent {
         data class RecordMoved(val targetMealType: MealType) : Internal
         data class RecordDeleted(val record: MealRecord) : Internal
         data object RecordRestored : Internal
+        /** [skipped] — записи без карточки продукта или рецепта в план не переносятся. */
+        data class DayCopied(val title: String, val skipped: Int) : Internal
+        data class DayCopyFailed(val reason: String) : Internal
         data class SyncFinished(val syncedCount: Int) : Internal
         data class Failed(val error: Throwable) : Internal
     }

@@ -87,6 +87,13 @@ class AuthRepositoryImpl(
             ?: extractClaimFromJwt(token, "preferred_username")
     }
 
+    override fun getUsername(): String? {
+        val claim = currentAuthState.parsedIdToken?.additionalClaims?.get("preferred_username") as? String
+        if (!claim.isNullOrBlank()) return claim
+        val token = currentAuthState.idToken ?: currentAuthState.accessToken ?: return null
+        return extractClaimFromJwt(token, "preferred_username")
+    }
+
     override fun getUserEmail(): String? {
         val claims = currentAuthState.parsedIdToken?.additionalClaims
         val email = claims?.get("email") as? String

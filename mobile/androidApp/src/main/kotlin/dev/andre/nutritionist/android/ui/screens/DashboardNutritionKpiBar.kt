@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +48,8 @@ fun DashboardNutritionKpiBar(
     summary: DailyNutritionUiModel,
     onAddClick: () -> Unit = {},
     modifier: Modifier = Modifier,
+    /** Сделать из этого дня свой план. */
+    onCopyClick: () -> Unit = {},
 ) {
     val extendedColors = FitThemeTokens.colors
     val shadowElevation = if (extendedColors.isDark) 0.dp else 2.dp
@@ -78,6 +81,11 @@ fun DashboardNutritionKpiBar(
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(onClick = onCopyClick, modifier = Modifier.testTag("daily_norm_copy_button")) {
+                    Text(stringResource(R.string.diary_copy_day), style = MaterialTheme.typography.labelMedium)
+                }
 
                 Surface(
                     onClick = onAddClick,

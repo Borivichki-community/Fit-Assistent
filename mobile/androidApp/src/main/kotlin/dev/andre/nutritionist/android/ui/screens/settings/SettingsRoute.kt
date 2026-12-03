@@ -39,6 +39,7 @@ import org.koin.compose.koinInject
 fun SettingsRoute(
     onBackClick: () -> Unit,
     onLogoutClick: () -> Unit,
+    onEditName: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
     authConfig: AuthConfig = koinInject(),
@@ -123,6 +124,8 @@ fun SettingsRoute(
             }
         },
         onLogoutClick = onLogoutClick,
+        onEditName = onEditName,
+        username = authRepository.getUsername(),
         snackbarHostState = snackbarHostState,
     )
 }

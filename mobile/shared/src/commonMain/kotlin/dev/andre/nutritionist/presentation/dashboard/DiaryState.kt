@@ -25,6 +25,8 @@ data class DiaryState(
     val shownPlans: List<MealPlanTemplate> = emptyList(),
     val hiddenPlans: List<MealPlanTemplate> = emptyList(),
     val isPlanPickerOpen: Boolean = false,
+    /** Открыто окно названия плана, который собирается из этого дня. */
+    val isCopyDayOpen: Boolean = false,
     /** Открытый выбор дат для многодневного плана. */
     val planCalendar: PlanCalendar? = null,
     val isApplyingPlan: Boolean = false,
