@@ -77,6 +77,8 @@ sealed interface RecipeDetailEvent {
         /** Фото карточки заменено или удалено редактором фото. */
         data class PhotoChanged(val imageId: ImageId?) : Ui
         data object SaveClicked : Ui
+        /** Пользователь уходит с карточки: несохранённые изменения сохраняются без отдельной кнопки. */
+        data object BackRequested : Ui
         data object PublishClicked : Ui
         data object UnpublishClicked : Ui
         data object DeleteFromDiaryClicked : Ui

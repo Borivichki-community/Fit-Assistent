@@ -68,7 +68,7 @@ class RecipeDetailScreenTest {
         composeTestRule.onNodeWithTag("recipe_add_ingredient_btn").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("recipe_add_ingredient_btn").performClick()
         assertTrue(captured.contains(RecipeDetailEvent.Ui.AddIngredientClicked))
-        composeTestRule.onNodeWithTag("recipe_save_button").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("recipe_save_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("recipe_publish_button").performScrollTo().assertIsDisplayed()
     }
 }

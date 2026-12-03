@@ -368,6 +368,25 @@ class RecipeDetailUpdate :
                 commands(RecipeDetailCommand.DeleteFromDiary(mealId))
             }
 
+            RecipeDetailEvent.Ui.BackRequested -> {
+                val ready = state.content as? RecipeDetailState.Content.Ready
+                if (ready == null || state.leaveFailed) {
+                    news(RecipeDetailNews.Leave)
+                    return
+                }
+                if (ready.isSaving) {
+                    state { copy(isLeaving = true) }
+                    return
+                }
+                val command = autoSaveCommand(state)
+                if (command == null) {
+                    news(RecipeDetailNews.Leave)
+                    return
+                }
+                state { copy(isLeaving = true, content = ready.copy(isSaving = true)) }
+                commands(command)
+            }
+
             RecipeDetailEvent.Ui.Retry -> {
                 state { copy(content = RecipeDetailState.Content.Loading) }
                 commands(RecipeDetailCommand.Load(recipeId = state.recipeId, mealRecordId = state.mealRecordId, isEditable = state.isEditable))
@@ -512,6 +531,7 @@ class RecipeDetailUpdate :
             }
 
             is RecipeDetailEvent.Internal.Saved -> {
+                val isLeaving = state.isLeaving
                 val saved = event.recipe
                 val isUnpublished = event.copiedFrom == null && state.recipeId == saved.id &&
                     state.visibility == ContentVisibility.PUBLIC && saved.visibility != ContentVisibility.PUBLIC
@@ -541,7 +561,11 @@ class RecipeDetailUpdate :
                     state.isFavorite -> "Рецепт сохранён и добавлен в избранное"
                     else -> "Рецепт сохранён"
                 }
-                if (event.updatedMealRecord != null) {
+                if (isLeaving) {
+                    state { copy(isLeaving = false) }
+                    val record = event.updatedMealRecord
+                    news(if (record != null) RecipeDetailNews.DiaryEntryUpdated(record) else RecipeDetailNews.Leave)
+                } else if (event.updatedMealRecord != null) {
                     news(
                         RecipeDetailNews.DiaryEntryUpdated(event.updatedMealRecord),
                         RecipeDetailNews.ShowSnackbar(message),
@@ -627,6 +651,7 @@ class RecipeDetailUpdate :
             }
 
             is RecipeDetailEvent.Internal.ActionFailed -> {
+                if (state.isLeaving) state { copy(isLeaving = false, leaveFailed = true) }
                 val message = ErrorMessageFormatter.format(event.error, "Не удалось выполнить операцию")
                 state {
                     copy(
@@ -640,6 +665,29 @@ class RecipeDetailUpdate :
                 news(RecipeDetailNews.ShowSnackbar(message))
             }
         }
+    }
+
+    /** Что сохранить при уходе с рецепта; null — изменений нет или сохранять нечего. */
+    private fun autoSaveCommand(state: RecipeDetailState): RecipeDetailCommand.Save? {
+        if (state.title.isBlank()) return null
+        val record = state.originalMealRecord
+        val isRecordMoved = record != null &&
+            (state.portionGrams != record.weightGrams || state.targetMealType != record.mealType)
+        val isCardEdited = state.isEditable && when {
+            state.recipeId != null -> isCardChanged(state)
+            // Запись без карточки: изменением считается новое название.
+            record != null -> state.title != record.nameSnapshot
+            // Новый рецепт добавляется явно, а не при уходе.
+            else -> false
+        }
+        if (!isCardEdited && (!isRecordMoved || record == null)) return null
+        val draft = buildDraftRecipe(state)
+        val copiedFrom = state.recipeId?.takeIf { isCardEdited && state.isCopiedOnChange }
+        val saved = if (copiedFrom != null) copyOf(state, draft, copiedFrom) else draft
+        return saveCommand(state, saved, copiedFrom).copy(
+            originalMealRecord = record?.copy(mealType = state.targetMealType),
+            persistDraft = isCardEdited,
+        )
     }
 
     private fun saveCommand(state: RecipeDetailState, recipe: Recipe, copiedFrom: RecipeId?) =

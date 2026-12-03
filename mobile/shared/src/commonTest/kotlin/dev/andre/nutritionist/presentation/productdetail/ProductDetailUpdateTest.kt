@@ -145,4 +145,37 @@ class ProductDetailUpdateTest {
         assertTrue(liked.commands.isEmpty())
         assertEquals(listOf(ProductDetailNews.ShowSnackbar("Введите название продукта")), liked.news)
     }
+
+    @Test
+    fun `leaving an edited own card saves it and leaving an untouched card does not`() {
+        val product = Product(
+            id = ProductId("p-1"),
+            name = "Гречка",
+            category = "GRAINS",
+            nutritionPer100g = NutritionFacts(330.0, 12.6, 3.3, 62.0),
+            authorId = UserId("usr-1"),
+        )
+        val init = requireNotNull(
+            update.update(ProductDetailState(), ProductDetailEvent.Ui.Init(productId = product.id, isEditable = true)).state,
+        )
+        val ready = requireNotNull(
+            update.update(
+                init,
+                ProductDetailEvent.Internal.Loaded(product = product, mealRecord = null, currentUserId = UserId("usr-1"), isFavorite = false, dailyTargetCalories = 2000),
+            ).state,
+        )
+
+        val untouched = update.update(ready, ProductDetailEvent.Ui.BackRequested)
+        assertTrue(untouched.commands.isEmpty())
+        assertEquals(listOf<ProductDetailNews>(ProductDetailNews.Leave), untouched.news)
+
+        val renamed = requireNotNull(update.update(ready, ProductDetailEvent.Ui.NameChanged("Гречка ядрица")).state)
+        val leaving = update.update(renamed, ProductDetailEvent.Ui.BackRequested)
+        val save = assertIs<ProductDetailCommand.Save>(leaving.commands.single())
+        assertEquals("Гречка ядрица", save.product.name)
+        assertTrue(save.persistDraft)
+
+        val saved = update.update(requireNotNull(leaving.state), ProductDetailEvent.Internal.Saved(save.product, updatedMealRecord = null))
+        assertEquals(listOf<ProductDetailNews>(ProductDetailNews.Leave), saved.news)
+    }
 }

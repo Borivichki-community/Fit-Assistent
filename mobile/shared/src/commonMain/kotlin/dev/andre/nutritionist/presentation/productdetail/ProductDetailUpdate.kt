@@ -4,6 +4,7 @@ import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CustomTag
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
+import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.Price
@@ -278,6 +279,25 @@ class ProductDetailUpdate :
                 commands(ProductDetailCommand.Unpublish(id))
             }
 
+            ProductDetailEvent.Ui.BackRequested -> {
+                val ready = state.content as? ProductDetailState.Content.Ready
+                if (ready == null || state.leaveFailed) {
+                    news(ProductDetailNews.Leave)
+                    return
+                }
+                if (ready.isSaving) {
+                    state { copy(isLeaving = true) }
+                    return
+                }
+                val command = autoSaveCommand(state)
+                if (command == null) {
+                    news(ProductDetailNews.Leave)
+                    return
+                }
+                state { copy(isLeaving = true, content = ready.copy(isSaving = true)) }
+                commands(command)
+            }
+
             ProductDetailEvent.Ui.Retry -> {
                 state { copy(content = ProductDetailState.Content.Loading) }
                 commands(
@@ -386,6 +406,7 @@ class ProductDetailUpdate :
             }
 
             is ProductDetailEvent.Internal.Saved -> {
+                val isLeaving = state.isLeaving
                 val saved = event.product
                 val primaryPrice = saved.prices.firstOrNull()?.price
                 val isUnpublished = event.copiedFrom == null && state.productId == saved.id &&
@@ -416,7 +437,11 @@ class ProductDetailUpdate :
                     state.isFavorite -> "Продукт сохранён и добавлен в избранное"
                     else -> "Продукт сохранён"
                 }
-                if (event.updatedMealRecord != null) {
+                if (isLeaving) {
+                    state { copy(isLeaving = false) }
+                    val record = event.updatedMealRecord
+                    news(if (record != null) ProductDetailNews.DiaryEntryUpdated(record) else ProductDetailNews.Leave)
+                } else if (event.updatedMealRecord != null) {
                     news(
                         ProductDetailNews.DiaryEntryUpdated(event.updatedMealRecord),
                         ProductDetailNews.ShowSnackbar(message),
@@ -484,6 +509,7 @@ class ProductDetailUpdate :
             }
 
             is ProductDetailEvent.Internal.ActionFailed -> {
+                if (state.isLeaving) state { copy(isLeaving = false, leaveFailed = true) }
                 val message = ErrorMessageFormatter.format(event.error, "Не удалось выполнить операцию")
                 state {
                     copy(
@@ -497,6 +523,38 @@ class ProductDetailUpdate :
                 news(ProductDetailNews.ShowSnackbar(message))
             }
         }
+    }
+
+    /** Что сохранить при уходе с карточки; null — изменений нет или сохранять нечего. */
+    private fun autoSaveCommand(state: ProductDetailState): ProductDetailCommand.Save? {
+        if (state.name.isBlank()) return null
+        val record = state.originalMealRecord
+        val mealType = state.targetMealType ?: record?.mealType
+        val isRecordMoved = record != null && (state.portionGrams != record.weightGrams || mealType != record.mealType)
+        val isCardEdited = state.isEditable && when {
+            state.productId != null -> isCardChanged(state)
+            // Запись без карточки: изменением считается то, что поменяли в самих полях.
+            record != null -> isRecordEdited(state, record)
+            // Новая карточка добавляется явно, а не при уходе.
+            else -> false
+        }
+        if (!isCardEdited && (!isRecordMoved || record == null)) return null
+        val product = buildDraftProduct(state) ?: return null
+        val copiedFrom = state.productId?.takeIf { isCardEdited && state.isCopiedOnChange }
+        val saved = if (copiedFrom != null) copyOf(state, product, copiedFrom) else product
+        return saveCommand(state, saved, copiedFrom).copy(
+            originalMealRecord = record?.copy(mealType = mealType ?: record.mealType),
+            persistDraft = isCardEdited,
+        )
+    }
+
+    private fun isRecordEdited(state: ProductDetailState, record: MealRecord): Boolean {
+        val factor = if (record.weightGrams > 0.0) 100.0 / record.weightGrams else 1.0
+        return state.name != record.nameSnapshot ||
+            state.caloriesInput != NutritionFormatter.formatMacroValue(record.nutrition.calories * factor) ||
+            state.proteinsInput != NutritionFormatter.formatMacroValue(record.nutrition.proteins * factor) ||
+            state.fatsInput != NutritionFormatter.formatMacroValue(record.nutrition.fats * factor) ||
+            state.carbsInput != NutritionFormatter.formatMacroValue(record.nutrition.carbs * factor)
     }
 
     private fun saveCommand(state: ProductDetailState, product: Product, copiedFrom: ProductId?) =

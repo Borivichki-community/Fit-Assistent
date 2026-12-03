@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 
 sealed interface RecipeDetailNews {
+    data object Leave : RecipeDetailNews
     data class NavigateToIngredient(val productId: ProductId) : RecipeDetailNews
     data object NavigateToPickIngredient : RecipeDetailNews
     data class ShowSnackbar(val message: String) : RecipeDetailNews
