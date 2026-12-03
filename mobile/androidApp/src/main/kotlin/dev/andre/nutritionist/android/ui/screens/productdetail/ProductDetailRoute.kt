@@ -96,6 +96,7 @@ fun ProductDetailRoute(
         onRemovePhoto = photoEditor.remove,
         isDiaryPreview = isDiaryPreview,
         planTarget = planTarget,
+        isNewForDiary = productId == null && mealRecordId == null && mealType != null && planTarget == null,
         uiState = uiState,
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,

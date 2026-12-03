@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import dev.andre.nutritionist.presentation.addmeal.NewCardKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ internal fun CoachWorkspaceRoute(
     onOpenProduct: (ProductId) -> Unit,
     onAddFromCatalog: (MealPlanPlacement, CatalogTab) -> Unit,
     onAddWithAi: (MealPlanPlacement, Int) -> Unit,
+    onCreateCard: (MealPlanPlacement, NewCardKind) -> Unit,
     onGenerateDays: (MealPlansNews.NavigateToPlanGenerator) -> Unit,
     studentsViewModel: CoachStudentsViewModel = koinViewModel(),
 ) {
@@ -115,6 +117,7 @@ internal fun CoachWorkspaceRoute(
                         viewModel = koinViewModel(key = "client_plans_$student"),
                         onAddFromCatalog = onAddFromCatalog,
                         onAddWithAi = onAddWithAi,
+                        onCreateCard = onCreateCard,
                         onGenerateDays = onGenerateDays,
                     )
                 } else {
@@ -145,6 +148,7 @@ internal fun CoachWorkspaceRoute(
                 clientPlansOnly = true,
                 onAddFromCatalog = onAddFromCatalog,
                 onAddWithAi = onAddWithAi,
+                onCreateCard = onCreateCard,
                 onGenerateDays = onGenerateDays,
             )
 

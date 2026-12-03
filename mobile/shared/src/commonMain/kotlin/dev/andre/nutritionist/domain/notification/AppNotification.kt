@@ -30,7 +30,7 @@ sealed interface AppNotification {
         val failedCount: Int,
         val pendingCount: Int,
     ) : AppNotification {
-        override val key: String = "sync-failed:$failedCount"
+        override val key: String = "sync-failed"
     }
 }
 

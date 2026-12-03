@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.di
 
+import kotlinx.coroutines.withTimeoutOrNull
 import dev.andre.nutritionist.domain.notification.InboxIndicator
 import dev.andre.nutritionist.domain.usecase.GetInboxUseCase
 import dev.andre.nutritionist.presentation.inbox.InboxBadgeViewModel
@@ -354,7 +355,8 @@ val presentationModule: Module = module {
         StatisticsCommandsFlowHandler(
             getStatistics = get(),
             hasNotifications = { userId ->
-                indicator.refresh(userId)
+                // Статистика не ждёт сервер ради точки на колокольчике.
+                withTimeoutOrNull(2_000L) { indicator.refreshIfStale(userId) }
                 indicator.hasUnread(userId).first()
             },
         )

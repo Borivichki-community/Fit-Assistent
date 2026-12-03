@@ -56,10 +56,14 @@ class AddMealUpdate : DslUpdate<AddMealState, AddMealEvent, AddMealCommand, AddM
                 )
             }
 
+            is AddMealEvent.Ui.CreateCardClicked -> {
+                news(AddMealNews.NavigateToCreate(event.kind, state.mealType, state.selectedDateEpochMs))
+            }
+
             AddMealEvent.Ui.TakePhotoClicked,
             AddMealEvent.Ui.VoiceAssistantClicked,
             -> {
-                // Кнопки-заглушки по спецификации @fitapp_4
+                // Генерация по камере и голосом пока закрыта замком
             }
         }
     }

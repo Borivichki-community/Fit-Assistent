@@ -20,5 +20,6 @@ sealed interface AddMealEvent {
         data object AiGenerateClicked : Ui
         data object TakePhotoClicked : Ui
         data object VoiceAssistantClicked : Ui
+        data class CreateCardClicked(val kind: NewCardKind) : Ui
     }
 }

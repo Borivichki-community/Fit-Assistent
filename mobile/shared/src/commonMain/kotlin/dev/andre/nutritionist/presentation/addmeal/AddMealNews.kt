@@ -19,6 +19,12 @@ sealed interface AddMealNews {
         val dateEpochMs: Long,
     ) : AddMealNews
 
+    data class NavigateToCreate(
+        val kind: NewCardKind,
+        val mealType: MealType,
+        val dateEpochMs: Long,
+    ) : AddMealNews
+
     data object Dismiss : AddMealNews
     data class ShowSnackbar(val message: String) : AddMealNews
 }

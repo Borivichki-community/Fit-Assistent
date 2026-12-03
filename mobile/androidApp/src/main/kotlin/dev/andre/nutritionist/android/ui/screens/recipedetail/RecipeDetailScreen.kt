@@ -57,6 +57,8 @@ fun RecipeDetailScreen(
     isDiaryPreview: Boolean = false,
     /** Не null, когда блюдо выбирают для слота плана. */
     planTarget: MealPlanPlacement? = null,
+    /** Карточка создаётся из слота дневника: главная кнопка добавляет её туда. */
+    isNewForDiary: Boolean = false,
     onEvent: (RecipeDetailEvent.Ui) -> Unit,
     onBackClick: () -> Unit,
     isPhotoBusy: Boolean = false,
@@ -266,11 +268,25 @@ fun RecipeDetailScreen(
                             ) { Text(stringResource(R.string.detail_add_to_plans)) }
                         }
                         DetailBottomActionsStack(
-                            primaryLabel = stringResource(if (uiState.isDiaryEditMode) R.string.detail_save_changes else R.string.detail_add_to_plans),
+                            primaryLabel = stringResource(
+                                when {
+                                    uiState.isDiaryEditMode -> R.string.detail_save_changes
+                                    planTarget != null -> R.string.add_to_plan_confirm
+                                    isNewForDiary -> R.string.add_to_diary_confirm
+                                    else -> R.string.detail_add_to_plans
+                                },
+                            ),
                             primaryTag = if (uiState.isDiaryEditMode) "recipe_save_button" else "recipe_add_to_plans_button",
                             primaryEnabled = !isBusy,
                             onPrimaryClick = {
-                                onEvent(if (uiState.isDiaryEditMode) RecipeDetailEvent.Ui.SaveClicked else RecipeDetailEvent.Ui.OpenPlans)
+                                onEvent(
+                                    when {
+                                        uiState.isDiaryEditMode -> RecipeDetailEvent.Ui.SaveClicked
+                                        planTarget != null -> RecipeDetailEvent.Ui.AddToPlansConfirmed(planTarget)
+                                        isNewForDiary -> RecipeDetailEvent.Ui.AddToDiaryClicked
+                                        else -> RecipeDetailEvent.Ui.OpenPlans
+                                    },
+                                )
                             },
                             secondaryLeftLabel = stringResource(R.string.detail_clone_to_mine),
                             secondaryLeftIcon = FitIcons.Document,

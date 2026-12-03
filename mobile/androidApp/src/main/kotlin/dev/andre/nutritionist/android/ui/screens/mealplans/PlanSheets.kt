@@ -175,12 +175,13 @@ private fun ApplyDatesSheet(
     }
 }
 
-/** Действия общего окна добавления в терминах плана; фото и голос пока закрыты замком. */
+/** Действия общего окна добавления в терминах плана; генерация по камере и голосом пока закрыта замком. */
 private fun planEvent(event: AddMealEvent.Ui): MealPlansEvent.Ui? = when (event) {
     AddMealEvent.Ui.Dismiss -> MealPlansEvent.Ui.SheetDismissed
     AddMealEvent.Ui.OpenCatalogAllClicked -> MealPlansEvent.Ui.AddFromCatalogClicked(CatalogTab.ALL_DISHES)
     AddMealEvent.Ui.SavedFoodClicked -> MealPlansEvent.Ui.AddFromCatalogClicked(CatalogTab.FAVORITES)
     AddMealEvent.Ui.AiGenerateClicked -> MealPlansEvent.Ui.AddWithAiClicked
+    is AddMealEvent.Ui.CreateCardClicked -> MealPlansEvent.Ui.CreateCardClicked(event.kind)
     AddMealEvent.Ui.TakePhotoClicked,
     AddMealEvent.Ui.VoiceAssistantClicked,
     is AddMealEvent.Ui.Open,

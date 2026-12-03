@@ -61,6 +61,7 @@ import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.model.UserRole
 import dev.andre.nutritionist.presentation.catalog.CatalogLaunchMode
+import dev.andre.nutritionist.presentation.addmeal.NewCardKind
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
 import dev.andre.nutritionist.presentation.profile.ProfileEvent
 import dev.andre.nutritionist.presentation.profile.ProfileNews
@@ -240,6 +241,11 @@ fun AppNavHost(
                 onNavigateToAiGenerator = { slot, date, calories -> navController.navigateOnce(AppDestination.AiRecipe(slot, date, calories).route) { launchSingleTop = true } },
                 onNavigateToAiPlan = { date, calories -> navController.navigateOnce(AppDestination.AiRecipe(MealType.LUNCH, date, calories, isPlan = true).route) { launchSingleTop = true } },
                 onOpenPlan = { planId -> navController.navigateOnce(AppDestination.MealPlans(planId).route) },
+                onCreateCard = { kind, mealType, dateEpochMs ->
+                    navController.navigateOnce(
+                        newCardRoute(kind, mealType, dateEpochMs, planId = null, dayNumber = 1),
+                    )
+                },
                 onNavigateToCatalog = { tab, mealType, dateEpochMs ->
                     navController.navigateOnce(
                         AppDestination.Catalog(
@@ -463,6 +469,11 @@ fun AppNavHost(
                 onAddFromCatalog = navController::openPlanCatalog,
                 onGenerateDays = navController::openPlanGenerator,
                 onAddWithAi = navController::openPlanDish,
+                onCreateCard = { placement, kind ->
+                    navController.navigateOnce(
+                        newCardRoute(kind, placement.meal, dateEpochMs = 0L, placement.plans.first(), placement.dayNumber),
+                    )
+                },
             )
         }
         composable(AppDestination.StudentCoaching.route) {
@@ -557,6 +568,11 @@ fun AppNavHost(
                 onAddFromCatalog = navController::openPlanCatalog,
                 onGenerateDays = navController::openPlanGenerator,
                 onAddWithAi = navController::openPlanDish,
+                onCreateCard = { placement, kind ->
+                    navController.navigateOnce(
+                        newCardRoute(kind, placement.meal, dateEpochMs = 0L, placement.plans.first(), placement.dayNumber),
+                    )
+                },
             )
         }
         composable(AppDestination.Recipes.route) {
@@ -794,6 +810,30 @@ private fun NavController.openPlanCatalog(placement: MealPlanPlacement, tab: Cat
             dayNumber = placement.dayNumber,
         ).route,
     )
+}
+
+/** Пустая карточка, которая после сохранения сразу попадёт в выбранный слот дневника или плана. */
+private fun newCardRoute(
+    kind: NewCardKind,
+    mealType: MealType,
+    dateEpochMs: Long,
+    planId: MealPlanTemplateId?,
+    dayNumber: Int,
+): String = when (kind) {
+    NewCardKind.RECIPE -> AppDestination.RecipeDetail(
+        isEditable = true,
+        mealType = mealType,
+        dateEpochMs = dateEpochMs,
+        planId = planId,
+        dayNumber = dayNumber,
+    ).route
+    NewCardKind.PRODUCT -> AppDestination.ProductDetail(
+        isEditable = true,
+        mealType = mealType,
+        dateEpochMs = dateEpochMs,
+        planId = planId,
+        dayNumber = dayNumber,
+    ).route
 }
 
 private fun NavController.openPlanDish(placement: MealPlanPlacement, targetCalories: Int) {

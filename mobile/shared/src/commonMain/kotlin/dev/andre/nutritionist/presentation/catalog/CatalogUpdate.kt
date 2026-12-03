@@ -277,14 +277,6 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 }
             }
 
-            CatalogEvent.Ui.AddCustomDishClicked -> {
-                news(CatalogNews.NavigateToCreateRecipe)
-            }
-
-            CatalogEvent.Ui.CreateProductClicked -> {
-                news(CatalogNews.NavigateToCreateProduct)
-            }
-
             CatalogEvent.Ui.Retry -> {
                 if (state.activeTab == CatalogTab.ALL_DISHES) {
                     if (!state.isOnline) {

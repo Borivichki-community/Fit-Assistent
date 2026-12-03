@@ -256,9 +256,12 @@
     <!-- Add Meal Bottom Sheet (fitapp_4) -->
     <string name="add_meal_search_placeholder">Search products or recipes</string>
     <string name="add_meal_action_ai">Generate with AI</string>
-    <string name="add_meal_action_photo">Take photo</string>
+    <string name="add_meal_action_create_recipe">Create recipe</string>
+    <string name="add_meal_action_create_product">Create product</string>
+    <string name="add_meal_generate_camera">Camera</string>
+    <string name="add_meal_generate_voice">Voice</string>
+    <string name="add_meal_generate_text">Text</string>
     <string name="add_meal_locked">Not available yet</string>
-    <string name="add_meal_action_assistant">Smart assistant</string>
     <string name="add_meal_saved_food_title">My saved food</string>
     <string name="add_meal_saved_food_subtitle">Cookbook, Saved Food</string>
     <string name="add_meal_close">Close</string>
@@ -329,7 +332,6 @@
     <string name="catalog_tab_all">All dishes</string>
     <string name="catalog_tab_favorites">Favorites</string>
     <string name="catalog_search_placeholder">Search dishes, calories or products...</string>
-    <string name="catalog_filter_all">Food</string>
     <string name="catalog_filter_recipes">Recipe</string>
     <string name="catalog_filter_products">Product</string>
     <string name="catalog_meal_all">Any meal</string>
@@ -339,8 +341,6 @@
     <string name="catalog_empty_all">Nothing found in catalog</string>
     <string name="catalog_empty_diet_tags">Nothing matches the selected diet tags. Most dishes and products have no tags yet, so clear them.</string>
     <string name="catalog_empty_favorites">No saved favorites yet</string>
-    <string name="catalog_add_custom_dish">+ Recipe</string>
-    <string name="catalog_add_product">+ Product</string>
     <string name="catalog_per_100g_suffix_short">per 100g</string>
 
     <!-- Product & Recipe Detail (fitapp_product / fitapp_recipe) -->
@@ -655,4 +655,8 @@
     <string name="settings_journal_desc">Send a file with recent actions and errors. It may contain dish and entry names; passwords, tokens and e-mail addresses are hidden</string>
     <string name="settings_journal_share">Send the log</string>
     <string name="settings_journal_failed">Could not prepare the log</string>
+    <string name="photo_source_title">Add a photo</string>
+    <string name="photo_source_camera">Take a picture</string>
+    <string name="photo_source_gallery">Choose from gallery</string>
+    <string name="photo_source_no_camera">No camera app found</string>
 </resources>
