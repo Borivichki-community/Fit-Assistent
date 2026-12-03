@@ -2,11 +2,10 @@ package dev.andre.nutritionist.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-@Entity(tableName = "saved_recipes")
+@Entity(tableName = "saved_recipes", primaryKeys = ["owner_id", "id"])
 data class SavedRecipeEntity(
-    @PrimaryKey val id: String,
+    val id: String,
     @ColumnInfo(name = "plan_id") val planId: String? = null,
     val title: String,
     @ColumnInfo(name = "meal_type") val mealType: String,
@@ -29,4 +28,6 @@ data class SavedRecipeEntity(
     @ColumnInfo(name = "version", defaultValue = "0") val version: Long = 0L,
     @ColumnInfo(name = "tags", defaultValue = "''") val tags: String = "",
     @ColumnInfo(name = "image_id") val imageId: String? = null,
+    /** Чей это список: на одном телефоне может быть несколько аккаунтов. */
+    @ColumnInfo(name = "owner_id", defaultValue = "''") val ownerId: String = "",
 )

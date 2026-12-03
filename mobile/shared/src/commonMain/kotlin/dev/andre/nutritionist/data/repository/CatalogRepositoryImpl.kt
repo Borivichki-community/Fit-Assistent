@@ -264,8 +264,13 @@ class CatalogRepositoryImpl(
     override fun observeDeviceProducts(): Flow<List<Product>> =
         deviceProductDao.observeAll()
             .distinctUntilChanged()
-            .map { rows -> rows.map { it.card.toDomain() } }
+            .map { rows -> rows.map { it.card.toDomain() }.filter { it.isVisibleToSession() } }
             .flowOn(dispatchers.io)
+
+    private fun Product.isVisibleToSession(): Boolean {
+        val users = userIdProvider ?: return true
+        return visibility == ContentVisibility.PUBLIC || authorId == null || authorId == users.getUserId()
+    }
 
     override suspend fun findOwnCopy(originId: ProductId): Product? = withContext(dispatchers.io) {
         val owner = userIdProvider?.getUserId() ?: return@withContext null

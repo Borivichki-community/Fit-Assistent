@@ -11,23 +11,17 @@
 - [x] Подпись релиза настраивается в `local.properties` (см. ниже).
 
 ## Срочно
-- [ ] **Зафиксировать схемы баз.** На боевом сервере уже настоящая база. Старое правило MVP («править базовую схему
-  и пересоздавать базу») больше не работает: изменённый changeset `001-schema` не пройдёт проверку Liquibase, и новая
-  выкатка не запустит сервис. Любое изменение таблиц — только новым changeset. В приложении: убрать
-  `fallbackToDestructiveMigration` в `AndroidDatabaseBuilder` и вернуть миграции Room, иначе обновление сотрёт
-  локальные данные, в том числе неотправленные. Убрать правило MVP из `AGENTS.md`.
+- [x] **Схемы баз зафиксированы** (волна 42): на сервере только новые changeset, в приложении миграции Room с
+  версии 4; правило в `AGENTS.md` §4.6.
 - [ ] **Продление сертификата** (действует до 3 марта 2027, сам не продлится): одна команда на шлюзе,
   `certbot reconfigure` из инструкции сервера. Сделать до конца января.
-- [ ] **Ключ Gemini на боевом сервере.** Пока пуст: генерация блюд, разбор фото и голоса не работают. На узле k3s:
+- [x] **Ключ Gemini на боевом сервере** добавлен и проверен 04.12. Замена ключа:
   ```bash
-  read -rs KEY
-  printf %s "$KEY" | k3s kubectl -n budget-nutritionist create secret generic recipe-llm --from-file=api-key=/dev/stdin
-  unset KEY
-  k3s kubectl -n budget-nutritionist rollout restart deployment/recipe-ai-service
+  read -rs -p "KEY: " K; echo; printf %s "$K" | k3s kubectl -n budget-nutritionist create secret generic recipe-llm --from-file=api-key=/dev/stdin --dry-run=client -o yaml | k3s kubectl apply -f - && k3s kubectl -n budget-nutritionist rollout restart deployment/recipe-ai-service; unset K
   ```
 - [ ] **Сброс пароля выключен** в realm `FitAssistant` (почта уже настроена): Realm settings → Login → Forgot password.
 - [ ] **Тестовый realm `FitAssistant-ip`** (2 тестовых пользователя) всё ещё на боевом Keycloak: удалить.
-- [ ] **FortiGuard**: дождаться пересмотра категории домена и проверить вход из сети, где была блокировка.
+- [x] **FortiGuard**: домен разблокирован (04.12).
 
 ## До публикации в магазинах
 - [ ] **Релизный ключ подписи.** Создать keystore, сохранить копию вне этого компьютера (потеря ключа не даст выпускать
