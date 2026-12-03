@@ -27,6 +27,16 @@ class PublicProfileEntity(
     val offersCoaching: Boolean = false,
     @Column(name = "coaching_about", nullable = false, length = 1000)
     val coachingAbout: String = "",
+    @Column(name = "coach_city", nullable = false, length = 80)
+    val coachCity: String = "",
+    @Column(name = "coach_gym", nullable = false, length = 120)
+    val coachGym: String = "",
+    @Column(name = "plans_only", nullable = false)
+    val plansOnly: Boolean = false,
+    @Column(name = "home_visits", nullable = false)
+    val homeVisits: Boolean = false,
+    @Column(name = "private_trainer", nullable = false)
+    val privateTrainer: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
