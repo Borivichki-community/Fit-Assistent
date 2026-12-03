@@ -256,9 +256,12 @@
     <!-- Шторка добавления блюда (fitapp_4) -->
     <string name="add_meal_search_placeholder">Поиск продуктов или рецептов</string>
     <string name="add_meal_action_ai">Сгенерировать с ИИ</string>
-    <string name="add_meal_action_photo">Сделать фото</string>
+    <string name="add_meal_action_create_recipe">Создать рецепт</string>
+    <string name="add_meal_action_create_product">Создать продукт</string>
+    <string name="add_meal_generate_camera">Камера</string>
+    <string name="add_meal_generate_voice">Голос</string>
+    <string name="add_meal_generate_text">Текст</string>
     <string name="add_meal_locked">Пока недоступно</string>
-    <string name="add_meal_action_assistant">Умный ассистент</string>
     <string name="add_meal_saved_food_title">Моя сохранённая еда</string>
     <string name="add_meal_saved_food_subtitle">Кулинарная Книга, Сохраненная Еда</string>
     <string name="add_meal_close">Закрыть</string>
@@ -329,7 +332,6 @@
     <string name="catalog_tab_all">Все блюда</string>
     <string name="catalog_tab_favorites">Избранное</string>
     <string name="catalog_search_placeholder">Поиск блюд, калорий или продуктов...</string>
-    <string name="catalog_filter_all">Рацион</string>
     <string name="catalog_filter_recipes">Рецепт</string>
     <string name="catalog_filter_products">Продукт</string>
     <string name="catalog_meal_all">Любой приём</string>
@@ -339,8 +341,6 @@
     <string name="catalog_empty_all">Ничего не найдено в каталоге</string>
     <string name="catalog_empty_diet_tags">С выбранными отметками ничего не найдено. У большинства блюд и продуктов отметки пока не заполнены — снимите их.</string>
     <string name="catalog_empty_favorites">В «Избранном» пока ничего нет</string>
-    <string name="catalog_add_custom_dish">+ Рецепт</string>
-    <string name="catalog_add_product">+ Продукт</string>
     <string name="catalog_per_100g_suffix_short">на 100 г</string>
 
     <!-- Карточки продукта и рецепта (fitapp_product / fitapp_recipe) -->
@@ -655,4 +655,8 @@
     <string name="settings_journal_desc">Отправить файл с последними действиями и ошибками. В нём могут быть названия блюд и записей; пароли, токены и адреса почты скрываются</string>
     <string name="settings_journal_share">Отправить журнал</string>
     <string name="settings_journal_failed">Не удалось подготовить журнал</string>
+    <string name="photo_source_title">Добавить фото</string>
+    <string name="photo_source_camera">Сфотографировать</string>
+    <string name="photo_source_gallery">Выбрать из галереи</string>
+    <string name="photo_source_no_camera">Не нашлось приложения камеры</string>
 </resources>

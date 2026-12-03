@@ -22,6 +22,7 @@ import org.koin.androidx.compose.koinViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
+import dev.andre.nutritionist.presentation.addmeal.NewCardKind
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
 
 @Composable
@@ -39,6 +40,7 @@ fun MealPlansAndPublishRoute(
     clientId: UserId? = null,
     onAddFromCatalog: (MealPlanPlacement, CatalogTab) -> Unit = { _, _ -> },
     onAddWithAi: (MealPlanPlacement, Int) -> Unit = { _, _ -> },
+    onCreateCard: (MealPlanPlacement, NewCardKind) -> Unit = { _, _ -> },
     onGenerateDays: (MealPlansNews.NavigateToPlanGenerator) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -66,6 +68,7 @@ fun MealPlansAndPublishRoute(
                 is MealPlansNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
                 is MealPlansNews.NavigateToCatalog -> onAddFromCatalog(news.placement, news.tab)
                 is MealPlansNews.NavigateToAiGenerator -> onAddWithAi(news.placement, news.targetCalories)
+                is MealPlansNews.NavigateToCreate -> onCreateCard(news.placement, news.kind)
                 is MealPlansNews.NavigateToPlanGenerator -> onGenerateDays(news)
                 is MealPlansNews.ShowUndoRemove -> {
                     val result = snackbarHostState.showSnackbar(

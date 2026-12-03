@@ -219,6 +219,12 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 news(MealPlansNews.NavigateToCatalog(placement, event.tab))
             }
 
+            is MealPlansEvent.Ui.CreateCardClicked -> {
+                val placement = pendingPlacement() ?: return
+                state { copy(sheet = null, collapsedSlots = collapsedSlots - placement.meal) }
+                news(MealPlansNews.NavigateToCreate(placement, event.kind))
+            }
+
             MealPlansEvent.Ui.GenerateDaysClicked -> {
                 val plan = ownSelectedPlan() ?: return
                 news(

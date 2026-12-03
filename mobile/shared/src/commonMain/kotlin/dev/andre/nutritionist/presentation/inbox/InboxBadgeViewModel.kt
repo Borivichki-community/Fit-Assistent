@@ -28,7 +28,7 @@ class InboxBadgeViewModel(private val indicator: InboxIndicator) : ViewModel() {
             channelFlow {
                 launch {
                     while (isActive) {
-                        indicator.refresh(userId)
+                        indicator.refreshIfStale(userId)
                         delay(REFRESH_PERIOD_MS)
                     }
                 }
@@ -42,7 +42,7 @@ class InboxBadgeViewModel(private val indicator: InboxIndicator) : ViewModel() {
     }
 
     private companion object {
-        const val REFRESH_PERIOD_MS = 30_000L
+        const val REFRESH_PERIOD_MS = 60_000L
         const val STOP_TIMEOUT_MS = 2_000L
     }
 }

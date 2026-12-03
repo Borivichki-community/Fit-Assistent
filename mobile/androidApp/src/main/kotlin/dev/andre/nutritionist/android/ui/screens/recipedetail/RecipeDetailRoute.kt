@@ -132,6 +132,7 @@ fun RecipeDetailRoute(
         onRemovePhoto = photoEditor.remove,
         isDiaryPreview = isDiaryPreview,
         planTarget = planTarget,
+        isNewForDiary = recipeId == null && mealRecordId == null && mealType != null && planTarget == null,
         uiState = uiState,
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,

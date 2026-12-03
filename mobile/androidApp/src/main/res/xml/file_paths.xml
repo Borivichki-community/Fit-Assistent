@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Файлы, которыми приложение делится через FileProvider: журнал для разработчика. -->
+<!-- Файлы, которыми приложение делится через FileProvider: журнал для разработчика и снимки камеры. -->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <cache-path name="camera" path="camera/" />
 </paths>

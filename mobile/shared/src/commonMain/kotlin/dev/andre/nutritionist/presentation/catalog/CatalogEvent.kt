@@ -43,8 +43,6 @@ sealed interface CatalogEvent {
             val kind: CatalogItemKind,
         ) : Ui
 
-        data object AddCustomDishClicked : Ui
-        data object CreateProductClicked : Ui
         data object Retry : Ui
     }
 

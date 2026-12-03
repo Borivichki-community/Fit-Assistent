@@ -22,8 +22,6 @@ sealed interface CatalogNews {
     ) : CatalogNews
 
     data class NavigateToAuthor(val authorId: UserId) : CatalogNews
-    data object NavigateToCreateRecipe : CatalogNews
-    data object NavigateToCreateProduct : CatalogNews
     data class IngredientPicked(val product: Product) : CatalogNews
     data class ShowSnackbar(val message: String) : CatalogNews
 }

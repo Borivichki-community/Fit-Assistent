@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,6 +27,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
+import dev.andre.nutritionist.presentation.addmeal.NewCardKind
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +98,7 @@ internal fun AddMealBottomSheetContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .padding(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -211,7 +221,13 @@ internal fun AddMealBottomSheetContent(
             }
         }
 
-        // 3 колонки быстрых действий (Сгенерировать с ИИ, Сделать фото, Умный ассистент)
+        // Веер способов генерации раскрывается над плитками
+        var isGenerateFanOpen by rememberSaveable { mutableStateOf(false) }
+        AnimatedVisibility(visible = isGenerateFanOpen) {
+            GenerateFan(onEvent = onEvent)
+        }
+
+        // 3 колонки быстрых действий: генерация, свой рецепт, свой продукт
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -233,62 +249,39 @@ internal fun AddMealBottomSheetContent(
                 iconTint = extendedColors.emeraldAccent,
                 textColor = MaterialTheme.colorScheme.onSurface,
                 isBold = true,
-                onClick = { onEvent(AddMealEvent.Ui.AiGenerateClicked) },
+                onClick = { isGenerateFanOpen = !isGenerateFanOpen },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .testTag("add_meal_stub_ai"),
             )
 
-            QuickActionTile(
-                title = stringResource(R.string.add_meal_action_photo),
-                icon = FitIcons.Camera,
-                containerBrush = Brush.verticalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
+            listOf(
+                Triple(NewCardKind.RECIPE, R.string.add_meal_action_create_recipe, FitIcons.Bowl),
+                Triple(NewCardKind.PRODUCT, R.string.add_meal_action_create_product, FitIcons.MealForkKnife),
+            ).forEach { (kind, title, icon) ->
+                QuickActionTile(
+                    title = stringResource(title),
+                    icon = icon,
+                    containerBrush = Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.surfaceContainerHigh,
+                            MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ),
                     ),
-                ),
-                borderColor = extendedColors.glassBorderLevel1,
-                iconBoxColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                iconBoxBorderColor = extendedColors.glassBorderLevel1,
-                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                textColor = MaterialTheme.colorScheme.onSurface,
-                isBold = false,
-                onClick = { onEvent(AddMealEvent.Ui.TakePhotoClicked) },
-                isLocked = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .testTag("add_meal_stub_photo"),
-            )
-
-            QuickActionTile(
-                title = stringResource(R.string.add_meal_action_assistant),
-                icon = FitIcons.Mic,
-                containerBrush = Brush.verticalGradient(
-                    colors = listOf(
-                        extendedColors.activityAccent.copy(alpha = 0.16f),
-                        extendedColors.activityAccent.copy(alpha = 0.06f),
-                    ),
-                ),
-                borderColor = extendedColors.activityAccent.copy(alpha = 0.34f),
-                iconBoxColor = extendedColors.activityAccent,
-                iconBoxBorderColor = extendedColors.activityAccent,
-                iconTint = MaterialTheme.colorScheme.surfaceContainerLowest,
-                textColor = if (extendedColors.isDark) {
-                    extendedColors.activityAccent
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                isBold = true,
-                onClick = { onEvent(AddMealEvent.Ui.VoiceAssistantClicked) },
-                isLocked = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .testTag("add_meal_stub_assistant"),
-            )
+                    borderColor = extendedColors.glassBorderLevel1,
+                    iconBoxColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                    iconBoxBorderColor = extendedColors.glassBorderLevel1,
+                    iconTint = extendedColors.emeraldAccent,
+                    textColor = MaterialTheme.colorScheme.onSurface,
+                    isBold = false,
+                    onClick = { onEvent(AddMealEvent.Ui.CreateCardClicked(kind)) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .testTag("add_meal_create_${kind.name.lowercase()}"),
+                )
+            }
         }
 
         // Нижняя широкая кнопка «Моя сохранённая еда» -> Каталог (@fitapp_5 «Избранное»)
@@ -366,6 +359,91 @@ internal fun AddMealBottomSheetContent(
     }
 }
 
+/** Три способа генерации веером: средний поднят выше крайних. Пока работает только текст. */
+@Composable
+private fun GenerateFan(onEvent: (AddMealEvent.Ui) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag("add_meal_generate_fan"),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        FanButton(
+            title = stringResource(R.string.add_meal_generate_camera),
+            icon = FitIcons.Camera,
+            isLocked = true,
+            lift = 0.dp,
+            tag = "add_meal_generate_camera",
+            onClick = { onEvent(AddMealEvent.Ui.TakePhotoClicked) },
+        )
+        FanButton(
+            title = stringResource(R.string.add_meal_generate_text),
+            icon = FitIcons.Sparkle,
+            isLocked = false,
+            lift = 18.dp,
+            tag = "add_meal_generate_text",
+            onClick = { onEvent(AddMealEvent.Ui.AiGenerateClicked) },
+        )
+        FanButton(
+            title = stringResource(R.string.add_meal_generate_voice),
+            icon = FitIcons.Mic,
+            isLocked = true,
+            lift = 0.dp,
+            tag = "add_meal_generate_voice",
+            onClick = { onEvent(AddMealEvent.Ui.VoiceAssistantClicked) },
+        )
+    }
+}
+
+@Composable
+private fun FanButton(
+    title: String,
+    icon: ImageVector,
+    isLocked: Boolean,
+    lift: Dp,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val extendedColors = FitThemeTokens.colors
+    val lockedDescription = stringResource(R.string.add_meal_locked)
+    Column(
+        modifier = Modifier.padding(bottom = lift),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Surface(
+            onClick = onClick,
+            enabled = !isLocked,
+            shape = CircleShape,
+            color = if (isLocked) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                extendedColors.emeraldAccent
+            },
+            border = BorderStroke(1.dp, extendedColors.glassBorderLevel2),
+            modifier = Modifier.size(56.dp).testTag(tag),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = if (isLocked) {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLowest
+                    },
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        Text(
+            text = if (isLocked) "$title 🔒" else title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = if (isLocked) Modifier.semantics { contentDescription = lockedDescription } else Modifier,
+        )
+    }
+}
+
 @Composable
 private fun QuickActionTile(
     title: String,
@@ -379,8 +457,6 @@ private fun QuickActionTile(
     isBold: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Функция ещё не готова: на плитке показывается замок. */
-    isLocked: Boolean = false,
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -424,15 +500,6 @@ private fun QuickActionTile(
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-            )
-            if (isLocked) {
-                val lockedDescription = stringResource(R.string.add_meal_locked)
-                Text(
-                    text = "🔒",
-                    fontSize = 12.sp,
-                    modifier = Modifier.semantics { contentDescription = lockedDescription },
-                )
-            }
-        }
+            )        }
     }
 }

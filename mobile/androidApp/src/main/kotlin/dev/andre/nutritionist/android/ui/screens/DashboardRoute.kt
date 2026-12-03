@@ -29,6 +29,7 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.addmeal.AddMealEvent
 import dev.andre.nutritionist.presentation.addmeal.AddMealNews
+import dev.andre.nutritionist.presentation.addmeal.NewCardKind
 import dev.andre.nutritionist.presentation.addmeal.AddMealViewModel
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
 import dev.andre.nutritionist.presentation.dashboard.DiaryEvent
@@ -52,6 +53,7 @@ fun DashboardRoute(
     onNavigateToAiPlan: (Long, Int) -> Unit = { _, _ -> },
     onNavigateToAiGenerator: (MealType, Long, Int) -> Unit = { _, _, _ -> },
     onNavigateToCatalog: (CatalogTab, MealType, Long) -> Unit = { _, _, _ -> },
+    onCreateCard: (NewCardKind, MealType, Long) -> Unit = { _, _, _ -> },
     onOpenPlan: (MealPlanTemplateId) -> Unit = {},
     onEditMealRecord: (MealRecordUiModel, Long) -> Unit = { _, _ -> },
     isAiRecipeVisible: Boolean = false,
@@ -133,6 +135,10 @@ fun DashboardRoute(
                 is AddMealNews.NavigateToCatalog -> {
                     activeMealType = null
                     onNavigateToCatalog(news.initialTab, news.mealType, news.dateEpochMs)
+                }
+                is AddMealNews.NavigateToCreate -> {
+                    activeMealType = null
+                    onCreateCard(news.kind, news.mealType, news.dateEpochMs)
                 }
                 AddMealNews.Dismiss -> activeMealType = null
                 is AddMealNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)

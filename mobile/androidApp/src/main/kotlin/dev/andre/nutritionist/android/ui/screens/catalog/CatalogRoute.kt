@@ -53,10 +53,6 @@ fun CatalogRoute(
                     onNavigateToProductDetail(news.productId, news.isEditable, news.mealType, news.dateEpochMs)
                 is CatalogNews.NavigateToRecipeDetail ->
                     onNavigateToRecipeDetail(news.recipeId, news.isEditable, news.mealType, news.dateEpochMs)
-                CatalogNews.NavigateToCreateRecipe ->
-                    onNavigateToRecipeDetail(null, true, null, 0L)
-                CatalogNews.NavigateToCreateProduct ->
-                    onNavigateToProductDetail(null, true, null, 0L)
                 is CatalogNews.IngredientPicked -> onIngredientPicked(news.product)
                 is CatalogNews.NavigateToAuthor -> onNavigateToAuthor(news.authorId)
                 is CatalogNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
