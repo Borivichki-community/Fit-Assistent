@@ -92,6 +92,29 @@ class AiRecipeUpdate(
                 commands(AiRecipeCommand.RegenerateDay(state.prompt, event.day, previous))
                 state { copy(content = current.copy(regeneratingDay = event.day), excludedTitles = previous) }
             }
+            is Ui.PlanDayShown -> if (current is Content.PlanSuccess && event.day in current.days.indices) {
+                state { copy(content = current.copy(selectedDay = event.day)) }
+            }
+            is Ui.PlanSlotGenerateClicked -> if (
+                current is Content.PlanSuccess && !current.isBusy && event.day in current.days.indices
+            ) {
+                val previous = (state.excludedTitles + current.days.flatten().map { it.title })
+                    .distinct().takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
+                commands(AiRecipeCommand.GenerateSlot(state.prompt, event.day, event.mealType, event.replaceMeal, previous))
+                state { copy(content = current.copy(regeneratingDay = event.day), excludedTitles = previous) }
+            }
+            is Internal.SlotGenerated -> if (current is Content.PlanSuccess && current.regeneratingDay == event.day) {
+                val days = current.days.mapIndexed { day, meals ->
+                    val replaced = event.replaceMeal
+                    when {
+                        day != event.day -> meals
+                        replaced != null && replaced in meals.indices ->
+                            meals.mapIndexed { index, meal -> if (index == replaced) event.recipe else meal }
+                        else -> meals + event.recipe
+                    }
+                }
+                keep(current.copy(days = days, regeneratingDay = null))
+            }
             is Ui.PlanMealRemoved -> if (current is Content.PlanSuccess && !current.isBusy) {
                 val days = current.days.mapIndexed { day, meals ->
                     if (day == event.day) meals.filterIndexed { index, _ -> index != event.meal } else meals

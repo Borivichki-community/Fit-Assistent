@@ -14,6 +14,9 @@ sealed interface AiRecipeEvent {
         data class PlanDateToggled(val date: LocalDate) : Ui
         data class PlanDayRegenerateClicked(val day: Int) : Ui
         data class PlanMealRemoved(val day: Int, val meal: Int) : Ui
+        data class PlanDayShown(val day: Int) : Ui
+        /** Подобрать одно блюдо в слот дня; [replaceMeal] — номер заменяемого блюда, null — добавить. */
+        data class PlanSlotGenerateClicked(val day: Int, val mealType: MealType, val replaceMeal: Int?) : Ui
         data object AddPlanToDiaryClicked : Ui
         /** Окно открыто: пора вернуть незаконченное меню, если оно есть. */
         data object Opened : Ui
@@ -48,6 +51,7 @@ sealed interface AiRecipeEvent {
         data object RecipeAddedToPlan : Internal
         data class GenerationFailed(val error: Throwable) : Internal
         data class DayRegenerated(val day: Int, val meals: List<Recipe>, val isTemplate: Boolean) : Internal
+        data class SlotGenerated(val day: Int, val replaceMeal: Int?, val recipe: Recipe) : Internal
         data class DayRegenerationFailed(val error: Throwable) : Internal
         data object PlanAddedToDiary : Internal
         data class DraftLoaded(val draft: MenuDraft) : Internal

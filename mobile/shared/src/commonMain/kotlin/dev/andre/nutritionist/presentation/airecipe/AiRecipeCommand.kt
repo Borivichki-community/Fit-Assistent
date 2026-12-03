@@ -11,6 +11,13 @@ sealed interface AiRecipeCommand {
     data class AddRecipeToDiary(val recipe: Recipe, val mealType: MealType, val dateEpochMs: Long) : AiRecipeCommand
     data class AddRecipeToPlan(val recipe: Recipe, val placement: MealPlanPlacement) : AiRecipeCommand
     data class RegenerateDay(val prompt: AiRecipePrompt, val day: Int, val excludedTitles: List<String>) : AiRecipeCommand
+    data class GenerateSlot(
+        val prompt: AiRecipePrompt,
+        val day: Int,
+        val mealType: MealType,
+        val replaceMeal: Int?,
+        val excludedTitles: List<String>,
+    ) : AiRecipeCommand
     data class AddPlanToDiary(val days: List<PlannedDay>) : AiRecipeCommand
     /** [dayNumbers] — номер дня плана для каждого элемента [days]. */
     data class AddMenuToPlan(

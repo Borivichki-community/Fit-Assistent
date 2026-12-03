@@ -33,17 +33,33 @@ class AiRecipeScreenTest {
     @Test fun menuResultReplacesDaysRemovesDishesAndAdds() {
         val events = mutableListOf<AiRecipeEvent.Ui>()
         val content = AiRecipeUiState.Content.PlanSuccess(
-            days = listOf(AiRecipeUiState.PlanDay("Пн, 30 ноября", listOf("Обед: Суп"), isRegenerating = false)),
+            days = listOf(
+                AiRecipeUiState.PlanDay(
+                    label = "Пн, 30 ноября",
+                    chip = "Пн 30",
+                    slots = listOf(
+                        AiRecipeUiState.PlanSlot(MealType.LUNCH, "Обед", listOf(AiRecipeUiState.PlanMeal(0, "Суп"))),
+                        AiRecipeUiState.PlanSlot(MealType.DINNER, "Ужин", emptyList()),
+                    ),
+                    isRegenerating = false,
+                ),
+                AiRecipeUiState.PlanDay("Вт, 1 декабря", "Вт 1", emptyList(), isRegenerating = false),
+            ),
             addLabel = "Добавить в дневник (1)",
             canAdd = true,
         )
         compose.setContent { AiRecipeScreen(AiRecipeUiState("На день", content)) { events.add(it) } }
         compose.onNodeWithText("Пн, 30 ноября").assertIsDisplayed()
-        listOf("ai_plan_replace_0", "ai_plan_remove_0_0", "ai_plan_add").forEach { compose.onNodeWithTag(it).performClick() }
+        listOf("ai_plan_replace_0", "ai_plan_swap_0_0", "ai_plan_remove_0_0", "ai_plan_fill_0_DINNER")
+            .forEach { compose.onNodeWithTag(it).performScrollTo().performClick() }
+        listOf("ai_plan_day_1", "ai_plan_add").forEach { compose.onNodeWithTag(it).performClick() }
         assertEquals(
             listOf(
                 AiRecipeEvent.Ui.PlanDayRegenerateClicked(0),
+                AiRecipeEvent.Ui.PlanSlotGenerateClicked(0, MealType.LUNCH, 0),
                 AiRecipeEvent.Ui.PlanMealRemoved(0, 0),
+                AiRecipeEvent.Ui.PlanSlotGenerateClicked(0, MealType.DINNER, null),
+                AiRecipeEvent.Ui.PlanDayShown(1),
                 AiRecipeEvent.Ui.AddPlanToDiaryClicked,
             ),
             events,
