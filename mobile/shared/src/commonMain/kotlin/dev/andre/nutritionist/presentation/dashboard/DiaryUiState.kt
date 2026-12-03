@@ -23,6 +23,7 @@ data class DiaryUiState(
     val mealSections: List<DiaryMealSectionUiModel> = emptyList(),
     val dailySummary: DailyNutritionUiModel = DailyNutritionUiModel(),
     val showCompleteProfileBanner: Boolean = false,
+    val isCopyDayOpen: Boolean = false,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {

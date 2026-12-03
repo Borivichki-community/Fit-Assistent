@@ -27,6 +27,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import dev.andre.nutritionist.android.auth.AuthEvent
+import dev.andre.nutritionist.android.auth.UPDATE_PROFILE_ACTION
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.auth.AuthUiState
 import dev.andre.nutritionist.android.auth.AuthViewModel
@@ -417,6 +418,7 @@ fun AppNavHost(
             SettingsRoute(
                 onBackClick = navController.rememberBack(),
                 onLogoutClick = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
+                onEditName = { authViewModel.dispatch(AuthEvent.Ui.StartLogin(prompt = UPDATE_PROFILE_ACTION)) },
             )
         }
         composable(AppDestination.Notifications.route) {

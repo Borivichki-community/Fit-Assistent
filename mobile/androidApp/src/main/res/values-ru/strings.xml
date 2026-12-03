@@ -666,4 +666,10 @@
     <string name="settings_delete_account_desc">Аккаунт и все ваши данные будут удалены</string>
     <string name="settings_delete_account_confirm">Аккаунт и все ваши данные на сервере будут удалены в течение 7 дней. Данные на этом телефоне стираются сразу, и вы выйдете из аккаунта.</string>
     <string name="settings_delete_account_action">Удалить</string>
+    <string name="diary_copy_day">Скопировать</string>
+    <string name="diary_copy_day_title">План из этого дня</string>
+    <string name="diary_copy_day_name">Название плана</string>
+    <string name="diary_copy_day_save">Сохранить</string>
+    <string name="settings_edit_name">Имя и фамилия</string>
+    <string name="settings_edit_name_desc">Логин: %1$s (изменить нельзя)</string>
 </resources>
