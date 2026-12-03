@@ -21,13 +21,20 @@ if (file("google-services.json").isFile) {
     apply(plugin = libs.plugins.firebaseCrashlytics.get().pluginId)
 }
 
+// Настройки этой машины и секреты: параметр Gradle или строка в local.properties, который не попадает в git.
+val localValues = Properties()
+rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { localValues.load(it) }
+fun localSetting(name: String): String =
+    providers.gradleProperty(name).orNull ?: localValues.getProperty(name, "")
+
+// Подпись релиза: ключ магазина задаётся RELEASE_KEYSTORE и паролями. RELEASE_SIGN_WITH_DEBUG_KEY=true подписывает
+// отладочным ключом, чтобы проверить релизную сборку на телефоне; в магазин такую сборку загружать нельзя.
+val releaseKeystore = localSetting("RELEASE_KEYSTORE")
+val isReleaseSignedForTest = localSetting("RELEASE_SIGN_WITH_DEBUG_KEY") == "true"
+
 // Tracer: токены берутся в личном кабинете apptracer.ru. Без них плагин не подключается, SDK выключен.
-val tracerLocal = Properties()
-rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { tracerLocal.load(it) }
-fun tracerSetting(name: String): String =
-    providers.gradleProperty(name).orNull ?: tracerLocal.getProperty(name, "")
-val tracerPluginToken = tracerSetting("TRACER_PLUGIN_TOKEN")
-val tracerAppToken = tracerSetting("TRACER_APP_TOKEN")
+val tracerPluginToken = localSetting("TRACER_PLUGIN_TOKEN")
+val tracerAppToken = localSetting("TRACER_APP_TOKEN")
 val isTracerConfigured = tracerPluginToken.isNotBlank() && tracerAppToken.isNotBlank()
 if (isTracerConfigured) {
     apply(plugin = libs.plugins.tracer.get().pluginId)
@@ -83,11 +90,8 @@ dependencies {
 
 android {
     namespace = "dev.andre.nutritionist.android"
-    val localSettings = Properties()
-    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { localSettings.load(it) }
     // Домен https-ссылок на карточки; пока его нет, ссылки имеют свою схему приложения.
-    val cardLinkDomain = providers.gradleProperty("CARD_LINK_DOMAIN").orNull
-        ?: localSettings.getProperty("CARD_LINK_DOMAIN", "")
+    val cardLinkDomain = localSetting("CARD_LINK_DOMAIN")
     require(cardLinkDomain.matches(Regex("[A-Za-z0-9.-]*"))) { "CARD_LINK_DOMAIN must be a bare host name" }
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
@@ -105,6 +109,16 @@ android {
         // Зарезервированный адрес .invalid не существует: без домена https-ссылки не перехватываются.
         manifestPlaceholders["cardLinkHost"] = cardLinkDomain.ifBlank { "cards.fitassistant.invalid" }
     }
+    signingConfigs {
+        if (releaseKeystore.isNotBlank()) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystore)
+                storePassword = localSetting("RELEASE_STORE_PASSWORD")
+                keyAlias = localSetting("RELEASE_KEY_ALIAS")
+                keyPassword = localSetting("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -112,14 +126,16 @@ android {
     }
     buildTypes {
         debug {
-            val host = providers.gradleProperty("DEV_BACKEND_HOST").orNull
-                ?: localSettings.getProperty("DEV_BACKEND_HOST", "10.0.2.2")
+            val host = localSetting("DEV_BACKEND_HOST").ifBlank { "10.0.2.2" }
             require(host.matches(Regex("[A-Za-z0-9.-]+"))) { "DEV_BACKEND_HOST must be a hostname or IPv4 address" }
             buildConfigField("String", "DEV_BACKEND_HOST", "\"${host}\"")
         }
         release {
             buildConfigField("String", "DEV_BACKEND_HOST", "\"api.fit-assistent.ru\"")
             isMinifyEnabled = false
+            // Без ключа релизный APK остаётся неподписанным: установить или опубликовать его нельзя.
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug").takeIf { isReleaseSignedForTest }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
