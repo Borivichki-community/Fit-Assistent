@@ -131,6 +131,8 @@ Pods/
 *.iws
 *.ipr
 out/
+screenshots/
+buf.exe
 
 # VS Code
 .vscode/

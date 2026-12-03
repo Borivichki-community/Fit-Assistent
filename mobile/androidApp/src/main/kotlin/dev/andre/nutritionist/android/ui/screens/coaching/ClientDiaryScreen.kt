@@ -1,0 +1,381 @@
+package dev.andre.nutritionist.android.ui.screens.coaching
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.CircleIconButton
+import dev.andre.nutritionist.android.ui.components.ErrorContent
+import dev.andre.nutritionist.android.ui.components.FitIcons
+import dev.andre.nutritionist.android.ui.components.LoadingContent
+import dev.andre.nutritionist.android.ui.components.Spacing
+import dev.andre.nutritionist.android.ui.screens.DashboardWeekStreakBar
+import dev.andre.nutritionist.android.ui.screens.MealItemRow
+import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.presentation.coaching.ClientAssignmentUi
+import dev.andre.nutritionist.presentation.coaching.ClientDiaryEvent
+import dev.andre.nutritionist.presentation.coaching.ClientDiaryUiState
+import dev.andre.nutritionist.presentation.coaching.ClientMealSlotUi
+
+/** Дневник клиента у тренера по макету fitapp_coach. */
+@Composable
+fun ClientDiaryScreen(
+    state: ClientDiaryUiState,
+    onEvent: (ClientDiaryEvent.Ui) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** Замеры клиента под приёмами пищи; у них своё состояние. */
+    progress: @Composable () -> Unit = {},
+) {
+    val success = state.content as? ClientDiaryUiState.Content.Success
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = { if (success != null) ApproveBar(success.canApprove, onEvent) },
+    ) { paddingValues ->
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            ClientHeader(state, success?.goalLabel, onBackClick, onEvent)
+            when (val content = state.content) {
+                ClientDiaryUiState.Content.Loading -> LoadingContent(modifier = Modifier.weight(1f))
+
+                is ClientDiaryUiState.Content.Error -> ErrorContent(
+                    message = content.message,
+                    onRetry = { onEvent(ClientDiaryEvent.Ui.Retry) },
+                    modifier = Modifier.weight(1f),
+                )
+
+                is ClientDiaryUiState.Content.Success -> DiaryList(content, onEvent, progress, Modifier.weight(1f))
+            }
+        }
+    }
+    state.assignSheet?.let { AssignPlanSheet(it, onEvent) }
+    state.note?.let { editor ->
+        AlertDialog(
+            onDismissRequest = { onEvent(ClientDiaryEvent.Ui.CloseNote) },
+            title = { Text(stringResource(R.string.coach_feedback_write)) },
+            text = {
+                OutlinedTextField(
+                    value = editor.text,
+                    onValueChange = { onEvent(ClientDiaryEvent.Ui.NoteChanged(it)) },
+                    enabled = editor.canEdit,
+                    label = { Text(stringResource(R.string.coach_feedback_label)) },
+                    modifier = Modifier.fillMaxWidth().testTag("client_note_input"),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.SendNote) }, enabled = editor.canSend) {
+                    Text(stringResource(R.string.coach_feedback_send))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.CloseNote) }, enabled = editor.canEdit) {
+                    Text(stringResource(R.string.coach_feedback_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ClientHeader(
+    state: ClientDiaryUiState,
+    goalLabel: String?,
+    onBackClick: () -> Unit,
+    onEvent: (ClientDiaryEvent.Ui) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        CircleIconButton(
+            icon = FitIcons.ChevronLeft,
+            contentDescription = stringResource(R.string.common_back),
+            onClick = onBackClick,
+        )
+        ClientAvatar(photo = state.avatar, isOnline = true, size = 44.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = state.title,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = goalLabel ?: stringResource(R.string.coach_client_diary),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        CircleIconButton(
+            icon = FitIcons.Edit,
+            contentDescription = stringResource(R.string.coach_feedback_write),
+            onClick = { onEvent(ClientDiaryEvent.Ui.OpenNote) },
+        )
+    }
+}
+
+@Composable
+private fun DiaryList(
+    content: ClientDiaryUiState.Content.Success,
+    onEvent: (ClientDiaryEvent.Ui) -> Unit,
+    progress: @Composable () -> Unit,
+    modifier: Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth().testTag("client_diary_list"),
+        contentPadding = PaddingValues(horizontal = Spacing.medium, vertical = Spacing.small),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+    ) {
+        item {
+            DashboardWeekStreakBar(
+                monthYearLabel = content.monthLabel,
+                weekNumberLabel = content.weekLabel,
+                weekDays = content.weekDays,
+                selectedDateEpochMs = content.selectedDateEpochMs,
+                loggedDates = content.loggedDates,
+                onDaySelected = { onEvent(ClientDiaryEvent.Ui.DateSelected(it)) },
+                onPreviousWeekClick = { onEvent(ClientDiaryEvent.Ui.PreviousWeek) },
+                onNextWeekClick = { onEvent(ClientDiaryEvent.Ui.NextWeek) },
+            )
+        }
+        item { PlanCard(content, onEvent) }
+        val notice = content.diaryNotice
+        if (notice != null) {
+            item {
+                Column {
+                    Text(notice, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.Retry) }) {
+                        Text(stringResource(R.string.assigned_refresh))
+                    }
+                }
+            }
+        }
+        if (content.day == null && notice == null) {
+            item { LoadingContent(modifier = Modifier.fillMaxWidth().height(120.dp)) }
+        }
+        if (content.slots.isNotEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.coach_client_meals),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                )
+            }
+            items(content.slots, key = { it.type.name }) { MealSlot(it, onEvent) }
+        }
+        item { progress() }
+        if (content.assignments.isNotEmpty()) {
+            item { Assignments(content.assignments, onEvent) }
+        }
+    }
+}
+
+@Composable
+private fun PlanCard(
+    content: ClientDiaryUiState.Content.Success,
+    onEvent: (ClientDiaryEvent.Ui) -> Unit,
+) {
+    Surface(shape = RoundedCornerShape(24.dp), color = coachCardColor) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = content.planLabel,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = coachAccent,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.OpenPlans) },
+                    modifier = Modifier.testTag("client_plans"),
+                ) {
+                    Text(stringResource(R.string.coach_client_plans))
+                }
+                TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.OpenAssign) }) {
+                    Text(stringResource(R.string.coach_students_assign_menu))
+                }
+            }
+            content.day?.let { PlanVersusFact(title = stringResource(R.string.coach_client_fact_plan), day = it) }
+            content.remainingLabel?.let {
+                Text(it, style = MaterialTheme.typography.labelLarge, color = FitThemeTokens.colors.sunsetAccent)
+            }
+            if (content.isDayApproved) {
+                Text(
+                    text = stringResource(R.string.coach_day_approved),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = coachAccent,
+                    modifier = Modifier.testTag("coach_day_approved"),
+                )
+            }
+            content.dayNote?.let {
+                Text(
+                    text = stringResource(R.string.coach_day_note, it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("coach_day_note"),
+                )
+            }
+            content.feedback?.let {
+                Text(
+                    text = stringResource(R.string.coach_feedback_sent, it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MealSlot(
+    slot: ClientMealSlotUi,
+    onEvent: (ClientDiaryEvent.Ui) -> Unit,
+) {
+    val tokens = FitThemeTokens.colors
+    Surface(shape = RoundedCornerShape(24.dp), color = coachCardColor) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            ) {
+                Icon(slot.type.icon(), contentDescription = null, tint = tokens.sunsetAccent, modifier = Modifier.size(24.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(slot.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    Text(
+                        text = slot.subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = slot.statusLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (slot.isFilled) tokens.emeraldAccent else tokens.sunsetAccent,
+                )
+            }
+            slot.entries.forEach { entry ->
+                MealItemRow(
+                    entry = entry,
+                    onClick = { onEvent(ClientDiaryEvent.Ui.EntryClicked(entry.id)) },
+                    readOnly = true,
+                )
+            }
+            if (!slot.isFilled) {
+                Text(
+                    text = slot.emptyHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.OpenAssign) },
+                    modifier = Modifier.fillMaxWidth().testTag("assign_slot_${slot.type.name}"),
+                ) {
+                    Text(stringResource(R.string.coach_students_assign_menu))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Assignments(
+    assignments: List<ClientAssignmentUi>,
+    onEvent: (ClientDiaryEvent.Ui) -> Unit,
+) {
+    Surface(shape = RoundedCornerShape(24.dp), color = coachCardColor) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Text(
+                text = stringResource(R.string.coach_client_assignments),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            )
+            assignments.forEach { assignment ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(assignment.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = assignment.statusLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (assignment.canCancel) {
+                        TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.CancelAssignment(assignment.id)) }) {
+                            Text(stringResource(R.string.coach_client_withdraw_plan))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ApproveBar(
+    canApprove: Boolean,
+    onEvent: (ClientDiaryEvent.Ui) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Button(
+            onClick = { onEvent(ClientDiaryEvent.Ui.ApproveDay) },
+            enabled = canApprove,
+            colors = ButtonDefaults.buttonColors(containerColor = coachAccent),
+            modifier = Modifier.weight(1f).height(48.dp),
+        ) {
+            Icon(FitIcons.CheckCircle, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+            Text(stringResource(R.string.coach_client_approve_day))
+        }
+    }
+}
+
+private fun MealType.icon(): ImageVector = when (this) {
+    MealType.BREAKFAST -> FitIcons.Sun
+    MealType.LUNCH -> FitIcons.Sun
+    MealType.DINNER -> FitIcons.Sunset
+    MealType.SNACK -> FitIcons.Bowl
+}

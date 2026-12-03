@@ -2,6 +2,8 @@ rootProject.name = "FitAssistent"
 
 pluginManagement {
     repositories {
+        gradlePluginPortal()
+        mavenCentral()
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -9,8 +11,6 @@ pluginManagement {
                 includeGroupAndSubgroups("com.google")
             }
         }
-        mavenCentral()
-        gradlePluginPortal()
     }
 }
 
@@ -24,8 +24,28 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        maven {
+            name = "Confluent"
+            url = uri("https://packages.confluent.io/maven/")
+        }
     }
 }
 
-include(":mobile:androidApp")
-include(":mobile:shared")
+val backendOnly = providers.gradleProperty("backendOnly").orNull == "true"
+
+if (!backendOnly) {
+    include(":mobile:androidApp")
+    include(":mobile:shared")
+}
+
+include(":shared:contracts")
+
+include(":backend:profile-service")
+include(":backend:catalog-price-service")
+include(":backend:diary-service")
+include(":backend:outbox")
+include(":backend:media")
+include(":backend:recipe-ai-service")
+
+//не подключенный в разработку модуль food cv
+// include(":backend:food-cv-service")

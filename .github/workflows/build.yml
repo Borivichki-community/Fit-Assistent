@@ -2,8 +2,10 @@ name: CI — Build, Test & Verify
 
 on:
   push:
-    # Запускаем сборку при пуше в любые рабочие и релизные ветки
-    branches: [ "master", "develop", "feature/**", "release/**" , "fix/**"]
+    # Рабочие ветки проверяются в pull request: сборка ещё и на push прогоняла бы те же тесты дважды.
+    # Push в основные ветки проверяется, потому что в них вливают и без pull request.
+    branches: [ "develop", "release/**" ]
+  workflow_call:
   pull_request:
     # При PR в develop и main
     branches: [ "main", "master", "develop" ]
@@ -20,14 +22,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: bufbuild/buf-setup-action@v1
+      - uses: bufbuild/buf-action@v1
+        with:
+          version: "1.50.0"
+          setup_only: true
       - name: Run buf lint
         run: |
-          if [ -n "$(find proto -name '*.proto' 2>/dev/null)" ]; then buf lint proto; fi
-      - name: Run buf breaking
-        if: github.event_name == 'pull_request'
+          buf lint proto
+      - name: Run buf breaking & failure verification [T-010]
         run: |
-          if [ -n "$(find proto -name '*.proto' 2>/dev/null)" ]; then buf breaking proto --against ".git#branch=${{ github.base_ref }},subdir=proto"; fi
+          chmod +x scripts/verify-buf-breaking.sh
+          TARGET_BRANCH="${{ github.base_ref || 'master' }}" ./scripts/verify-buf-breaking.sh
 
   mobile-verify:
     name: Mobile & KMP (Tests & APK)
@@ -40,10 +45,33 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
-      - name: Run KMP Shared Tests
-        run: ./gradlew :mobile:shared:allTests --no-daemon
-      - name: Assemble Android Debug
-        run: ./gradlew :mobile:androidApp:assembleDebug --no-daemon
+      - name: Run mobile tests
+        run: ./gradlew :mobile:shared:allTests :mobile:androidApp:testDebugUnitTest --no-daemon
+      # Имена упавших тестов видны на странице запуска без входа в GitHub и скачивания отчётов.
+      - name: Name the failed tests
+        if: failure()
+        run: python3 scripts/ci-test-annotations.py
+      # Один ключ подписи для всех сборок позволяет ставить APK поверх уже установленного приложения.
+      # Без секрета Gradle создаст временный ключ.
+      - name: Use the shared debug signing key
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            mkdir -p "$HOME/.android"
+            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          fi
+      - name: Assemble Android Debug and Release
+        env:
+          # Переменная репозитория: адрес сервера для телефона. Без неё APK смотрит на эмулятор.
+          DEV_BACKEND_HOST: ${{ vars.DEV_BACKEND_HOST }}
+        run: ./gradlew :mobile:androidApp:assembleDebug :mobile:androidApp:assembleRelease -PDEV_BACKEND_HOST="${DEV_BACKEND_HOST:-10.0.2.2}" --no-daemon
+      - name: Upload the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fitassistant-debug-apk
+          path: mobile/androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 14
 
   backend-verify:
     name: Backend (JUnit5 & Trivy)
@@ -64,7 +92,12 @@ jobs:
         if: steps.check_backend.outputs.exists == 'true'
         run: |
           chmod +x gradlew
-          ./gradlew test --no-daemon
+          # Только серверные модули: мобильные тесты идут в своей задаче.
+          ./gradlew test -PbackendOnly=true --no-daemon
+      # Имена упавших тестов видны на странице запуска без входа в GitHub и скачивания отчётов.
+      - name: Name the failed tests
+        if: failure()
+        run: python3 scripts/ci-test-annotations.py
       - name: Run Trivy scanner
         uses: aquasecurity/trivy-action@master
         with:

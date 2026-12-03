@@ -1,0 +1,12 @@
+package dev.andre.nutritionist.profile
+
+import io.grpc.BindableService
+import io.grpc.protobuf.services.HealthStatusManager
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+
+@Configuration(proxyBeanMethods = false)
+class GrpcBootstrapConfiguration {
+    @Bean
+    fun bootstrapGrpcHealthService(manager: HealthStatusManager): BindableService = manager.healthService
+}

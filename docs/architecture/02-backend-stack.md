@@ -6,44 +6,28 @@
 
 ## 1. Карта компонентов системы
 
+```text
+Mobile (Room + расчёт порций/остатков)
+  -> Envoy Gateway (JWT / rate limit)
+     -> Profile: профиль и недельный лимит
+     -> Catalog: справочные цены и SetFavorite / ListFavorites
+     -> Diary: хранение клиентских снимков дневника
+     -> Recipe AI: генерация по ограничениям запроса, чтение каталога
+     -> Food CV: будущий сценарий распознавания
+Diary -> Outbox -> diary.entry.created -> будущие потребители факта питания
 ```
-                         ┌──────────────────────────────────────┐
-                         │  Kubernetes Gateway API + Envoy GW   │
-                         │  GRPCRoute  SecurityPolicy  BackendTP │
-                         └──────────────┬───────────────────────┘
-                                        │ gRPC (mTLS)
-              ┌─────────────────────────┼──────────────────────────┐
-              ▼                         ▼                          ▼
-   ┌─────────────────┐      ┌─────────────────────┐    ┌─────────────────┐
-   │  profile-       │      │  catalog-price-     │    │  diary-service  │
-   │  service        │      │  service            │    │                 │
-   │  (PostgreSQL    │      │  (PostgreSQL        │    │  (PostgreSQL    │
-   │  profile_db)    │      │  catalog_db)        │    │   diary_db)     │
-   └─────────────────┘      └─────────────────────┘    └────────┬────────┘
-                                                                │ Kafka
-                                                      ┌─────────▼────────┐
-                                                      │  recipe-ai-      │
-                                                      │  service         │
-                                                      │  (Gemini/OpenAI  │
-                                                      │   + Redis cache) │
-                                                      └─────────┬────────┘
-                                                                │ Kafka
-                                                      ┌─────────▼────────┐
-                                                      │  food-cv-service │
-                                                      │  (Vision AI +    │
-                                                      │   food detection) │
-                                                      └──────────────────┘
-```
+
+Это целевая карта. Серверные предметные API, кроме каркаса Profile, пока не реализованы. Recipe AI не ведёт баланс по Kafka; сквозные решения по стоимости и синхронизации — в [топологии](04-database-and-contracts-topology.md).
 
 ### 1.1 Описание сервисов
 
 | Сервис | БД | gRPC Port | Kafka Topics (produce) | Kafka Topics (consume) |
 |---|---|---|---|---|
-| `profile-service` | `profile_db` | 9090 | `user.profile.updated` | — |
-| `catalog-price-service` | `catalog_db` | 9091 | `food.price.updated` | `user.profile.updated` |
-| `diary-service` | `diary_db` | 9092 | `diary.entry.created` | `food.price.updated` |
-| `recipe-ai-service` | Redis (cache) | 9093 | `recipe.generated` | `diary.entry.created` |
-| `food-cv-service` | Redis (cache) | 9094 | `food.detected` | — |
+| `profile-service` | `profile_db` | 9090 | не требуется для текущего сценария | — |
+| `catalog-price-service` | `catalog_db` | 9091 | `food.price.updated` (отложено) | — |
+| `diary-service` | `diary_db` | 9092 | `diary.entry.created` (план, схема существует) | — |
+| `recipe-ai-service` | Redis (cache) | 9093 | `recipe.generated` (отложено) | — |
+| `food-cv-service` | Redis (cache) | 9094 | `food.detected` (отложено) | — |
 
 ---
 
@@ -198,162 +182,48 @@ buf generate proto/
 buf push proto/ --label main
 ```
 
-### 3.4 Пример proto-файла (diary.proto)
-```protobuf
-// proto/diary/v1/diary.proto
-syntax = "proto3";
+### 3.4 Канонические контракты и проекты API
 
-package com.budgetntr.diary.v1;
+Действующий [profile.proto](../../proto/nutritionist/profile/v1/profile.proto) остаётся без изменений. Проекты ещё не реализованных API приведены в одном месте: [Catalog](../../backend/catalog-price-service/README.md), [Diary](../../backend/diary-service/README.md), [Recipe AI](../../backend/recipe-ai-service/README.md). Изменение типов в этих Markdown-примерах не является миграцией опубликованных контрактов. При реализации потребуются реальные .proto, Buf lint/breaking и кодогенерация.
 
-import "google/protobuf/timestamp.proto";
-import "google/api/annotations.proto";
-
-option java_package = "com.budgetntr.proto.diary.v1";
-option java_multiple_files = true;
-
-// DiaryService provides operations for managing food diary entries.
-service DiaryService {
-  // AddEntry creates a new diary entry.
-  // The idempotency-key metadata MUST be provided by the client.
-  rpc AddEntry(AddEntryRequest) returns (AddEntryResponse);
-
-  // GetDailyEntries returns all diary entries for a specific date.
-  rpc GetDailyEntries(GetDailyEntriesRequest) returns (GetDailyEntriesResponse);
-}
-
-message AddEntryRequest {
-  string food_item_id = 1;
-  double quantity_grams = 2;
-  google.protobuf.Timestamp recorded_at = 3;
-}
-
-message AddEntryResponse {
-  string entry_id = 1;
-  NutritionSummary nutrition = 2;
-}
-
-message NutritionSummary {
-  double calories = 1;
-  double proteins = 2;
-  double fats = 3;
-  double carbs = 4;
-  string price_label = 5; // форматированная строка, напр. "350 ₽"
-}
-
-message GetDailyEntriesRequest {
-  string date = 1; // ISO-8601: "2024-10-19"
-}
-
-message GetDailyEntriesResponse {
-  repeated DiaryEntryProto entries = 1;
-  NutritionSummary daily_total = 2;
-}
-
-message DiaryEntryProto {
-  string id = 1;
-  string food_item_id = 2;
-  string food_name = 3;
-  double quantity_grams = 4;
-  NutritionSummary nutrition = 5;
-  google.protobuf.Timestamp recorded_at = 6;
-}
-```
+Diary принимает сохранённые клиентом нутриенты и `CostSnapshot`; сервер не рассчитывает сумму порции по каталогу. Catalog использует `SetFavorite`, без toggle. Recipe AI принимает контекст генерации с доступными КБЖУ и денежным пределом. Денежные поля новых API — целые минимальные единицы с валютой; форматированные строки остаются в UiStateMapper.
 
 ---
 
 ## 4. Kafka + Avro + Schema Registry
 
-### 4.1 Avro-схема (`diary-entry-created.avsc`)
-```json
-{
-  "namespace": "com.budgetntr.events.diary.v1",
-  "type": "record",
-  "name": "DiaryEntryCreated",
-  "doc": "Event emitted when a diary entry is successfully persisted.",
-  "fields": [
-    { "name": "eventId",       "type": "string",  "doc": "UUID события" },
-    { "name": "entryId",       "type": "string",  "doc": "ID записи дневника" },
-    { "name": "userId",        "type": "string",  "doc": "ID пользователя" },
-    { "name": "foodItemId",    "type": "string",  "doc": "ID продукта" },
-    { "name": "quantityGrams", "type": "double" },
-    { "name": "calories",      "type": "double" },
-    { "name": "recordedAtMs",  "type": "long",    "logicalType": "timestamp-millis" },
-    { "name": "idempotencyKey","type": "string" }
-  ]
-}
-```
-Режим совместимости: **BACKWARD** (новые поля с `default`, удаление запрещено).
+### 4.1 Существующие схемы и их назначение
 
-### 4.2 Transactional Outbox Pattern
+| Схема | Содержание | Применение |
+|---|---|---|
+| [UserRegisteredEvent](../../shared/contracts/src/main/avro/UserRegisteredEvent.avsc) | id, email, registrationTimestamp, source | Регистрация; производитель/доставка — будущая интеграция. Не обновление профиля |
+| [CaloriesConsumedEvent](../../shared/contracts/src/main/avro/CaloriesConsumedEvent.avsc) | userId, mealId, calories, timestamp, mealType, notes | Факт питания; целевой topic `diary.entry.created`. Не денежный расход |
 
-```
-┌──────────────────────────────────────────────────────┐
-│  @Transactional (JPA/Hibernate)                      │
-│  1. INSERT INTO diary_entries (...)                  │
-│  2. INSERT INTO outbox_messages (                    │
-│       id, aggregate_type, aggregate_id,              │
-│       topic, payload, created_at, status='PENDING'   │
-│     )                                                │
-└──────────────────────────────────────────────────────┘
-                         │
-                         │ (транзакция зафиксирована)
-                         ▼
-┌──────────────────────────────────────────────────────┐
-│  OutboxProcessor (Scheduled / Debezium CDC)           │
-│  SELECT * FROM outbox_messages WHERE status='PENDING' │
-│  FOR UPDATE SKIP LOCKED                              │
-│  → KafkaProducer.send(topic, avroPayload).get()      │
-│  → UPDATE outbox_messages SET status='PUBLISHED'     │
-└──────────────────────────────────────────────────────┘
-```
+Режим совместимости BACKWARD сохраняется. Обе схемы и существующие мапперы остаются неизменными. Стоимость не добавляется в CaloriesConsumedEvent. Новые поля/схемы вводятся только при появлении реального потребителя, с проверкой совместимости.
 
-#### Таблица `outbox_messages` (Liquibase)
-```xml
-<!-- server/src/main/resources/db/changelog/003-outbox.xml -->
-<changeSet id="003-outbox" author="team">
-  <createTable tableName="outbox_messages">
-    <column name="id" type="uuid">
-      <constraints primaryKey="true" nullable="false"/>
-    </column>
-    <column name="aggregate_type" type="varchar(100)"><constraints nullable="false"/></column>
-    <column name="aggregate_id" type="varchar(100)"><constraints nullable="false"/></column>
-    <column name="topic" type="varchar(255)"><constraints nullable="false"/></column>
-    <column name="payload" type="bytea"><constraints nullable="false"/></column>
-    <column name="status" type="varchar(20)" defaultValue="PENDING"><constraints nullable="false"/></column>
-    <column name="created_at" type="timestamptz" defaultValueComputed="NOW()"><constraints nullable="false"/></column>
-    <column name="published_at" type="timestamptz"/>
-    <column name="attempts" type="int" defaultValueNumeric="0"/>
-  </createTable>
-  <createIndex tableName="outbox_messages" indexName="idx_outbox_pending">
-    <column name="status"/>
-    <column name="created_at"/>
-  </createIndex>
-</changeSet>
-```
+### 4.2 Данные потребителей без лишних событий
 
-### 4.3 OutboxProcessor (Kotlin Spring)
-```kotlin
-@Component
-class OutboxProcessor(
-    private val outboxRepository: OutboxMessageRepository,
-    private val kafkaTemplate: KafkaTemplate<String, ByteArray>,
-) {
-    // Выполняется вне @Transactional!
-    @Scheduled(fixedDelay = 500)
-    fun processOutbox() {
-        val messages = outboxRepository.findPendingWithLock(limit = 100)
-        messages.forEach { message ->
-            runCatching {
-                kafkaTemplate.send(message.topic, message.aggregateId, message.payload).get()
-                outboxRepository.markPublished(message.id)
-            }.onFailure { ex ->
-                outboxRepository.incrementAttempts(message.id)
-                logger.error("Failed to publish outbox message ${message.id}", ex)
-            }
-        }
-    }
-}
-```
+- Регистрация и обновление профиля — разные факты. `UpdateProfile` не публикует UserRegisteredEvent; `user.profile.updated` не требуется текущему запросному сценарию.
+- Мобильный клиент вычисляет оставшиеся КБЖУ и выделенный бюджет, передаёт их в Recipe AI вместе с исключениями и ID локального избранного. Так учитываются даже PENDING-записи без ожидания Kafka.
+- `user.favorite.changed` и соответствующая матрица предпочтений Redis исключены из текущего плана: для персонализации достаточно контекста запроса. Нового события и Avro-файла нет.
+- Дневник не потребляет `food.price.updated`; исторический снимок не пересчитывается.
+- При будущей публикации CaloriesConsumedEvent значение mealId равно ID сохранённой записи, timestamp — времени приёма пищи, calories — сохранённым целым ккал. Outbox создаётся в той же транзакции. Повторная доставка допустима; потребитель дедуплицирует факт создания по (userId, mealId), а не вычитает его несколько раз.
+
+### 4.3 Transactional Outbox — действующая реализация T-053
+
+`:backend:outbox` — общая JVM-библиотека: OutboxMessage с типизированным ID, OutboxPublisher, JdbcOutboxStore, OutboxSettings и OutboxProcessor. Diary хранит схему в своей БД; Kafka/Avro-адаптер и расписание находятся в diary-service. Каноническая схема — `v1/001-schema.yaml` в diary-service, а не учебная XML-схема.
+
+AddEntry атомарно сохраняет запись, бинарный Avro и ответ идемпотентности. Transaction advisory lock канонического UUID пользователя сериализует выделение sequence_number и commit событий одного пользователя. Ключ Kafka — канонический userId; aggregate_id остаётся ID приёма пищи. recorded_at не используется для порядка очереди.
+
+Обработчик удерживает общий session advisory lock на autocommit-соединении PostgreSQL, выбирает только первое неопубликованное событие topic/key и отправляет вне транзакции БД. После подтверждения Kafka отдельный UPDATE выставляет PUBLISHED. Ошибка фиксации ACK останавливает порцию: следующее событие не отправляется, прежнее будет доставлено повторно.
+
+### 4.4 Ошибки, смена владельца и гарантия доставки
+
+Kafka-публикатор использует транзакции с одним стабильным transactional.id для очереди. При смене владельца producer пересоздаётся, новый initTransactions отсекает старого producer после потери его DB-соединения. Внутри executeInTransaction после init/begin и до send вызывается Session.verifyOwnership: проверяются исходное соединение и точный advisory lock через pg_locks. Это также закрывает гонку, когда старый владелец был остановлен ещё до своего Kafka init. Все реплики очереди используют одинаковый transaction-id-prefix, независимые очереди — разные. Потребителям обязателен isolation.level=read_committed. Изменение числа партиций требует отдельного плана миграции порядка.
+
+После ошибки растут attempts, устанавливаются экспоненциальный backoff и next_attempt_at. После лимита — FAILED; строка остаётся на диске и блокирует последующие события этого пользователя. Другие пользователи могут обрабатываться. Ручной retry конкретной FAILED-строки сохраняет её исходный номер и payload.
+
+Доставка at least once: Kafka-транзакция не является общей транзакцией с PostgreSQL. Падение после Kafka commit до PUBLISHED приводит к повтору того же (userId, mealId), который потребитель обязан дедуплицировать. traceparent сохраняется в outbox и передаётся в Kafka. Автоматическое расписание, параметры, обновление backlog и локальная Docker-сборка описаны в [Diary README](../../backend/diary-service/README.md#5-межсервисные-события).
 
 ---
 

@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="baseline-profiles" author="implementer">
+        <createTable tableName="profiles">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" primaryKeyName="pk_profiles" nullable="false"/>
+            </column>
+            <column name="user_id" type="varchar(64)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_profiles_user_id"/>
+            </column>
+            <column name="height_cm" type="integer"><constraints nullable="false"/></column>
+            <column name="weight_kg" type="numeric(5, 2)"><constraints nullable="false"/></column>
+            <column name="gender" type="varchar(20)"><constraints nullable="false"/></column>
+            <column name="activity_level" type="varchar(30)"><constraints nullable="false"/></column>
+            <column name="goal_type" type="varchar(30)"><constraints nullable="false"/></column>
+            <column name="target_calories" type="integer"><constraints nullable="false"/></column>
+            <column name="target_proteins_grams" type="numeric(6, 2)"><constraints nullable="false"/></column>
+            <column name="target_fats_grams" type="numeric(6, 2)"><constraints nullable="false"/></column>
+            <column name="target_carbs_grams" type="numeric(6, 2)"><constraints nullable="false"/></column>
+            <column name="target_weight_kg" type="numeric(5, 2)"><constraints nullable="false"/></column>
+            <column name="weekly_budget" type="numeric(10, 2)"><constraints nullable="false"/></column>
+            <column name="created_at" type="timestamptz" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="updated_at" type="timestamptz" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="version" type="bigint" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="region_id" type="VARCHAR(64)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="baseline-outbox" author="implementer">
+        <createTable tableName="outbox_messages">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" primaryKeyName="pk_outbox_messages" nullable="false"/>
+            </column>
+            <column name="aggregate_type" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="aggregate_id" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="topic" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payload" type="bytea">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(20)" defaultValue="PENDING">
+                <constraints nullable="false"/>
+            </column>
+            <column name="attempts" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamptz" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="published_at" type="timestamptz"/>
+        </createTable>
+
+        <sql dbms="postgresql">
+            CREATE INDEX idx_outbox_pending ON outbox_messages (created_at) WHERE status = 'PENDING';
+        </sql>
+
+        <rollback>
+            <dropTable tableName="outbox_messages"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="baseline-public-profiles" author="implementer">
+        <createTable tableName="public_profiles">
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints primaryKey="true" primaryKeyName="pk_public_profiles" nullable="false"/>
+            </column>
+            <column name="display_name" type="VARCHAR(120)" defaultValue="">
+                <constraints nullable="false"/>
+            </column>
+            <column name="is_open" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="username" type="VARCHAR(30)">
+                <constraints nullable="true" unique="true" uniqueConstraintName="uq_public_profiles_username"/>
+            </column>
+            <column name="email" type="VARCHAR(255)">
+                <constraints nullable="true"/>
+            </column>
+        </createTable>
+
+        <createIndex tableName="public_profiles" indexName="idx_public_profiles_email">
+            <column name="email"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="baseline-author-follows" author="implementer">
+        <createTable tableName="author_follows">
+            <column name="follower_id" type="VARCHAR(64)">
+                <constraints primaryKey="true" primaryKeyName="pk_author_follows" nullable="false"/>
+            </column>
+            <column name="author_id" type="VARCHAR(64)">
+                <constraints primaryKey="true" primaryKeyName="pk_author_follows" nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="author_follows" indexName="idx_author_follows_author">
+            <column name="author_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="baseline-profile-avatars" author="implementer">
+        <createTable tableName="profile_avatars">
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints primaryKey="true" primaryKeyName="pk_profile_avatars" nullable="false"/>
+            </column>
+            <column name="image_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="profile_avatars" indexName="idx_profile_avatars_image_id">
+            <column name="image_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="baseline-client-error-reports" author="implementer">
+        <createTable tableName="client_error_reports">
+            <column name="report_id" type="VARCHAR(64)">
+                <constraints primaryKey="true" primaryKeyName="pk_client_error_reports" nullable="false"/>
+            </column>
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="kind" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="message" type="TEXT"/>
+            <column name="stack_trace" type="TEXT"/>
+            <column name="comment" type="TEXT"/>
+            <column name="subject" type="VARCHAR(200)"/>
+            <column name="app_version" type="VARCHAR(64)"/>
+            <column name="android_version" type="VARCHAR(64)"/>
+            <column name="device_model" type="VARCHAR(128)"/>
+            <column name="occurred_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="received_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="client_error_reports" indexName="idx_client_error_reports_user">
+            <column name="user_id"/>
+            <column name="received_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="baseline-coach-cards" author="implementer">
+        <addColumn tableName="public_profiles">
+            <column name="offers_coaching" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="coaching_about" type="VARCHAR(1000)" defaultValue="">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <createIndex tableName="public_profiles" indexName="idx_public_profiles_coaches">
+            <column name="offers_coaching"/>
+            <column name="display_name"/>
+            <column name="user_id"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

@@ -14,15 +14,16 @@ room {
 }
 
 kotlin {
-    listOf(
-        iosArm64(),
-        iosSimulatorArm64()
-    ).forEach { iosTarget ->
-        iosTarget.binaries.framework {
-            baseName = "Shared"
-            isStatic = true
-        }
-    }
+    // iOS временно исключена из сборки:
+//    listOf(
+//        iosArm64(),
+//        iosSimulatorArm64()
+//    ).forEach { iosTarget ->
+//        iosTarget.binaries.framework {
+//            baseName = "Shared"
+//            isStatic = true
+//        }
+//    }
 
     android {
         namespace = "dev.andre.nutritionist.shared"
@@ -49,6 +50,10 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
+            implementation(libs.grpc.okhttp)
+            implementation(libs.grpc.stub)
+            implementation(libs.grpc.protobuf)
+            implementation(libs.grpc.kotlin.stub)
         }
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
@@ -71,12 +76,20 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.turbine)
         }
+        getByName("androidHostTest") {
+            dependencies {
+                implementation(libs.androidx.testExt.junit)
+                implementation(libs.robolectric)
+            }
+        }
     }
 }
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
     add("kspAndroid", libs.room.compiler)
-    add("kspIosArm64", libs.room.compiler)
-    add("kspIosSimulatorArm64", libs.room.compiler)
+
+// iOS targets сейчас не зарегистрированы.
+//    add("kspIosArm64", libs.room.compiler)
+//    add("kspIosSimulatorArm64", libs.room.compiler)
 }

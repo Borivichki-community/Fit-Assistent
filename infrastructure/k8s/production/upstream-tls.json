@@ -1,0 +1,72 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "cert-manager.io/v1",
+      "kind": "Certificate",
+      "spec": {
+        "dnsNames": [
+          "fit-assistent.ru",
+          "auth.fit-assistent.ru",
+          "api.fit-assistent.ru"
+        ],
+        "issuerRef": {
+          "kind": "Issuer",
+          "name": "fitassistant-upstream"
+        },
+        "secretName": "public-tls"
+      },
+      "metadata": {
+        "name": "fitassistant-upstream",
+        "namespace": "envoy-gateway-system"
+      }
+    },
+    {
+      "apiVersion": "cert-manager.io/v1",
+      "kind": "Certificate",
+      "spec": {
+        "commonName": "FitAssistant Envoy Upstream CA",
+        "duration": "87600h",
+        "isCA": true,
+        "issuerRef": {
+          "kind": "Issuer",
+          "name": "fitassistant-upstream-bootstrap"
+        },
+        "privateKey": {
+          "rotationPolicy": "Never"
+        },
+        "renewBefore": "2160h",
+        "secretName": "fitassistant-upstream-ca"
+      },
+      "metadata": {
+        "name": "fitassistant-upstream-ca",
+        "namespace": "envoy-gateway-system"
+      }
+    },
+    {
+      "apiVersion": "cert-manager.io/v1",
+      "kind": "Issuer",
+      "spec": {
+        "ca": {
+          "secretName": "fitassistant-upstream-ca"
+        }
+      },
+      "metadata": {
+        "name": "fitassistant-upstream",
+        "namespace": "envoy-gateway-system"
+      }
+    },
+    {
+      "apiVersion": "cert-manager.io/v1",
+      "kind": "Issuer",
+      "spec": {
+        "selfSigned": {}
+      },
+      "metadata": {
+        "name": "fitassistant-upstream-bootstrap",
+        "namespace": "envoy-gateway-system"
+      }
+    }
+  ]
+}

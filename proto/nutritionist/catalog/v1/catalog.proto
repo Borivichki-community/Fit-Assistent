@@ -1,0 +1,304 @@
+syntax = "proto3";
+
+package nutritionist.catalog.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "com.budgetntr.proto.catalog.v1";
+option java_outer_classname = "CatalogOuterClass";
+
+// Сервис каталога продуктов питания, КБЖУ и региональных цен.
+service CatalogService {
+  // Поиск продуктов по фильтрам (название, категория, КБЖУ) с keyset-пагинацией.
+  rpc SearchProducts(SearchProductsRequest) returns (SearchProductsResponse);
+
+  // Получение детальной информации о продукте по его идентификатору.
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+
+  // Получение средних/актуальных цен для списка продуктов (с фильтрацией по региону).
+  rpc GetAveragePrices(GetAveragePricesRequest) returns (GetAveragePricesResponse);
+
+  // Создание или обновление региональной цены на продукт (требует роль ROLE_ADMIN или ROLE_SERVICE).
+  rpc UpsertPrice(UpsertPriceRequest) returns (UpsertPriceResponse);
+
+  // Создание нового пользовательского или административного продукта.
+  rpc CreateProduct(CreateProductRequest) returns (CreateProductResponse);
+
+  // Обновление карточки продукта (доступно автору или администратору).
+  rpc UpdateProduct(UpdateProductRequest) returns (UpdateProductResponse);
+
+  // Публикация продукта в общий каталог (visibility = PUBLIC).
+  rpc PublishProduct(PublishProductRequest) returns (PublishProductResponse);
+
+  // Получение списка активных регионов для расчёта цен.
+  rpc ListRegions(ListRegionsRequest) returns (ListRegionsResponse);
+
+  // Установка или удаление фото продукта (автор или администратор). Повтор с тем же фото ничего не меняет.
+  rpc SetProductImage(SetProductImageRequest) returns (SetProductImageResponse);
+
+  // Получение фото по идентификатору; фото личного продукта доступно только автору.
+  rpc GetProductImage(GetProductImageRequest) returns (GetProductImageResponse);
+
+  // Отметка «нравится» или копии на опубликованном продукте. Повтор ничего не меняет.
+  rpc SetProductMark(SetProductMarkRequest) returns (SetProductMarkResponse);
+}
+
+// Пищевая ценность продукта на 100 грамм (КБЖУ).
+message NutritionFacts {
+  double calories_per_100g = 1;
+  double proteins_per_100g = 2;
+  double fats_per_100g = 3;
+  double carbs_per_100g = 4;
+}
+
+// Карточка региональной цены продукта.
+message RegionalPriceItem {
+  string id = 1;
+  string product_id = 2;
+  string region_id = 3;
+  double price = 4;
+  string currency = 5;
+  string unit = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  string region_name = 8;
+}
+
+// Карточка продукта в каталоге.
+message ProductItem {
+  string id = 1;
+  string name = 2;
+  string barcode = 3;
+  string category = 4;
+  NutritionFacts nutrition = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+  repeated RegionalPriceItem prices = 8;
+  string author_id = 9;
+  string visibility = 10;
+  string description = 11;
+  string manufacturer = 12;
+  string country = 13;
+  string shelf_life = 14;
+  string storage_conditions = 15;
+  bool is_verified = 16;
+  // Диетические отметки автора. Коды: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
+  repeated string tags = 17;
+  // Идентификатор фото; пусто, если фото нет. Содержимое неизменяемо для одного идентификатора.
+  string image_id = 18;
+  // Сколько читателей отметили карточку и скопировали её; от этого зависит место в поиске.
+  int32 likes_count = 19;
+  int32 copies_count = 20;
+  // The card this one was copied from; empty for an independent card.
+  string origin_product_id = 21;
+}
+
+// What a reader did with a published card. Only one mark of a kind is counted per user,
+// marks of the author are ignored.
+enum CardMarkKind {
+  CARD_MARK_KIND_UNSPECIFIED = 0;
+  CARD_MARK_KIND_LIKE = 1;
+  CARD_MARK_KIND_COPY = 2;
+}
+
+message SetProductMarkRequest {
+  string product_id = 1;
+  CardMarkKind kind = 2;
+  // false снимает отметку.
+  bool active = 3;
+}
+
+message SetProductMarkResponse {
+  int32 likes_count = 1;
+  int32 copies_count = 2;
+}
+
+// Набор диетических отметок; наличие сообщения означает, что набор нужно заменить.
+message TagSelection {
+  repeated string tags = 1;
+}
+
+// Запрос поиска продуктов с keyset-пагинацией.
+message SearchProductsRequest {
+  string query = 1;
+  string category = 2;
+  optional double min_calories = 3;
+  optional double max_calories = 4;
+  optional double min_proteins = 5;
+  optional string region_id = 6;
+  int32 page_size = 7;
+  string page_token = 8;
+  optional double max_proteins = 9;
+  optional string sort_by = 10;
+  optional double min_fats = 11;
+  optional double max_fats = 12;
+  optional double min_carbs = 13;
+  optional double max_carbs = 14;
+  CatalogSourceFilter source = 15;
+  // Ограничивает выдачу одним автором; чужие приватные продукты не возвращаются.
+  optional string author_id = 16;
+  // Только продукты, имеющие все перечисленные отметки.
+  repeated string tags = 17;
+}
+
+// CatalogSourceFilter selects products by author.
+enum CatalogSourceFilter {
+  CATALOG_SOURCE_FILTER_UNSPECIFIED = 0;
+  CATALOG_SOURCE_FILTER_SYSTEM = 1;
+  CATALOG_SOURCE_FILTER_MINE = 2;
+  CATALOG_SOURCE_FILTER_COMMUNITY = 3;
+}
+
+// Ответ со списком найденных продуктов и токеном следующей страницы.
+message SearchProductsResponse {
+  repeated ProductItem products = 1;
+  string next_page_token = 2;
+}
+
+// Запрос карточки продукта по ID.
+message GetProductRequest {
+  string product_id = 1;
+  optional string region_id = 2;
+}
+
+// Ответ с карточкой продукта.
+message GetProductResponse {
+  ProductItem product = 1;
+}
+
+// Элемент средней цены продукта.
+message AveragePriceItem {
+  string product_id = 1;
+  double average_price = 2;
+  string currency = 3;
+  int32 region_count = 4;
+  string unit = 5;
+}
+
+// Запрос средних цен для списка продуктов.
+message GetAveragePricesRequest {
+  repeated string product_ids = 1;
+  optional string region_id = 2;
+}
+
+// Ответ со списком средних/региональных цен.
+message GetAveragePricesResponse {
+  repeated AveragePriceItem prices = 1;
+}
+
+// Запрос на создание/обновление региональной цены.
+message UpsertPriceRequest {
+  string product_id = 1;
+  string region_id = 2;
+  double price = 3;
+  string currency = 4;
+  string unit = 5;
+}
+
+// Ответ с сохраненной региональной ценой.
+message UpsertPriceResponse {
+  RegionalPriceItem price = 1;
+}
+
+// Запрос на создание нового продукта.
+message CreateProductRequest {
+  string name = 1;
+  string barcode = 2;
+  string category = 3;
+  NutritionFacts nutrition = 4;
+  string visibility = 5;
+  string description = 6;
+  string manufacturer = 7;
+  string country = 8;
+  string shelf_life = 9;
+  string storage_conditions = 10;
+  optional double price = 11;
+  string currency = 12;
+  string unit = 13;
+  string region_id = 14;
+  // Диетические отметки автора. Коды: VEGETARIAN, VEGAN, LENTEN, GLUTEN_FREE, LACTOSE_FREE, NO_ADDED_SUGAR, NUT_FREE, HALAL.
+  repeated string tags = 15;
+  // Identifier chosen by the device, so that a card created offline keeps it. Empty: the server chooses one.
+  // Repeating a request with the same identifier updates the author's card instead of creating another.
+  string product_id = 16;
+  // The card being copied; its photo is copied too.
+  string origin_product_id = 17;
+}
+
+// Ответ с созданной карточкой продукта.
+message CreateProductResponse {
+  ProductItem product = 1;
+}
+
+// Запрос на обновление карточки продукта.
+message UpdateProductRequest {
+  string product_id = 1;
+  string name = 2;
+  string barcode = 3;
+  string category = 4;
+  NutritionFacts nutrition = 5;
+  string visibility = 6;
+  string description = 7;
+  string manufacturer = 8;
+  string country = 9;
+  string shelf_life = 10;
+  string storage_conditions = 11;
+  optional double price = 12;
+  string currency = 13;
+  string unit = 14;
+  string region_id = 15;
+  // Без этого поля отметки продукта не меняются.
+  TagSelection tag_selection = 16;
+}
+
+// Ответ с обновлённой карточкой продукта.
+message UpdateProductResponse {
+  ProductItem product = 1;
+}
+
+// Запрос на публикацию продукта в общий каталог.
+message PublishProductRequest {
+  string product_id = 1;
+  string visibility = 2;
+}
+
+// Ответ с опубликованной карточкой продукта.
+message PublishProductResponse {
+  ProductItem product = 1;
+}
+
+// Справочник региона для цен каталога.
+message RegionItem {
+  string id = 1;
+  string name = 2;
+}
+
+// Запрос списка активных регионов.
+message ListRegionsRequest {}
+
+// Ответ со списком активных регионов.
+message ListRegionsResponse {
+  repeated RegionItem regions = 1;
+}
+
+// Фото JPEG или PNG до 2 МБ; пустое содержимое удаляет фото.
+message SetProductImageRequest {
+  string product_id = 1;
+  bytes content = 2;
+}
+
+// Ответ с обновлённой карточкой продукта.
+message SetProductImageResponse {
+  ProductItem product = 1;
+}
+
+// Запрос фото продукта.
+message GetProductImageRequest {
+  string image_id = 1;
+}
+
+// Фото в формате JPEG.
+message GetProductImageResponse {
+  bytes content = 1;
+  string content_type = 2;
+}

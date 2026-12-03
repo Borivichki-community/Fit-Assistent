@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitAssistant · сервер</title>
+<style>
+  :root { --bg:#f5f7fb; --card:#fff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --ok:#0f9d58; --warn:#b7791f; --bad:#d93025; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b0e14; --card:#151a23; --text:#e8edf5; --muted:#8c96a8; --line:#252d3a; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  header { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; }
+  h1 { font-size:20px; margin:0; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  .muted { color:var(--muted); }
+  button { border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:8px; padding:6px 14px; cursor:pointer; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin:16px 0; }
+  .card, section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .card b { display:block; font-size:26px; }
+  section { margin-bottom:12px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; border-top:0; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  details { border-top:1px solid var(--line); padding:6px 0; }
+  summary { cursor:pointer; overflow-wrap:anywhere; }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--bg); border-radius:8px; padding:10px; font-size:12px; margin:6px 0 0; }
+  #problems:empty { display:none; }
+  #problems { border-color:var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>FitAssistant · сервер</h1><div class="muted" id="when">Загружаю…</div></div>
+    <button id="refresh">Обновить</button>
+  </header>
+  <div class="cards" id="cards"></div>
+  <section id="problems"></section>
+  <section><h2>Вылеты и сообщения из приложения</h2><div id="reports"></div></section>
+  <section><h2>Сервисы</h2><div id="pods"></div></section>
+  <section><h2>Ошибки в логах за час</h2><div id="logs"></div></section>
+  <section><h2>Предупреждения кластера</h2><div id="events"></div></section>
+  <section><h2>Обновления</h2><div id="releases"></div><div id="update"></div></section>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  // Все данные вставляются только как текст: в логах и сообщениях может быть что угодно.
+  function el(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function fill(id, nodes, empty) {
+    const box = byId(id);
+    box.replaceChildren(...(nodes.length ? nodes : [el('div', empty, 'muted')]));
+  }
+  function table(head, rows) {
+    const t = el('table');
+    const first = t.appendChild(el('tr'));
+    head.forEach(h => first.appendChild(el('th', h)));
+    rows.forEach(cells => {
+      const row = t.appendChild(el('tr'));
+      cells.forEach(c => row.appendChild(el('td', c.text ?? c, c.cls)));
+    });
+    return t;
+  }
+  function entry(title, body, cls) {
+    const d = el('details');
+    d.appendChild(el('summary', title, cls));
+    d.appendChild(el('pre', body));
+    return d;
+  }
+  function time(value) {
+    const date = new Date(value);
+    return value && !isNaN(date) ? date.toLocaleString('ru-RU') : (value || '');
+  }
+  const list = value => value ? [].concat(value) : [];
+
+  function card(title, value, cls) {
+    const c = el('div', null, 'card');
+    c.appendChild(el('span', title, 'muted'));
+    c.appendChild(el('b', value, cls));
+    return c;
+  }
+
+  function show(data) {
+    const pods = list(data.pods), logs = list(data.logs), reports = list(data.reports);
+    const working = pods.filter(p => p.phase === 'Succeeded' || (p.phase === 'Running' && p.ready === p.total));
+    const errors = logs.reduce((sum, l) => sum + l.errors, 0);
+    const dayAgo = Date.now() - 86400000;
+    const crashes = reports.filter(r => r.kind === 'CRASH' && new Date(r.received_at) > dayAgo).length;
+    byId('when').textContent = 'Снимок: ' + time(data.generatedAt);
+    byId('cards').replaceChildren(
+      card('Сервисы работают', pods.length ? working.length + ' из ' + pods.length : 'нет данных',
+           pods.length && working.length === pods.length ? 'ok' : 'bad'),
+      card('Ошибок в логах за час', errors, errors ? 'bad' : 'ok'),
+      card('Вылетов приложения за сутки', crashes, crashes ? 'bad' : 'ok'),
+      card('Версия на сервере', data.version || '—'));
+    byId('problems').replaceChildren(...list(data.problems).map(p => el('div', 'Не прочитано — ' + p, 'bad')));
+
+    fill('reports', reports.map(r => entry(
+      `${r.kind === 'CRASH' ? 'Вылет' : 'Сообщение'} · ${time(r.received_at)} · ${r.device_model || '?'} · Android ${r.android_version || '?'} · приложение ${r.app_version || '?'} · ${r.comment || r.message || r.subject || ''}`.slice(0, 260),
+      [r.subject, r.comment, r.message, r.stack_trace].filter(Boolean).join('\n\n'),
+      r.kind === 'CRASH' ? 'bad' : '')), 'Сообщений пока нет');
+
+    fill('pods', pods.length ? [table(['Сервис', 'Состояние', 'Готово', 'Перезапуски', 'Причина'], pods.map(p => {
+      const fine = working.includes(p);
+      return [p.name, {text: p.phase, cls: fine ? 'ok' : 'bad'}, p.ready + '/' + p.total,
+              {text: p.restarts, cls: p.restarts ? 'warn' : ''}, p.reason || ''];
+    }))] : [], 'Кластер не отвечает');
+
+    fill('logs', logs.filter(l => l.errors || l.warnings).flatMap(l => [
+      el('div', `${l.service}: ошибок ${l.errors}, предупреждений ${l.warnings}`, l.errors ? 'bad' : 'warn'),
+      ...list(l.entries).slice().reverse().map(e => entry(
+        `${e.level} ${time(e.time)} ${e.text.split('\n')[0]}`.slice(0, 220), e.text, e.level === 'WARN' ? 'warn' : 'bad'))
+    ]), 'Ошибок и предупреждений нет');
+
+    const events = list(data.events);
+    fill('events', events.length ? [table(['Когда', 'Объект', 'Причина', 'Сообщение', 'Раз'],
+      events.map(e => [time(e.time), e.object, e.reason, e.message, e.count || 1]))] : [], 'Предупреждений нет');
+
+    const releases = list(data.releases);
+    fill('releases', releases.length ? [table(['№', 'Когда', 'Статус', 'Что было'], releases.map(r =>
+      [r.revision, time(r.updated), {text: r.status, cls: r.status === 'deployed' ? 'ok' : r.status === 'superseded' ? '' : 'bad'}, r.description]))] : [],
+      'Истории обновлений нет');
+    const u = data.update;
+    fill('update', u && u.log ? [el('div', u.status), entry('Последний лог автообновления: ' + u.log, list(u.tail).join('\n'))] : [],
+      'Автообновление ещё ничего не записало');
+  }
+
+  let busy = false;
+  async function load() {
+    if (busy) return;
+    busy = true;
+    byId('refresh').disabled = true;
+    try {
+      const response = await fetch('data', {cache: 'no-store'});
+      if (!response.ok) throw new Error('код ' + response.status);
+      show(await response.json());
+    } catch (error) {
+      byId('when').textContent = 'Не удалось получить данные: ' + error.message;
+    } finally {
+      busy = false;
+      byId('refresh').disabled = false;
+    }
+  }
+  byId('refresh').addEventListener('click', load);
+  setInterval(() => { if (!document.hidden && !document.querySelector('details[open]')) load(); }, 30000);
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,300 @@
+package dev.andre.nutritionist.presentation.airecipe
+
+import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.presentation.airecipe.AiRecipeState.Content
+import dev.andre.nutritionist.presentation.airecipe.AiRecipeEvent.Ui
+import dev.andre.nutritionist.presentation.airecipe.AiRecipeEvent.Internal
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
+import kotlinx.datetime.TimeZone
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.MenuDraft
+import dev.andre.nutritionist.domain.model.MenuDraftDay
+import dev.andre.nutritionist.domain.model.Recipe
+import kotlinx.datetime.LocalDate
+
+class AiRecipeUpdate(
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+) : DslUpdate<AiRecipeState, AiRecipeEvent, AiRecipeCommand, AiRecipeNews>() {
+    override fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.update(event: AiRecipeEvent) {
+        val current = state.content
+        when (event) {
+            is Ui.NutritionChanged -> if (current == Content.Configuring) {
+                state { copy(prompt = prompt.copy(manualNutrition = prompt.manualNutrition + (event.field to event.value))) }
+            }
+            is Ui.PlanPeriodChanged -> if (current == Content.Configuring && state.prompt.planPeriod != null) {
+                state { copy(prompt = prompt.copy(planPeriod = event.period, planDates = emptyList())) }
+            }
+            is Ui.PlanDateToggled -> if (current == Content.Configuring && state.prompt.planPeriod != null) {
+                val selected = state.planDates(timeZone)
+                when {
+                    // Меню без единой даты составить не из чего.
+                    event.date in selected -> if (selected.size > 1) {
+                        state { copy(prompt = prompt.copy(planDates = selected - event.date)) }
+                    }
+                    selected.size >= AiRecipePrompt.MAX_PLAN_DAYS ->
+                        news(AiRecipeNews.ShowSnackbar("За один раз — не больше ${AiRecipePrompt.MAX_PLAN_DAYS} дней"))
+                    else -> state { copy(prompt = prompt.copy(planDates = (selected + event.date).sorted())) }
+                }
+            }
+            is Ui.QueryChanged -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(query = event.query)) }
+            // Калории, выбранные вручную, важнее расчёта «вписать в остаток».
+            is Ui.CaloriesChanged -> if (current == Content.Configuring) {
+                state { copy(prompt = prompt.copy(targetCalories = event.calories, fitRemaining = false)) }
+            }
+            is Ui.FitRemainingChanged -> if (current == Content.Configuring) {
+                state { copy(prompt = prompt.copy(fitRemaining = event.enabled)) }
+            }
+            is Ui.BudgetChanged -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(targetBudgetRub = event.budgetRub)) }
+            is Ui.MealTypeSelected -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(mealType = event.mealType)) }
+            is Ui.DietaryPreferenceSelected -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(dietaryPreference = event.preference.takeUnless { it == prompt.dietaryPreference }.orEmpty())) }
+            Ui.GenerateClicked, Ui.RegenerateClicked -> {
+                if (current is Content.Generating || current is Content.Success && current.isSaving) return
+                if (current is Content.PlanSuccess && current.isBusy) return
+                if (state.prompt.hasInvalidNutrition) {
+                    news(AiRecipeNews.ShowSnackbar("Введите от 1 до 10 000 ккал и неотрицательные значения БЖУ"))
+                    return
+                }
+                val shown = when (current) {
+                    is Content.Success -> listOf(current.recipe.title)
+                    is Content.PlanSuccess -> current.days.flatten().map { it.title }
+                    is Content.Error, Content.Configuring, is Content.Generating -> emptyList()
+                }
+                // История копится, иначе вторая перегенерация вернула бы самое первое блюдо.
+                val previous = (state.excludedTitles + shown).distinct().takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
+                val prompt = state.prompt.copy(planDates = state.planDates(timeZone))
+                val kept = if (current is Content.PlanSuccess) ownDishesByDate(current) else state.keptDishes
+                commands(AiRecipeCommand.Generate(prompt, previous))
+                state {
+                    copy(
+                        prompt = prompt,
+                        keptDishes = kept,
+                        content = Content.Generating("Подготавливаем запрос…", 0f),
+                        excludedTitles = previous,
+                    )
+                }
+            }
+            Ui.AddRecipeToDiaryClicked -> if (current is Content.Success && !current.isSaving) {
+                val planTarget = state.planTarget
+                commands(
+                    if (planTarget == null) {
+                        AiRecipeCommand.AddRecipeToDiary(current.recipe, state.prompt.mealType, state.dateEpochMs)
+                    } else {
+                        AiRecipeCommand.AddRecipeToPlan(current.recipe, planTarget)
+                    },
+                )
+                state { copy(content = current.copy(isSaving = true)) }
+            }
+            is Ui.PlanDayRegenerateClicked -> if (
+                current is Content.PlanSuccess && !current.isBusy && event.day in current.days.indices
+            ) {
+                val previous = (state.excludedTitles + current.days.flatten().map { it.title })
+                    .distinct().takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
+                commands(AiRecipeCommand.RegenerateDay(state.prompt, event.day, previous))
+                state { copy(content = current.copy(regeneratingDay = event.day), excludedTitles = previous) }
+            }
+            is Ui.PlanMealRemoved -> if (current is Content.PlanSuccess && !current.isBusy) {
+                val days = current.days.mapIndexed { day, meals ->
+                    if (day == event.day) meals.filterIndexed { index, _ -> index != event.meal } else meals
+                }
+                keep(current.copy(days = days))
+            }
+            Ui.Opened -> if (
+                current == Content.Configuring && state.prompt.planPeriod != null && state.planTarget == null &&
+                    state.planDays == null
+            ) {
+                commands(AiRecipeCommand.LoadDraft)
+            }
+            is Internal.DraftLoaded -> if (current == Content.Configuring) restore(event.draft)
+            Ui.NewMenuClicked -> if (current is Content.PlanSuccess && !current.isBusy) {
+                if (state.planDays == null) commands(AiRecipeCommand.SaveDraft(null))
+                state {
+                    copy(
+                        content = Content.Configuring,
+                        prompt = prompt.copy(planDates = emptyList()),
+                        keptDishes = emptyMap(),
+                    )
+                }
+            }
+            is Ui.OwnDishClicked -> if (
+                current is Content.PlanSuccess && !current.isBusy && event.day in current.days.indices
+            ) {
+                state { copy(content = current.copy(picker = OwnDishPicker(event.day))) }
+                commands(AiRecipeCommand.LoadOwnDishes)
+            }
+            is Internal.OwnDishesLoaded -> updatePicker { it.copy(dishes = event.dishes) }
+            is Ui.OwnDishQueryChanged -> updatePicker { it.copy(query = event.query) }
+            is Ui.OwnDishMealSelected -> updatePicker { it.copy(meal = event.mealType) }
+            Ui.OwnDishDismissed -> if (current is Content.PlanSuccess) {
+                state { copy(content = current.copy(picker = null)) }
+            }
+            is Ui.OwnDishPicked -> if (current is Content.PlanSuccess && !current.isBusy) {
+                val picker = current.picker ?: return
+                val dish = picker.dishes?.firstOrNull { it.id == event.recipeId } ?: return
+                val days = current.days.mapIndexed { day, meals ->
+                    if (day == picker.day) meals + dish.copy(mealType = picker.meal) else meals
+                }
+                keep(current.copy(days = days, ownDishIds = current.ownDishIds + dish.id, picker = null))
+            }
+            Ui.AddPlanToDiaryClicked -> if (current is Content.PlanSuccess && !current.isBusy) {
+                val planned = current.dates.zip(current.days) { date, meals -> PlannedDay(date, meals) }
+                if (planned.any { it.meals.isNotEmpty() }) {
+                    val plan = state.planDays
+                    commands(
+                        if (plan == null) {
+                            AiRecipeCommand.AddPlanToDiary(planned)
+                        } else {
+                            AiRecipeCommand.AddMenuToPlan(
+                                days = planned,
+                                dayNumbers = planned.map { state.dayNumberOf(it.date, timeZone) },
+                                planId = plan.planId,
+                            )
+                        },
+                    )
+                    state { copy(content = current.copy(isSaving = true)) }
+                }
+            }
+            Ui.CancelClicked, Ui.BackClicked -> when {
+                current is Content.PlanSuccess && current.picker != null ->
+                    state { copy(content = current.copy(picker = null)) }
+                current is Content.Generating -> {
+                    commands(AiRecipeCommand.Cancel)
+                    state { copy(content = Content.Configuring) }
+                }
+                current is Content.PlanSuccess && current.regeneratingDay != null -> {
+                    commands(AiRecipeCommand.Cancel)
+                    state { copy(content = current.copy(regeneratingDay = null)) }
+                }
+                current is Content.Success && current.isSaving -> Unit
+                current is Content.PlanSuccess && current.isSaving -> Unit
+                else -> news(AiRecipeNews.Dismiss)
+            }
+            is Internal.ProgressUpdated -> if (current is Content.Generating) {
+                state { copy(content = Content.Generating(event.phaseText, event.progress)) }
+            }
+            is Internal.PlanGenerated -> if (current is Content.Generating) {
+                val dates = state.prompt.planDates
+                val kept = state.keptDishes
+                val days = event.days.mapIndexed { index, meals ->
+                    meals + dates.getOrNull(index)?.let(kept::get).orEmpty()
+                }
+                val own = days.flatten().map { it.id }.toSet() intersect kept.values.flatten().map { it.id }.toSet()
+                state { copy(keptDishes = emptyMap()) }
+                keep(Content.PlanSuccess(days, event.templateDays, dates = dates, ownDishIds = own))
+            }
+            is Internal.RecipeGenerated -> if (current is Content.Generating) {
+                state { copy(content = Content.Success(event.recipe, isTemplate = event.isTemplate)) }
+            }
+            is Internal.GenerationFailed -> if (current is Content.Generating) {
+                state { copy(content = Content.Error(generationMessage(event.error))) }
+            }
+            is Internal.DayRegenerated -> if (
+                current is Content.PlanSuccess && current.regeneratingDay == event.day
+            ) {
+                val days = current.days.mapIndexed { day, meals ->
+                    if (day == event.day) event.meals + meals.filter { it.id in current.ownDishIds } else meals
+                }
+                val templates = current.templateDays - (event.day + 1) +
+                    listOfNotNull((event.day + 1).takeIf { event.isTemplate })
+                keep(current.copy(days = days, templateDays = templates.sorted(), regeneratingDay = null))
+            }
+            is Internal.DayRegenerationFailed -> if (
+                current is Content.PlanSuccess && current.regeneratingDay != null
+            ) {
+                state { copy(content = current.copy(regeneratingDay = null)) }
+                news(AiRecipeNews.ShowSnackbar(generationMessage(event.error)))
+            }
+            Internal.PlanAddedToDiary -> news(AiRecipeNews.RecipeAddedSuccess)
+            is Internal.PlanSaveFailed -> if (current is Content.PlanSuccess) {
+                // Добавленные блюда убираются, чтобы повтор не записал их второй раз.
+                keep(current.copy(days = event.remaining, isSaving = false))
+                val message = ErrorMessageFormatter.format(
+                    event.error,
+                    "Добавлено не всё. Оставшиеся блюда можно добавить ещё раз",
+                )
+                news(AiRecipeNews.ShowSnackbar(message))
+            }
+            is Internal.RecipeAddedToDiary -> news(AiRecipeNews.RecipeAddedSuccess)
+            Internal.RecipeAddedToPlan -> news(AiRecipeNews.RecipeAddedSuccess)
+            is Internal.SaveFailed -> if (current is Content.Success) {
+                state { copy(content = current.copy(isSaving = false)) }
+                val message = ErrorMessageFormatter.format(event.error, "Не удалось сохранить блюдо")
+                news(AiRecipeNews.ShowSnackbar(message))
+            }
+        }
+    }
+
+    /** Показывает меню и запоминает его на случай закрытия окна. */
+    private fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.keep(menu: Content.PlanSuccess) {
+        state { copy(content = menu) }
+        // Черновик хранится только у меню дневника: меню плана не должно его заменять.
+        if (state.planDays != null || menu.dates.size != menu.days.size) return
+        val prompt = state.prompt
+        val draft = MenuDraft(
+            days = menu.dates.zip(menu.days) { date, meals -> MenuDraftDay(date, meals) },
+            ownDishIds = menu.ownDishIds,
+            templateDays = menu.templateDays,
+            targetCalories = prompt.targetCalories,
+            budgetRub = prompt.targetBudgetRub,
+            query = prompt.query,
+            dietaryPreference = prompt.dietaryPreference,
+        )
+        commands(AiRecipeCommand.SaveDraft(draft.takeIf { menu.days.any { it.isNotEmpty() } }))
+    }
+
+    private fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.restore(draft: MenuDraft) {
+        val dates = draft.days.map { it.date }
+        state {
+            copy(
+                prompt = prompt.copy(
+                    targetCalories = draft.targetCalories,
+                    targetBudgetRub = draft.budgetRub,
+                    query = draft.query,
+                    dietaryPreference = draft.dietaryPreference,
+                    planDates = dates,
+                ),
+                content = Content.PlanSuccess(
+                    days = draft.days.map { it.meals },
+                    templateDays = draft.templateDays,
+                    dates = dates,
+                    ownDishIds = draft.ownDishIds,
+                ),
+            )
+        }
+    }
+
+    private fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.updatePicker(
+        change: (OwnDishPicker) -> OwnDishPicker,
+    ) {
+        val menu = state.content as? Content.PlanSuccess ?: return
+        val picker = menu.picker ?: return
+        state { copy(content = menu.copy(picker = change(picker))) }
+    }
+
+    private fun ownDishesByDate(menu: Content.PlanSuccess): Map<LocalDate, List<Recipe>> =
+        menu.dates.zip(menu.days) { date, meals -> date to meals.filter { it.id in menu.ownDishIds } }
+            .filter { it.second.isNotEmpty() }
+            .toMap()
+
+    private fun generationMessage(failure: Throwable): String {
+        return when (val error = failure as? DomainError) {
+            is DomainError.Unauthorized ->
+                "Не удалось подтвердить вход. Попробуйте войти снова."
+            is DomainError.NetworkUnavailable ->
+                "Сервис генерации временно недоступен. Проверьте подключение и попробуйте ещё раз."
+            is DomainError.BudgetExceededError ->
+                "Указанный бюджет слишком мал для подбора блюда. Попробуйте увеличить бюджет."
+            is DomainError.LimitReached ->
+                "Лимит генераций на сегодня исчерпан. Попробуйте завтра."
+            is DomainError.ValidationError ->
+                error.reason
+            is DomainError.InvalidBudgetError,
+            is DomainError.Forbidden,
+            is DomainError.NotFound,
+            is DomainError.Conflict,
+            is DomainError.ConcurrentModification,
+            is DomainError.Unknown,
+            null,
+            -> "Не удалось сгенерировать блюдо. Попробуйте ещё раз."
+        }
+    }
+}

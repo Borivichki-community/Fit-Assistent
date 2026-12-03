@@ -1,0 +1,53 @@
+{{- range $path, $_ := .Files.Glob "resources/**" }}
+{{- range $doc := regexSplit "(?m)^---[ \t]*\r?$" ($.Files.Get $path) -1 }}
+{{- $obj := fromYaml $doc }}
+{{- if $obj.Error }}{{ fail (printf "%s: %s" $path $obj.Error) }}{{ end }}
+{{- if $obj.kind }}
+{{- if and (eq $obj.kind "ConfigMap") (has $obj.metadata.name (list "profile-service-config" "catalog-price-service-config")) }}
+{{- $_ := set $obj.data "KAFKA_BOOTSTRAP_SERVERS" "kafka:9092" }}
+{{- $_ := set $obj.data "SCHEMA_REGISTRY_URL" "http://schema-registry:8081" }}
+{{- end }}
+{{- if and (eq $obj.kind "EnvoyProxy") (eq $obj.metadata.name "custom-proxy-config") }}
+{{- $overlay := fromYaml ($.Files.Get "envoy-client-tls.patch.yaml") }}
+{{- $_ := set $obj.spec "backendTLS" $overlay.spec.backendTLS }}
+{{- $_ := set $obj.spec.provider.kubernetes "envoyService" (dict "type" "ClusterIP") }}
+{{- end }}
+{{- if eq $obj.kind "SecurityPolicy" }}
+{{- $providers := $obj.spec.jwt.providers }}
+{{- range $providers }}
+{{- if eq .name "keycloak-emulator" }}
+{{- $phone := deepCopy . }}
+{{- $_ := set $phone "name" "keycloak-phone" }}
+{{- $_ := set $phone "issuer" (printf "http://%s:8080/realms/FitAssistant" $.Values.phoneHost) }}
+{{- $_ := set $obj.spec.jwt "providers" (append $providers $phone) }}
+{{- end }}{{- end }}
+{{- end }}
+{{- if and (eq $obj.kind "Deployment") (eq $obj.metadata.name "keycloak") }}
+{{- $_ := set $obj.spec "strategy" (dict "type" "Recreate") }}
+{{- range (first $obj.spec.template.spec.containers).volumeMounts }}
+{{- if eq .name "realm-import" }}
+{{- $_ := set . "mountPath" "/opt/keycloak/data/import/FitAssistant-realm.json" }}
+{{- end }}{{- end }}
+{{- end }}
+{{- if and (eq $obj.kind "Deployment") (hasKey $.Values.images $obj.metadata.name) }}
+{{- if $.Values.bootstrap }}{{- $_ := set $obj.spec "replicas" 0 }}{{- end }}
+{{- $_ := set (first $obj.spec.template.spec.containers) "image" (get $.Values.images $obj.metadata.name) }}
+{{- end }}
+{{- if and (eq $obj.kind "StatefulSet") (eq $obj.metadata.name "postgres") }}
+{{- range $obj.spec.template.spec.volumes }}{{- if eq .name "postgres-data" }}
+{{- $_ := unset . "emptyDir" }}{{- $_ := set . "persistentVolumeClaim" (dict "claimName" "fitassistant-dev-postgres") }}
+{{- end }}{{- end }}
+{{- end }}
+---
+{{ toYaml $obj }}
+{{- end }}{{- end }}{{- end }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fitassistant-dev-postgres
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 4Gi

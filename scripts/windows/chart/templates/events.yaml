@@ -1,0 +1,63 @@
+{{- range $name := list "kafka" "schema-registry" }}
+{{- $service := index $.Values.events $name }}
+{{- $port := ternary 9092 8081 (eq $name "kafka") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector: {app: {{ $name }}}
+  ports:
+    - {name: main, port: {{ $port }}}
+{{- if eq $name "kafka" }}
+    - {name: internal, port: 29092}
+    - {name: controller, port: 9093}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: {{ $name }}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}}
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: {{ $name }}
+          image: {{ $service.image }}
+          env:
+{{- range $key, $val := $service.environment }}
+            - name: {{ $key }}
+{{- if and (eq $name "kafka") (eq $key "KAFKA_CONTROLLER_QUORUM_VOTERS") }}
+              value: {{ $val | toString | replace "@kafka:" "@localhost:" | quote }}
+{{- else }}
+              value: {{ $val | toString | replace "EXTERNAL://localhost:" "EXTERNAL://kafka:" | quote }}
+{{- end }}
+{{- end }}
+          readinessProbe:
+            tcpSocket: {port: {{ $port }}}
+{{- if eq $name "kafka" }}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/kafka/data}
+      securityContext: {fsGroup: 1000}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: fitassistant-dev-kafka}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fitassistant-dev-kafka
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 2Gi}
+{{- end }}
+{{- end }}

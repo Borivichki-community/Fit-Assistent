@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ключ шифрования не переносится вместе с копией, поэтому и зашифрованный им файл не копируется. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="auth_encrypted_prefs.xml" />
+</full-backup-content>

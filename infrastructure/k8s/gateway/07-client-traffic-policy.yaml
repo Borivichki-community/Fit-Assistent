@@ -1,0 +1,22 @@
+# infrastructure/k8s/gateway/07-client-traffic-policy.yaml
+# Идентичность пользователя сервисы получают только от шлюза. Эти заголовки, присланные клиентом,
+# удаляются до проверки JWT; x-user-id и x-user-roles шлюз затем заполняет из проверенного токена.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: strip-identity-headers
+  namespace: envoy-gateway-system
+  labels:
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/part-of: fitassistant
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: main-gateway
+  headers:
+    earlyRequestHeaders:
+      remove:
+        - x-user-id
+        - x-user-roles
+        - x-dev-bypass

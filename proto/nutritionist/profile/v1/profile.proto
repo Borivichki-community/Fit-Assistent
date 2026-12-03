@@ -1,0 +1,216 @@
+syntax = "proto3";
+
+package com.budgetntr.profile.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "com.budgetntr.proto.profile.v1";
+option java_outer_classname = "ProfileOuterClass";
+
+service ProfileService {
+  rpc GetProfile(GetProfileRequest) returns (ProfileProto);
+  rpc UpdateProfile(UpdateProfileRequest) returns (ProfileProto);
+
+  // GetPublicProfiles returns the public part of author profiles. Never exposes e-mail or health data.
+  rpc GetPublicProfiles(GetPublicProfilesRequest) returns (GetPublicProfilesResponse);
+
+  // UpdatePublicProfile changes the caller's own display name and visibility.
+  rpc UpdatePublicProfile(UpdatePublicProfileRequest) returns (PublicProfileProto);
+
+  // SetFollow subscribes the caller to an author or removes the subscription.
+  rpc SetFollow(SetFollowRequest) returns (PublicProfileProto);
+
+  // SetAvatar sets or removes the caller's own photo. Repeating it is harmless.
+  rpc SetAvatar(SetAvatarRequest) returns (PublicProfileProto);
+
+  // GetAvatar returns a profile photo by its identifier.
+  rpc GetAvatar(GetAvatarRequest) returns (GetAvatarResponse);
+
+  // GetClientTargets returns a client's nutrition targets and budget to the client
+  // or to an active coach whom the client allowed to read the diary.
+  rpc GetClientTargets(GetClientTargetsRequest) returns (GetClientTargetsResponse);
+
+  // ReportClientError stores a crash or a problem reported by the user. Repeating a report_id is harmless.
+  rpc ReportClientError(ReportClientErrorRequest) returns (ReportClientErrorResponse);
+
+  // Finds people by the start of a username (at least 3 characters) or by an exact e-mail address.
+  rpc SearchPeople(SearchPeopleRequest) returns (SearchPeopleResponse);
+
+  // Open profiles of people who offer coaching, ordered by name, the caller excluded.
+  rpc ListCoaches(ListCoachesRequest) returns (ListCoachesResponse);
+}
+
+enum GenderProto {
+  GENDER_UNSPECIFIED = 0;
+  GENDER_MALE = 1;
+  GENDER_FEMALE = 2;
+}
+
+enum ActivityLevelProto {
+  ACTIVITY_LEVEL_UNSPECIFIED = 0;
+  ACTIVITY_LEVEL_SEDENTARY = 1;
+  ACTIVITY_LEVEL_LIGHT = 2;
+  ACTIVITY_LEVEL_MODERATE = 3;
+  ACTIVITY_LEVEL_VERY_ACTIVE = 4;
+}
+
+enum GoalTypeProto {
+  GOAL_TYPE_UNSPECIFIED = 0;
+  GOAL_TYPE_LOSE_WEIGHT = 1;
+  GOAL_TYPE_MAINTAIN = 2;
+  GOAL_TYPE_GAIN_WEIGHT = 3;
+}
+
+message NutritionGoalProto {
+  int32 target_calories = 1;
+  double target_proteins_grams = 2;
+  double target_fats_grams = 3;
+  double target_carbs_grams = 4;
+  double target_weight_kg = 5;
+}
+
+message ProfileProto {
+  string id = 1;
+  string user_id = 2;
+  int32 height_cm = 3;
+  double weight_kg = 4;
+  GenderProto gender = 5;
+  ActivityLevelProto activity_level = 6;
+  GoalTypeProto goal_type = 7;
+  NutritionGoalProto nutrition_goal = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  double weekly_budget = 10;
+  string region_id = 11;
+}
+
+message GetProfileRequest {
+  string user_id = 1;
+}
+
+message UpdateProfileRequest {
+  string user_id = 1;
+  int32 height_cm = 2;
+  double weight_kg = 3;
+  GenderProto gender = 4;
+  ActivityLevelProto activity_level = 5;
+  GoalTypeProto goal_type = 6;
+  NutritionGoalProto nutrition_goal = 7;
+  double weekly_budget = 8;
+  string region_id = 9;
+}
+
+// PublicProfileProto is what other users may see about an author.
+message PublicProfileProto {
+  string user_id = 1;
+  string display_name = 2;
+  // A closed profile accepts no new followers and forbids copying its recipes, products and plans.
+  bool is_open = 3;
+  int64 followers_count = 4;
+  bool followed_by_caller = 5;
+  // Photo identifier, empty without a photo.
+  string avatar_image_id = 6;
+  // Login name of the account, empty when it is unknown or is an address. E-mail addresses are never returned.
+  string username = 7;
+  // The person put themselves into the list of coaches.
+  bool offers_coaching = 8;
+  // What the coach tells about themselves.
+  string coaching_about = 9;
+}
+
+message SearchPeopleRequest {
+  string query = 1;
+}
+
+// SearchPeopleResponse lists at most 10 people, the caller excluded.
+message SearchPeopleResponse {
+  repeated PublicProfileProto profiles = 1;
+}
+
+// SetAvatarRequest carries a JPEG or PNG up to 2 MB; empty content removes the photo.
+message SetAvatarRequest {
+  bytes content = 1;
+}
+
+message GetAvatarRequest {
+  string image_id = 1;
+}
+
+// GetAvatarResponse contains a JPEG photo.
+message GetAvatarResponse {
+  bytes content = 1;
+  string content_type = 2;
+}
+
+message GetPublicProfilesRequest {
+  repeated string user_ids = 1;
+}
+
+message GetPublicProfilesResponse {
+  repeated PublicProfileProto profiles = 1;
+}
+
+// UpdatePublicProfileRequest changes only the fields that are present.
+message UpdatePublicProfileRequest {
+  optional string display_name = 1;
+  optional bool is_open = 2;
+  // Ignored: the username is the login name taken from the access token.
+  optional string username = 3;
+  optional bool offers_coaching = 4;
+  // Up to 1000 characters.
+  optional string coaching_about = 5;
+}
+
+message ListCoachesRequest {
+  // 20 by default, at most 50.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListCoachesResponse {
+  repeated PublicProfileProto profiles = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message SetFollowRequest {
+  string author_id = 1;
+  bool follow = 2;
+}
+
+// GetClientTargetsRequest names the client.
+message GetClientTargetsRequest {
+  string client_id = 1;
+}
+
+// GetClientTargetsResponse carries only what plan-versus-fact needs; no body measurements.
+message GetClientTargetsResponse {
+  string client_id = 1;
+  GoalTypeProto goal_type = 2;
+  int32 target_calories = 3;
+  double target_proteins_grams = 4;
+  double target_fats_grams = 5;
+  double target_carbs_grams = 6;
+  double weekly_budget = 7;
+}
+
+// ReportClientErrorRequest never carries tokens or request bodies.
+message ReportClientErrorRequest {
+  // report_id is generated on the device once, so a retried upload is not stored twice.
+  string report_id = 1;
+  // kind is CRASH or USER_REPORT.
+  string kind = 2;
+  string message = 3;
+  string stack_trace = 4;
+  string comment = 5;
+  // subject names the card the user complained about, for example "recipe <id>".
+  string subject = 6;
+  string app_version = 7;
+  string android_version = 8;
+  string device_model = 9;
+  int64 occurred_at_epoch_ms = 10;
+}
+
+message ReportClientErrorResponse {
+  bool accepted = 1;
+}
