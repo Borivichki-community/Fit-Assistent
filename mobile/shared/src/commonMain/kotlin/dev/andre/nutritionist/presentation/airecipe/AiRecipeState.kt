@@ -135,6 +135,8 @@ data class AiRecipeState(
             val ownDishIds: Set<RecipeId> = emptySet(),
             /** Не null, пока открыт выбор своего блюда. */
             val picker: OwnDishPicker? = null,
+            /** День, открытый на экране. */
+            val selectedDay: Int = 0,
         ) : Content {
             val isBusy: Boolean get() = regeneratingDay != null || isSaving
         }

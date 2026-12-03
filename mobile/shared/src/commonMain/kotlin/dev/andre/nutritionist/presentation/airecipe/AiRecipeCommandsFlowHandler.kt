@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.airecipe
 
+import dev.andre.nutritionist.domain.model.calorieTarget
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
@@ -146,6 +147,26 @@ class AiRecipeCommandsFlowHandler(
                         rejected = command.excludedTitles.map(::normalizedTitle).toSet(),
                     )
                     emit(AiRecipeEvent.Internal.DayRegenerated(command.day, generated.meals, generated.isTemplate))
+                }.catch { emit(AiRecipeEvent.Internal.DayRegenerationFailed(it)) }.collect { emit(it) }
+                is AiRecipeCommand.GenerateSlot -> flow<AiRecipeEvent> {
+                    // Одно блюдо — один запрос к ИИ: остальной день не трогается.
+                    val single = command.prompt.copy(
+                        planPeriod = null,
+                        planDates = emptyList(),
+                        mealType = command.mealType,
+                        targetCalories = command.mealType.calorieTarget(command.prompt.targetCalories),
+                        fitRemaining = false,
+                        manualNutrition = emptyMap(),
+                    )
+                    val generated = generateDay(
+                        prompt = single,
+                        params = generationParams(single),
+                        day = 1,
+                        days = 1,
+                        shownTitles = command.excludedTitles,
+                        rejected = command.excludedTitles.map(::normalizedTitle).toSet(),
+                    )
+                    emit(AiRecipeEvent.Internal.SlotGenerated(command.day, command.replaceMeal, generated.meals.first().copy(mealType = command.mealType)))
                 }.catch { emit(AiRecipeEvent.Internal.DayRegenerationFailed(it)) }.collect { emit(it) }
                 is AiRecipeCommand.AddPlanToDiary -> {
                     val result = addPlanToDiary(command.days)

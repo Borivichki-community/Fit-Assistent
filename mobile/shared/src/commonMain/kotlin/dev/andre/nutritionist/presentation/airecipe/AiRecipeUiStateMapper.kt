@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.airecipe
 
+import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.*
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter as N
@@ -31,13 +32,20 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
             val canAdd: Boolean = false,
             val isBusy: Boolean = false,
             val picker: OwnDishes? = null,
+            /** Меню смотрят по одному дню. */
+            val selectedDay: Int = 0,
         ) : Content
         data class Error(val message: String) : Content
     }
 
     data class DateOption(val date: LocalDate, val label: String, val selected: Boolean)
 
-    data class PlanDay(val label: String, val meals: List<String>, val isRegenerating: Boolean)
+    data class PlanDay(val label: String, val chip: String, val slots: List<PlanSlot>, val isRegenerating: Boolean)
+
+    /** Приём пищи дня: блюда с их номерами в дне; пустой слот можно подобрать. */
+    data class PlanSlot(val type: MealType, val title: String, val meals: List<PlanMeal>)
+
+    data class PlanMeal(val index: Int, val label: String)
 
     data class MealOption(val type: MealType, val label: String, val selected: Boolean)
 
@@ -107,7 +115,8 @@ class AiRecipeUiStateMapper(
                     days = current.days.mapIndexed { index, meals ->
                         AiRecipeUiState.PlanDay(
                             label = labels[index],
-                            meals = meals.map(::planMealLabel),
+                            chip = current.dates.getOrNull(index)?.let(DateFormatter::formatDayChip) ?: "День ${index + 1}",
+                            slots = planSlots(meals),
                             isRegenerating = current.regeneratingDay == index,
                         )
                     },
@@ -120,6 +129,7 @@ class AiRecipeUiStateMapper(
                     canAdd = count > 0 && current.dates.size == current.days.size && !current.isBusy,
                     isBusy = current.isBusy,
                     picker = current.picker?.let { ownDishes(it, labels.getOrNull(it.day).orEmpty()) },
+                    selectedDay = current.selectedDay.coerceIn(0, (current.days.size - 1).coerceAtLeast(0)),
                 )
             }
             is AiRecipeState.Content.Error -> AiRecipeUiState.Content.Error(current.message)
@@ -187,13 +197,20 @@ class AiRecipeUiStateMapper(
         }
     }
 
+    private fun planSlots(meals: List<Recipe>): List<AiRecipeUiState.PlanSlot> = MealType.entries.map { type ->
+        AiRecipeUiState.PlanSlot(
+            type = type,
+            title = slots.getValue(type),
+            meals = meals.withIndex().filter { it.value.mealType == type }
+                .map { AiRecipeUiState.PlanMeal(it.index, planMealLabel(it.value)) },
+        )
+    }
+
     private fun planMealLabel(recipe: Recipe): String {
         val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
         val portion = recipe.nutrition * (weight / recipe.servingsCount.coerceAtLeast(1) / 100)
-        return listOfNotNull(
-            "${slots.getValue(recipe.mealType)}: ${recipe.title}",
-            N.formatCalories(portion.calories).takeIf { portion.calories > 0 },
-        ).joinToString(" · ")
+        return listOfNotNull(recipe.title, N.formatCalories(portion.calories).takeIf { portion.calories > 0 })
+            .joinToString(" · ")
     }
 
     private fun planNotice(plan: AiRecipeState.Content.PlanSuccess): String? = when {
