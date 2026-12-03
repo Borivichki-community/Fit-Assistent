@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.domain.repository
 
+import dev.andre.nutritionist.domain.model.CoachWork
 import dev.andre.nutritionist.domain.model.PagedResult
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
@@ -20,11 +21,14 @@ interface SocialRepository {
     suspend fun searchPeople(query: String): Result<List<PublicProfile>> = Result.success(emptyList())
 
     /** Открытые профили тренеров по имени, порциями. */
-    suspend fun listCoaches(pageToken: String? = null): Result<PagedResult<PublicProfile>> =
+    suspend fun listCoaches(
+        pageToken: String? = null,
+        filter: CoachWork = CoachWork(),
+    ): Result<PagedResult<PublicProfile>> =
         Result.success(PagedResult(emptyList()))
 
     /** Анкета тренера текущего пользователя; нужна связь. */
-    suspend fun updateMyCoachCard(offersCoaching: Boolean, about: String): Result<PublicProfile>
+    suspend fun updateMyCoachCard(offersCoaching: Boolean, about: String, work: CoachWork): Result<PublicProfile>
 
     /** Отправляет видимость профиля, изменённую без связи. */
     suspend fun syncPendingVisibility(): Result<Unit> = Result.success(Unit)

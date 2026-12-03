@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coachcard
 
+import dev.andre.nutritionist.domain.model.CoachWork
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.core.kotea.UiStateMapper
@@ -17,6 +18,7 @@ data class CoachCardState(
     val userId: UserId = UserId(""),
     val offersCoaching: Boolean = false,
     val about: String = "",
+    val work: CoachWork = CoachWork(),
     /** Анкета, как она лежит на сервере; null — ещё не получена. */
     val stored: PublicProfile? = null,
     val isLoading: Boolean = false,
@@ -30,6 +32,7 @@ sealed interface CoachCardEvent {
         data object Retry : Ui
         data class ListedChanged(val offersCoaching: Boolean) : Ui
         data class AboutChanged(val about: String) : Ui
+        data class WorkChanged(val work: CoachWork) : Ui
         data object SaveClicked : Ui
     }
 
@@ -43,7 +46,7 @@ sealed interface CoachCardEvent {
 
 sealed interface CoachCardCommand {
     data class Load(val userId: UserId) : CoachCardCommand
-    data class Save(val offersCoaching: Boolean, val about: String) : CoachCardCommand
+    data class Save(val offersCoaching: Boolean, val about: String, val work: CoachWork) : CoachCardCommand
 }
 
 sealed interface CoachCardNews {
@@ -75,10 +78,14 @@ class CoachCardUpdate : DslUpdate<CoachCardState, CoachCardEvent, CoachCardComma
                 state { copy(about = event.about.take(MAX_ABOUT)) }
             }
 
+            is CoachCardEvent.Ui.WorkChanged -> if (!state.isSaving) {
+                state { copy(work = event.work.limited()) }
+            }
+
             CoachCardEvent.Ui.SaveClicked -> {
                 if (state.stored == null || state.isSaving) return
                 state { copy(isSaving = true) }
-                commands(CoachCardCommand.Save(state.offersCoaching, state.about.trim()))
+                commands(CoachCardCommand.Save(state.offersCoaching, state.about.trim(), state.work.trimmed()))
             }
 
             is CoachCardEvent.Internal.Loaded -> if (event.profile.userId == state.userId) {
@@ -87,6 +94,7 @@ class CoachCardUpdate : DslUpdate<CoachCardState, CoachCardEvent, CoachCardComma
                         stored = event.profile,
                         offersCoaching = event.profile.offersCoaching,
                         about = event.profile.coachingAbout,
+                        work = event.profile.work,
                         isLoading = false,
                         hasFailed = false,
                     )
@@ -101,6 +109,7 @@ class CoachCardUpdate : DslUpdate<CoachCardState, CoachCardEvent, CoachCardComma
                         stored = event.profile,
                         offersCoaching = event.profile.offersCoaching,
                         about = event.profile.coachingAbout,
+                        work = event.profile.work,
                         isSaving = false,
                     )
                 }
@@ -132,7 +141,7 @@ class CoachCardCommandsFlowHandler(
                 }
 
                 is CoachCardCommand.Save -> emit(
-                    socialRepository.updateMyCoachCard(command.offersCoaching, command.about).fold(
+                    socialRepository.updateMyCoachCard(command.offersCoaching, command.about, command.work).fold(
                         onSuccess = { CoachCardEvent.Internal.Saved(it) },
                         onFailure = {
                             if (it is CancellationException) throw it
@@ -148,6 +157,7 @@ class CoachCardCommandsFlowHandler(
 data class CoachCardUiState(
     val offersCoaching: Boolean = false,
     val about: String = "",
+    val work: CoachWork = CoachWork(),
     val isEditable: Boolean = false,
     val canSave: Boolean = false,
     val canRetry: Boolean = false,
@@ -158,10 +168,14 @@ class CoachCardUiStateMapper : UiStateMapper<CoachCardState, CoachCardUiState> {
     override fun map(state: CoachCardState): CoachCardUiState {
         val stored = state.stored
         val isChanged = stored != null &&
-            (stored.offersCoaching != state.offersCoaching || stored.coachingAbout != state.about.trim())
+            (
+                stored.offersCoaching != state.offersCoaching || stored.coachingAbout != state.about.trim() ||
+                    stored.work != state.work.trimmed()
+                )
         return CoachCardUiState(
             offersCoaching = state.offersCoaching,
             about = state.about,
+            work = state.work,
             isEditable = stored != null && !state.isSaving,
             canSave = isChanged && !state.isSaving,
             canRetry = state.hasFailed && !state.isLoading,

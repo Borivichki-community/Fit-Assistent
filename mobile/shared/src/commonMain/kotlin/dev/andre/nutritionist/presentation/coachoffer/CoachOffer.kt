@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.coachoffer
 
+import dev.andre.nutritionist.domain.model.CoachWork
+import dev.andre.nutritionist.presentation.formatters.CoachWorkFormatter
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.core.kotea.UiStateMapper
@@ -32,6 +34,7 @@ data class CoachOfferState(
         val plans: List<MealPlanTemplate>,
         /** Действующая связь или заявка этого клиента с тренером. */
         val link: CoachStudentLink? = null,
+        val work: CoachWork = CoachWork(),
     )
 }
 
@@ -144,7 +147,7 @@ class CoachOfferCommandsFlowHandler(
         }
         return CoachOfferEvent.Internal.Loaded(
             command.coachId,
-            CoachOfferState.Offer(profile.coachingAbout, plans, link),
+            CoachOfferState.Offer(profile.coachingAbout, plans, link, profile.work),
         )
     }
 
@@ -168,6 +171,7 @@ data class CoachOfferUi(
     val showRequest: Boolean,
     val canViewDiary: Boolean,
     val isSendEnabled: Boolean,
+    val workLabel: String? = null,
 )
 
 data class CoachOfferUiState(val offer: CoachOfferUi? = null)
@@ -188,6 +192,7 @@ class CoachOfferUiStateMapper : UiStateMapper<CoachOfferState, CoachOfferUiState
                 showRequest = !isOwnPage && offer.link == null && state.userId != null,
                 canViewDiary = state.canViewDiary,
                 isSendEnabled = !state.isSending,
+                workLabel = CoachWorkFormatter.format(offer.work),
             ),
         )
     }

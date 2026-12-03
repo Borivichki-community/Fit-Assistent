@@ -14,9 +14,12 @@ class CoachDirectoryMarshallingTest {
 
     @Test
     fun coachListAndCardRoundTrip() {
-        val request = ListCoachesRequest(pageSize = 5, pageToken = "next")
+        val request = ListCoachesRequest(5, "next", "Казань", "Атлет", plansOnly = true, homeVisits = true, privateTrainer = true)
         val response = ListCoachesResponse(
-            listOf(PublicProfileProto("coach", "Анна", isOpen = true, offersCoaching = true, coachingAbout = "О себе")),
+            listOf(
+                PublicProfileProto("coach", "Анна", isOpen = true, offersCoaching = true, coachingAbout = "О себе")
+                    .copy(coachCity = "Казань", coachGym = "Атлет", plansOnly = true, homeVisits = true, privateTrainer = true),
+            ),
             "more",
         )
         val requests = AndroidSocialGrpcServiceClient.listCoachesRequestMarshaller
@@ -29,7 +32,7 @@ class CoachDirectoryMarshallingTest {
     @Test
     fun cardChangeKeepsAbsentFieldsAbsent() {
         val method = AndroidSocialGrpcServiceClient.updatePublicProfileMethod
-        val request = UpdatePublicProfileRequest(offersCoaching = false, coachingAbout = "")
+        val request = UpdatePublicProfileRequest(offersCoaching = false, coachingAbout = "", coachCity = "", plansOnly = false)
 
         assertEquals(request, method.parseRequest(method.streamRequest(request)))
     }

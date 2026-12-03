@@ -66,6 +66,7 @@ fun CoachOfferSection(offer: CoachOfferUi, onEvent: (CoachOfferEvent.Ui) -> Unit
         ) {
             val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.coach_offer_about), style = titleStyle)
+            offer.workLabel?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
             Text(offer.about, style = MaterialTheme.typography.bodyMedium)
             if (offer.plans.isNotEmpty()) {
                 Text(stringResource(R.string.coach_offer_plans), style = titleStyle)

@@ -136,18 +136,27 @@ class AndroidSocialGrpcServiceClient(
             write = { value ->
                 if (value.pageSize != 0) writeInt32(1, value.pageSize)
                 if (value.pageToken.isNotEmpty()) writeString(2, value.pageToken)
+                if (value.city.isNotEmpty()) writeString(3, value.city)
+                if (value.gym.isNotEmpty()) writeString(4, value.gym)
+                if (value.plansOnly) writeBool(5, true)
+                if (value.homeVisits) writeBool(6, true)
+                if (value.privateTrainer) writeBool(7, true)
             },
             read = { input ->
-                var size = 0
-                var token = ""
+                var request = ListCoachesRequest()
                 input.forEachField { tag ->
                     when (tag) {
-                        (1 shl 3 or 0) -> size = input.readInt32()
-                        (2 shl 3 or 2) -> token = input.readString()
+                        (1 shl 3 or 0) -> request = request.copy(pageSize = input.readInt32())
+                        (2 shl 3 or 2) -> request = request.copy(pageToken = input.readString())
+                        (3 shl 3 or 2) -> request = request.copy(city = input.readString())
+                        (4 shl 3 or 2) -> request = request.copy(gym = input.readString())
+                        (5 shl 3 or 0) -> request = request.copy(plansOnly = input.readBool())
+                        (6 shl 3 or 0) -> request = request.copy(homeVisits = input.readBool())
+                        (7 shl 3 or 0) -> request = request.copy(privateTrainer = input.readBool())
                         else -> input.skipField(tag)
                     }
                 }
-                ListCoachesRequest(size, token)
+                request
             },
         )
 
@@ -182,22 +191,29 @@ class AndroidSocialGrpcServiceClient(
                     value.isOpen?.let { writeBool(2, it) }
                     value.offersCoaching?.let { writeBool(4, it) }
                     value.coachingAbout?.let { writeString(5, it) }
+                    value.coachCity?.let { writeString(6, it) }
+                    value.coachGym?.let { writeString(7, it) }
+                    value.plansOnly?.let { writeBool(8, it) }
+                    value.homeVisits?.let { writeBool(9, it) }
+                    value.privateTrainer?.let { writeBool(10, it) }
                 },
                 read = { input ->
-                    var name: String? = null
-                    var open: Boolean? = null
-                    var offers: Boolean? = null
-                    var about: String? = null
+                    var request = UpdatePublicProfileRequest()
                     input.forEachField { tag ->
                         when (tag) {
-                            (1 shl 3 or 2) -> name = input.readString()
-                            (2 shl 3 or 0) -> open = input.readBool()
-                            (4 shl 3 or 0) -> offers = input.readBool()
-                            (5 shl 3 or 2) -> about = input.readString()
+                            (1 shl 3 or 2) -> request = request.copy(displayName = input.readString())
+                            (2 shl 3 or 0) -> request = request.copy(isOpen = input.readBool())
+                            (4 shl 3 or 0) -> request = request.copy(offersCoaching = input.readBool())
+                            (5 shl 3 or 2) -> request = request.copy(coachingAbout = input.readString())
+                            (6 shl 3 or 2) -> request = request.copy(coachCity = input.readString())
+                            (7 shl 3 or 2) -> request = request.copy(coachGym = input.readString())
+                            (8 shl 3 or 0) -> request = request.copy(plansOnly = input.readBool())
+                            (9 shl 3 or 0) -> request = request.copy(homeVisits = input.readBool())
+                            (10 shl 3 or 0) -> request = request.copy(privateTrainer = input.readBool())
                             else -> input.skipField(tag)
                         }
                     }
-                    UpdatePublicProfileRequest(name, open, offers, about)
+                    request
                 },
             ),
             ProfileMarshaller,
@@ -275,6 +291,11 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
         if (value.username.isNotEmpty()) output.writeString(7, value.username)
         if (value.offersCoaching) output.writeBool(8, true)
         if (value.coachingAbout.isNotEmpty()) output.writeString(9, value.coachingAbout)
+        if (value.coachCity.isNotEmpty()) output.writeString(10, value.coachCity)
+        if (value.coachGym.isNotEmpty()) output.writeString(11, value.coachGym)
+        if (value.plansOnly) output.writeBool(12, true)
+        if (value.homeVisits) output.writeBool(13, true)
+        if (value.privateTrainer) output.writeBool(14, true)
         output.flush()
         return buffer.toByteArray()
     }
@@ -292,6 +313,11 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
         var username = ""
         var offersCoaching = false
         var coachingAbout = ""
+        var coachCity = ""
+        var coachGym = ""
+        var plansOnly = false
+        var homeVisits = false
+        var privateTrainer = false
         input.forEachField { tag ->
             when (tag) {
                 (1 shl 3 or 2) -> userId = input.readString()
@@ -303,6 +329,11 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
                 (7 shl 3 or 2) -> username = input.readString()
                 (8 shl 3 or 0) -> offersCoaching = input.readBool()
                 (9 shl 3 or 2) -> coachingAbout = input.readString()
+                (10 shl 3 or 2) -> coachCity = input.readString()
+                (11 shl 3 or 2) -> coachGym = input.readString()
+                (12 shl 3 or 0) -> plansOnly = input.readBool()
+                (13 shl 3 or 0) -> homeVisits = input.readBool()
+                (14 shl 3 or 0) -> privateTrainer = input.readBool()
                 else -> input.skipField(tag)
             }
         }
@@ -316,6 +347,11 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
             username = username,
             offersCoaching = offersCoaching,
             coachingAbout = coachingAbout,
+            coachCity = coachCity,
+            coachGym = coachGym,
+            plansOnly = plansOnly,
+            homeVisits = homeVisits,
+            privateTrainer = privateTrainer,
         )
     }
 }

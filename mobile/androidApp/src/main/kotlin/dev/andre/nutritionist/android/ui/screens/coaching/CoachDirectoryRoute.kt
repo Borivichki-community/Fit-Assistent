@@ -1,5 +1,13 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import dev.andre.nutritionist.android.ui.components.CircleIconButton
+import dev.andre.nutritionist.domain.model.CoachWork
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -70,12 +78,37 @@ fun CoachDirectoryScreen(
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            FitScreenHeader(title = stringResource(R.string.coach_directory_title), onBackClick = onBackClick)
+            FitScreenHeader(
+                title = stringResource(R.string.coach_directory_title),
+                onBackClick = onBackClick,
+                action = {
+                    CircleIconButton(
+                        icon = FitIcons.Search,
+                        contentDescription = stringResource(R.string.coach_search_open),
+                        onClick = { onEvent(CoachDirectoryEvent.Ui.SearchToggled) },
+                        modifier = Modifier.testTag("coach_search_open"),
+                    )
+                },
+            )
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("coach_directory"),
                 contentPadding = PaddingValues(Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
+                if (state.isSearchOpen) {
+                    item { CoachSearchPanel(state.draft, onEvent) }
+                }
+                state.filterLabel?.let { label ->
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                            TextButton(
+                                onClick = { onEvent(CoachDirectoryEvent.Ui.SearchCleared) },
+                                modifier = Modifier.testTag("coach_search_reset"),
+                            ) { Text(stringResource(R.string.coach_search_reset)) }
+                        }
+                    }
+                }
                 items(state.coaches, key = { it.id.raw }) { coach -> CoachItem(coach) { onOpenCoach(coach.id) } }
                 state.message?.let { message ->
                     item { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -99,6 +132,52 @@ fun CoachDirectoryScreen(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CoachSearchPanel(draft: CoachWork, onEvent: (CoachDirectoryEvent.Ui) -> Unit) {
+    fun change(next: CoachWork) = onEvent(CoachDirectoryEvent.Ui.DraftChanged(next))
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        OutlinedTextField(
+            value = draft.city,
+            onValueChange = { change(draft.copy(city = it)) },
+            label = { Text(stringResource(R.string.coach_work_city)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("coach_search_city"),
+        )
+        OutlinedTextField(
+            value = draft.gym,
+            onValueChange = { change(draft.copy(gym = it)) },
+            label = { Text(stringResource(R.string.coach_work_gym)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().testTag("coach_search_gym"),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            FilterChip(
+                selected = draft.plansOnly,
+                onClick = { change(draft.copy(plansOnly = !draft.plansOnly)) },
+                label = { Text(stringResource(R.string.coach_search_plans_only)) },
+                modifier = Modifier.testTag("coach_search_plans"),
+            )
+            FilterChip(
+                selected = draft.homeVisits,
+                onClick = { change(draft.copy(homeVisits = !draft.homeVisits)) },
+                label = { Text(stringResource(R.string.coach_search_home_visits)) },
+                modifier = Modifier.testTag("coach_search_home"),
+            )
+            FilterChip(
+                selected = draft.privateTrainer,
+                onClick = { change(draft.copy(privateTrainer = !draft.privateTrainer)) },
+                label = { Text(stringResource(R.string.coach_search_private)) },
+                modifier = Modifier.testTag("coach_search_private"),
+            )
+        }
+        Button(
+            onClick = { onEvent(CoachDirectoryEvent.Ui.SearchClicked) },
+            modifier = Modifier.fillMaxWidth().testTag("coach_search_apply"),
+        ) { Text(stringResource(R.string.coach_search_apply)) }
     }
 }
 
@@ -132,6 +211,9 @@ private fun CoachItem(coach: CoachListItemUi, onClick: () -> Unit) {
                     style = MaterialTheme.typography.labelMedium,
                     color = FitThemeTokens.colors.emeraldAccent,
                 )
+                coach.workLabel?.let {
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                }
                 coach.about?.let {
                     Text(
                         it,
