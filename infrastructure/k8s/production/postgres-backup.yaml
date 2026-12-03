@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: budget-nutritionist
+spec:
+  schedule: "15 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+          containers:
+            - name: backup
+              image: postgres:17-alpine
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  set -o pipefail
+                  umask 077
+                  destination="/backup/postgres-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+                  stage=$(mktemp /backup/.postgres.XXXXXX)
+                  trap 'rm -f "$stage"' EXIT
+                  pg_dumpall --no-role-passwords | gzip -c > "$stage"
+                  gzip -t "$stage"
+                  mv "$stage" "$destination"
+                  ls -1t /backup/postgres-*.sql.gz | tail -n +8 | while IFS= read -r old; do
+                    rm -f -- "$old"
+                  done
+              env:
+                - {name: PGHOST, value: postgres}
+                - name: PGUSER
+                  valueFrom: {secretKeyRef: {name: postgres-secret, key: POSTGRES_USER}}
+                - name: PGPASSWORD
+                  valueFrom: {secretKeyRef: {name: postgres-secret, key: POSTGRES_PASSWORD}}
+              resources:
+                requests: {memory: 32Mi, cpu: 50m}
+                limits: {memory: 256Mi, cpu: 500m}
+              volumeMounts:
+                - {name: backup, mountPath: /backup}
+          volumes:
+            - name: backup
+              hostPath: {path: /var/backups/fitassistant/postgres, type: Directory}

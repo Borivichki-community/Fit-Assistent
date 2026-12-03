@@ -25,10 +25,11 @@ object GrpcClientFactory {
         host: String,
         port: Int,
         unifiedInterceptor: UnifiedGrpcClientInterceptor,
+        tls: Boolean = false,
     ): ManagedChannel {
         return ManagedChannelBuilder
             .forAddress(host, port)
-            .usePlaintext()
+            .apply { if (!tls) usePlaintext() }
             .intercept(unifiedInterceptor)
             .build()
     }

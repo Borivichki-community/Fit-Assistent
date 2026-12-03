@@ -62,7 +62,12 @@ import dev.andre.nutritionist.android.media.AndroidPendingPhotoStore
 import dev.andre.nutritionist.domain.repository.PendingPhotoStore
 
 val authModule = module {
-    single { AuthConfig.forHost(BuildConfig.DEV_BACKEND_HOST) }
+    single {
+        when (BuildConfig.BUILD_TYPE) {
+            "release" -> AuthConfig.forRealm("https://auth.fit-assistent.ru/realms/FitAssistant")
+            else -> AuthConfig.forHost(BuildConfig.DEV_BACKEND_HOST)
+        }
+    }
     single {
         val appAuthConfig = AppAuthConfiguration.Builder()
             .setConnectionBuilder(AppAuthConnectionBuilder)
@@ -158,5 +163,15 @@ val settingsModule = module {
 }
 
 val androidAppModule = module {
-    includes(androidLocalDataModule, authModule, androidRemoteDataModule(BuildConfig.DEV_BACKEND_HOST), workModule, settingsModule)
+    val grpcPort = when (BuildConfig.BUILD_TYPE) {
+        "release" -> 443
+        else -> 9090
+    }
+    includes(
+        androidLocalDataModule,
+        authModule,
+        androidRemoteDataModule(BuildConfig.DEV_BACKEND_HOST, grpcPort, tls = BuildConfig.BUILD_TYPE == "release"),
+        workModule,
+        settingsModule,
+    )
 }

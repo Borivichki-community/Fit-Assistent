@@ -26,9 +26,11 @@ data class AuthConfig(
     private fun realmUrl(): String = discoveryUri.toString().removeSuffix("/.well-known/openid-configuration")
 
     companion object {
-        fun forHost(host: String): AuthConfig {
-            val realm = "http://$host:8080/realms/FitAssistant"
+        fun forHost(host: String): AuthConfig = forRealm("http://$host:8080/realms/FitAssistant")
+
+        fun forRealm(realm: String, redirect: String = DEFAULT_REDIRECT_URI): AuthConfig {
             return AuthConfig(
+                redirectUri = Uri.parse(redirect),
                 discoveryUri = Uri.parse("$realm/.well-known/openid-configuration"),
                 authEndpoint = Uri.parse("$realm/protocol/openid-connect/auth"),
                 tokenEndpoint = Uri.parse("$realm/protocol/openid-connect/token"),

@@ -4,7 +4,8 @@ on:
   push:
     # Рабочие ветки проверяются в pull request: сборка ещё и на push прогоняла бы те же тесты дважды.
     # Push в основные ветки проверяется, потому что в них вливают и без pull request.
-    branches: [ "master", "develop", "release/**" ]
+    branches: [ "develop", "release/**" ]
+  workflow_call:
   pull_request:
     # При PR в develop и main
     branches: [ "main", "master", "develop" ]
@@ -31,7 +32,7 @@ jobs:
       - name: Run buf breaking & failure verification [T-010]
         run: |
           chmod +x scripts/verify-buf-breaking.sh
-          TARGET_BRANCH="${{ github.base_ref || 'main' }}" ./scripts/verify-buf-breaking.sh
+          TARGET_BRANCH="${{ github.base_ref || 'master' }}" ./scripts/verify-buf-breaking.sh
 
   mobile-verify:
     name: Mobile & KMP (Tests & APK)
@@ -60,11 +61,11 @@ jobs:
             mkdir -p "$HOME/.android"
             echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
           fi
-      - name: Assemble Android Debug
+      - name: Assemble Android Debug and Release
         env:
           # Переменная репозитория: адрес сервера для телефона. Без неё APK смотрит на эмулятор.
           DEV_BACKEND_HOST: ${{ vars.DEV_BACKEND_HOST }}
-        run: ./gradlew :mobile:androidApp:assembleDebug -PDEV_BACKEND_HOST="${DEV_BACKEND_HOST:-10.0.2.2}" --no-daemon
+        run: ./gradlew :mobile:androidApp:assembleDebug :mobile:androidApp:assembleRelease -PDEV_BACKEND_HOST="${DEV_BACKEND_HOST:-10.0.2.2}" --no-daemon
       - name: Upload the debug APK
         uses: actions/upload-artifact@v4
         with:

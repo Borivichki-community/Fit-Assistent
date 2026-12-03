@@ -45,7 +45,7 @@ import dev.andre.nutritionist.data.remote.grpc.AuthorStatusGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.AndroidErrorReportGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.ErrorReportGrpcServiceClient
 
-fun androidRemoteDataModule(host: String) = module {
+fun androidRemoteDataModule(host: String, port: Int = 9090, tls: Boolean = false) = module {
     single<TraceContextHolder> { DefaultTraceContextHolder() }
     single { AuthCallCredentials(tokenProvider = get(), dispatchers = get()) }
     single { AuthClientInterceptor(credentials = get<AuthCallCredentials>()) }
@@ -65,8 +65,9 @@ fun androidRemoteDataModule(host: String) = module {
     single {
         GrpcClientFactory.createManagedChannel(
             host = host,
-            port = 9090,
+            port = port,
             unifiedInterceptor = get(),
+            tls = tls,
         )
     } bind io.grpc.Channel::class
     single<ProfileGrpcServiceClient> { AndroidProfileGrpcServiceClient(channel = get()) }

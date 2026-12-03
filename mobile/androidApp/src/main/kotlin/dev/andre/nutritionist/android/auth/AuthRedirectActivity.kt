@@ -3,13 +3,14 @@ package dev.andre.nutritionist.android.auth
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import dev.andre.nutritionist.android.BuildConfig
 import dev.andre.nutritionist.android.MainActivity
 
 class AuthRedirectActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val callback = intent.data
-        if (callback?.scheme == "com.budgetntr.fitassistant" && callback.host == "oauth2redirect") {
+        if (callback?.scheme == BuildConfig.AUTH_REDIRECT.substringBefore(':') && callback.host == "oauth2redirect") {
             startActivity(
                 Intent(this, MainActivity::class.java)
                     .setData(callback)

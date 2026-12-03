@@ -99,6 +99,7 @@ android {
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appAuthRedirectScheme"] = "com.budgetntr.fitassistant"
+        buildConfigField("String", "AUTH_REDIRECT", "\"com.budgetntr.fitassistant://oauth2redirect\"")
         buildConfigField("String", "CARD_LINK_DOMAIN", "\"${cardLinkDomain}\"")
         buildConfigField("boolean", "TRACER_ENABLED", isTracerConfigured.toString())
         // Зарезервированный адрес .invalid не существует: без домена https-ссылки не перехватываются.
@@ -117,7 +118,7 @@ android {
             buildConfigField("String", "DEV_BACKEND_HOST", "\"${host}\"")
         }
         release {
-            buildConfigField("String", "DEV_BACKEND_HOST", "\"10.0.2.2\"")
+            buildConfigField("String", "DEV_BACKEND_HOST", "\"api.fit-assistent.ru\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
