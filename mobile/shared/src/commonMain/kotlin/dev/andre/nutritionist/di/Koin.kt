@@ -377,6 +377,7 @@ val presentationModule: Module = module {
             socialRepository = get(),
             localCacheRepository = get(),
             buildDiaryReport = get(),
+            errorReports = getOrNull(),
         )
     }
     factory { SettingsUiStateMapper() }
@@ -738,7 +739,8 @@ val presentationModule: Module = module {
             cardMarks = getOrNull(),
         )
     }
-    factory { MealPlansUiStateMapper() }
+    // Платные планы появятся вместе с оплатой: в выпуске для магазина их выбрать нельзя.
+    factory { MealPlansUiStateMapper(paidAccessEnabled = false) }
     factory {
         MealPlansViewModel(
             update = get(),

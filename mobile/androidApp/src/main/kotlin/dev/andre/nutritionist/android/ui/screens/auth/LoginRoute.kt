@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.auth
 
+import dev.andre.nutritionist.android.BuildConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +53,7 @@ fun LoginRoute(
 
     LoginScreen(
         state = state,
+        showGoogle = BuildConfig.GOOGLE_LOGIN_ENABLED,
         onLoginClick = {
             viewModel.dispatch(AuthEvent.Ui.StartLogin(prompt = "login"))
         },
