@@ -176,7 +176,20 @@ class RecipeMenuService(
         return GeneratedMeal(
             type = mealType,
             title = fallbackTitle(candidate),
-            ingredients = listOf(MenuIngredient(candidate.id.raw, candidate.name, grams)),
+            ingredients =
+                listOf(
+                    MenuIngredient(
+                        candidate.id.raw,
+                        candidate.name,
+                        grams,
+                        TargetNutrition(
+                            calories = candidate.caloriesPer100g,
+                            proteinsGrams = candidate.proteinsPer100g,
+                            fatsGrams = candidate.fatsPer100g,
+                            carbsGrams = candidate.carbsPer100g,
+                        ),
+                    ),
+                ),
             nutrition =
                 TargetNutrition(
                     calories = candidate.caloriesPer100g * grams / 100.0,

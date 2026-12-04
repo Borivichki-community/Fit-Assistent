@@ -9,6 +9,8 @@ import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
 import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesResponse
+import com.budgetntr.proto.profile.v1.ListFollowingRequest
+import com.budgetntr.proto.profile.v1.ListFollowingResponse
 import com.budgetntr.proto.profile.v1.ProfileProto
 import com.budgetntr.proto.profile.v1.ProfileServiceGrpcKt
 import com.budgetntr.proto.profile.v1.PublicProfileProto
@@ -148,6 +150,23 @@ class ProfileGrpcService(
                     throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
                 }
             SearchPeopleResponse.newBuilder().addAllProfiles(found.map { it.toProto() }).build()
+        }
+    }
+
+    override suspend fun listFollowing(request: ListFollowingRequest): ListFollowingResponse {
+        val caller = requireCaller()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            val page =
+                try {
+                    publicProfileService.following(caller, request.pageSize, request.pageToken)
+                } catch (invalid: IllegalArgumentException) {
+                    throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+                }
+            ListFollowingResponse
+                .newBuilder()
+                .addAllProfiles(page.coaches.map { it.toProto() })
+                .setNextPageToken(page.nextPageToken)
+                .build()
         }
     }
 

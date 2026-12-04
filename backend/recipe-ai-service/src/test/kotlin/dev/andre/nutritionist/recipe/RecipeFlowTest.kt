@@ -233,6 +233,14 @@ class RecipeFlowTest {
             assertEquals(1, response.mealsCount)
             assertEquals("Отварной рис", response.mealsList[0].title)
             assertEquals(150.0 * 200.0 / 100.0, response.mealsList[0].nutrition.calories)
+            // Без КБЖУ ингредиента сохранённый из ответа рецепт был бы пустым.
+            assertEquals(
+                200.0,
+                response.mealsList[0]
+                    .ingredientsList
+                    .single()
+                    .nutritionPer100G.calories,
+            )
             assertTrue(response.cookingInstructions.isNotBlank())
             runBlocking { rpc.generateMealPlan(request.toBuilder().setUserNote("Без лактозы").build()) }
             assertEquals(2, cacheKeys.distinct().size)

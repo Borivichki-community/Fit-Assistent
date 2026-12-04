@@ -9,6 +9,7 @@ import dev.andre.nutritionist.profile.persistence.entity.ProfileAvatarEntity
 import dev.andre.nutritionist.profile.persistence.repository.AuthorFollowJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.ProfileAvatarJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.PublicProfileJpaRepository
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -163,6 +164,22 @@ class PublicProfileService(
 
     /** Имя, равное адресу (вход через Google), не хранится: профиль виден другим людям. */
     private fun loginName(raw: String): String? = raw.trim().lowercase().takeIf(USERNAME::matches)
+
+    /** Авторы, на которых подписан [caller], новые подписки первыми. Метка страницы — число уже показанных. */
+    @Transactional(readOnly = true)
+    fun following(
+        caller: UserId,
+        pageSize: Int,
+        pageToken: String,
+    ): CoachPage {
+        val size = if (pageSize <= 0) DEFAULT_PAGE else pageSize.coerceAtMost(MAX_PAGE)
+        val shown = if (pageToken.isBlank()) 0 else pageToken.toIntOrNull()
+        require(shown != null && shown >= 0 && shown % size == 0) { "Invalid page_token" }
+        // Лишняя запись показывает, есть ли следующая страница.
+        val found = follows.following(caller.raw, PageRequest.of(shown / size, size))
+        val hasMore = found.size == size && follows.following(caller.raw, PageRequest.of(shown + size, 1)).isNotEmpty()
+        return CoachPage(find(found.map(::UserId), caller), if (hasMore) (shown + size).toString() else "")
+    }
 
     /** Отписаться можно всегда, подписаться — только на открытый профиль. */
     @Transactional

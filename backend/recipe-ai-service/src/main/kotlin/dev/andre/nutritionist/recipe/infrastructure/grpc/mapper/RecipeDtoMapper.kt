@@ -66,13 +66,16 @@ fun TargetNutrition.toProto(): ProtoTargetNutrition =
         .setCarbsGrams(carbsGrams)
         .build()
 
-fun MenuIngredient.toProto(): ProtoMenuIngredient =
-    ProtoMenuIngredient
-        .newBuilder()
-        .setProductId(productId)
-        .setName(name)
-        .setGrams(grams)
-        .build()
+fun MenuIngredient.toProto(): ProtoMenuIngredient {
+    val builder =
+        ProtoMenuIngredient
+            .newBuilder()
+            .setProductId(productId)
+            .setName(name)
+            .setGrams(grams)
+    per100g?.let { builder.setNutritionPer100G(it.toProto()) }
+    return builder.build()
+}
 
 fun GeneratedMeal.toProto(): ProtoGeneratedMeal =
     ProtoGeneratedMeal
