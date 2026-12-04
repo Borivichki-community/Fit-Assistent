@@ -1,5 +1,9 @@
 package dev.andre.nutritionist.android
 
+import androidx.navigation.compose.currentBackStackEntryAsState
+import dev.andre.nutritionist.android.ui.components.LegalGateDialog
+import dev.andre.nutritionist.presentation.legal.LegalEvent
+import dev.andre.nutritionist.presentation.legal.LegalViewModel
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -58,6 +62,7 @@ class MainActivity : ComponentActivity() {
     private val photoLoader: PhotoLoader by inject()
     private val pendingCardLinks: PendingCardLinks by inject()
     private val socialRepository: SocialRepository by inject()
+    private val legalViewModel: LegalViewModel by viewModel()
     private var contactsRegistered = false // mutable by design: один раз за запуск экрана
     private var openNotificationsRequested by mutableStateOf(false)
     private var openInboxRequested by mutableStateOf(false)
@@ -133,7 +138,31 @@ class MainActivity : ComponentActivity() {
                         if (settings.showsFestiveDecor()) SnowfallOverlay(festive)
                     }
 
-                    if (AppTelemetry.isConfigured && !settings.telemetryAsked) {
+                    val signedIn by authRepository.observeAuthState()
+                        .collectAsState(initial = authRepository.isAuthenticated())
+                    val entry by navController.currentBackStackEntryAsState()
+                    val route = entry?.destination?.route
+                    LaunchedEffect(signedIn, route) {
+                        val userId = authRepository.getUserId()
+                        legalViewModel.dispatch(
+                            if (signedIn && userId != null) {
+                                LegalEvent.Ui.SessionOpened(userId)
+                            } else {
+                                LegalEvent.Ui.SessionClosed
+                            },
+                        )
+                    }
+                    val legal by legalViewModel.state.collectAsState()
+                    val isSigningIn = route == AppDestination.Auth.route || route == AppDestination.SignUp.route
+
+                    // Окна по очереди: сначала согласие, без него приложением не пользуются.
+                    if (signedIn && legal.isRequired && !isSigningIn) {
+                        LegalGateDialog(
+                            state = legal,
+                            onEvent = legalViewModel::dispatch,
+                            onLogout = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
+                        )
+                    } else if (AppTelemetry.isConfigured && !settings.telemetryAsked) {
                         TelemetryChoiceDialog(onChosen = ::chooseTelemetry)
                     }
                 }

@@ -1,5 +1,9 @@
 package dev.andre.nutritionist.android.ui.screens.auth
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.andre.nutritionist.presentation.legal.LegalEvent
+import dev.andre.nutritionist.presentation.legal.LegalViewModel
 import dev.andre.nutritionist.android.BuildConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,8 +26,10 @@ fun SignUpRoute(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AuthViewModel = koinViewModel(),
+    legalViewModel: LegalViewModel = koinViewModel(),
 ) {
     val context = LocalContext.current
+    val legal by legalViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel.news) {
         // Канал новостей общий для экранов и отдаёт каждую одному подписчику: перейдя дальше, этот экран
@@ -50,11 +56,15 @@ fun SignUpRoute(
 
     SignUpScreen(
         showGoogle = BuildConfig.GOOGLE_LOGIN_ENABLED,
+        legal = legal,
+        onLegalEvent = legalViewModel::dispatch,
         onRegisterKeycloakClick = {
+            legalViewModel.dispatch(LegalEvent.Ui.SignUpAccepted)
             viewModel.dispatch(AuthEvent.Ui.StartLogin(prompt = "create"))
         },
         onNavigateBack = onNavigateBack,
         onGoogleSignUpClick = {
+            legalViewModel.dispatch(LegalEvent.Ui.SignUpAccepted)
             viewModel.dispatch(AuthEvent.Ui.StartLogin(idpHint = "google", prompt = "login"))
         },
         modifier = modifier,

@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.publications
 
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +60,7 @@ fun AuthorScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** Предложение тренера под карточкой автора; у него своё состояние. */
     coachOffer: @Composable () -> Unit = {},
+    onReportClick: (String) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -83,6 +85,21 @@ fun AuthorScreen(
                     ) {
                         item { AuthorCard(content, onEvent) }
                         item { coachOffer() }
+                        content.blockLabel?.let { blockLabel ->
+                            item {
+                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                                    TextButton(
+                                        onClick = { onReportClick(content.name) },
+                                        modifier = Modifier.testTag("author_report"),
+                                    ) { Text(stringResource(R.string.author_report)) }
+                                    TextButton(
+                                        onClick = { onEvent(AuthorPageEvent.Ui.BlockClicked) },
+                                        enabled = content.isBlockEnabled,
+                                        modifier = Modifier.testTag("author_block"),
+                                    ) { Text(blockLabel, color = MaterialTheme.colorScheme.error) }
+                                }
+                            }
+                        }
                         publications(
                             title = R.string.publications_recipes,
                             items = content.recipes,

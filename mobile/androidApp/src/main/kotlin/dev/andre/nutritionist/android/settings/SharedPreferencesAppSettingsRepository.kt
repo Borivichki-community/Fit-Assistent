@@ -58,6 +58,10 @@ class SharedPreferencesAppSettingsRepository(
             festiveEffectsEnabled = preferences.getBoolean(KEY_FESTIVE, defaults.festiveEffectsEnabled),
             telemetryEnabled = preferences.getBoolean(KEY_TELEMETRY, defaults.telemetryEnabled),
             telemetryAsked = preferences.getBoolean(KEY_TELEMETRY_ASKED, false),
+            acceptedLegal = readPairs(KEY_LEGAL_ACCEPTED),
+            pendingLegal = readPairs(KEY_LEGAL_PENDING),
+            signUpLegal = preferences.getString(KEY_LEGAL_SIGN_UP, null),
+            blockedUsers = preferences.getStringSet(KEY_BLOCKED, null).orEmpty().toSet(),
             announcedNotificationKeys = preferences.getStringSet(KEY_ANNOUNCED, null).orEmpty().toSet(),
             notificationPermissionAsked = preferences.getBoolean(KEY_PERMISSION_ASKED, false),
             profileVisibility = preferences.getString(KEY_VISIBILITY_USER, null)?.let { userId ->
@@ -77,6 +81,12 @@ class SharedPreferencesAppSettingsRepository(
         )
     }
 
+    private fun readPairs(key: String): Map<String, String> = preferences.getStringSet(key, null).orEmpty()
+        .associate { it.substringBeforeLast(SEEN_SEPARATOR) to it.substringAfterLast(SEEN_SEPARATOR) }
+
+    private fun Map<String, String>.asPairs(): Set<String> =
+        map { (key, value) -> "$key$SEEN_SEPARATOR$value" }.toSet()
+
     private fun write(settings: AppSettings) {
         preferences.edit()
             .putString(KEY_SHOWN_PLANS, settings.shownMealPlanIds.joinToString(PLAN_SEPARATOR) { it.raw })
@@ -88,6 +98,10 @@ class SharedPreferencesAppSettingsRepository(
             .putBoolean(KEY_FESTIVE, settings.festiveEffectsEnabled)
             .putBoolean(KEY_TELEMETRY, settings.telemetryEnabled)
             .putBoolean(KEY_TELEMETRY_ASKED, settings.telemetryAsked)
+            .putStringSet(KEY_LEGAL_ACCEPTED, settings.acceptedLegal.asPairs())
+            .putStringSet(KEY_LEGAL_PENDING, settings.pendingLegal.asPairs())
+            .putString(KEY_LEGAL_SIGN_UP, settings.signUpLegal)
+            .putStringSet(KEY_BLOCKED, settings.blockedUsers)
             .putStringSet(KEY_ANNOUNCED, settings.announcedNotificationKeys)
             .putBoolean(KEY_PERMISSION_ASKED, settings.notificationPermissionAsked)
             .putStringSet(
@@ -116,6 +130,10 @@ class SharedPreferencesAppSettingsRepository(
         const val KEY_FESTIVE = "festive_effects"
         const val KEY_TELEMETRY = "telemetry_enabled"
         const val KEY_TELEMETRY_ASKED = "telemetry_asked"
+        const val KEY_LEGAL_ACCEPTED = "legal_accepted"
+        const val KEY_LEGAL_PENDING = "legal_pending"
+        const val KEY_LEGAL_SIGN_UP = "legal_sign_up"
+        const val KEY_BLOCKED = "blocked_users"
         const val KEY_ANNOUNCED = "announced_notifications"
         const val KEY_INBOX_SEEN = "inbox_seen_at"
         const val KEY_PERMISSION_ASKED = "notification_permission_asked"

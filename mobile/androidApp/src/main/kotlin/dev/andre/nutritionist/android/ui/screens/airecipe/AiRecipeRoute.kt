@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.airecipe
 
+import dev.andre.nutritionist.android.ui.dialogs.rememberProblemReporter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ fun AiRecipeRoute(mealType: MealType, dateEpochMs: Long, targetCalories: Int, on
     val vm: AiRecipeViewModel = koinViewModel { parametersOf(AiRecipeState(AiRecipePrompt(mealType, targetCalories, remainingNutrition = remainingNutrition, fitRemaining = !isPlan && planTarget == null, planPeriod = AiPlanPeriod.DAY.takeIf { isPlan }),dateEpochMs, planTarget = planTarget, planDays = planDays)) }
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val report = rememberProblemReporter(onMessage = { snackbar.showSnackbar(it) })
     BackHandler { vm.dispatch(AiRecipeEvent.Ui.BackClicked) }
     LaunchedEffect(vm) { vm.dispatch(AiRecipeEvent.Ui.Opened) }
     LaunchedEffect(vm) {
@@ -30,7 +32,7 @@ fun AiRecipeRoute(mealType: MealType, dateEpochMs: Long, targetCalories: Int, on
         }
     }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-        AiRecipeScreen(state,vm::dispatch)
+        AiRecipeScreen(state, onReport = { report("ai: $mealType $dateEpochMs") }, onEvent = vm::dispatch)
         SnackbarHost(snackbar, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
     }
 }

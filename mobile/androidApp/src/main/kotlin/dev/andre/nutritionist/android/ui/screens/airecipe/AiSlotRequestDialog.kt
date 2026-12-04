@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.airecipe
 
+import androidx.compose.ui.res.stringResource
+import dev.andre.nutritionist.android.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ internal fun AiSlotRequestDialog(sheet: AiRecipeUiState.SlotSheet, onEvent: (Ui)
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth().testTag("ai_slot_note"),
                 )
+                Text(stringResource(R.string.ai_privacy_hint), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
                     value = sheet.calories,
                     onValueChange = { onEvent(Ui.SlotCaloriesChanged(it)) },

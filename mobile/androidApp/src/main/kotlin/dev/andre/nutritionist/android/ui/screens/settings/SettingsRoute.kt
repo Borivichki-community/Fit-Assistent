@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.settings
 
+import dev.andre.nutritionist.android.ui.dialogs.rememberProblemReporter
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -40,6 +41,7 @@ fun SettingsRoute(
     onBackClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onEditSurvey: () -> Unit = {},
+    onOpenBlocked: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
     authRepository: AuthRepository = koinInject(),
     authConfig: AuthConfig = koinInject(),
@@ -114,8 +116,13 @@ fun SettingsRoute(
         }
     }
 
+    val feedbackSubject = stringResource(R.string.settings_feedback)
+    val reportProblem = rememberProblemReporter(onMessage = { snackbarHostState.showSnackbar(it) })
+
     SettingsScreen(
         state = state,
+        onOpenBlocked = onOpenBlocked,
+        onWriteUs = { reportProblem("feedback: $feedbackSubject") },
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,
         onManageSessionsClick = {

@@ -11,9 +11,9 @@ object ProfileValidator {
     private const val MIN_NAME_LENGTH = 2
     private val HEIGHT_RANGE = 50..300
     private val WEIGHT_RANGE = 20.0..500.0
-    private val AGE_RANGE = 14..120
+    private val AGE_RANGE = 18..120
     private val BUDGET_RANGE = 1.0..1_000_000.0
-    private val CALORIES_RANGE = 500..10_000
+    private val CALORIES_RANGE = 1_200..10_000
 
     fun validateName(raw: String): FieldValidationError? {
         if (raw.isBlank()) {

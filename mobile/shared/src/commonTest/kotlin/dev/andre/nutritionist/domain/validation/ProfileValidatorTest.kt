@@ -113,7 +113,7 @@ class ProfileValidatorTest {
     }
 
     // =========================================================================
-    // Валидация возраста (validateAge: 14 .. 120 лет)
+    // Валидация возраста (validateAge: 18 .. 120 лет)
     // =========================================================================
 
     @Test
@@ -135,16 +135,16 @@ class ProfileValidatorTest {
     }
 
     @Test
-    fun `validateAge returns OutOfRange for 13 years or 121 years`() {
-        assertEquals(FieldValidationError.OutOfRange(min = 14, max = 120), ProfileValidator.validateAge("13"))
-        assertEquals(FieldValidationError.OutOfRange(min = 14, max = 120), ProfileValidator.validateAge("10"))
-        assertEquals(FieldValidationError.OutOfRange(min = 14, max = 120), ProfileValidator.validateAge("121"))
-        assertEquals(FieldValidationError.OutOfRange(min = 14, max = 120), ProfileValidator.validateAge("150"))
+    fun `validateAge returns OutOfRange for 17 years or 121 years`() {
+        assertEquals(FieldValidationError.OutOfRange(min = 18, max = 120), ProfileValidator.validateAge("17"))
+        assertEquals(FieldValidationError.OutOfRange(min = 18, max = 120), ProfileValidator.validateAge("10"))
+        assertEquals(FieldValidationError.OutOfRange(min = 18, max = 120), ProfileValidator.validateAge("121"))
+        assertEquals(FieldValidationError.OutOfRange(min = 18, max = 120), ProfileValidator.validateAge("150"))
     }
 
     @Test
     fun `validateAge returns null for boundary and valid ages`() {
-        assertNull(ProfileValidator.validateAge("14"))
+        assertNull(ProfileValidator.validateAge("18"))
         assertNull(ProfileValidator.validateAge("25"))
         assertNull(ProfileValidator.validateAge("120"))
     }
@@ -188,7 +188,7 @@ class ProfileValidatorTest {
     }
 
     // =========================================================================
-    // Валидация калорий (validateDailyCalories: 500 .. 10_000)
+    // Валидация калорий (validateDailyCalories: 1200 .. 10_000)
     // =========================================================================
 
     @Test
@@ -200,16 +200,16 @@ class ProfileValidatorTest {
     }
 
     @Test
-    fun `validateDailyCalories returns OutOfRange for below 500 or above 10000`() {
-        assertEquals(FieldValidationError.OutOfRange(min = 500, max = 10000), ProfileValidator.validateDailyCalories("300"))
-        assertEquals(FieldValidationError.OutOfRange(min = 500, max = 10000), ProfileValidator.validateDailyCalories("499"))
-        assertEquals(FieldValidationError.OutOfRange(min = 500, max = 10000), ProfileValidator.validateDailyCalories("10001"))
-        assertEquals(FieldValidationError.OutOfRange(min = 500, max = 10000), ProfileValidator.validateDailyCalories("12000"))
+    fun `validateDailyCalories returns OutOfRange for below 1200 or above 10000`() {
+        assertEquals(FieldValidationError.OutOfRange(min = 1200, max = 10000), ProfileValidator.validateDailyCalories("300"))
+        assertEquals(FieldValidationError.OutOfRange(min = 1200, max = 10000), ProfileValidator.validateDailyCalories("1199"))
+        assertEquals(FieldValidationError.OutOfRange(min = 1200, max = 10000), ProfileValidator.validateDailyCalories("10001"))
+        assertEquals(FieldValidationError.OutOfRange(min = 1200, max = 10000), ProfileValidator.validateDailyCalories("12000"))
     }
 
     @Test
     fun `validateDailyCalories returns null for boundary and valid values`() {
-        assertNull(ProfileValidator.validateDailyCalories("500"))
+        assertNull(ProfileValidator.validateDailyCalories("1200"))
         assertNull(ProfileValidator.validateDailyCalories("2200"))
         assertNull(ProfileValidator.validateDailyCalories("10000"))
     }
@@ -249,7 +249,7 @@ class ProfileValidatorTest {
             lastName = "Codintsev",
             heightCm = "350", // out of range (> 300)
             weightKg = "15.0", // out of range (< 20.0)
-            age = "12", // out of range (< 14)
+            age = "12", // out of range (< 18)
             weeklyBudget = "-100", // negative
         )
 
@@ -259,7 +259,7 @@ class ProfileValidatorTest {
         assertEquals(FieldValidationError.TooShort(minLength = 2), result.nameError)
         assertEquals(FieldValidationError.OutOfRange(min = 50, max = 300), result.heightError)
         assertEquals(FieldValidationError.OutOfRange(min = 20.0, max = 500.0), result.weightError)
-        assertEquals(FieldValidationError.OutOfRange(min = 14, max = 120), result.ageError)
+        assertEquals(FieldValidationError.OutOfRange(min = 18, max = 120), result.ageError)
         assertEquals(FieldValidationError.NegativeOrZero, result.budgetError)
     }
 

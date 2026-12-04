@@ -12,12 +12,14 @@ import dev.andre.nutritionist.domain.model.PhotoRef
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.ProfileRepository
+import dev.andre.nutritionist.domain.repository.SafetyRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.domain.usecase.CopyFromAuthorUseCase
 import dev.andre.nutritionist.domain.usecase.GetPublicationsUseCase
 import dev.andre.nutritionist.domain.usecase.Publications
 import dev.andre.nutritionist.presentation.formatters.AuthorNameFormatter
 import dev.andre.nutritionist.presentation.formatters.CountFormatter
+import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
@@ -27,6 +29,8 @@ data class AuthorPageState(
     val authorId: UserId = UserId(""),
     val isOwnPage: Boolean = false,
     val isFollowBusy: Boolean = false,
+    val isBlocked: Boolean = false,
+    val isBlockBusy: Boolean = false,
     val copying: PublicationRef? = null,
     val content: Content = Content.Loading,
 ) {
@@ -42,11 +46,18 @@ sealed interface AuthorPageEvent {
         data class Load(val authorId: UserId, val currentUserId: UserId?) : Ui
         data object Retry : Ui
         data object FollowClicked : Ui
+        data object BlockClicked : Ui
         data class CopyClicked(val ref: PublicationRef) : Ui
     }
 
     sealed interface Internal : AuthorPageEvent {
-        data class Loaded(val profile: PublicProfile, val publications: Publications) : Internal
+        data class Loaded(
+            val profile: PublicProfile,
+            val publications: Publications,
+            val isBlocked: Boolean = false,
+        ) : Internal
+        data class BlockChanged(val isBlocked: Boolean) : Internal
+        data class BlockFailed(val error: Throwable) : Internal
         data object LoadFailed : Internal
         data class FollowChanged(val profile: PublicProfile) : Internal
         data object FollowFailed : Internal
@@ -58,6 +69,7 @@ sealed interface AuthorPageEvent {
 sealed interface AuthorPageCommand {
     data class Load(val authorId: UserId) : AuthorPageCommand
     data class SetFollow(val authorId: UserId, val follow: Boolean) : AuthorPageCommand
+    data class SetBlocked(val authorId: UserId, val blocked: Boolean) : AuthorPageCommand
     data class Copy(val authorId: UserId, val ref: PublicationRef, val publications: Publications) : AuthorPageCommand
 }
 
@@ -105,8 +117,32 @@ class AuthorPageUpdate : DslUpdate<AuthorPageState, AuthorPageEvent, AuthorPageC
                 commands(AuthorPageCommand.Copy(state.authorId, event.ref, success.publications))
             }
 
+            AuthorPageEvent.Ui.BlockClicked -> {
+                if (success == null || state.isOwnPage || state.isBlockBusy) return
+                state { copy(isBlockBusy = true) }
+                commands(AuthorPageCommand.SetBlocked(state.authorId, !state.isBlocked))
+            }
+
             is AuthorPageEvent.Internal.Loaded -> state {
-                copy(content = AuthorPageState.Content.Success(event.profile, event.publications))
+                copy(
+                    content = AuthorPageState.Content.Success(event.profile, event.publications),
+                    isBlocked = event.isBlocked,
+                )
+            }
+
+            is AuthorPageEvent.Internal.BlockChanged -> {
+                state { copy(isBlockBusy = false, isBlocked = event.isBlocked) }
+                news(
+                    AuthorPageNews.ShowMessage(
+                        if (event.isBlocked) "Пользователь заблокирован" else "Пользователь разблокирован",
+                    ),
+                )
+                if (!event.isBlocked) commands(AuthorPageCommand.Load(state.authorId))
+            }
+
+            is AuthorPageEvent.Internal.BlockFailed -> {
+                state { copy(isBlockBusy = false) }
+                news(AuthorPageNews.ShowMessage(ErrorMessageFormatter.format(event.error, "Не удалось изменить список")))
             }
 
             AuthorPageEvent.Internal.LoadFailed -> state { copy(content = AuthorPageState.Content.Error) }
@@ -154,6 +190,7 @@ class AuthorPageCommandsFlowHandler(
     private val copyFromAuthor: CopyFromAuthorUseCase,
     private val profileRepository: ProfileRepository,
     private val userIdProvider: UserIdProvider,
+    private val safety: SafetyRepository? = null,
 ) : CommandsFlowHandler<AuthorPageCommand, AuthorPageEvent> {
 
     override fun handle(commands: Flow<AuthorPageCommand>): Flow<AuthorPageEvent> = flow {
@@ -169,6 +206,18 @@ class AuthorPageCommandsFlowHandler(
                 )
 
                 is AuthorPageCommand.Copy -> emit(copy(command))
+
+                is AuthorPageCommand.SetBlocked -> safety?.let { repository ->
+                    emit(
+                        repository.setUserBlocked(command.authorId, command.blocked).fold(
+                            onSuccess = { AuthorPageEvent.Internal.BlockChanged(command.authorId in it) },
+                            onFailure = {
+                                if (it is CancellationException) throw it
+                                AuthorPageEvent.Internal.BlockFailed(it)
+                            },
+                        ),
+                    )
+                }
             }
         }
     }
@@ -180,7 +229,8 @@ class AuthorPageCommandsFlowHandler(
         return if (profile == null || publications == null) {
             AuthorPageEvent.Internal.LoadFailed
         } else {
-            AuthorPageEvent.Internal.Loaded(profile, publications)
+            val isBlocked = safety?.savedBlockedUsers()?.contains(authorId) == true
+            AuthorPageEvent.Internal.Loaded(profile, publications, isBlocked)
         }
     }
 
@@ -224,6 +274,9 @@ data class AuthorPageUiState(val content: Content = Content.Loading) {
             val products: List<PublicationItemUiModel>,
             val avatar: PhotoRef? = null,
             val share: LinkShare? = null,
+            /** Null на своей странице: себя не блокируют и на себя не жалуются. */
+            val blockLabel: String? = null,
+            val isBlockEnabled: Boolean = false,
         ) : Content
 
         data class Error(val message: String) : Content
@@ -240,20 +293,29 @@ class AuthorPageUiStateMapper : UiStateMapper<AuthorPageState, AuthorPageUiState
                 AuthorPageUiState.Content.Success(
                     name = AuthorNameFormatter.format(profile.userId, profile.displayName),
                     followersLabel = CountFormatter.followers(profile.followersCount),
+                    blockLabel = when {
+                        state.isOwnPage -> null
+                        state.isBlocked -> "Разблокировать"
+                        else -> "Заблокировать"
+                    },
+                    isBlockEnabled = !state.isBlockBusy,
                     statusLabel = when {
                         state.isOwnPage -> "Так вашу страницу видят другие"
+                        state.isBlocked -> "Вы заблокировали пользователя: его рецепты и продукты не показываются"
                         !profile.isOpen -> "Автор закрыл профиль: подписка и копирование недоступны"
                         else -> null
                     },
                     followLabel = when {
-                        state.isOwnPage -> null
+                        state.isOwnPage || state.isBlocked -> null
                         profile.followedByMe -> "Отписаться"
                         else -> "Подписаться"
                     },
                     isFollowEnabled = !state.isFollowBusy && (profile.isOpen || profile.followedByMe),
-                    canCopy = !state.isOwnPage && profile.isOpen,
-                    recipes = c.publications.recipes.map { PublicationItemMapper.map(it, state.copying?.key) },
-                    products = c.publications.products.map { PublicationItemMapper.map(it, state.copying?.key) },
+                    canCopy = !state.isOwnPage && !state.isBlocked && profile.isOpen,
+                    recipes = c.publications.recipes.takeUnless { state.isBlocked }.orEmpty()
+                        .map { PublicationItemMapper.map(it, state.copying?.key) },
+                    products = c.publications.products.takeUnless { state.isBlocked }.orEmpty()
+                        .map { PublicationItemMapper.map(it, state.copying?.key) },
                     avatar = profile.avatarImageId?.let { PhotoRef(PhotoKind.AVATAR, it) },
                     share = LinkShare(
                         subject = AuthorNameFormatter.format(profile.userId, profile.displayName),
