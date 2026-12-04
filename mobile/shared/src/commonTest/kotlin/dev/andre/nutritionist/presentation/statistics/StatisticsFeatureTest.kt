@@ -21,7 +21,9 @@ import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.usecase.GetStatisticsUseCase
 import dev.andre.nutritionist.fake.FakeDiaryRepository
 import dev.andre.nutritionist.fake.TestCoroutineDispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -259,11 +261,26 @@ class StatisticsFeatureTest {
             flowOf(StatisticsCommand.Load(request), StatisticsCommand.CheckNotifications(userId)),
         ).toList()
 
-        assertEquals(1, events.filterIsInstance<StatisticsEvent.Internal.Loaded>().size)
+        // Сохранённое на устройстве и затем ответ сервера.
+        assertEquals(2, events.filterIsInstance<StatisticsEvent.Internal.Loaded>().size)
         assertEquals(
             true,
             events.filterIsInstance<StatisticsEvent.Internal.NotificationsChecked>().single().hasNotifications,
         )
+    }
+
+    @Test
+    fun `handler shows saved records while the server is still silent`() = runTest {
+        seedTwoWeeks()
+        diary.getRangeGate = CompletableDeferred()
+        val handler = StatisticsCommandsFlowHandler(getStatistics = useCase, hasNotifications = { false })
+        val request = StatisticsRequest(userId, StatisticsPeriod.WEEK, null)
+
+        val first = handler.handle(flowOf<StatisticsCommand>(StatisticsCommand.Load(request))).first()
+
+        val shown = assertIs<StatisticsEvent.Internal.Loaded>(first)
+        assertEquals(Money.fromRubles(900.0), shown.statistics.summary.totalSpent)
+        assertEquals(Money.fromRubles(1000.0), shown.statistics.previousSpent)
     }
 
     @Test
