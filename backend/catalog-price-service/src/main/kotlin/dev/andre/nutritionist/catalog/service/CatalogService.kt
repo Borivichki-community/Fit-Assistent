@@ -111,6 +111,7 @@ class CatalogService(
         isTrusted: Boolean = false,
         productId: UUID? = null,
         originId: UUID? = null,
+        pieceWeightGrams: BigDecimal? = null,
     ): ProductEntity {
         // Повтор запроса с тем же идентификатором не создаёт вторую карточку, а доводит первую до присланной.
         val existing = productId?.let { productRepository.findById(it).orElse(null) }
@@ -139,6 +140,7 @@ class CatalogService(
                 regionId = regionId,
                 tags = tags,
                 isTrusted = isTrusted,
+                pieceWeightGrams = pieceWeightGrams,
             )
         }
         // Недоступный или удалённый оригинал не мешает сохранить копию, просто без ссылки.
@@ -168,6 +170,7 @@ class CatalogService(
                 isVerified = false,
                 createdAt = Instant.now(),
                 tags = tags.toMutableSet(),
+                pieceWeightGrams = pieceWeightGrams?.takeIf { it.signum() > 0 },
             )
         applyPublicationRules(product, wasPublic = false, isAdmin = false, isTrusted = isTrusted)
         val saved = productRepository.saveAndFlush(product)
@@ -206,6 +209,7 @@ class CatalogService(
         regionId: UUID?,
         tags: Set<String>? = null,
         isTrusted: Boolean = false,
+        pieceWeightGrams: BigDecimal? = null,
     ): ProductEntity {
         val product = getProductWithPrices(productId)
         if (!isAdmin && product.authorId != callerUserId) {
@@ -228,6 +232,9 @@ class CatalogService(
         product.country = country?.trim()?.takeIf { it.isNotEmpty() }
         product.shelfLife = shelfLife?.trim()?.takeIf { it.isNotEmpty() }
         product.storageConditions = storageConditions?.trim()?.takeIf { it.isNotEmpty() }
+        if (pieceWeightGrams != null) {
+            product.pieceWeightGrams = pieceWeightGrams.takeIf { it.signum() > 0 }
+        }
         if (tags != null) {
             product.tags.retainAll(tags)
             product.tags.addAll(tags)
@@ -283,6 +290,7 @@ class CatalogService(
             product.country,
             product.shelfLife,
             product.storageConditions,
+            product.pieceWeightGrams?.rounded(),
             product.tags.toSortedSet().toList(),
         )
 

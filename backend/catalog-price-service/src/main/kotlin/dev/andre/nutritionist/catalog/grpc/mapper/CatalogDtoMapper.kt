@@ -60,6 +60,8 @@ fun ProductEntity.toProto(regionFilterId: UUID? = null): ProductItem {
             .setCopiesCount(copiesCount)
             .setOriginProductId(originProductId?.toString().orEmpty())
 
+    pieceWeightGrams?.let { builder.setPieceWeightGrams(it.toDouble()) }
+
     val filteredPrices =
         if (org.hibernate.Hibernate.isInitialized(prices)) {
             if (regionFilterId != null) {

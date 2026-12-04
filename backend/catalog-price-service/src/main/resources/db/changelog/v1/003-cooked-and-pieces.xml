@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Каталог показывает продукты в готовом виде. КБЖУ готовых продуктов: USDA FoodData Central, SR Legacy
+         (общественное достояние); кальмар — FatSecret; фарш домашний — среднее говяжьего и свиного.
+         Цена пересчитана на вес готового продукта, чтобы порция стоила столько же, сколько сырьё для неё. -->
+
+    <changeSet id="003-product-piece-weight" author="nutritionist">
+        <addColumn tableName="products">
+            <column name="piece_weight_grams" type="numeric(7, 2)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="003-cooked-products" author="nutritionist">
+        <sql>
+            UPDATE products SET name = 'Гречка отварная', calories_per_100g = 92.00, proteins_per_100g = 3.38, fats_per_100g = 0.62, carbs_per_100g = 19.94, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000001';
+            UPDATE products SET name = 'Овсяная каша на воде', calories_per_100g = 71.00, proteins_per_100g = 2.54, fats_per_100g = 1.52, carbs_per_100g = 12.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000002';
+            UPDATE products SET name = 'Рис круглозерный отварной', calories_per_100g = 130.00, proteins_per_100g = 2.36, fats_per_100g = 0.19, carbs_per_100g = 28.73, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000003';
+            UPDATE products SET name = 'Рис длиннозерный пропаренный отварной', calories_per_100g = 123.00, proteins_per_100g = 2.91, fats_per_100g = 0.37, carbs_per_100g = 26.05, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000004';
+            UPDATE products SET name = 'Перловка отварная', calories_per_100g = 123.00, proteins_per_100g = 2.26, fats_per_100g = 0.44, carbs_per_100g = 28.22, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000005';
+            UPDATE products SET name = 'Пшённая каша на воде', calories_per_100g = 119.00, proteins_per_100g = 3.51, fats_per_100g = 1.00, carbs_per_100g = 23.67, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000006';
+            UPDATE products SET name = 'Манная каша на воде', calories_per_100g = 53.00, proteins_per_100g = 1.82, fats_per_100g = 0.34, carbs_per_100g = 10.92, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000007';
+            UPDATE products SET name = 'Макароны перья отварные', calories_per_100g = 158.00, proteins_per_100g = 5.80, fats_per_100g = 0.93, carbs_per_100g = 30.86, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000008';
+            UPDATE products SET name = 'Спагетти отварные', calories_per_100g = 158.00, proteins_per_100g = 5.80, fats_per_100g = 0.93, carbs_per_100g = 30.86, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000009';
+            UPDATE products SET name = 'Булгур отварной', calories_per_100g = 83.00, proteins_per_100g = 3.08, fats_per_100g = 0.24, carbs_per_100g = 18.58, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000010';
+            UPDATE products SET name = 'Кускус приготовленный', calories_per_100g = 112.00, proteins_per_100g = 3.79, fats_per_100g = 0.16, carbs_per_100g = 23.22, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000011';
+            UPDATE products SET name = 'Киноа отварная', calories_per_100g = 120.00, proteins_per_100g = 4.40, fats_per_100g = 1.92, carbs_per_100g = 21.30, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000012';
+            UPDATE products SET name = 'Полба отварная', calories_per_100g = 127.00, proteins_per_100g = 5.50, fats_per_100g = 0.85, carbs_per_100g = 26.44, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000013';
+            UPDATE products SET name = 'Чечевица красная отварная', calories_per_100g = 116.00, proteins_per_100g = 9.02, fats_per_100g = 0.38, carbs_per_100g = 20.13, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000014';
+            UPDATE products SET name = 'Чечевица зеленая отварная', calories_per_100g = 116.00, proteins_per_100g = 9.02, fats_per_100g = 0.38, carbs_per_100g = 20.13, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000015';
+            UPDATE products SET name = 'Горох отварной', calories_per_100g = 118.00, proteins_per_100g = 8.34, fats_per_100g = 0.39, carbs_per_100g = 21.10, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000016';
+            UPDATE products SET name = 'Фасоль белая отварная', calories_per_100g = 139.00, proteins_per_100g = 9.73, fats_per_100g = 0.35, carbs_per_100g = 25.09, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000017';
+            UPDATE products SET name = 'Фасоль красная отварная', calories_per_100g = 127.00, proteins_per_100g = 8.67, fats_per_100g = 0.50, carbs_per_100g = 22.80, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000018';
+            UPDATE products SET name = 'Нут отварной', calories_per_100g = 164.00, proteins_per_100g = 8.86, fats_per_100g = 2.59, carbs_per_100g = 27.42, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000019';
+            UPDATE products SET name = 'Говядина (оковалок) отварная', calories_per_100g = 216.00, proteins_per_100g = 33.00, fats_per_100g = 8.20, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000047';
+            UPDATE products SET name = 'Говядина (лопатка) отварная', calories_per_100g = 283.00, proteins_per_100g = 29.10, fats_per_100g = 17.40, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000048';
+            UPDATE products SET name = 'Фарш говяжий приготовленный', calories_per_100g = 270.00, proteins_per_100g = 25.75, fats_per_100g = 17.82, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000049';
+            UPDATE products SET name = 'Свиная вырезка запечённая', calories_per_100g = 143.00, proteins_per_100g = 26.17, fats_per_100g = 3.51, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000050';
+            UPDATE products SET name = 'Свиной карбонад запечённый', calories_per_100g = 248.00, proteins_per_100g = 27.09, fats_per_100g = 14.65, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000051';
+            UPDATE products SET name = 'Фарш домашний приготовленный', calories_per_100g = 284.00, proteins_per_100g = 25.70, fats_per_100g = 19.30, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000052';
+            UPDATE products SET name = 'Баранина запечённая', calories_per_100g = 258.00, proteins_per_100g = 25.55, fats_per_100g = 16.48, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000053';
+            UPDATE products SET name = 'Печень говяжья тушёная', calories_per_100g = 191.00, proteins_per_100g = 29.08, fats_per_100g = 5.26, carbs_per_100g = 5.13, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000054';
+            UPDATE products SET name = 'Язык говяжий отварной', calories_per_100g = 284.00, proteins_per_100g = 19.29, fats_per_100g = 22.30, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000055';
+            UPDATE products SET name = 'Сердце говяжье отварное', calories_per_100g = 165.00, proteins_per_100g = 28.48, fats_per_100g = 4.73, carbs_per_100g = 0.15, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000056';
+            UPDATE products SET name = 'Куриная грудка отварная', calories_per_100g = 151.00, proteins_per_100g = 28.98, fats_per_100g = 3.03, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000057';
+            UPDATE products SET name = 'Куриное бедро отварное', calories_per_100g = 195.00, proteins_per_100g = 25.00, fats_per_100g = 9.80, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000058';
+            UPDATE products SET name = 'Куриная голень отварная', calories_per_100g = 169.00, proteins_per_100g = 27.50, fats_per_100g = 5.70, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000059';
+            UPDATE products SET name = 'Курица отварная с кожей', calories_per_100g = 219.00, proteins_per_100g = 24.68, fats_per_100g = 12.56, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000060';
+            UPDATE products SET name = 'Фарш куриный приготовленный', calories_per_100g = 189.00, proteins_per_100g = 23.28, fats_per_100g = 10.92, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000061';
+            UPDATE products SET name = 'Грудка индейки отварная', calories_per_100g = 135.00, proteins_per_100g = 30.10, fats_per_100g = 0.74, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000062';
+            UPDATE products SET name = 'Бедро индейки отварное', calories_per_100g = 187.00, proteins_per_100g = 28.57, fats_per_100g = 7.22, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000063';
+            UPDATE products SET name = 'Печень куриная отварная', calories_per_100g = 167.00, proteins_per_100g = 24.46, fats_per_100g = 6.51, carbs_per_100g = 0.87, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000064';
+            UPDATE products SET name = 'Яйцо куриное С0 вареное', calories_per_100g = 155.00, proteins_per_100g = 12.58, fats_per_100g = 10.61, carbs_per_100g = 1.12, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000065';
+            UPDATE products SET name = 'Яйцо куриное С1 вареное', calories_per_100g = 155.00, proteins_per_100g = 12.58, fats_per_100g = 10.61, carbs_per_100g = 1.12, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000066';
+            UPDATE products SET name = 'Минтай отварной', calories_per_100g = 111.00, proteins_per_100g = 23.48, fats_per_100g = 1.18, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000067';
+            UPDATE products SET name = 'Треска отварная', calories_per_100g = 105.00, proteins_per_100g = 22.83, fats_per_100g = 0.86, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000068';
+            UPDATE products SET name = 'Хек отварной', calories_per_100g = 116.00, proteins_per_100g = 23.48, fats_per_100g = 1.69, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000069';
+            UPDATE products SET name = 'Лосось приготовленный', calories_per_100g = 206.00, proteins_per_100g = 22.10, fats_per_100g = 12.35, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000070';
+            UPDATE products SET name = 'Форель приготовленная', calories_per_100g = 168.00, proteins_per_100g = 23.80, fats_per_100g = 7.38, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000071';
+            UPDATE products SET name = 'Горбуша отварная', calories_per_100g = 153.00, proteins_per_100g = 24.58, fats_per_100g = 5.28, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000072';
+            UPDATE products SET name = 'Скумбрия приготовленная', calories_per_100g = 262.00, proteins_per_100g = 23.85, fats_per_100g = 17.81, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000073';
+            UPDATE products SET name = 'Сельдь запечённая', calories_per_100g = 250.00, proteins_per_100g = 21.01, fats_per_100g = 17.79, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000074';
+            UPDATE products SET name = 'Кальмар отварной', calories_per_100g = 105.00, proteins_per_100g = 17.86, fats_per_100g = 1.58, carbs_per_100g = 3.53, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000076';
+            UPDATE products SET name = 'Креветки отварные', calories_per_100g = 119.00, proteins_per_100g = 22.78, fats_per_100g = 1.70, carbs_per_100g = 1.52, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000077';
+            UPDATE products SET name = 'Картофель отварной', calories_per_100g = 86.00, proteins_per_100g = 1.71, fats_per_100g = 0.10, carbs_per_100g = 20.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000078';
+            UPDATE products SET name = 'Брокколи отварная', calories_per_100g = 35.00, proteins_per_100g = 2.38, fats_per_100g = 0.41, carbs_per_100g = 7.18, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000082';
+            UPDATE products SET name = 'Цветная капуста отварная', calories_per_100g = 23.00, proteins_per_100g = 1.84, fats_per_100g = 0.45, carbs_per_100g = 4.11, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000083';
+            UPDATE products SET name = 'Свекла отварная', calories_per_100g = 44.00, proteins_per_100g = 1.68, fats_per_100g = 0.18, carbs_per_100g = 9.96, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000084';
+            UPDATE products SET name = 'Кабачок отварной', calories_per_100g = 15.00, proteins_per_100g = 1.14, fats_per_100g = 0.36, carbs_per_100g = 2.69, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000088';
+            UPDATE products SET name = 'Баклажан отварной', calories_per_100g = 35.00, proteins_per_100g = 0.83, fats_per_100g = 0.23, carbs_per_100g = 8.73, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000089';
+            UPDATE products SET name = 'Тыква отварная', calories_per_100g = 20.00, proteins_per_100g = 0.72, fats_per_100g = 0.07, carbs_per_100g = 4.90, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000091';
+            UPDATE products SET name = 'Миндаль очищенный', version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000107';
+            UPDATE products SET name = 'Фундук ядро', version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000108';
+            UPDATE products SET name = 'Арахис очищенный', version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000109';
+        </sql>
+    </changeSet>
+
+    <changeSet id="003-cooked-prices" author="nutritionist">
+        <sql>
+            UPDATE regional_prices SET price = ROUND(price / 3.40, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000001';
+            UPDATE regional_prices SET price = ROUND(price / 4.96, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000002';
+            UPDATE regional_prices SET price = ROUND(price / 2.65, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000003';
+            UPDATE regional_prices SET price = ROUND(price / 2.85, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000004';
+            UPDATE regional_prices SET price = ROUND(price / 2.60, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000005';
+            UPDATE regional_prices SET price = ROUND(price / 2.92, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000006';
+            UPDATE regional_prices SET price = ROUND(price / 6.19, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000007';
+            UPDATE regional_prices SET price = ROUND(price / 2.22, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000008';
+            UPDATE regional_prices SET price = ROUND(price / 2.22, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000009';
+            UPDATE regional_prices SET price = ROUND(price / 4.12, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000010';
+            UPDATE regional_prices SET price = ROUND(price / 3.36, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000011';
+            UPDATE regional_prices SET price = ROUND(price / 3.07, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000012';
+            UPDATE regional_prices SET price = ROUND(price / 2.65, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000013';
+            UPDATE regional_prices SET price = ROUND(price / 2.74, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000014';
+            UPDATE regional_prices SET price = ROUND(price / 2.56, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000015';
+            UPDATE regional_prices SET price = ROUND(price / 2.53, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000016';
+            UPDATE regional_prices SET price = ROUND(price / 2.14, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000017';
+            UPDATE regional_prices SET price = ROUND(price / 2.30, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000018';
+            UPDATE regional_prices SET price = ROUND(price / 2.22, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000019';
+            UPDATE regional_prices SET price = ROUND(price / 0.61, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000047';
+            UPDATE regional_prices SET price = ROUND(price / 0.65, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000048';
+            UPDATE regional_prices SET price = ROUND(price / 0.67, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000049';
+            UPDATE regional_prices SET price = ROUND(price / 0.76, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000050';
+            UPDATE regional_prices SET price = ROUND(price / 0.70, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000051';
+            UPDATE regional_prices SET price = ROUND(price / 0.60, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000052';
+            UPDATE regional_prices SET price = ROUND(price / 0.70, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000053';
+            UPDATE regional_prices SET price = ROUND(price / 0.62, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000054';
+            UPDATE regional_prices SET price = ROUND(price / 0.83, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000055';
+            UPDATE regional_prices SET price = ROUND(price / 0.56, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000056';
+            UPDATE regional_prices SET price = ROUND(price / 0.81, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000057';
+            UPDATE regional_prices SET price = ROUND(price / 0.77, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000058';
+            UPDATE regional_prices SET price = ROUND(price / 0.69, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000059';
+            UPDATE regional_prices SET price = ROUND(price / 0.65, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000060';
+            UPDATE regional_prices SET price = ROUND(price / 0.86, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000061';
+            UPDATE regional_prices SET price = ROUND(price / 0.75, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000062';
+            UPDATE regional_prices SET price = ROUND(price / 0.68, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000063';
+            UPDATE regional_prices SET price = ROUND(price / 0.78, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000064';
+            UPDATE regional_prices SET price = ROUND(price / 0.68, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000067';
+            UPDATE regional_prices SET price = ROUND(price / 0.78, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000068';
+            UPDATE regional_prices SET price = ROUND(price / 0.71, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000069';
+            UPDATE regional_prices SET price = ROUND(price / 0.90, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000070';
+            UPDATE regional_prices SET price = ROUND(price / 0.81, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000071';
+            UPDATE regional_prices SET price = ROUND(price / 0.83, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000072';
+            UPDATE regional_prices SET price = ROUND(price / 0.75, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000073';
+            UPDATE regional_prices SET price = ROUND(price / 0.78, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000074';
+            UPDATE regional_prices SET price = ROUND(price / 0.90, 2), updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000077';
+        </sql>
+    </changeSet>
+
+    <changeSet id="003-package-prices-per-kilogram" author="nutritionist">
+        <sql>
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 400, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000020' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 700, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000021' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 400, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000022' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 400, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000023' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 200, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000025' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 125, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000042' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 600, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000065' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 520, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000066' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 185, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000075' AND unit IN ('PIECE', 'UNIT');
+            UPDATE regional_prices SET price = ROUND(price * 1000 / 130, 2), unit = 'KG', updated_at = CURRENT_TIMESTAMP WHERE product_id = '20000000-0000-0000-0000-000000000112' AND unit IN ('PIECE', 'UNIT');
+        </sql>
+    </changeSet>
+
+    <changeSet id="003-piece-weights" author="nutritionist">
+        <sql>
+            UPDATE products SET piece_weight_grams = 30, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000020';
+            UPDATE products SET piece_weight_grams = 30, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000021';
+            UPDATE products SET piece_weight_grams = 30, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000022';
+            UPDATE products SET piece_weight_grams = 25, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000023';
+            UPDATE products SET piece_weight_grams = 10, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000025';
+            UPDATE products SET piece_weight_grams = 125, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000042';
+            UPDATE products SET piece_weight_grams = 60, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000065';
+            UPDATE products SET piece_weight_grams = 52, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000066';
+            UPDATE products SET piece_weight_grams = 185, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000075';
+            UPDATE products SET piece_weight_grams = 100, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000078';
+            UPDATE products SET piece_weight_grams = 80, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000079';
+            UPDATE products SET piece_weight_grams = 90, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000080';
+            UPDATE products SET piece_weight_grams = 100, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000085';
+            UPDATE products SET piece_weight_grams = 120, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000086';
+            UPDATE products SET piece_weight_grams = 150, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000087';
+            UPDATE products SET piece_weight_grams = 180, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000093';
+            UPDATE products SET piece_weight_grams = 120, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000094';
+            UPDATE products SET piece_weight_grams = 150, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000095';
+            UPDATE products SET piece_weight_grams = 80, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000096';
+            UPDATE products SET piece_weight_grams = 100, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000097';
+            UPDATE products SET piece_weight_grams = 170, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000098';
+            UPDATE products SET piece_weight_grams = 300, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000100';
+            UPDATE products SET piece_weight_grams = 75, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000101';
+            UPDATE products SET piece_weight_grams = 150, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000102';
+            UPDATE products SET piece_weight_grams = 130, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000112';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
