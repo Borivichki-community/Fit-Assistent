@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Кто и когда принял соглашение и дал согласие на обработку данных: оператор обязан это подтверждать. -->
+    <changeSet id="003-legal-acceptances" author="nutritionist">
+        <createTable tableName="legal_acceptances">
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_legal_acceptances"/>
+            </column>
+            <column name="version" type="VARCHAR(32)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_legal_acceptances"/>
+            </column>
+            <column name="accepted_at" type="TIMESTAMPTZ">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

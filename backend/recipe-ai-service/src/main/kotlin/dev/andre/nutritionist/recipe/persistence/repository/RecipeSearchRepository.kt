@@ -32,6 +32,8 @@ data class RecipeSearchCriteria(
     val maxCarbs: BigDecimal? = null,
     val authorId: String? = null,
     val tags: Set<String> = emptySet(),
+    /** Авторы из чёрного списка вызывающего. */
+    val excludedAuthorIds: Set<String> = emptySet(),
 )
 
 interface RecipeSearchRepository {
@@ -61,6 +63,9 @@ class RecipeSearchRepositoryImpl(
             predicates.add(cb.equal(root.get<String>("visibility"), it))
         }
         criteria.authorId?.takeIf { it.isNotBlank() }?.let { predicates.add(cb.equal(author, it)) }
+        if (criteria.excludedAuthorIds.isNotEmpty()) {
+            predicates.add(cb.or(cb.isNull(author), cb.not(author.`in`(criteria.excludedAuthorIds))))
+        }
         when (criteria.source) {
             RecipeSourceFilter.ALL -> {
                 Unit

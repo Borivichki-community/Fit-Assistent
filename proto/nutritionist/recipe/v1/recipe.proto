@@ -136,6 +136,13 @@ service RecipeAiService {
   // ActivatePurchase turns a store receipt into access once a payment gateway verifies it.
   rpc ActivatePurchase(ActivatePurchaseRequest) returns (ActivatePurchaseResponse);
 
+  // Blocks or unblocks another user. Blocking ends coaching between the two and hides the user's recipes
+  // from the caller. Repeating it is harmless.
+  rpc SetUserBlocked(SetUserBlockedRequest) returns (BlockedUsersResponse);
+
+  // Users the caller has blocked, the latest first.
+  rpc ListBlockedUsers(ListBlockedUsersRequest) returns (BlockedUsersResponse);
+
   // ListCoachingEvents returns what happened in the caller's coaching relationships, newest first.
   rpc ListCoachingEvents(ListCoachingEventsRequest) returns (ListCoachingEventsResponse);
 
@@ -1119,4 +1126,15 @@ message SetProgressPhotoSharingRequest {
 
 message SetProgressPhotoSharingResponse {
   bool shared_with_coach = 1;
+}
+
+message SetUserBlockedRequest {
+  string user_id = 1;
+  bool blocked = 2;
+}
+
+message ListBlockedUsersRequest {}
+
+message BlockedUsersResponse {
+  repeated string user_ids = 1;
 }
