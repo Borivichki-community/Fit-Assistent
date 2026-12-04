@@ -17,6 +17,7 @@ object MealRecordUiMapper {
         targetCalories: Int = 2000,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
         recipePortionWeight: Double? = null,
+        productPieceWeight: Double? = null,
     ): MealRecordUiModel {
         val proteins = NutritionFormatter.formatGram(nutrition.proteins)
         val fats = NutritionFormatter.formatGram(nutrition.fats)
@@ -32,8 +33,9 @@ object MealRecordUiMapper {
             0.0
         }
 
+        val pieceWeight = productPieceWeight?.takeIf { sourceType == EntrySourceType.PRODUCT && it > 0.0 }
         val portionWeight = when (sourceType) {
-            EntrySourceType.PRODUCT -> 100.0
+            EntrySourceType.PRODUCT -> pieceWeight ?: 100.0
             EntrySourceType.RECIPE -> recipePortionWeight
             EntrySourceType.CUSTOM, EntrySourceType.UNSPECIFIED -> null
         }
@@ -54,7 +56,6 @@ object MealRecordUiMapper {
             compactMacrosLabel = "Б: $proteinsCompact • Ж: $fatsCompact • У: $carbsCompact",
             costLabel = cost?.let { MoneyFormatter.format(it) },
             dailyBalanceShareLabel = "${NutritionFormatter.formatPercentage(shareRatio)} от суточной нормы",
-            durationLabel = "1 мин",
             syncStatus = syncStatus,
             syncStatusLabel = syncStatus.toLabel(),
             timeLabel = DateFormatter.formatTime(recordedAt.toEpochMilliseconds(), timeZone),
@@ -64,7 +65,8 @@ object MealRecordUiMapper {
             portionWeight = portionWeight?.takeIf { it.isFinite() && it > 0.0 },
             canScalePortions = weightGrams.isFinite() && weightGrams > 0.0 &&
                 (sourceType == EntrySourceType.PRODUCT || sourceType == EntrySourceType.RECIPE && !sourceId.isNullOrBlank()),
-            portionsLabel = "Порций: ${NutritionFormatter.formatMacroValue(portions)}",
+            portionsLabel = "${if (pieceWeight != null) "Штук" else "Порций"}: ${NutritionFormatter.formatMacroValue(portions)}",
+            isCountedInPieces = pieceWeight != null,
             nutrition = nutrition,
             cost = cost,
         )

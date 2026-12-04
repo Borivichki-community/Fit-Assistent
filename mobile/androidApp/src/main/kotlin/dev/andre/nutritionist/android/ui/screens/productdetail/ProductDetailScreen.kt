@@ -182,7 +182,9 @@ fun ProductDetailScreen(
 
                     uiState.nutritionWarning?.let { NutritionWarning(it) }
 
-                    // 3. Компактный степпер порции + отдельная правка цены / единицы
+                    ProductPortionCard(uiState = uiState, onEvent = onEvent)
+
+                    // 3. Значения на 100 г и отдельная правка цены / единицы
                     ProductBasisCard(
                         per100gSummaryLabel = uiState.per100gSummaryLabel,
                         isEditable = uiState.isEditable,

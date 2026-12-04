@@ -707,4 +707,12 @@
     <string name="client_entry_saving">Saving…</string>
     <string name="client_entry_delete">Delete entry</string>
     <string name="client_entry_delete_title">Delete this entry from the client diary?</string>
+    <string name="product_portion_title">Amount</string>
+    <string name="product_portion_pieces">Pieces</string>
+    <string name="product_portion_grams">Grams</string>
+    <string name="product_piece_weight_label">Weight of one piece, g (optional)</string>
+    <string name="telemetry_choice_title">Help improve the app?</string>
+    <string name="telemetry_choice_text">FitAssistant can send crash reports and usage statistics: names of screens and actions only, without your food, weight or e-mail. You can change this in settings.</string>
+    <string name="telemetry_choice_allow">Allow</string>
+    <string name="telemetry_choice_decline">Do not send</string>
 </resources>

@@ -219,9 +219,9 @@ class MealPlansUiStateMapper(
         val model = record.toUiModel(
             targetCalories = state.targets.calories.takeUnless { state.clientPlansOnly } ?: 0,
             recipePortionWeight = extras.portionWeightGrams,
+            productPieceWeight = extras.portionWeightGrams?.takeIf { extras.isCountedInPieces },
         )
         model.copy(
-            durationLabel = model.weightLabel,
             isFavorite = item.itemId in state.favoriteIds,
             canScalePortions = canEdit && extras.portionWeightGrams != null,
         )

@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.productdetail
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.calculator.PieceSteps
 import dev.andre.nutritionist.domain.model.CustomTag
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
@@ -55,6 +56,7 @@ class ProductDetailUpdate :
                             targetMealType = event.mealType,
                             dateEpochMs = event.dateEpochMs,
                             portionGrams = initialWeight,
+                            hasChosenPortion = event.initialWeightGrams != null,
                             content = ProductDetailState.Content.Loading,
                         )
                     }
@@ -85,13 +87,58 @@ class ProductDetailUpdate :
 
             is ProductDetailEvent.Ui.PortionDelta -> {
                 val updated = (state.portionGrams + event.deltaGrams).coerceIn(10.0, 2000.0)
-                state { copy(portionGrams = updated) }
+                state { copy(portionGrams = updated, portionAmountInput = null, hasChosenPortion = true) }
             }
 
             is ProductDetailEvent.Ui.PortionSet -> {
                 if (event.grams > 0.0) {
-                    state { copy(portionGrams = event.grams.coerceIn(1.0, 5000.0)) }
+                    state {
+                        copy(portionGrams = event.grams.coerceIn(1.0, MAX_PORTION_GRAMS), portionAmountInput = null, hasChosenPortion = true)
+                    }
                 }
+            }
+
+            is ProductDetailEvent.Ui.PortionUnitSelected -> {
+                val piece = state.pieceWeightGrams
+                if (event.inPieces && piece == null) return
+                state {
+                    copy(
+                        isPortionInPieces = event.inPieces,
+                        // В штуках количество круглое: 100 г яиц превращаются в 1,5 штуки, а не в 1,67.
+                        portionGrams = if (event.inPieces && piece != null) {
+                            PieceSteps.nearestHalf(portionGrams / piece) * piece
+                        } else {
+                            portionGrams
+                        },
+                        portionAmountInput = null,
+                        hasChosenPortion = true,
+                    )
+                }
+            }
+
+            is ProductDetailEvent.Ui.PortionAmountChanged -> {
+                val typed = event.value.filter { it.isDigit() || it == ',' || it == '.' }.take(MAX_AMOUNT_LENGTH)
+                val unit = state.pieceWeightGrams?.takeIf { state.isPortionInPieces } ?: 1.0
+                val grams = parseDecimal(typed)?.times(unit)?.takeIf { it > 0.0 }?.coerceAtMost(MAX_PORTION_GRAMS)
+                state { copy(portionAmountInput = typed, portionGrams = grams ?: portionGrams, hasChosenPortion = true) }
+            }
+
+            is ProductDetailEvent.Ui.PortionStepped -> {
+                val piece = state.pieceWeightGrams?.takeIf { state.isPortionInPieces }
+                val grams = if (piece != null) {
+                    PieceSteps.next(state.portionGrams / piece, event.isUp) * piece
+                } else {
+                    (state.portionGrams + if (event.isUp) GRAM_STEP else -GRAM_STEP).coerceIn(GRAM_STEP, MAX_PORTION_GRAMS)
+                }
+                state { copy(portionGrams = grams, portionAmountInput = null, hasChosenPortion = true) }
+            }
+
+            is ProductDetailEvent.Ui.PieceWeightChanged -> ifEditable {
+                copy(
+                    pieceWeightInput = event.value.filter { it.isDigit() || it == ',' || it == '.' }.take(MAX_AMOUNT_LENGTH),
+                    isPortionInPieces = false,
+                    portionAmountInput = null,
+                )
             }
 
             is ProductDetailEvent.Ui.MealTypeSelected -> {
@@ -324,7 +371,11 @@ class ProductDetailUpdate :
                 val rec = event.mealRecord
                 if (p != null) {
                     val primaryPrice = p.prices.firstOrNull()?.price
-                    val initialPortion = rec?.weightGrams?.takeIf { it > 0.0 } ?: state.portionGrams
+                    val piece = p.pieceWeightGrams
+                    // Новую порцию яйца или банана начинаем с одной штуки.
+                    val initialPortion = rec?.weightGrams?.takeIf { it > 0.0 }
+                        ?: piece?.takeUnless { state.hasChosenPortion }
+                        ?: state.portionGrams
                     state {
                         copy(
                             productId = p.id,
@@ -354,6 +405,9 @@ class ProductDetailUpdate :
                             priceInput = primaryPrice?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) }.orEmpty(),
                             priceUnit = "100G",
                             portionGrams = initialPortion,
+                            pieceWeightInput = pieceInput(piece),
+                            isPortionInPieces = piece != null && PieceSteps.isWholeHalves(initialPortion / piece),
+                            portionAmountInput = null,
                             targetMealType = rec?.mealType ?: targetMealType,
                             originalProduct = p,
                             originalMealRecord = rec,
@@ -492,6 +546,7 @@ class ProductDetailUpdate :
                         extraTags = cloned.extraTags,
                         tagInput = "",
                         imageId = cloned.imageId,
+                        pieceWeightInput = pieceInput(cloned.pieceWeightGrams),
                         originalProduct = cloned,
                         isVerified = cloned.isVerified,
                         content = ProductDetailState.Content.Ready(),
@@ -593,6 +648,7 @@ class ProductDetailUpdate :
             s.country != original.country.orEmpty() ||
             s.shelfLife != original.shelfLife.orEmpty() ||
             s.storageConditions != original.storageConditions.orEmpty() ||
+            s.pieceWeightInput != pieceInput(original.pieceWeightGrams) ||
             s.caloriesInput != NutritionFormatter.formatMacroValue(per100g.calories) ||
             s.proteinsInput != NutritionFormatter.formatMacroValue(per100g.proteins) ||
             s.fatsInput != NutritionFormatter.formatMacroValue(per100g.fats) ||
@@ -653,10 +709,18 @@ class ProductDetailUpdate :
             // Набранный, но не добавленный кнопкой хэштег тоже сохраняется.
             extraTags = s.extraTags.adding(CustomTag.normalize(s.tagInput)),
             imageId = s.imageId,
+            pieceWeightGrams = s.pieceWeightGrams,
         )
     }
 
+    private fun pieceInput(grams: Double?): String =
+        grams?.let { NutritionFormatter.formatMacroValue(it).filter { char -> char.isDigit() || char == ',' } }.orEmpty()
+
     companion object {
+        private const val MAX_PORTION_GRAMS = 5000.0
+        private const val GRAM_STEP = 10.0
+        private const val MAX_AMOUNT_LENGTH = 6
+
         fun parseDecimal(raw: String): Double? =
             raw.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 

@@ -36,8 +36,9 @@ class NutritionistApp : Application(), HasTracerConfiguration, HasTracerSystemIn
      */
     override val tracerConfiguration: List<TracerConfiguration>
         get() {
-            val allowed = getSharedPreferences(SharedPreferencesAppSettingsRepository.FILE_NAME, MODE_PRIVATE)
-                .getBoolean(SharedPreferencesAppSettingsRepository.KEY_TELEMETRY, AppSettings().telemetryEnabled)
+            val preferences = getSharedPreferences(SharedPreferencesAppSettingsRepository.FILE_NAME, MODE_PRIVATE)
+            val allowed = preferences.getBoolean(SharedPreferencesAppSettingsRepository.KEY_TELEMETRY_ASKED, false) &&
+                preferences.getBoolean(SharedPreferencesAppSettingsRepository.KEY_TELEMETRY, AppSettings().telemetryEnabled)
             return listOf(
                 CrashReportConfiguration.build { setEnabled(allowed) },
                 CrashFreeConfiguration.build { setEnabled(allowed) },
@@ -59,7 +60,7 @@ class NutritionistApp : Application(), HasTracerConfiguration, HasTracerSystemIn
                 modules(androidAppModule)
             }
         }
-        // Фоновый прогрев EncryptedSharedPreferences / Android Keystore до обращения в MainActivity
+        // Фоновый прогрев хранилища входа и Android Keystore до обращения в MainActivity
         appScope.launch {
             runCatching { GlobalContext.getOrNull()?.get<AuthRepository>()?.isAuthenticated() }
         }
@@ -73,7 +74,9 @@ class NutritionistApp : Application(), HasTracerConfiguration, HasTracerSystemIn
     private fun followTelemetrySwitch() {
         val settings = GlobalContext.getOrNull()?.getOrNull<AppSettingsRepository>() ?: return
         appScope.launch {
-            settings.settings.map { it.telemetryEnabled }.distinctUntilChanged().collect { AppTelemetry.setEnabled(it) }
+            settings.settings.map { it.telemetryEnabled && it.telemetryAsked }
+                .distinctUntilChanged()
+                .collect { AppTelemetry.setEnabled(it) }
         }
     }
 

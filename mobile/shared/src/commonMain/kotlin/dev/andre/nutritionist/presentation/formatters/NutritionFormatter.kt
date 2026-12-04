@@ -66,6 +66,8 @@ object NutritionFormatter {
         }
     }
 
+    fun formatPieces(count: Double): String = "${formatMacroValue(count)} шт"
+
     /**
      * Форматирует прогресс (0.0..1.0+) в процентную строку, например `0.74 -> "74%"`.
      */

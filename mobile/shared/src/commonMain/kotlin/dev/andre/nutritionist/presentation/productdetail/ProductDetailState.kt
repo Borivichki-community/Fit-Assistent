@@ -43,6 +43,13 @@ data class ProductDetailState(
     val priceInput: String = "",
     val priceUnit: String = "100G",
     val portionGrams: Double = 100.0,
+    /** Вес одной штуки, как его ввели; пусто — продукт считают только граммами. */
+    val pieceWeightInput: String = "",
+    val isPortionInPieces: Boolean = false,
+    /** Набранное количество; null — показывается посчитанное из веса. */
+    val portionAmountInput: String? = null,
+    /** Вес порции задан тем, кто открыл карточку, или самим пользователем. */
+    val hasChosenPortion: Boolean = false,
     val originalProduct: Product? = null,
     val originalMealRecord: MealRecord? = null,
     val content: Content = Content.Loading,
@@ -59,6 +66,9 @@ data class ProductDetailState(
     /** Копия открытой карточки, уже сделанная пользователем. */
     val ownCopyId: ProductId? = null,
 ) {
+    val pieceWeightGrams: Double?
+        get() = pieceWeightInput.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.1..MAX_PIECE_GRAMS }
+
     val isOwnedByCurrentUser: Boolean
         get() = productId == null || (currentUserId != null && authorId == currentUserId)
 
@@ -75,5 +85,9 @@ data class ProductDetailState(
         ) : Content
 
         data class Error(val message: String) : Content
+    }
+
+    private companion object {
+        const val MAX_PIECE_GRAMS = 5000.0
     }
 }

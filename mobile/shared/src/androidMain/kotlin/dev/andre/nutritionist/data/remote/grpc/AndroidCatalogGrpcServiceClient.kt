@@ -463,6 +463,7 @@ internal object ProductItemMarshallerHelper {
         if (value.likesCount != 0) cos.writeInt32(19, value.likesCount)
         if (value.copiesCount != 0) cos.writeInt32(20, value.copiesCount)
         if (value.originProductId.isNotEmpty()) cos.writeString(21, value.originProductId)
+        value.pieceWeightGrams?.let { cos.writeDouble(22, it) }
 
         cos.flush()
         return baos.toByteArray()
@@ -522,6 +523,7 @@ internal object ProductItemMarshallerHelper {
         var likesCount = 0
         var copiesCount = 0
         var originProductId = ""
+        var pieceWeightGrams: Double? = null
 
         while (true) {
             val tag = cis.readTag()
@@ -598,6 +600,7 @@ internal object ProductItemMarshallerHelper {
                 (19 shl 3) or 0 -> likesCount = cis.readInt32()
                 (20 shl 3) or 0 -> copiesCount = cis.readInt32()
                 (21 shl 3) or 2 -> originProductId = cis.readString()
+                (22 shl 3) or 1 -> pieceWeightGrams = cis.readDouble()
                 else -> cis.skipField(tag)
             }
         }
@@ -623,6 +626,7 @@ internal object ProductItemMarshallerHelper {
             likesCount = likesCount,
             copiesCount = copiesCount,
             originProductId = originProductId,
+            pieceWeightGrams = pieceWeightGrams,
         )
     }
 
@@ -671,6 +675,7 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
         value.tags.forEach { cos.writeString(15, it) }
         if (value.productId.isNotEmpty()) cos.writeString(16, value.productId)
         if (value.originProductId.isNotEmpty()) cos.writeString(17, value.originProductId)
+        value.pieceWeightGrams?.let { cos.writeDouble(18, it) }
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -694,6 +699,7 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
         val tags = mutableListOf<String>()
         var productId = ""
         var originProductId = ""
+        var pieceWeightGrams: Double? = null
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -715,6 +721,7 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
                 (15 shl 3) or 2 -> tags.add(cis.readString())
                 (16 shl 3) or 2 -> productId = cis.readString()
                 (17 shl 3) or 2 -> originProductId = cis.readString()
+                (18 shl 3) or 1 -> pieceWeightGrams = cis.readDouble()
                 else -> cis.skipField(tag)
             }
         }
@@ -736,6 +743,7 @@ internal object CreateProductRequestMarshaller : MethodDescriptor.Marshaller<Cre
             tags = tags,
             productId = productId,
             originProductId = originProductId,
+            pieceWeightGrams = pieceWeightGrams,
         )
     }
 }
@@ -784,6 +792,7 @@ internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<Upd
         if (value.unit.isNotEmpty()) cos.writeString(14, value.unit)
         if (value.regionId.isNotEmpty()) cos.writeString(15, value.regionId)
         value.tagSelection?.let { cos.writeByteArray(16, ProductItemMarshallerHelper.writeTagSelection(it)) }
+        value.pieceWeightGrams?.let { cos.writeDouble(17, it) }
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -806,6 +815,7 @@ internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<Upd
         var unit = "100G"
         var regionId = ""
         var tagSelection: List<String>? = null
+        var pieceWeightGrams: Double? = null
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
@@ -827,6 +837,7 @@ internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<Upd
                 (15 shl 3) or 2 -> regionId = cis.readString()
                 (16 shl 3) or 2 ->
                     tagSelection = ProductItemMarshallerHelper.readTagSelection(cis.readByteArray())
+                (17 shl 3) or 1 -> pieceWeightGrams = cis.readDouble()
                 else -> cis.skipField(tag)
             }
         }
@@ -847,6 +858,7 @@ internal object UpdateProductRequestMarshaller : MethodDescriptor.Marshaller<Upd
             unit = unit,
             regionId = regionId,
             tagSelection = tagSelection,
+            pieceWeightGrams = pieceWeightGrams,
         )
     }
 }

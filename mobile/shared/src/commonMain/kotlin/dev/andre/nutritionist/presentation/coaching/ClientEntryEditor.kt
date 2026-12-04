@@ -411,7 +411,7 @@ class ClientEntryCommandsFlowHandler(
         sourceId = id.raw.takeIf { visibility == ContentVisibility.PUBLIC && it.isNotBlank() },
         title = name,
         per100g = nutritionPer100g,
-        defaultWeightGrams = DEFAULT_WEIGHT,
+        defaultWeightGrams = pieceWeightGrams ?: DEFAULT_WEIGHT,
         costMinorPerGram = null,
     )
 

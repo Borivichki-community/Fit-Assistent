@@ -11,7 +11,7 @@ import ru.ok.tracer.crash.report.TracerCrashReport
 
 /** Firebase Analytics и Crashlytics. Без google-services.json Firebase не стартует, и все вызовы тихо пропускаются. */
 private class FirebaseTelemetryClient(private val context: Context) : TelemetryClient {
-    private val isAvailable: Boolean = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+    val isAvailable: Boolean = runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
 
     private val analytics: FirebaseAnalytics? by lazy {
         if (isAvailable) runCatching { FirebaseAnalytics.getInstance(context) }.getOrNull() else null
@@ -91,9 +91,15 @@ private class CompositeTelemetryClient(private val clients: List<TelemetryClient
 object AppTelemetry {
     private var telemetry: JournalTelemetry? = null // mutable by design: создаётся один раз при запуске
 
+    /** В сборке подключён хотя бы один получатель: без этого спрашивать и отправлять нечего. */
+    var isConfigured: Boolean = false // mutable by design: выясняется один раз при запуске
+        private set
+
     fun start(context: Context) {
+        val firebase = FirebaseTelemetryClient(context.applicationContext)
+        isConfigured = firebase.isAvailable || BuildConfig.TRACER_ENABLED
         val clients = buildList {
-            add(FirebaseTelemetryClient(context.applicationContext))
+            add(firebase)
             // Без токенов SDK Tracer остаётся подключённым, но выключенным: на сервер ничего не уходит.
             if (BuildConfig.TRACER_ENABLED) add(TracerClient()) else runCatching { Tracer.disable() }
         }

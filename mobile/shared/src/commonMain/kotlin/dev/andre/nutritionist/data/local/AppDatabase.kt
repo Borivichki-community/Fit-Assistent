@@ -50,9 +50,9 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
     ],
     // Начиная с версии 4 база переносится, а не пересоздаётся: на устройствах лежат несохранённые на сервере
     // данные. При изменении таблиц увеличить номер и добавить переход.
-    version = 5,
+    version = 6,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 4, to = 5)],
+    autoMigrations = [AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {

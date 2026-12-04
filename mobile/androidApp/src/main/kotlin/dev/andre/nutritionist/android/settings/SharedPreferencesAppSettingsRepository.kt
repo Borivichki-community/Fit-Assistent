@@ -57,6 +57,7 @@ class SharedPreferencesAppSettingsRepository(
             systemAlertsEnabled = preferences.getBoolean(KEY_ALERTS, defaults.systemAlertsEnabled),
             festiveEffectsEnabled = preferences.getBoolean(KEY_FESTIVE, defaults.festiveEffectsEnabled),
             telemetryEnabled = preferences.getBoolean(KEY_TELEMETRY, defaults.telemetryEnabled),
+            telemetryAsked = preferences.getBoolean(KEY_TELEMETRY_ASKED, false),
             announcedNotificationKeys = preferences.getStringSet(KEY_ANNOUNCED, null).orEmpty().toSet(),
             notificationPermissionAsked = preferences.getBoolean(KEY_PERMISSION_ASKED, false),
             profileVisibility = preferences.getString(KEY_VISIBILITY_USER, null)?.let { userId ->
@@ -86,6 +87,7 @@ class SharedPreferencesAppSettingsRepository(
             .putBoolean(KEY_ALERTS, settings.systemAlertsEnabled)
             .putBoolean(KEY_FESTIVE, settings.festiveEffectsEnabled)
             .putBoolean(KEY_TELEMETRY, settings.telemetryEnabled)
+            .putBoolean(KEY_TELEMETRY_ASKED, settings.telemetryAsked)
             .putStringSet(KEY_ANNOUNCED, settings.announcedNotificationKeys)
             .putBoolean(KEY_PERMISSION_ASKED, settings.notificationPermissionAsked)
             .putStringSet(
@@ -113,6 +115,7 @@ class SharedPreferencesAppSettingsRepository(
         const val KEY_ALERTS = "system_alerts"
         const val KEY_FESTIVE = "festive_effects"
         const val KEY_TELEMETRY = "telemetry_enabled"
+        const val KEY_TELEMETRY_ASKED = "telemetry_asked"
         const val KEY_ANNOUNCED = "announced_notifications"
         const val KEY_INBOX_SEEN = "inbox_seen_at"
         const val KEY_PERMISSION_ASKED = "notification_permission_asked"
