@@ -116,6 +116,12 @@ message PublicProfileProto {
   bool offers_coaching = 8;
   // What the coach tells about themselves.
   string coaching_about = 9;
+  // Where and how the coach works; clients filter the directory by these.
+  string coach_city = 10;
+  string coach_gym = 11;
+  bool plans_only = 12;
+  bool home_visits = 13;
+  bool private_trainer = 14;
 }
 
 message SearchPeopleRequest {
@@ -159,12 +165,24 @@ message UpdatePublicProfileRequest {
   optional bool offers_coaching = 4;
   // Up to 1000 characters.
   optional string coaching_about = 5;
+  // Up to 80 and 120 characters.
+  optional string coach_city = 6;
+  optional string coach_gym = 7;
+  optional bool plans_only = 8;
+  optional bool home_visits = 9;
+  optional bool private_trainer = 10;
 }
 
 message ListCoachesRequest {
   // 20 by default, at most 50.
   int32 page_size = 1;
   string page_token = 2;
+  // Filters: city and gym match a part of the name regardless of case; a set flag requires it.
+  string city = 3;
+  string gym = 4;
+  bool plans_only = 5;
+  bool home_visits = 6;
+  bool private_trainer = 7;
 }
 
 message ListCoachesResponse {

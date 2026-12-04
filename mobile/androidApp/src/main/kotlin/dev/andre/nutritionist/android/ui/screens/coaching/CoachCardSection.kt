@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import dev.andre.nutritionist.domain.model.CoachWork
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,6 +85,44 @@ fun CoachCardSection(state: CoachCardUiState, onEvent: (CoachCardEvent.Ui) -> Un
                 label = { Text(stringResource(R.string.coach_offer_about)) },
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth().testTag("coach_card_about"),
+            )
+            fun change(next: CoachWork) = onEvent(CoachCardEvent.Ui.WorkChanged(next))
+            OutlinedTextField(
+                value = state.work.city,
+                onValueChange = { change(state.work.copy(city = it)) },
+                enabled = state.isEditable,
+                label = { Text(stringResource(R.string.coach_work_city)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("coach_card_city"),
+            )
+            OutlinedTextField(
+                value = state.work.gym,
+                onValueChange = { change(state.work.copy(gym = it)) },
+                enabled = state.isEditable,
+                label = { Text(stringResource(R.string.coach_work_gym)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("coach_card_gym"),
+            )
+            FitSwitchRow(
+                title = stringResource(R.string.coach_card_plans_only),
+                checked = state.work.plansOnly,
+                onCheckedChange = { change(state.work.copy(plansOnly = it)) },
+                enabled = state.isEditable,
+                modifier = Modifier.testTag("coach_card_plans"),
+            )
+            FitSwitchRow(
+                title = stringResource(R.string.coach_card_home_visits),
+                checked = state.work.homeVisits,
+                onCheckedChange = { change(state.work.copy(homeVisits = it)) },
+                enabled = state.isEditable,
+                modifier = Modifier.testTag("coach_card_home"),
+            )
+            FitSwitchRow(
+                title = stringResource(R.string.coach_card_private),
+                checked = state.work.privateTrainer,
+                onCheckedChange = { change(state.work.copy(privateTrainer = it)) },
+                enabled = state.isEditable,
+                modifier = Modifier.testTag("coach_card_private"),
             )
             Button(
                 onClick = { onEvent(CoachCardEvent.Ui.SaveClicked) },

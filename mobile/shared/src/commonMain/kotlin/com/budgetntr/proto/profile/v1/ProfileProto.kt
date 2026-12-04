@@ -89,9 +89,22 @@ data class PublicProfileProto(
     val username: String = "",
     val offersCoaching: Boolean = false,
     val coachingAbout: String = "",
+    val coachCity: String = "",
+    val coachGym: String = "",
+    val plansOnly: Boolean = false,
+    val homeVisits: Boolean = false,
+    val privateTrainer: Boolean = false,
 )
 
-data class ListCoachesRequest(val pageSize: Int = 0, val pageToken: String = "")
+data class ListCoachesRequest(
+    val pageSize: Int = 0,
+    val pageToken: String = "",
+    val city: String = "",
+    val gym: String = "",
+    val plansOnly: Boolean = false,
+    val homeVisits: Boolean = false,
+    val privateTrainer: Boolean = false,
+)
 
 data class ListCoachesResponse(
     val profiles: List<PublicProfileProto> = emptyList(),
@@ -109,6 +122,11 @@ data class UpdatePublicProfileRequest(
     val isOpen: Boolean? = null,
     val offersCoaching: Boolean? = null,
     val coachingAbout: String? = null,
+    val coachCity: String? = null,
+    val coachGym: String? = null,
+    val plansOnly: Boolean? = null,
+    val homeVisits: Boolean? = null,
+    val privateTrainer: Boolean? = null,
 )
 
 data class SetFollowRequest(

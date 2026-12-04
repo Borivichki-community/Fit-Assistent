@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.profile.service
 
 import dev.andre.nutritionist.media.SanitizedImage
+import dev.andre.nutritionist.profile.domain.model.CoachWork
+import dev.andre.nutritionist.profile.domain.model.CoachWorkChange
 import dev.andre.nutritionist.profile.domain.model.PublicProfile
 import dev.andre.nutritionist.profile.domain.model.UserId
 import dev.andre.nutritionist.profile.persistence.entity.ProfileAvatarEntity
@@ -51,6 +53,10 @@ class PublicProfileService(
                 username = profile?.username,
                 offersCoaching = profile?.offersCoaching ?: false,
                 coachingAbout = profile?.coachingAbout.orEmpty(),
+                work =
+                    profile?.let {
+                        CoachWork(it.coachCity, it.coachGym, it.plansOnly, it.homeVisits, it.privateTrainer)
+                    } ?: CoachWork(),
             )
         }
     }
@@ -64,12 +70,22 @@ class PublicProfileService(
         email: String? = null,
         offersCoaching: Boolean? = null,
         coachingAbout: String? = null,
+        work: CoachWorkChange = CoachWorkChange(),
     ): PublicProfile {
         val cleanName = displayName?.trim()?.take(MAX_NAME_LENGTH)?.takeIf { it.isNotEmpty() }
         val login = username?.let(::loginName)
         profiles.upsert(userId.raw, cleanName, isOpen)
-        if (offersCoaching != null || coachingAbout != null) {
-            profiles.updateCoachCard(userId.raw, offersCoaching, coachingAbout?.trim()?.take(MAX_ABOUT_LENGTH))
+        if (offersCoaching != null || coachingAbout != null || work != CoachWorkChange()) {
+            profiles.updateCoachCard(
+                userId.raw,
+                offersCoaching,
+                coachingAbout?.trim()?.take(MAX_ABOUT_LENGTH),
+                work.city?.trim()?.take(MAX_CITY_LENGTH),
+                work.gym?.trim()?.take(MAX_GYM_LENGTH),
+                work.plansOnly,
+                work.homeVisits,
+                work.privateTrainer,
+            )
         }
         val address = email?.trim()?.lowercase()?.takeIf { it.length in 3..MAX_EMAIL_LENGTH && '@' in it }
         if (login != null || address != null) {
@@ -109,10 +125,28 @@ class PublicProfileService(
         caller: UserId,
         pageSize: Int,
         pageToken: String,
+        filter: CoachWork = CoachWork(),
     ): CoachPage {
         val size = if (pageSize <= 0) DEFAULT_PAGE else pageSize.coerceAtMost(MAX_PAGE)
         val (afterId, afterName) = position(pageToken)
-        val found = profiles.findCoaches(caller.raw, afterName, afterId, size + 1)
+        val found =
+            profiles.findCoaches(
+                caller.raw,
+                afterName,
+                afterId,
+                size + 1,
+                filter.city
+                    .trim()
+                    .lowercase()
+                    .take(MAX_CITY_LENGTH),
+                filter.gym
+                    .trim()
+                    .lowercase()
+                    .take(MAX_GYM_LENGTH),
+                filter.plansOnly,
+                filter.homeVisits,
+                filter.privateTrainer,
+            )
         val page = found.take(size)
         val last = page.lastOrNull().takeIf { found.size > size }
         val next = last?.let { encoder.encodeToString("${it.userId}\n${it.displayName}".toByteArray()) }
@@ -183,6 +217,8 @@ class PublicProfileService(
         const val MAX_EMAIL_LENGTH = 255
         const val MIN_USERNAME_LENGTH = 3
         const val MAX_ABOUT_LENGTH = 1000
+        const val MAX_CITY_LENGTH = 80
+        const val MAX_GYM_LENGTH = 120
         private const val DEFAULT_PAGE = 20
         private const val MAX_PAGE = 50
         private val encoder = Base64.getUrlEncoder().withoutPadding()

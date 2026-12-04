@@ -61,7 +61,12 @@ interface PublicProfileJpaRepository : JpaRepository<PublicProfileEntity, String
         value = """
             UPDATE public_profiles SET
                 offers_coaching = COALESCE(CAST(:offers AS BOOLEAN), offers_coaching),
-                coaching_about = COALESCE(CAST(:about AS VARCHAR), coaching_about)
+                coaching_about = COALESCE(CAST(:about AS VARCHAR), coaching_about),
+                coach_city = COALESCE(CAST(:city AS VARCHAR), coach_city),
+                coach_gym = COALESCE(CAST(:gym AS VARCHAR), coach_gym),
+                plans_only = COALESCE(CAST(:plansOnly AS BOOLEAN), plans_only),
+                home_visits = COALESCE(CAST(:homeVisits AS BOOLEAN), home_visits),
+                private_trainer = COALESCE(CAST(:privateTrainer AS BOOLEAN), private_trainer)
             WHERE user_id = :userId
         """,
         nativeQuery = true,
@@ -70,13 +75,23 @@ interface PublicProfileJpaRepository : JpaRepository<PublicProfileEntity, String
         @Param("userId") userId: String,
         @Param("offers") offers: Boolean?,
         @Param("about") about: String?,
+        @Param("city") city: String?,
+        @Param("gym") gym: String?,
+        @Param("plansOnly") plansOnly: Boolean?,
+        @Param("homeVisits") homeVisits: Boolean?,
+        @Param("privateTrainer") privateTrainer: Boolean?,
     )
 
-    /** Открытые профили тренеров после указанного, по имени. */
+    /** Открытые профили тренеров после указанного, по имени; [city] и [gym] — строчными буквами. */
     @Query(
         value = """
             SELECT * FROM public_profiles
             WHERE offers_coaching AND is_open AND user_id <> :caller
+                AND (:city = '' OR strpos(lower(coach_city), :city) > 0)
+                AND (:gym = '' OR strpos(lower(coach_gym), :gym) > 0)
+                AND (plans_only OR NOT CAST(:plansOnly AS BOOLEAN))
+                AND (home_visits OR NOT CAST(:homeVisits AS BOOLEAN))
+                AND (private_trainer OR NOT CAST(:privateTrainer AS BOOLEAN))
                 AND (display_name, user_id) > (:afterName, :afterId)
             ORDER BY display_name, user_id
             LIMIT :size
@@ -88,6 +103,11 @@ interface PublicProfileJpaRepository : JpaRepository<PublicProfileEntity, String
         @Param("afterName") afterName: String,
         @Param("afterId") afterId: String,
         @Param("size") size: Int,
+        @Param("city") city: String,
+        @Param("gym") gym: String,
+        @Param("plansOnly") plansOnly: Boolean,
+        @Param("homeVisits") homeVisits: Boolean,
+        @Param("privateTrainer") privateTrainer: Boolean,
     ): List<PublicProfileEntity>
 
     fun findTop10ByUsernameStartingWithAndUserIdNotOrderByUsername(

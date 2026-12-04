@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.profile.service
 
 import dev.andre.nutritionist.profile.AbstractPostgresIntegrationTest
+import dev.andre.nutritionist.profile.domain.model.CoachWork
+import dev.andre.nutritionist.profile.domain.model.CoachWorkChange
 import dev.andre.nutritionist.profile.domain.model.UserId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -46,6 +48,37 @@ class CoachDirectoryIntegrationTest : AbstractPostgresIntegrationTest() {
         val card = profiles.find(listOf(anna), client).single()
         assertEquals("Помогаю с рационом", card.coachingAbout)
         assertThrows(IllegalArgumentException::class.java) { profiles.coaches(client, 2, "%%%") }
+    }
+
+    @Test
+    fun `coaches are found by city gym and the way they work`() {
+        val city = "Город-${UUID.randomUUID()}"
+        val trainer = person()
+        val remote = person()
+        val client = person()
+        profiles.update(
+            trainer,
+            "Ева",
+            null,
+            offersCoaching = true,
+            work = CoachWorkChange(city = "  $city  ", gym = "Атлет", homeVisits = true, privateTrainer = true),
+        )
+        profiles.update(
+            remote,
+            "Жанна",
+            null,
+            offersCoaching = true,
+            work = CoachWorkChange(city = city, plansOnly = true),
+        )
+
+        fun found(filter: CoachWork) = profiles.coaches(client, 50, "", filter).coaches.map { it.userId }
+
+        assertEquals(listOf(trainer, remote), found(CoachWork(city = city.uppercase())))
+        assertEquals(listOf(trainer), found(CoachWork(city = city, gym = "атл")))
+        assertEquals(listOf(remote), found(CoachWork(city = city, plansOnly = true)))
+        assertEquals(listOf(trainer), found(CoachWork(city = city, homeVisits = true, privateTrainer = true)))
+        val renamed = profiles.update(trainer, "Ева", null)
+        assertEquals(CoachWork(city, "Атлет", homeVisits = true, privateTrainer = true), renamed.work)
     }
 
     @Test

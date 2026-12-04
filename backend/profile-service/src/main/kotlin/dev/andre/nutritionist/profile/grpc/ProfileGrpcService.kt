@@ -27,6 +27,8 @@ import dev.andre.nutritionist.profile.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.profile.coroutines.DefaultCoroutineDispatchers
 import dev.andre.nutritionist.profile.domain.mapper.toCommand
 import dev.andre.nutritionist.profile.domain.mapper.toProto
+import dev.andre.nutritionist.profile.domain.model.CoachWork
+import dev.andre.nutritionist.profile.domain.model.CoachWorkChange
 import dev.andre.nutritionist.profile.domain.model.PublicProfile
 import dev.andre.nutritionist.profile.domain.model.UserId
 import dev.andre.nutritionist.profile.grpc.security.currentAuthContext
@@ -116,13 +118,21 @@ class ProfileGrpcService(
         val isOpen = if (request.hasIsOpen()) request.isOpen else null
         val offersCoaching = if (request.hasOffersCoaching()) request.offersCoaching else null
         val about = if (request.hasCoachingAbout()) request.coachingAbout else null
+        val work =
+            CoachWorkChange(
+                city = if (request.hasCoachCity()) request.coachCity else null,
+                gym = if (request.hasCoachGym()) request.coachGym else null,
+                plansOnly = if (request.hasPlansOnly()) request.plansOnly else null,
+                homeVisits = if (request.hasHomeVisits()) request.homeVisits else null,
+                privateTrainer = if (request.hasPrivateTrainer()) request.privateTrainer else null,
+            )
         // Имя и адрес берутся только из проверенного токена: их выдаёт Keycloak.
         val username = currentAuthContext().username
         val email = currentAuthContext().email
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
             logger.info("updatePublicProfile called: visibilityChange={}", isOpen)
             publicProfileService
-                .update(caller, displayName, isOpen, username, email, offersCoaching, about)
+                .update(caller, displayName, isOpen, username, email, offersCoaching, about, work)
                 .toProto()
         }
     }
@@ -146,7 +156,15 @@ class ProfileGrpcService(
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
             val page =
                 try {
-                    publicProfileService.coaches(caller, request.pageSize, request.pageToken)
+                    val filter =
+                        CoachWork(
+                            city = request.city,
+                            gym = request.gym,
+                            plansOnly = request.plansOnly,
+                            homeVisits = request.homeVisits,
+                            privateTrainer = request.privateTrainer,
+                        )
+                    publicProfileService.coaches(caller, request.pageSize, request.pageToken, filter)
                 } catch (invalid: IllegalArgumentException) {
                     throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
                 }
@@ -288,6 +306,11 @@ class ProfileGrpcService(
             .setUsername(username.orEmpty())
             .setOffersCoaching(offersCoaching)
             .setCoachingAbout(coachingAbout)
+            .setCoachCity(work.city)
+            .setCoachGym(work.gym)
+            .setPlansOnly(work.plansOnly)
+            .setHomeVisits(work.homeVisits)
+            .setPrivateTrainer(work.privateTrainer)
             .build()
 
     /**

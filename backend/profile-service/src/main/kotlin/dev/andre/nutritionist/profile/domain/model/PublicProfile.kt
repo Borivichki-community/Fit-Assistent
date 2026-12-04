@@ -13,4 +13,23 @@ data class PublicProfile(
     val username: String? = null,
     val offersCoaching: Boolean = false,
     val coachingAbout: String = "",
+    val work: CoachWork = CoachWork(),
+)
+
+/** Где и как работает тренер; в поиске тренеров пустое значение не отбирает. */
+data class CoachWork(
+    val city: String = "",
+    val gym: String = "",
+    val plansOnly: Boolean = false,
+    val homeVisits: Boolean = false,
+    val privateTrainer: Boolean = false,
+)
+
+/** Изменение анкеты тренера; отсутствующее значение остаётся прежним. */
+data class CoachWorkChange(
+    val city: String? = null,
+    val gym: String? = null,
+    val plansOnly: Boolean? = null,
+    val homeVisits: Boolean? = null,
+    val privateTrainer: Boolean? = null,
 )
