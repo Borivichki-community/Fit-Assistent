@@ -42,11 +42,10 @@ import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
 fun LoginScreen(
     state: AuthUiState,
     onLoginClick: () -> Unit,
-    onGoogleClick: () -> Unit,
+    onYandexClick: () -> Unit,
     onCreateAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Провайдер Google настроен в Keycloak. */
-    showGoogle: Boolean = true,
+    showYandex: Boolean = true,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -125,13 +124,14 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(Spacing.medium))
 
-                    if (showGoogle) {
-                        // 5. Кнопка "Войти через Google" (kc_idp_hint=google)
+                    if (showYandex) {
+                        // 5. Вход с Яндекс ID (kc_idp_hint=yandex)
                         AuthActionButton(
-                            text = stringResource(R.string.auth_via_google),
-                            onClick = onGoogleClick,
+                            text = stringResource(R.string.auth_via_yandex),
+                            onClick = onYandexClick,
                             style = AuthButtonStyle.SECONDARY_DARK,
-                            icon = FitIcons.Google,
+                            icon = FitIcons.YandexId,
+                            keepIconColors = true,
                         )
                     }
 
@@ -185,7 +185,7 @@ private fun LoginScreenPreview() {
         LoginScreen(
             state = AuthUiState(content = AuthUiState.Content.Idle),
             onLoginClick = {},
-            onGoogleClick = {},
+            onYandexClick = {},
             onCreateAccountClick = {},
         )
     }

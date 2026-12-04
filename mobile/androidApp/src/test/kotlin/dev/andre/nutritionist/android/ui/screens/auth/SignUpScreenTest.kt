@@ -37,20 +37,20 @@ class SignUpScreenTest {
             SignUpScreen(
                 onRegisterKeycloakClick = {},
                 onNavigateBack = {},
-                onGoogleSignUpClick = {},
+                onYandexSignUpClick = {},
             )
         }
 
         val titleText = context.getString(R.string.signup_title)
         val subtitleText = context.getString(R.string.signup_subtitle)
         val registerKeycloakText = context.getString(R.string.signup_register_keycloak)
-        val googleBtnText = context.getString(R.string.signup_via_google)
+        val yandexBtnText = context.getString(R.string.signup_via_yandex)
         val backBtnText = context.getString(R.string.signup_back_button)
 
         composeTestRule.onNodeWithText(titleText).assertIsDisplayed()
         composeTestRule.onNodeWithText(subtitleText).assertIsDisplayed()
         composeTestRule.onNodeWithText(registerKeycloakText).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(googleBtnText).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(yandexBtnText).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(backBtnText).performScrollTo().assertIsDisplayed()
     }
 
@@ -63,7 +63,7 @@ class SignUpScreenTest {
                 legal = accepted,
                 onRegisterKeycloakClick = { registerClicked = true },
                 onNavigateBack = {},
-                onGoogleSignUpClick = {},
+                onYandexSignUpClick = {},
             )
         }
 
@@ -74,22 +74,22 @@ class SignUpScreenTest {
     }
 
     @Test
-    fun `google sign up triggers callback directly`() {
-        var googleClicked = false
+    fun `yandex sign up triggers callback directly`() {
+        var yandexClicked = false
 
         composeTestRule.setContent {
             SignUpScreen(
                 onRegisterKeycloakClick = {},
                 onNavigateBack = {},
                 legal = accepted,
-                onGoogleSignUpClick = { googleClicked = true },
+                onYandexSignUpClick = { yandexClicked = true },
             )
         }
 
-        val googleBtnText = context.getString(R.string.signup_via_google)
-        composeTestRule.onNodeWithText(googleBtnText).performScrollTo().performClick()
+        val yandexBtnText = context.getString(R.string.signup_via_yandex)
+        composeTestRule.onNodeWithText(yandexBtnText).performScrollTo().performClick()
 
-        assertTrue(googleClicked)
+        assertTrue(yandexClicked)
     }
 
     @Test
@@ -100,7 +100,7 @@ class SignUpScreenTest {
             SignUpScreen(
                 onRegisterKeycloakClick = { registerClicked = true },
                 onNavigateBack = {},
-                onGoogleSignUpClick = {},
+                onYandexSignUpClick = {},
             )
         }
 
@@ -121,7 +121,7 @@ class SignUpScreenTest {
             SignUpScreen(
                 onRegisterKeycloakClick = {},
                 onNavigateBack = { backClicked = true },
-                onGoogleSignUpClick = {},
+                onYandexSignUpClick = {},
             )
         }
 

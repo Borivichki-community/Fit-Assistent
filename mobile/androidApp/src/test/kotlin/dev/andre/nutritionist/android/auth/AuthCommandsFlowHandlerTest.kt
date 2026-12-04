@@ -55,10 +55,10 @@ class AuthCommandsFlowHandlerTest {
         val testIntent = Intent("custom.tabs.intent.google")
         fakeIntentProvider.intentToReturn = testIntent
 
-        handler.handle(flowOf(AuthCommand.LaunchAuthTab(idpHint = "google", prompt = "create"))).test {
+        handler.handle(flowOf(AuthCommand.LaunchAuthTab(idpHint = "yandex", prompt = "create"))).test {
             val event = awaitItem()
             assertTrue(event is AuthEvent.Internal.AuthIntentPrepared)
-            assertEquals("google", fakeIntentProvider.lastIdpHint)
+            assertEquals("yandex", fakeIntentProvider.lastIdpHint)
             assertEquals("create", fakeIntentProvider.lastPrompt)
             awaitComplete()
         }

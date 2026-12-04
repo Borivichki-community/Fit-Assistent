@@ -135,7 +135,7 @@
     <string name="auth_login_keycloak">Sign in</string>
     <string name="auth_no_account">No account?</string>
     <string name="auth_create_account">Create account</string>
-    <string name="auth_via_google">Via Google</string>
+    <string name="auth_via_yandex">Sign in with Yandex ID</string>
     <string name="auth_loading">Connecting…</string>
 
     <!-- Registration -->
@@ -144,7 +144,7 @@
     <string name="signup_register_button">Register</string>
     <string name="signup_register_keycloak">Register</string>
     <string name="signup_back_button">Back</string>
-    <string name="signup_via_google">Register with Google</string>
+    <string name="signup_via_yandex">Register with Yandex ID</string>
     <string name="signup_code_title">Confirm Email</string>
     <string name="signup_code_subtitle">Enter the verification code sent to %1$s</string>
     <string name="signup_code_hint">Code from email</string>
