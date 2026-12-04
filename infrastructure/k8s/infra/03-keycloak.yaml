@@ -35,6 +35,8 @@ data:
       "resetPasswordAllowed": true,
       "editUsernameAllowed": false,
       "accessTokenLifespan": 3600,
+      "actionTokenGeneratedByUserLifespan": 600,
+      "accessCodeLifespanUserAction": 1200,
       "ssoSessionIdleTimeout": 7776000,
       "ssoSessionMaxLifespan": 7776000,
       "defaultSignatureAlgorithm": "RS256",
