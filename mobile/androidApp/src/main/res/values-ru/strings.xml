@@ -406,7 +406,7 @@
     <string name="recipe_detail_servings_label">Порции</string>
     <string name="profile_label_region">Регион расчёта цен</string>
     <string name="profile_region_picker_title">Выбор региона</string>
-    <string name="profile_region_average">Средняя цена (вся РФ)</string>
+    <string name="profile_region_average">Средняя цена по регионам</string>
     <string name="onboarding_label_region">Регион для расчёта цен</string>
     <string name="onboarding_region_hint">Выберите город или среднюю цену</string>
     <string name="add_to_diary_title">Добавить в рацион</string>
