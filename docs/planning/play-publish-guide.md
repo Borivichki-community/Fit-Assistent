@@ -60,6 +60,8 @@ Google иногда переносит пункты меню.
 
 **Grow → Store presence → Main store listing**.
 
+Готовые тексты и картинки: [docs/store/google-play](../store/google-play/listing.md).
+
 - App name: `FitAssistant`
 - Short description (до 80 знаков):
 
