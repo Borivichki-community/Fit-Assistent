@@ -11,5 +11,6 @@
     <include file="004-cooked-system-recipes.xml" relativeToChangelogFile="true"/>
     <include file="005-general-recipes.xml" relativeToChangelogFile="true"/>
     <include file="006-user-blocks.xml" relativeToChangelogFile="true"/>
+    <include file="007-more-general-recipes.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>
