@@ -29,6 +29,13 @@ fun RegionalPriceEntity.toProto(): RegionalPriceItem =
         .setUpdatedAt(updatedAt.toProtoTimestamp())
         .build()
 
+/** Цены включённых регионов. Выбранный раньше и выключенный с тех пор регион равносилен «все регионы». */
+private fun Collection<RegionalPriceEntity>.shownFor(regionId: UUID?): List<RegionalPriceEntity> {
+    val offered = filter { it.region.isActive }
+    val isRetired = any { it.region.id == regionId && !it.region.isActive }
+    return if (regionId == null || isRetired) offered else offered.filter { it.region.id == regionId }
+}
+
 fun ProductEntity.toProto(regionFilterId: UUID? = null): ProductItem {
     val builder =
         ProductItem
@@ -62,17 +69,8 @@ fun ProductEntity.toProto(regionFilterId: UUID? = null): ProductItem {
 
     pieceWeightGrams?.let { builder.setPieceWeightGrams(it.toDouble()) }
 
-    val filteredPrices =
-        if (org.hibernate.Hibernate.isInitialized(prices)) {
-            if (regionFilterId != null) {
-                prices.filter { it.region.id == regionFilterId }
-            } else {
-                prices
-            }
-        } else {
-            emptyList()
-        }
-    builder.addAllPrices(filteredPrices.map { it.toProto() })
+    val shownPrices = if (org.hibernate.Hibernate.isInitialized(prices)) prices.shownFor(regionFilterId) else emptyList()
+    builder.addAllPrices(shownPrices.map { it.toProto() })
     if (org.hibernate.Hibernate.isInitialized(tags)) {
         builder.addAllTags(tags.sorted())
     }

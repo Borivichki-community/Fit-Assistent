@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.catalog.seed
 
 import dev.andre.nutritionist.catalog.AbstractPostgresIntegrationTest
+import dev.andre.nutritionist.catalog.grpc.mapper.toProto
 import dev.andre.nutritionist.catalog.persistence.repository.ProductJpaRepository
 import dev.andre.nutritionist.catalog.persistence.repository.RegionJpaRepository
 import dev.andre.nutritionist.catalog.persistence.repository.RegionalPriceJpaRepository
@@ -12,6 +13,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import java.math.BigDecimal
 import java.util.UUID
+
+private val MOSCOW_ID = UUID.fromString("10000000-0000-0000-0000-000000000001")
 
 class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
     @Autowired
@@ -32,34 +35,34 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
         assertTrue(count >= 100, "Database must contain >= 100 products from Liquibase seed, but found $count")
 
         // Verify staple nutrition products exist
-        val buckwheat = productRepository.findByBarcode("4607001000011")
+        val buckwheat = seeded(1)
         assertNotNull(buckwheat, "Buckwheat must be seeded")
         assertEquals("Гречка отварная", buckwheat?.name)
         assertEquals("GRAIN", buckwheat?.category)
         assertEquals(BigDecimal("92.00"), buckwheat?.caloriesPer100g)
         assertEquals(BigDecimal("3.38"), buckwheat?.proteinsPer100g)
 
-        val chicken = productRepository.findByBarcode("4607001000578")
+        val chicken = seeded(57)
         assertNotNull(chicken, "Chicken breast must be seeded")
         assertEquals("Куриная грудка отварная", chicken?.name)
         assertEquals("POULTRY", chicken?.category)
         assertEquals(BigDecimal("151.00"), chicken?.caloriesPer100g)
         assertEquals(BigDecimal("28.98"), chicken?.proteinsPer100g)
 
-        val cottageCheese = productRepository.findByBarcode("4607001000318")
+        val cottageCheese = seeded(31)
         assertNotNull(cottageCheese, "Cottage cheese 5% must be seeded")
         assertEquals("Творог рассыпчатый 5%", cottageCheese?.name)
         assertEquals("DAIRY", cottageCheese?.category)
         assertEquals(BigDecimal("121.00"), cottageCheese?.caloriesPer100g)
         assertEquals(BigDecimal("16.00"), cottageCheese?.proteinsPer100g)
 
-        val salmon = productRepository.findByBarcode("4607001000707")
+        val salmon = seeded(70)
         assertNotNull(salmon, "Salmon must be seeded")
         assertEquals("Лосось приготовленный", salmon?.name)
         assertEquals("FISH", salmon?.category)
         assertEquals(BigDecimal("206.00"), salmon?.caloriesPer100g)
 
-        val oliveOil = productRepository.findByBarcode("4607001001049")
+        val oliveOil = seeded(104)
         assertNotNull(oliveOil, "Olive oil must be seeded")
         assertEquals("Масло оливковое Extra Virgin", oliveOil?.name)
         assertEquals("OILS_FATS", oliveOil?.category)
@@ -67,33 +70,52 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
     }
 
     @Test
+    fun `general cards cover everyday food, carry no invented barcodes and are priced in both regions`() {
+        val general = (201..242).map { requireNotNull(seeded(it)) { "General card $it" } }
+        assertEquals("Пельмени отварные", general.first { it.name.startsWith("Пельмени") }.name)
+        general.forEach { card ->
+            assertTrue(card.description.orEmpty().startsWith("Общая карточка"), card.name)
+            val regions = regionalPriceRepository.findByProductId(card.id).map { it.region.id }
+            assertEquals(2, regions.size, card.name)
+        }
+        assertEquals(null, seeded(1)?.barcode)
+        assertEquals(null, seeded(112)?.barcode)
+    }
+
+    private fun seeded(number: Int) =
+        productRepository.findById(UUID.fromString("20000000-0000-0000-0000-000000000%03d".format(number))).orElse(null)
+
+    @Test
     fun `testInitialRegionsSeededContainsActiveRegions`() {
-        val count = regionRepository.count()
-        assertTrue(count >= 6, "Database must contain >= 6 Russian regions, but found $count")
+        assertTrue(regionRepository.count() >= 6, "Retired regions stay in the database")
 
-        val moscow = regionRepository.findByName("Москва")
-        assertNotNull(moscow)
-        assertTrue(moscow?.isActive == true)
+        val offered = catalogService.getActiveRegions().map { it.name }.toSet()
 
-        val spb = regionRepository.findByName("Санкт-Петербург")
-        assertNotNull(spb)
-        assertTrue(spb?.isActive == true)
+        assertTrue(offered.containsAll(setOf("Москва", "Краснодарский край")), "offered: $offered")
+        // Другие тесты заводят в той же базе свои регионы, поэтому проверяются именно выключенные.
+        val retired = setOf("Санкт-Петербург", "Новосибирская область", "Свердловская область", "Республика Татарстан")
+        assertTrue(offered.none { it in retired }, "offered: $offered")
+    }
 
-        val nsk = regionRepository.findByName("Новосибирская область")
-        assertNotNull(nsk)
-        assertTrue(nsk?.isActive == true)
+    @Test
+    fun `a retired region kept in a profile is priced as all offered regions`() {
+        val buckwheatId = UUID.fromString("20000000-0000-0000-0000-000000000001")
+        val spbId = UUID.fromString("10000000-0000-0000-0000-000000000002")
 
-        val ekb = regionRepository.findByName("Свердловская область")
-        assertNotNull(ekb)
-        assertTrue(ekb?.isActive == true)
+        val average = catalogService.getAveragePrices(listOf(buckwheatId), regionId = null)
+        val retired = catalogService.getAveragePrices(listOf(buckwheatId), regionId = spbId)
+        assertEquals(average, retired)
 
-        val krd = regionRepository.findByName("Краснодарский край")
-        assertNotNull(krd)
-        assertTrue(krd?.isActive == true)
-
-        val tatarstan = regionRepository.findByName("Республика Татарстан")
-        assertNotNull(tatarstan)
-        assertTrue(tatarstan?.isActive == true)
+        val card = catalogService.getProductWithPrices(buckwheatId)
+        assertEquals(
+            setOf("Москва", "Краснодарский край"),
+            card
+                .toProto(spbId)
+                .pricesList
+                .map { it.regionName }
+                .toSet(),
+        )
+        assertEquals(listOf("Москва"), card.toProto(MOSCOW_ID).pricesList.map { it.regionName })
     }
 
     @Test
@@ -110,12 +132,12 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
         assertEquals(1, averages.size)
         val item = averages[0]
         assertEquals(buckwheatId, item.productId)
-        assertEquals(6, item.regionCount)
+        assertEquals(2, item.regionCount)
         assertEquals("RUB", item.currency)
-        // Килограмм готовой гречки выходит из 1/3.40 кг крупы: средняя сухая 95.79 даёт 28.17.
+        // Килограмм готовой гречки выходит из 1/3.40 кг крупы: средняя сухая 97.38 даёт 28.64.
         assertTrue(
-            item.averagePrice in BigDecimal("28.00")..BigDecimal("28.40"),
-            "Expected avg price ~28.17, but got ${item.averagePrice}",
+            item.averagePrice in BigDecimal("28.50")..BigDecimal("28.80"),
+            "Expected avg price ~28.64, but got ${item.averagePrice}",
         )
     }
 
@@ -136,7 +158,7 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
 
     @Test
     fun `eggs are counted by piece and priced per kilogram instead of per ten`() {
-        val eggs = requireNotNull(productRepository.findByBarcode("4607001000653"))
+        val eggs = requireNotNull(seeded(65))
         assertEquals("Яйцо куриное С0 вареное", eggs.name)
         assertEquals(BigDecimal("60.00"), eggs.pieceWeightGrams)
 

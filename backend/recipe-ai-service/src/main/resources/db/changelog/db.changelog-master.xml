@@ -9,5 +9,6 @@
     <include file="002-seed-system-recipes.xml" relativeToChangelogFile="true"/>
     <include file="003-progress-photos.xml" relativeToChangelogFile="true"/>
     <include file="004-cooked-system-recipes.xml" relativeToChangelogFile="true"/>
+    <include file="005-general-recipes.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

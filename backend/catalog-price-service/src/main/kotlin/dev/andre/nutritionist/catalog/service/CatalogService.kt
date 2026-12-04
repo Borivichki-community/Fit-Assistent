@@ -303,7 +303,7 @@ class CatalogService(
         regionId: UUID?,
     ): Boolean {
         if (price == null || price <= BigDecimal.ZERO) return false
-        val region = regionId ?: regionRepository.findByIsActiveTrue().firstOrNull()?.id ?: return false
+        val region = priceRegion(regionId)?.id ?: return false
         val current = regionalPriceRepository.findByProductIdAndRegionId(product.id, region) ?: return true
         return current.price.compareTo(price.rounded()) != 0 || current.unit != unit.ifBlank { "100G" }
     }
@@ -363,12 +363,7 @@ class CatalogService(
         regionId: UUID?,
     ) {
         if (price == null || price <= BigDecimal.ZERO) return
-        val region =
-            if (regionId != null) {
-                regionRepository.findById(regionId).orElse(null)
-            } else {
-                regionRepository.findByIsActiveTrue().firstOrNull()
-            } ?: return
+        val region = priceRegion(regionId) ?: return
         upsertRegionalPrice(
             productId = product.id,
             regionId = region.id,
@@ -376,6 +371,13 @@ class CatalogService(
             currency = currency.ifBlank { "RUB" },
             unit = unit.ifBlank { "100G" },
         )
+    }
+
+    /** Регион, под которым сохраняется цена из карточки. Вместо выключенного берётся один из включённых. */
+    private fun priceRegion(regionId: UUID?): RegionEntity? {
+        if (regionId == null) return regionRepository.findByIsActiveTrue().firstOrNull()
+        val chosen = regionRepository.findById(regionId).orElse(null) ?: return null
+        return if (chosen.isActive) chosen else regionRepository.findByIsActiveTrue().firstOrNull()
     }
 
     @Transactional
@@ -388,13 +390,16 @@ class CatalogService(
     ): List<AveragePriceResult> {
         if (productIds.isEmpty()) return emptyList()
 
+        val offered = regionRepository.findByIsActiveTrue().map { it.id }.toSet()
+        // Выключенный регион равносилен «все регионы»: он мог остаться в профиле с прошлых версий.
+        val chosen = regionId?.takeIf { it in offered }
+
         return productIds.mapNotNull { productId ->
             val prices =
-                if (regionId != null) {
-                    val p = regionalPriceRepository.findByProductIdAndRegionId(productId, regionId)
-                    if (p != null) listOf(p) else emptyList()
+                if (chosen != null) {
+                    listOfNotNull(regionalPriceRepository.findByProductIdAndRegionId(productId, chosen))
                 } else {
-                    regionalPriceRepository.findByProductId(productId)
+                    regionalPriceRepository.findByProductId(productId).filter { it.region.id in offered }
                 }
 
             if (prices.isEmpty()) {

@@ -1,0 +1,2512 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="005-verified-ingredients" author="nutritionist">
+        <sql>
+            UPDATE recipe_ingredients SET calories_per_100g = 216.00, proteins_per_100g = 34.34, fats_per_100g = 7.73, carbs_per_100g = 0.00 WHERE id = '10000000-0007-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET calories_per_100g = 136.00, proteins_per_100g = 29.51, fats_per_100g = 1.97, carbs_per_100g = 0.00 WHERE id = '10000000-0010-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET calories_per_100g = 216.00, proteins_per_100g = 34.34, fats_per_100g = 7.73, carbs_per_100g = 0.00 WHERE id = '10000000-0011-0000-0000-000000000001';
+            UPDATE recipes SET calories_per_100g = 132.61, proteins_per_100g = 10.07, fats_per_100g = 2.05, carbs_per_100g = 17.67, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000007';
+            UPDATE recipes SET calories_per_100g = 81.00, proteins_per_100g = 11.04, fats_per_100g = 3.19, carbs_per_100g = 2.37, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000010';
+            UPDATE recipes SET calories_per_100g = 96.24, proteins_per_100g = 8.94, fats_per_100g = 1.53, carbs_per_100g = 11.73, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000011';
+        </sql>
+    </changeSet>
+
+    <!-- Рецепты приложения: составы, тексты и описания свои. Вес ингредиентов указан в готовом виде. -->
+    <changeSet id="005-general-recipes" author="nutritionist">
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Борщ с говядиной и сметаной"/>
+            <column name="description" value="Наваристый свекольный суп на говяжьем бульоне."/>
+            <column name="instructions" value="1. Заранее отварите говядину, свёклу, морковь, картофель и капусту. 2. Нарежьте всё небольшими кусочками. 3. Прогрейте лук, свёклу и морковь с маслом и томатной пастой. 4. Доведите бульон до кипения, добавьте остальные продукты и овощную заправку, посолите и проварите 10 минут. 5. Подавайте со сметаной."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="4"/>
+            <column name="total_weight_g" valueNumeric="1654.00"/>
+            <column name="calories_per_100g" valueNumeric="63.70"/>
+            <column name="proteins_per_100g" valueNumeric="4.91"/>
+            <column name="fats_per_100g" valueNumeric="2.30"/>
+            <column name="carbs_per_100g" valueNumeric="6.09"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000232"/>
+            <column name="product_name_snapshot" value="Бульон говяжий домашний"/>
+            <column name="weight_grams" valueNumeric="650.00"/>
+            <column name="calories_per_100g" valueNumeric="13.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.97"/>
+            <column name="fats_per_100g" valueNumeric="0.09"/>
+            <column name="carbs_per_100g" valueNumeric="1.20"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000047"/>
+            <column name="product_name_snapshot" value="Говядина (оковалок) отварная"/>
+            <column name="weight_grams" valueNumeric="160.00"/>
+            <column name="calories_per_100g" valueNumeric="216.00"/>
+            <column name="proteins_per_100g" valueNumeric="34.34"/>
+            <column name="fats_per_100g" valueNumeric="7.73"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000084"/>
+            <column name="product_name_snapshot" value="Свекла отварная"/>
+            <column name="weight_grams" valueNumeric="240.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.68"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="9.96"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="85.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="70.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="200.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000007"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000212"/>
+            <column name="product_name_snapshot" value="Капуста белокочанная отварная"/>
+            <column name="weight_grams" valueNumeric="150.00"/>
+            <column name="calories_per_100g" valueNumeric="23.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.27"/>
+            <column name="fats_per_100g" valueNumeric="0.06"/>
+            <column name="carbs_per_100g" valueNumeric="5.51"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000008"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000215"/>
+            <column name="product_name_snapshot" value="Томатная паста"/>
+            <column name="weight_grams" valueNumeric="25.00"/>
+            <column name="calories_per_100g" valueNumeric="82.00"/>
+            <column name="proteins_per_100g" valueNumeric="4.32"/>
+            <column name="fats_per_100g" valueNumeric="0.47"/>
+            <column name="carbs_per_100g" valueNumeric="18.91"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000009"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="12.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000010"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="2.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0016-0000-0000-000000000011"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000016"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000035"/>
+            <column name="product_name_snapshot" value="Сметана 20%"/>
+            <column name="weight_grams" valueNumeric="60.00"/>
+            <column name="calories_per_100g" valueNumeric="204.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.50"/>
+            <column name="fats_per_100g" valueNumeric="20.00"/>
+            <column name="carbs_per_100g" valueNumeric="3.20"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Щи с капустой и говядиной"/>
+            <column name="description" value="Лёгкий капустный суп с мясом."/>
+            <column name="instructions" value="1. Отварите говядину и овощи, нарежьте. 2. Прогрейте говяжий бульон и положите в него мясо, картофель, капусту, морковь и лук. 3. Добавьте тушёные томаты, посолите и проварите 10 минут. 4. Разлейте по тарелкам и добавьте сметану."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="4"/>
+            <column name="total_weight_g" valueNumeric="1637.00"/>
+            <column name="calories_per_100g" valueNumeric="61.62"/>
+            <column name="proteins_per_100g" valueNumeric="5.32"/>
+            <column name="fats_per_100g" valueNumeric="1.86"/>
+            <column name="carbs_per_100g" valueNumeric="6.10"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000232"/>
+            <column name="product_name_snapshot" value="Бульон говяжий домашний"/>
+            <column name="weight_grams" valueNumeric="650.00"/>
+            <column name="calories_per_100g" valueNumeric="13.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.97"/>
+            <column name="fats_per_100g" valueNumeric="0.09"/>
+            <column name="carbs_per_100g" valueNumeric="1.20"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000047"/>
+            <column name="product_name_snapshot" value="Говядина (оковалок) отварная"/>
+            <column name="weight_grams" valueNumeric="180.00"/>
+            <column name="calories_per_100g" valueNumeric="216.00"/>
+            <column name="proteins_per_100g" valueNumeric="34.34"/>
+            <column name="fats_per_100g" valueNumeric="7.73"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="240.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000212"/>
+            <column name="product_name_snapshot" value="Капуста белокочанная отварная"/>
+            <column name="weight_grams" valueNumeric="240.00"/>
+            <column name="calories_per_100g" valueNumeric="23.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.27"/>
+            <column name="fats_per_100g" valueNumeric="0.06"/>
+            <column name="carbs_per_100g" valueNumeric="5.51"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="80.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="65.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000007"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000214"/>
+            <column name="product_name_snapshot" value="Томаты тушёные"/>
+            <column name="weight_grams" valueNumeric="120.00"/>
+            <column name="calories_per_100g" valueNumeric="79.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.96"/>
+            <column name="fats_per_100g" valueNumeric="2.68"/>
+            <column name="carbs_per_100g" valueNumeric="13.05"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000008"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="2.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0017-0000-0000-000000000009"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000017"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000035"/>
+            <column name="product_name_snapshot" value="Сметана 20%"/>
+            <column name="weight_grams" valueNumeric="60.00"/>
+            <column name="calories_per_100g" valueNumeric="204.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.50"/>
+            <column name="fats_per_100g" valueNumeric="20.00"/>
+            <column name="carbs_per_100g" valueNumeric="3.20"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Харчо по-домашнему"/>
+            <column name="description" value="Густой пряный суп с говядиной и рисом."/>
+            <column name="instructions" value="1. Отварите говядину и рис. 2. Прогрейте лук с тушёными томатами, томатной пастой и маслом. 3. Переложите овощи в горячий бульон, добавьте нарезанное мясо и рис. 4. Приправьте ткемали, хмели-сунели и солью, проварите 7 минут."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="4"/>
+            <column name="total_weight_g" valueNumeric="1391.00"/>
+            <column name="calories_per_100g" valueNumeric="75.43"/>
+            <column name="proteins_per_100g" valueNumeric="6.68"/>
+            <column name="fats_per_100g" valueNumeric="2.30"/>
+            <column name="carbs_per_100g" valueNumeric="6.89"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000232"/>
+            <column name="product_name_snapshot" value="Бульон говяжий домашний"/>
+            <column name="weight_grams" valueNumeric="700.00"/>
+            <column name="calories_per_100g" valueNumeric="13.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.97"/>
+            <column name="fats_per_100g" valueNumeric="0.09"/>
+            <column name="carbs_per_100g" valueNumeric="1.20"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000047"/>
+            <column name="product_name_snapshot" value="Говядина (оковалок) отварная"/>
+            <column name="weight_grams" valueNumeric="200.00"/>
+            <column name="calories_per_100g" valueNumeric="216.00"/>
+            <column name="proteins_per_100g" valueNumeric="34.34"/>
+            <column name="fats_per_100g" valueNumeric="7.73"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000201"/>
+            <column name="product_name_snapshot" value="Рис белый отварной"/>
+            <column name="weight_grams" valueNumeric="160.00"/>
+            <column name="calories_per_100g" valueNumeric="130.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.69"/>
+            <column name="fats_per_100g" valueNumeric="0.28"/>
+            <column name="carbs_per_100g" valueNumeric="28.17"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="80.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000214"/>
+            <column name="product_name_snapshot" value="Томаты тушёные"/>
+            <column name="weight_grams" valueNumeric="180.00"/>
+            <column name="calories_per_100g" valueNumeric="79.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.96"/>
+            <column name="fats_per_100g" valueNumeric="2.68"/>
+            <column name="carbs_per_100g" valueNumeric="13.05"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000215"/>
+            <column name="product_name_snapshot" value="Томатная паста"/>
+            <column name="weight_grams" valueNumeric="20.00"/>
+            <column name="calories_per_100g" valueNumeric="82.00"/>
+            <column name="proteins_per_100g" valueNumeric="4.32"/>
+            <column name="fats_per_100g" valueNumeric="0.47"/>
+            <column name="carbs_per_100g" valueNumeric="18.91"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000007"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="10.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000008"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="2.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000009"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000241"/>
+            <column name="product_name_snapshot" value="Соус ткемали"/>
+            <column name="weight_grams" valueNumeric="35.00"/>
+            <column name="calories_per_100g" valueNumeric="70.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.80"/>
+            <column name="fats_per_100g" valueNumeric="0.40"/>
+            <column name="carbs_per_100g" valueNumeric="15.50"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0018-0000-0000-000000000010"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000018"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000242"/>
+            <column name="product_name_snapshot" value="Хмели-сунели"/>
+            <column name="weight_grams" valueNumeric="4.00"/>
+            <column name="calories_per_100g" valueNumeric="250.00"/>
+            <column name="proteins_per_100g" valueNumeric="11.00"/>
+            <column name="fats_per_100g" valueNumeric="6.00"/>
+            <column name="carbs_per_100g" valueNumeric="38.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000019"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Гороховый суп с картофелем"/>
+            <column name="description" value="Сытный суп из гороха на курином бульоне."/>
+            <column name="instructions" value="1. Отварите горох, картофель, морковь и лук. 2. Треть гороха разомните вилкой. 3. В кипящий бульон положите горох, гороховое пюре и овощи. 4. Добавьте масло и прогрейте 10 минут."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="3"/>
+            <column name="total_weight_g" valueNumeric="1055.00"/>
+            <column name="calories_per_100g" valueNumeric="68.39"/>
+            <column name="proteins_per_100g" valueNumeric="3.35"/>
+            <column name="fats_per_100g" valueNumeric="1.69"/>
+            <column name="carbs_per_100g" valueNumeric="10.14"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0019-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000019"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000233"/>
+            <column name="product_name_snapshot" value="Бульон куриный домашний"/>
+            <column name="weight_grams" valueNumeric="550.00"/>
+            <column name="calories_per_100g" valueNumeric="36.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.52"/>
+            <column name="fats_per_100g" valueNumeric="1.20"/>
+            <column name="carbs_per_100g" valueNumeric="3.53"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0019-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000019"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000016"/>
+            <column name="product_name_snapshot" value="Горох отварной"/>
+            <column name="weight_grams" valueNumeric="210.00"/>
+            <column name="calories_per_100g" valueNumeric="118.00"/>
+            <column name="proteins_per_100g" valueNumeric="8.34"/>
+            <column name="fats_per_100g" valueNumeric="0.39"/>
+            <column name="carbs_per_100g" valueNumeric="21.10"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0019-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000019"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="160.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0019-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000019"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="75.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0019-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000019"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="50.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0019-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000019"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="10.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000020"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Тыквенный суп-пюре со сметаной"/>
+            <column name="description" value="Мягкий крем-суп из тыквы и картофеля."/>
+            <column name="instructions" value="1. Отварите тыкву и картофель. 2. Измельчите их с горячим бульоном до однородности. 3. Влейте молоко и прогрейте, не доводя до кипения. 4. Добавьте сметану при подаче."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="775.00"/>
+            <column name="calories_per_100g" valueNumeric="43.74"/>
+            <column name="proteins_per_100g" valueNumeric="1.75"/>
+            <column name="fats_per_100g" valueNumeric="1.39"/>
+            <column name="carbs_per_100g" valueNumeric="6.33"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0020-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000020"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000091"/>
+            <column name="product_name_snapshot" value="Тыква отварная"/>
+            <column name="weight_grams" valueNumeric="300.00"/>
+            <column name="calories_per_100g" valueNumeric="20.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.72"/>
+            <column name="fats_per_100g" valueNumeric="0.07"/>
+            <column name="carbs_per_100g" valueNumeric="4.90"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0020-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000020"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0020-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000020"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000233"/>
+            <column name="product_name_snapshot" value="Бульон куриный домашний"/>
+            <column name="weight_grams" valueNumeric="250.00"/>
+            <column name="calories_per_100g" valueNumeric="36.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.52"/>
+            <column name="fats_per_100g" valueNumeric="1.20"/>
+            <column name="carbs_per_100g" valueNumeric="3.53"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0020-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000020"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000026"/>
+            <column name="product_name_snapshot" value="Молоко пастеризованное 2.5%"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="52.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.80"/>
+            <column name="fats_per_100g" valueNumeric="2.50"/>
+            <column name="carbs_per_100g" valueNumeric="4.70"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0020-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000020"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000035"/>
+            <column name="product_name_snapshot" value="Сметана 20%"/>
+            <column name="weight_grams" valueNumeric="25.00"/>
+            <column name="calories_per_100g" valueNumeric="204.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.50"/>
+            <column name="fats_per_100g" valueNumeric="20.00"/>
+            <column name="carbs_per_100g" valueNumeric="3.20"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000021"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Рыбный суп из трески"/>
+            <column name="description" value="Простая уха с картофелем и морковью."/>
+            <column name="instructions" value="1. Отварите треску, картофель, морковь и лук. 2. Рыбу разберите на кусочки и проверьте, нет ли костей. 3. Вскипятите воду, положите овощи и рыбу. 4. Посолите и прогрейте 5 минут."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="3"/>
+            <column name="total_weight_g" valueNumeric="1373.00"/>
+            <column name="calories_per_100g" valueNumeric="37.38"/>
+            <column name="proteins_per_100g" valueNumeric="4.40"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="4.43"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0021-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000021"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000231"/>
+            <column name="product_name_snapshot" value="Вода питьевая"/>
+            <column name="weight_grams" valueNumeric="750.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0021-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000021"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000068"/>
+            <column name="product_name_snapshot" value="Треска отварная"/>
+            <column name="weight_grams" valueNumeric="240.00"/>
+            <column name="calories_per_100g" valueNumeric="105.00"/>
+            <column name="proteins_per_100g" valueNumeric="22.83"/>
+            <column name="fats_per_100g" valueNumeric="0.86"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0021-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000021"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="240.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0021-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000021"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="75.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0021-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000021"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="65.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0021-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000021"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="3.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000022"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Окрошка на кефире"/>
+            <column name="description" value="Холодный суп на жаркий день."/>
+            <column name="instructions" value="1. Отварите картофель и яйца, остудите. 2. Нарежьте мелкими кубиками картофель, яйца, колбасу и солёные огурцы. 3. Смешайте кефир с холодной водой и залейте нарезку. 4. Дайте настояться в холодильнике полчаса."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="3"/>
+            <column name="total_weight_g" valueNumeric="1194.00"/>
+            <column name="calories_per_100g" valueNumeric="88.49"/>
+            <column name="proteins_per_100g" valueNumeric="4.37"/>
+            <column name="fats_per_100g" valueNumeric="4.93"/>
+            <column name="carbs_per_100g" valueNumeric="6.52"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0022-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000022"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000028"/>
+            <column name="product_name_snapshot" value="Кефир 2.5%"/>
+            <column name="weight_grams" valueNumeric="420.00"/>
+            <column name="calories_per_100g" valueNumeric="50.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.80"/>
+            <column name="fats_per_100g" valueNumeric="2.50"/>
+            <column name="carbs_per_100g" valueNumeric="4.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0022-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000022"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000231"/>
+            <column name="product_name_snapshot" value="Вода питьевая"/>
+            <column name="weight_grams" valueNumeric="160.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0022-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000022"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000066"/>
+            <column name="product_name_snapshot" value="Яйцо куриное С1 вареное"/>
+            <column name="weight_grams" valueNumeric="104.00"/>
+            <column name="calories_per_100g" valueNumeric="155.00"/>
+            <column name="proteins_per_100g" valueNumeric="12.58"/>
+            <column name="fats_per_100g" valueNumeric="10.61"/>
+            <column name="carbs_per_100g" valueNumeric="1.12"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0022-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000022"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="245.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0022-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000022"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000206"/>
+            <column name="product_name_snapshot" value="Колбаса варёная"/>
+            <column name="weight_grams" valueNumeric="150.00"/>
+            <column name="calories_per_100g" valueNumeric="308.00"/>
+            <column name="proteins_per_100g" valueNumeric="15.20"/>
+            <column name="fats_per_100g" valueNumeric="24.59"/>
+            <column name="carbs_per_100g" valueNumeric="5.49"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0022-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000022"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000216"/>
+            <column name="product_name_snapshot" value="Огурцы солёные"/>
+            <column name="weight_grams" valueNumeric="115.00"/>
+            <column name="calories_per_100g" valueNumeric="11.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.33"/>
+            <column name="fats_per_100g" valueNumeric="0.20"/>
+            <column name="carbs_per_100g" valueNumeric="2.26"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000023"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Оливье с варёной колбасой"/>
+            <column name="description" value="Праздничный салат в привычном домашнем варианте."/>
+            <column name="instructions" value="1. Отварите картофель, морковь и яйца, остудите. 2. Нарежьте их, колбасу и огурцы одинаковыми кубиками. 3. Добавьте горошек и майонез, перемешайте."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="4"/>
+            <column name="total_weight_g" valueNumeric="1016.00"/>
+            <column name="calories_per_100g" valueNumeric="159.79"/>
+            <column name="proteins_per_100g" valueNumeric="6.09"/>
+            <column name="fats_per_100g" valueNumeric="11.00"/>
+            <column name="carbs_per_100g" valueNumeric="9.01"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0023-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000023"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="250.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0023-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000023"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="120.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0023-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000023"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000066"/>
+            <column name="product_name_snapshot" value="Яйцо куриное С1 вареное"/>
+            <column name="weight_grams" valueNumeric="156.00"/>
+            <column name="calories_per_100g" valueNumeric="155.00"/>
+            <column name="proteins_per_100g" valueNumeric="12.58"/>
+            <column name="fats_per_100g" valueNumeric="10.61"/>
+            <column name="carbs_per_100g" valueNumeric="1.12"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0023-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000023"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000206"/>
+            <column name="product_name_snapshot" value="Колбаса варёная"/>
+            <column name="weight_grams" valueNumeric="200.00"/>
+            <column name="calories_per_100g" valueNumeric="308.00"/>
+            <column name="proteins_per_100g" valueNumeric="15.20"/>
+            <column name="fats_per_100g" valueNumeric="24.59"/>
+            <column name="carbs_per_100g" valueNumeric="5.49"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0023-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000023"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000216"/>
+            <column name="product_name_snapshot" value="Огурцы солёные"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="11.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.33"/>
+            <column name="fats_per_100g" valueNumeric="0.20"/>
+            <column name="carbs_per_100g" valueNumeric="2.26"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0023-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000023"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000217"/>
+            <column name="product_name_snapshot" value="Горошек зелёный консервированный"/>
+            <column name="weight_grams" valueNumeric="130.00"/>
+            <column name="calories_per_100g" valueNumeric="69.00"/>
+            <column name="proteins_per_100g" valueNumeric="4.42"/>
+            <column name="fats_per_100g" valueNumeric="0.35"/>
+            <column name="carbs_per_100g" valueNumeric="12.58"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0023-0000-0000-000000000007"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000023"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000223"/>
+            <column name="product_name_snapshot" value="Майонез"/>
+            <column name="weight_grams" valueNumeric="60.00"/>
+            <column name="calories_per_100g" valueNumeric="680.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.96"/>
+            <column name="fats_per_100g" valueNumeric="74.85"/>
+            <column name="carbs_per_100g" valueNumeric="0.57"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000024"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Сельдь под шубой"/>
+            <column name="description" value="Слоёный салат с сельдью и свёклой."/>
+            <column name="instructions" value="1. Отварите картофель, морковь и свёклу, остудите и натрите по отдельности. 2. Обсушите сельдь и мелко нарежьте. 3. Выложите слоями картофель, сельдь, морковь и свёклу, смазывая слои майонезом. 4. Уберите в холодильник на два часа."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="4"/>
+            <column name="total_weight_g" valueNumeric="775.00"/>
+            <column name="calories_per_100g" valueNumeric="153.52"/>
+            <column name="proteins_per_100g" valueNumeric="4.23"/>
+            <column name="fats_per_100g" valueNumeric="10.33"/>
+            <column name="carbs_per_100g" valueNumeric="11.16"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0024-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000024"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="180.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0024-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000024"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000207"/>
+            <column name="product_name_snapshot" value="Сельдь маринованная"/>
+            <column name="weight_grams" valueNumeric="170.00"/>
+            <column name="calories_per_100g" valueNumeric="262.00"/>
+            <column name="proteins_per_100g" valueNumeric="14.19"/>
+            <column name="fats_per_100g" valueNumeric="18.00"/>
+            <column name="carbs_per_100g" valueNumeric="9.64"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0024-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000024"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="120.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0024-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000024"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000084"/>
+            <column name="product_name_snapshot" value="Свекла отварная"/>
+            <column name="weight_grams" valueNumeric="240.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.68"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="9.96"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0024-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000024"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000223"/>
+            <column name="product_name_snapshot" value="Майонез"/>
+            <column name="weight_grams" valueNumeric="65.00"/>
+            <column name="calories_per_100g" valueNumeric="680.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.96"/>
+            <column name="fats_per_100g" valueNumeric="74.85"/>
+            <column name="carbs_per_100g" valueNumeric="0.57"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000025"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Крабовый салат с рисом"/>
+            <column name="description" value="Быстрый салат с крабовыми палочками и кукурузой."/>
+            <column name="instructions" value="1. Отварите рис и яйца, остудите. 2. Нарежьте яйца и крабовые палочки. 3. Смешайте с рисом и кукурузой, заправьте майонезом."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="3"/>
+            <column name="total_weight_g" valueNumeric="539.00"/>
+            <column name="calories_per_100g" valueNumeric="159.31"/>
+            <column name="proteins_per_100g" valueNumeric="5.75"/>
+            <column name="fats_per_100g" valueNumeric="8.72"/>
+            <column name="carbs_per_100g" valueNumeric="14.42"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0025-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000025"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000201"/>
+            <column name="product_name_snapshot" value="Рис белый отварной"/>
+            <column name="weight_grams" valueNumeric="140.00"/>
+            <column name="calories_per_100g" valueNumeric="130.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.69"/>
+            <column name="fats_per_100g" valueNumeric="0.28"/>
+            <column name="carbs_per_100g" valueNumeric="28.17"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0025-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000025"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000066"/>
+            <column name="product_name_snapshot" value="Яйцо куриное С1 вареное"/>
+            <column name="weight_grams" valueNumeric="104.00"/>
+            <column name="calories_per_100g" valueNumeric="155.00"/>
+            <column name="proteins_per_100g" valueNumeric="12.58"/>
+            <column name="fats_per_100g" valueNumeric="10.61"/>
+            <column name="carbs_per_100g" valueNumeric="1.12"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0025-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000025"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000209"/>
+            <column name="product_name_snapshot" value="Крабовые палочки"/>
+            <column name="weight_grams" valueNumeric="150.00"/>
+            <column name="calories_per_100g" valueNumeric="95.00"/>
+            <column name="proteins_per_100g" valueNumeric="7.62"/>
+            <column name="fats_per_100g" valueNumeric="0.46"/>
+            <column name="carbs_per_100g" valueNumeric="15.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0025-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000025"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000218"/>
+            <column name="product_name_snapshot" value="Кукуруза консервированная"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="67.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.29"/>
+            <column name="fats_per_100g" valueNumeric="1.22"/>
+            <column name="carbs_per_100g" valueNumeric="14.34"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0025-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000025"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000223"/>
+            <column name="product_name_snapshot" value="Майонез"/>
+            <column name="weight_grams" valueNumeric="45.00"/>
+            <column name="calories_per_100g" valueNumeric="680.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.96"/>
+            <column name="fats_per_100g" valueNumeric="74.85"/>
+            <column name="carbs_per_100g" valueNumeric="0.57"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000026"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Винегрет с горошком"/>
+            <column name="description" value="Овощной салат с растительным маслом."/>
+            <column name="instructions" value="1. Отварите свёклу, картофель и морковь, остудите. 2. Нарежьте овощи и солёные огурцы кубиками. 3. Свёклу сначала перемешайте с частью масла, чтобы она не красила остальное. 4. Добавьте остальные овощи, горошек и оставшееся масло."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="4"/>
+            <column name="total_weight_g" valueNumeric="680.00"/>
+            <column name="calories_per_100g" valueNumeric="78.74"/>
+            <column name="proteins_per_100g" valueNumeric="1.75"/>
+            <column name="fats_per_100g" valueNumeric="3.12"/>
+            <column name="carbs_per_100g" valueNumeric="11.55"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0026-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000026"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000084"/>
+            <column name="product_name_snapshot" value="Свекла отварная"/>
+            <column name="weight_grams" valueNumeric="200.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.68"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="9.96"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0026-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000026"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="180.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0026-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000026"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0026-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000026"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000216"/>
+            <column name="product_name_snapshot" value="Огурцы солёные"/>
+            <column name="weight_grams" valueNumeric="80.00"/>
+            <column name="calories_per_100g" valueNumeric="11.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.33"/>
+            <column name="fats_per_100g" valueNumeric="0.20"/>
+            <column name="carbs_per_100g" valueNumeric="2.26"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0026-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000026"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000217"/>
+            <column name="product_name_snapshot" value="Горошек зелёный консервированный"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="69.00"/>
+            <column name="proteins_per_100g" valueNumeric="4.42"/>
+            <column name="fats_per_100g" valueNumeric="0.35"/>
+            <column name="carbs_per_100g" valueNumeric="12.58"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0026-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000026"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="20.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000027"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Салат «Мимоза» с горбушей"/>
+            <column name="description" value="Нежный слоёный салат с рыбой и яйцом."/>
+            <column name="instructions" value="1. Отварите картофель, морковь и яйца, остудите. 2. Разомните горбушу без заливки. 3. Выложите слоями картофель, рыбу, морковь и белки с майонезом. 4. Посыпьте тёртыми желтками и охладите."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="4"/>
+            <column name="total_weight_g" valueNumeric="554.00"/>
+            <column name="calories_per_100g" valueNumeric="156.90"/>
+            <column name="proteins_per_100g" valueNumeric="9.71"/>
+            <column name="fats_per_100g" valueNumeric="9.95"/>
+            <column name="carbs_per_100g" valueNumeric="7.16"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0027-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000027"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000208"/>
+            <column name="product_name_snapshot" value="Горбуша консервированная"/>
+            <column name="weight_grams" valueNumeric="150.00"/>
+            <column name="calories_per_100g" valueNumeric="136.00"/>
+            <column name="proteins_per_100g" valueNumeric="24.62"/>
+            <column name="fats_per_100g" valueNumeric="4.21"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0027-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000027"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="150.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0027-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000027"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0027-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000027"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000066"/>
+            <column name="product_name_snapshot" value="Яйцо куриное С1 вареное"/>
+            <column name="weight_grams" valueNumeric="104.00"/>
+            <column name="calories_per_100g" valueNumeric="155.00"/>
+            <column name="proteins_per_100g" valueNumeric="12.58"/>
+            <column name="fats_per_100g" valueNumeric="10.61"/>
+            <column name="carbs_per_100g" valueNumeric="1.12"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0027-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000027"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000223"/>
+            <column name="product_name_snapshot" value="Майонез"/>
+            <column name="weight_grams" valueNumeric="50.00"/>
+            <column name="calories_per_100g" valueNumeric="680.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.96"/>
+            <column name="fats_per_100g" valueNumeric="74.85"/>
+            <column name="carbs_per_100g" valueNumeric="0.57"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000028"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Тёплый салат с курицей и соусом «Цезарь»"/>
+            <column name="description" value="Курица, листья салата, сыр и сухарики."/>
+            <column name="instructions" value="1. Отварите или запеките куриную грудку и нарежьте ломтиками. 2. Разложите по тарелкам листья салата и тёплую курицу. 3. Полейте соусом, посыпьте тёртым сыром и сухариками."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="410.00"/>
+            <column name="calories_per_100g" valueNumeric="187.32"/>
+            <column name="proteins_per_100g" valueNumeric="16.65"/>
+            <column name="fats_per_100g" valueNumeric="10.43"/>
+            <column name="carbs_per_100g" valueNumeric="5.97"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0028-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000028"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000219"/>
+            <column name="product_name_snapshot" value="Салат листовой свежий"/>
+            <column name="weight_grams" valueNumeric="120.00"/>
+            <column name="calories_per_100g" valueNumeric="15.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.15"/>
+            <column name="carbs_per_100g" valueNumeric="2.87"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0028-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000028"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000057"/>
+            <column name="product_name_snapshot" value="Куриная грудка отварная"/>
+            <column name="weight_grams" valueNumeric="190.00"/>
+            <column name="calories_per_100g" valueNumeric="151.00"/>
+            <column name="proteins_per_100g" valueNumeric="28.98"/>
+            <column name="fats_per_100g" valueNumeric="3.03"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0028-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000028"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000236"/>
+            <column name="product_name_snapshot" value="Соус «Цезарь»"/>
+            <column name="weight_grams" valueNumeric="40.00"/>
+            <column name="calories_per_100g" valueNumeric="542.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.17"/>
+            <column name="fats_per_100g" valueNumeric="57.80"/>
+            <column name="carbs_per_100g" valueNumeric="3.30"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0028-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000028"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000222"/>
+            <column name="product_name_snapshot" value="Сыр Гауда"/>
+            <column name="weight_grams" valueNumeric="30.00"/>
+            <column name="calories_per_100g" valueNumeric="356.00"/>
+            <column name="proteins_per_100g" valueNumeric="24.94"/>
+            <column name="fats_per_100g" valueNumeric="27.44"/>
+            <column name="carbs_per_100g" valueNumeric="2.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0028-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000028"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000235"/>
+            <column name="product_name_snapshot" value="Сухарики пшеничные"/>
+            <column name="weight_grams" valueNumeric="30.00"/>
+            <column name="calories_per_100g" valueNumeric="465.00"/>
+            <column name="proteins_per_100g" valueNumeric="10.80"/>
+            <column name="fats_per_100g" valueNumeric="18.30"/>
+            <column name="carbs_per_100g" valueNumeric="63.50"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000029"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Пельмени со сметаной"/>
+            <column name="description" value="Горячие пельмени с ложкой сметаны."/>
+            <column name="instructions" value="1. Отварите пельмени в подсоленной воде. 2. Подавайте со сметаной."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="1"/>
+            <column name="total_weight_g" valueNumeric="230.00"/>
+            <column name="calories_per_100g" valueNumeric="217.91"/>
+            <column name="proteins_per_100g" valueNumeric="9.02"/>
+            <column name="fats_per_100g" valueNumeric="11.30"/>
+            <column name="carbs_per_100g" valueNumeric="19.98"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0029-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000029"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000237"/>
+            <column name="product_name_snapshot" value="Пельмени отварные"/>
+            <column name="weight_grams" valueNumeric="200.00"/>
+            <column name="calories_per_100g" valueNumeric="220.00"/>
+            <column name="proteins_per_100g" valueNumeric="10.00"/>
+            <column name="fats_per_100g" valueNumeric="10.00"/>
+            <column name="carbs_per_100g" valueNumeric="22.50"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0029-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000029"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000035"/>
+            <column name="product_name_snapshot" value="Сметана 20%"/>
+            <column name="weight_grams" valueNumeric="30.00"/>
+            <column name="calories_per_100g" valueNumeric="204.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.50"/>
+            <column name="fats_per_100g" valueNumeric="20.00"/>
+            <column name="carbs_per_100g" valueNumeric="3.20"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000030"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Вареники с картофелем и сметаной"/>
+            <column name="description" value="Домашнее блюдо на две порции."/>
+            <column name="instructions" value="1. Отварите вареники в подсоленной воде. 2. Разложите по тарелкам и добавьте сметану."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="460.00"/>
+            <column name="calories_per_100g" valueNumeric="174.43"/>
+            <column name="proteins_per_100g" valueNumeric="4.67"/>
+            <column name="fats_per_100g" valueNumeric="6.09"/>
+            <column name="carbs_per_100g" valueNumeric="25.20"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0030-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000030"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000240"/>
+            <column name="product_name_snapshot" value="Вареники с картофелем"/>
+            <column name="weight_grams" valueNumeric="400.00"/>
+            <column name="calories_per_100g" valueNumeric="170.00"/>
+            <column name="proteins_per_100g" valueNumeric="5.00"/>
+            <column name="fats_per_100g" valueNumeric="4.00"/>
+            <column name="carbs_per_100g" valueNumeric="28.50"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0030-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000030"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000035"/>
+            <column name="product_name_snapshot" value="Сметана 20%"/>
+            <column name="weight_grams" valueNumeric="60.00"/>
+            <column name="calories_per_100g" valueNumeric="204.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.50"/>
+            <column name="fats_per_100g" valueNumeric="20.00"/>
+            <column name="carbs_per_100g" valueNumeric="3.20"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000031"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Блинчики с яблочным пюре"/>
+            <column name="description" value="Сладкий завтрак без лишнего сахара."/>
+            <column name="instructions" value="1. Прогрейте готовые блинчики на сухой сковороде. 2. Намажьте яблочным пюре и сверните."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="1"/>
+            <column name="total_weight_g" valueNumeric="170.00"/>
+            <column name="calories_per_100g" valueNumeric="134.94"/>
+            <column name="proteins_per_100g" valueNumeric="3.89"/>
+            <column name="fats_per_100g" valueNumeric="4.16"/>
+            <column name="carbs_per_100g" valueNumeric="20.82"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0031-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000031"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000239"/>
+            <column name="product_name_snapshot" value="Блинчики без начинки"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="200.00"/>
+            <column name="proteins_per_100g" valueNumeric="6.50"/>
+            <column name="fats_per_100g" valueNumeric="7.00"/>
+            <column name="carbs_per_100g" valueNumeric="27.50"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0031-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000031"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000226"/>
+            <column name="product_name_snapshot" value="Яблочное пюре без сахара"/>
+            <column name="weight_grams" valueNumeric="70.00"/>
+            <column name="calories_per_100g" valueNumeric="42.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.17"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="11.27"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000032"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Плов с курицей по-быстрому"/>
+            <column name="description" value="Рис с курицей и морковью на одной сковороде."/>
+            <column name="instructions" value="1. Отварите рис и куриное бедро. 2. Прогрейте морковь и лук с маслом. 3. Добавьте нарезанную курицу и рис, посолите. 4. Прогрейте под крышкой 10 минут."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="646.00"/>
+            <column name="calories_per_100g" valueNumeric="144.40"/>
+            <column name="proteins_per_100g" valueNumeric="8.44"/>
+            <column name="fats_per_100g" valueNumeric="5.22"/>
+            <column name="carbs_per_100g" valueNumeric="15.14"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0032-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000032"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000201"/>
+            <column name="product_name_snapshot" value="Рис белый отварной"/>
+            <column name="weight_grams" valueNumeric="300.00"/>
+            <column name="calories_per_100g" valueNumeric="130.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.69"/>
+            <column name="fats_per_100g" valueNumeric="0.28"/>
+            <column name="carbs_per_100g" valueNumeric="28.17"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0032-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000032"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000058"/>
+            <column name="product_name_snapshot" value="Куриное бедро отварное"/>
+            <column name="weight_grams" valueNumeric="180.00"/>
+            <column name="calories_per_100g" valueNumeric="195.00"/>
+            <column name="proteins_per_100g" valueNumeric="25.00"/>
+            <column name="fats_per_100g" valueNumeric="9.80"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0032-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000032"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0032-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000032"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="50.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0032-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000032"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="15.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0032-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000032"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="1.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000033"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Гречка с яйцом и сливочным маслом"/>
+            <column name="description" value="Простой и недорогой завтрак."/>
+            <column name="instructions" value="1. Прогрейте отварную гречку и добавьте масло. 2. Сверху выложите нарезанное яйцо вкрутую."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="1"/>
+            <column name="total_weight_g" valueNumeric="237.00"/>
+            <column name="calories_per_100g" valueNumeric="133.50"/>
+            <column name="proteins_per_100g" valueNumeric="5.28"/>
+            <column name="fats_per_100g" valueNumeric="6.27"/>
+            <column name="carbs_per_100g" valueNumeric="15.00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0033-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000033"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000001"/>
+            <column name="product_name_snapshot" value="Гречка отварная"/>
+            <column name="weight_grams" valueNumeric="175.00"/>
+            <column name="calories_per_100g" valueNumeric="92.00"/>
+            <column name="proteins_per_100g" valueNumeric="3.38"/>
+            <column name="fats_per_100g" valueNumeric="0.62"/>
+            <column name="carbs_per_100g" valueNumeric="19.94"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0033-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000033"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000066"/>
+            <column name="product_name_snapshot" value="Яйцо куриное С1 вареное"/>
+            <column name="weight_grams" valueNumeric="52.00"/>
+            <column name="calories_per_100g" valueNumeric="155.00"/>
+            <column name="proteins_per_100g" valueNumeric="12.58"/>
+            <column name="fats_per_100g" valueNumeric="10.61"/>
+            <column name="carbs_per_100g" valueNumeric="1.12"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0033-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000033"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000043"/>
+            <column name="product_name_snapshot" value="Масло сливочное Традиционное 82.5%"/>
+            <column name="weight_grams" valueNumeric="10.00"/>
+            <column name="calories_per_100g" valueNumeric="748.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.60"/>
+            <column name="fats_per_100g" valueNumeric="82.50"/>
+            <column name="carbs_per_100g" valueNumeric="0.80"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000034"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Пшённая каша с тыквой"/>
+            <column name="description" value="Тёплая каша на молоке с тыквой."/>
+            <column name="instructions" value="1. Отварите пшено и тыкву. 2. Разомните тыкву и смешайте с пшеном. 3. Влейте молоко и прогрейте под крышкой 5 минут. 4. Добавьте масло при подаче."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="500.00"/>
+            <column name="calories_per_100g" valueNumeric="84.52"/>
+            <column name="proteins_per_100g" valueNumeric="2.36"/>
+            <column name="fats_per_100g" valueNumeric="2.61"/>
+            <column name="carbs_per_100g" valueNumeric="13.04"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0034-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000034"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000006"/>
+            <column name="product_name_snapshot" value="Пшённая каша на воде"/>
+            <column name="weight_grams" valueNumeric="220.00"/>
+            <column name="calories_per_100g" valueNumeric="119.00"/>
+            <column name="proteins_per_100g" valueNumeric="3.51"/>
+            <column name="fats_per_100g" valueNumeric="1.00"/>
+            <column name="carbs_per_100g" valueNumeric="23.67"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0034-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000034"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000091"/>
+            <column name="product_name_snapshot" value="Тыква отварная"/>
+            <column name="weight_grams" valueNumeric="170.00"/>
+            <column name="calories_per_100g" valueNumeric="20.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.72"/>
+            <column name="fats_per_100g" valueNumeric="0.07"/>
+            <column name="carbs_per_100g" valueNumeric="4.90"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0034-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000034"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000026"/>
+            <column name="product_name_snapshot" value="Молоко пастеризованное 2.5%"/>
+            <column name="weight_grams" valueNumeric="100.00"/>
+            <column name="calories_per_100g" valueNumeric="52.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.80"/>
+            <column name="fats_per_100g" valueNumeric="2.50"/>
+            <column name="carbs_per_100g" valueNumeric="4.70"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0034-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000034"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000043"/>
+            <column name="product_name_snapshot" value="Масло сливочное Традиционное 82.5%"/>
+            <column name="weight_grams" valueNumeric="10.00"/>
+            <column name="calories_per_100g" valueNumeric="748.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.60"/>
+            <column name="fats_per_100g" valueNumeric="82.50"/>
+            <column name="carbs_per_100g" valueNumeric="0.80"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000035"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Омлет с сыром Гауда"/>
+            <column name="description" value="Омлет под сырной корочкой."/>
+            <column name="instructions" value="1. Приготовьте омлет на сковороде под крышкой. 2. Посыпьте тёртым сыром и дайте ему расплавиться."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="1"/>
+            <column name="total_weight_g" valueNumeric="145.00"/>
+            <column name="calories_per_100g" valueNumeric="188.83"/>
+            <column name="proteins_per_100g" valueNumeric="13.05"/>
+            <column name="fats_per_100g" valueNumeric="14.38"/>
+            <column name="carbs_per_100g" valueNumeric="0.91"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0035-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000035"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000204"/>
+            <column name="product_name_snapshot" value="Омлет из яиц"/>
+            <column name="weight_grams" valueNumeric="120.00"/>
+            <column name="calories_per_100g" valueNumeric="154.00"/>
+            <column name="proteins_per_100g" valueNumeric="10.57"/>
+            <column name="fats_per_100g" valueNumeric="11.66"/>
+            <column name="carbs_per_100g" valueNumeric="0.64"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0035-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000035"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000222"/>
+            <column name="product_name_snapshot" value="Сыр Гауда"/>
+            <column name="weight_grams" valueNumeric="25.00"/>
+            <column name="calories_per_100g" valueNumeric="356.00"/>
+            <column name="proteins_per_100g" valueNumeric="24.94"/>
+            <column name="fats_per_100g" valueNumeric="27.44"/>
+            <column name="carbs_per_100g" valueNumeric="2.22"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000036"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Ржаной тост с яйцом и сыром"/>
+            <column name="description" value="Перекус за пять минут."/>
+            <column name="instructions" value="1. Подсушите ржаной хлеб. 2. Положите ломтик сыра и нарезанное яйцо вкрутую."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="1"/>
+            <column name="total_weight_g" valueNumeric="127.00"/>
+            <column name="calories_per_100g" valueNumeric="235.51"/>
+            <column name="proteins_per_100g" valueNumeric="13.41"/>
+            <column name="fats_per_100g" valueNumeric="11.05"/>
+            <column name="carbs_per_100g" valueNumeric="19.91"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0036-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000036"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000224"/>
+            <column name="product_name_snapshot" value="Хлеб ржаной"/>
+            <column name="weight_grams" valueNumeric="50.00"/>
+            <column name="calories_per_100g" valueNumeric="259.00"/>
+            <column name="proteins_per_100g" valueNumeric="8.50"/>
+            <column name="fats_per_100g" valueNumeric="3.30"/>
+            <column name="carbs_per_100g" valueNumeric="48.30"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0036-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000036"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000066"/>
+            <column name="product_name_snapshot" value="Яйцо куриное С1 вареное"/>
+            <column name="weight_grams" valueNumeric="52.00"/>
+            <column name="calories_per_100g" valueNumeric="155.00"/>
+            <column name="proteins_per_100g" valueNumeric="12.58"/>
+            <column name="fats_per_100g" valueNumeric="10.61"/>
+            <column name="carbs_per_100g" valueNumeric="1.12"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0036-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000036"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000222"/>
+            <column name="product_name_snapshot" value="Сыр Гауда"/>
+            <column name="weight_grams" valueNumeric="25.00"/>
+            <column name="calories_per_100g" valueNumeric="356.00"/>
+            <column name="proteins_per_100g" valueNumeric="24.94"/>
+            <column name="fats_per_100g" valueNumeric="27.44"/>
+            <column name="carbs_per_100g" valueNumeric="2.22"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000037"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Бутерброд с маслом и сыром"/>
+            <column name="description" value="Классический завтрак к чаю."/>
+            <column name="instructions" value="1. Намажьте белый хлеб сливочным маслом. 2. Сверху положите тонкие ломтики сыра."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="1"/>
+            <column name="total_weight_g" valueNumeric="85.00"/>
+            <column name="calories_per_100g" valueNumeric="349.18"/>
+            <column name="proteins_per_100g" valueNumeric="12.61"/>
+            <column name="fats_per_100g" valueNumeric="19.74"/>
+            <column name="carbs_per_100g" valueNumeric="29.82"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0037-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000037"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000225"/>
+            <column name="product_name_snapshot" value="Хлеб пшеничный белый"/>
+            <column name="weight_grams" valueNumeric="50.00"/>
+            <column name="calories_per_100g" valueNumeric="266.00"/>
+            <column name="proteins_per_100g" valueNumeric="8.85"/>
+            <column name="fats_per_100g" valueNumeric="3.33"/>
+            <column name="carbs_per_100g" valueNumeric="49.42"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0037-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000037"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000043"/>
+            <column name="product_name_snapshot" value="Масло сливочное Традиционное 82.5%"/>
+            <column name="weight_grams" valueNumeric="10.00"/>
+            <column name="calories_per_100g" valueNumeric="748.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.60"/>
+            <column name="fats_per_100g" valueNumeric="82.50"/>
+            <column name="carbs_per_100g" valueNumeric="0.80"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0037-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000037"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000222"/>
+            <column name="product_name_snapshot" value="Сыр Гауда"/>
+            <column name="weight_grams" valueNumeric="25.00"/>
+            <column name="calories_per_100g" valueNumeric="356.00"/>
+            <column name="proteins_per_100g" valueNumeric="24.94"/>
+            <column name="fats_per_100g" valueNumeric="27.44"/>
+            <column name="carbs_per_100g" valueNumeric="2.22"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000038"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Творог с мёдом и миндалём"/>
+            <column name="description" value="Белковый десерт без выпечки."/>
+            <column name="instructions" value="1. Смешайте творог с йогуртом. 2. Полейте мёдом и посыпьте рубленым миндалём."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="1"/>
+            <column name="total_weight_g" valueNumeric="228.00"/>
+            <column name="calories_per_100g" valueNumeric="106.28"/>
+            <column name="proteins_per_100g" valueNumeric="9.03"/>
+            <column name="fats_per_100g" valueNumeric="4.49"/>
+            <column name="carbs_per_100g" valueNumeric="8.20"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0038-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000038"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000220"/>
+            <column name="product_name_snapshot" value="Творог зернёный 2%"/>
+            <column name="weight_grams" valueNumeric="160.00"/>
+            <column name="calories_per_100g" valueNumeric="81.00"/>
+            <column name="proteins_per_100g" valueNumeric="10.45"/>
+            <column name="fats_per_100g" valueNumeric="2.27"/>
+            <column name="carbs_per_100g" valueNumeric="4.76"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0038-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000038"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000221"/>
+            <column name="product_name_snapshot" value="Йогурт натуральный 3,2%"/>
+            <column name="weight_grams" valueNumeric="50.00"/>
+            <column name="calories_per_100g" valueNumeric="61.00"/>
+            <column name="proteins_per_100g" valueNumeric="3.47"/>
+            <column name="fats_per_100g" valueNumeric="3.25"/>
+            <column name="carbs_per_100g" valueNumeric="4.66"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0038-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000038"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000229"/>
+            <column name="product_name_snapshot" value="Мёд"/>
+            <column name="weight_grams" valueNumeric="8.00"/>
+            <column name="calories_per_100g" valueNumeric="304.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.30"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="82.40"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0038-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000038"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000107"/>
+            <column name="product_name_snapshot" value="Миндаль очищенный"/>
+            <column name="weight_grams" valueNumeric="10.00"/>
+            <column name="calories_per_100g" valueNumeric="579.00"/>
+            <column name="proteins_per_100g" valueNumeric="21.20"/>
+            <column name="fats_per_100g" valueNumeric="49.90"/>
+            <column name="carbs_per_100g" valueNumeric="21.60"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000039"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Кефир с черносливом"/>
+            <column name="description" value="Лёгкий перекус перед сном."/>
+            <column name="instructions" value="1. Удалите из чернослива косточки и нарежьте. 2. Залейте кефиром в стакане."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="1"/>
+            <column name="total_weight_g" valueNumeric="260.00"/>
+            <column name="calories_per_100g" valueNumeric="59.69"/>
+            <column name="proteins_per_100g" valueNumeric="2.56"/>
+            <column name="fats_per_100g" valueNumeric="2.15"/>
+            <column name="carbs_per_100g" valueNumeric="7.95"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0039-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000039"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000028"/>
+            <column name="product_name_snapshot" value="Кефир 2.5%"/>
+            <column name="weight_grams" valueNumeric="220.00"/>
+            <column name="calories_per_100g" valueNumeric="50.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.80"/>
+            <column name="fats_per_100g" valueNumeric="2.50"/>
+            <column name="carbs_per_100g" valueNumeric="4.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0039-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000039"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000228"/>
+            <column name="product_name_snapshot" value="Чернослив тушёный"/>
+            <column name="weight_grams" valueNumeric="40.00"/>
+            <column name="calories_per_100g" valueNumeric="113.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.23"/>
+            <column name="fats_per_100g" valueNumeric="0.24"/>
+            <column name="carbs_per_100g" valueNumeric="29.70"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000040"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Картофельное пюре с маслом"/>
+            <column name="description" value="Гарнир к мясу и рыбе."/>
+            <column name="instructions" value="1. Отварите картофель и разомните горячим. 2. Понемногу влейте тёплое молоко. 3. Добавьте масло и соль, взбейте до однородности."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="388.00"/>
+            <column name="calories_per_100g" valueNumeric="99.68"/>
+            <column name="proteins_per_100g" valueNumeric="1.88"/>
+            <column name="fats_per_100g" valueNumeric="3.11"/>
+            <column name="carbs_per_100g" valueNumeric="16.40"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0040-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000040"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="300.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0040-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000040"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000026"/>
+            <column name="product_name_snapshot" value="Молоко пастеризованное 2.5%"/>
+            <column name="weight_grams" valueNumeric="75.00"/>
+            <column name="calories_per_100g" valueNumeric="52.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.80"/>
+            <column name="fats_per_100g" valueNumeric="2.50"/>
+            <column name="carbs_per_100g" valueNumeric="4.70"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0040-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000040"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000043"/>
+            <column name="product_name_snapshot" value="Масло сливочное Традиционное 82.5%"/>
+            <column name="weight_grams" valueNumeric="12.00"/>
+            <column name="calories_per_100g" valueNumeric="748.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.60"/>
+            <column name="fats_per_100g" valueNumeric="82.50"/>
+            <column name="carbs_per_100g" valueNumeric="0.80"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0040-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000040"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="1.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000041"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Картофель с яйцом и сметаной"/>
+            <column name="description" value="Сытное блюдо из доступных продуктов."/>
+            <column name="instructions" value="1. Отварите картофель и яйца. 2. Нарежьте крупными дольками, посолите и добавьте сметану."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="526.00"/>
+            <column name="calories_per_100g" valueNumeric="112.78"/>
+            <column name="proteins_per_100g" valueNumeric="3.94"/>
+            <column name="fats_per_100g" valueNumeric="4.45"/>
+            <column name="carbs_per_100g" valueNumeric="14.27"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0041-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000041"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="360.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0041-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000041"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000066"/>
+            <column name="product_name_snapshot" value="Яйцо куриное С1 вареное"/>
+            <column name="weight_grams" valueNumeric="104.00"/>
+            <column name="calories_per_100g" valueNumeric="155.00"/>
+            <column name="proteins_per_100g" valueNumeric="12.58"/>
+            <column name="fats_per_100g" valueNumeric="10.61"/>
+            <column name="carbs_per_100g" valueNumeric="1.12"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0041-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000041"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000035"/>
+            <column name="product_name_snapshot" value="Сметана 20%"/>
+            <column name="weight_grams" valueNumeric="60.00"/>
+            <column name="calories_per_100g" valueNumeric="204.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.50"/>
+            <column name="fats_per_100g" valueNumeric="20.00"/>
+            <column name="carbs_per_100g" valueNumeric="3.20"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0041-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000041"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="2.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000042"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Капуста с морковью на гарнир"/>
+            <column name="description" value="Недорогой овощной гарнир."/>
+            <column name="instructions" value="1. Отварите капусту и морковь, нарежьте. 2. Прогрейте на сковороде с маслом и посолите."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="384.00"/>
+            <column name="calories_per_100g" valueNumeric="53.69"/>
+            <column name="proteins_per_100g" valueNumeric="1.08"/>
+            <column name="fats_per_100g" valueNumeric="3.21"/>
+            <column name="carbs_per_100g" valueNumeric="6.09"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0042-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000042"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000212"/>
+            <column name="product_name_snapshot" value="Капуста белокочанная отварная"/>
+            <column name="weight_grams" valueNumeric="260.00"/>
+            <column name="calories_per_100g" valueNumeric="23.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.27"/>
+            <column name="fats_per_100g" valueNumeric="0.06"/>
+            <column name="carbs_per_100g" valueNumeric="5.51"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0042-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000042"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="110.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0042-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000042"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="12.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0042-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000042"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="2.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000043"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Макароны с маслом и сыром"/>
+            <column name="description" value="Быстрый ужин на двоих."/>
+            <column name="instructions" value="1. Отварите макароны. 2. Добавьте масло и тёртый сыр, перемешайте, пока сыр не расплавится."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="416.00"/>
+            <column name="calories_per_100g" valueNumeric="209.25"/>
+            <column name="proteins_per_100g" valueNumeric="8.36"/>
+            <column name="fats_per_100g" valueNumeric="7.89"/>
+            <column name="carbs_per_100g" valueNumeric="25.57"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0043-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000043"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000203"/>
+            <column name="product_name_snapshot" value="Макароны отварные"/>
+            <column name="weight_grams" valueNumeric="340.00"/>
+            <column name="calories_per_100g" valueNumeric="158.00"/>
+            <column name="proteins_per_100g" valueNumeric="5.80"/>
+            <column name="fats_per_100g" valueNumeric="0.93"/>
+            <column name="carbs_per_100g" valueNumeric="30.86"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0043-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000043"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000043"/>
+            <column name="product_name_snapshot" value="Масло сливочное Традиционное 82.5%"/>
+            <column name="weight_grams" valueNumeric="16.00"/>
+            <column name="calories_per_100g" valueNumeric="748.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.60"/>
+            <column name="fats_per_100g" valueNumeric="82.50"/>
+            <column name="carbs_per_100g" valueNumeric="0.80"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0043-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000043"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000222"/>
+            <column name="product_name_snapshot" value="Сыр Гауда"/>
+            <column name="weight_grams" valueNumeric="60.00"/>
+            <column name="calories_per_100g" valueNumeric="356.00"/>
+            <column name="proteins_per_100g" valueNumeric="24.94"/>
+            <column name="fats_per_100g" valueNumeric="27.44"/>
+            <column name="carbs_per_100g" valueNumeric="2.22"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000044"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Макароны с тунцом и томатами"/>
+            <column name="description" value="Паста с рыбой из банки."/>
+            <column name="instructions" value="1. Отварите макароны. 2. Прогрейте тушёные томаты и лук с маслом. 3. Добавьте тунец без заливки и макароны, посолите и прогрейте."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="686.00"/>
+            <column name="calories_per_100g" valueNumeric="126.88"/>
+            <column name="proteins_per_100g" valueNumeric="8.15"/>
+            <column name="fats_per_100g" valueNumeric="2.72"/>
+            <column name="carbs_per_100g" valueNumeric="17.50"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0044-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000044"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000203"/>
+            <column name="product_name_snapshot" value="Макароны отварные"/>
+            <column name="weight_grams" valueNumeric="300.00"/>
+            <column name="calories_per_100g" valueNumeric="158.00"/>
+            <column name="proteins_per_100g" valueNumeric="5.80"/>
+            <column name="fats_per_100g" valueNumeric="0.93"/>
+            <column name="carbs_per_100g" valueNumeric="30.86"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0044-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000044"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000075"/>
+            <column name="product_name_snapshot" value="Тунец консервированный в с/с"/>
+            <column name="weight_grams" valueNumeric="150.00"/>
+            <column name="calories_per_100g" valueNumeric="101.00"/>
+            <column name="proteins_per_100g" valueNumeric="23.00"/>
+            <column name="fats_per_100g" valueNumeric="1.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0044-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000044"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000214"/>
+            <column name="product_name_snapshot" value="Томаты тушёные"/>
+            <column name="weight_grams" valueNumeric="160.00"/>
+            <column name="calories_per_100g" valueNumeric="79.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.96"/>
+            <column name="fats_per_100g" valueNumeric="2.68"/>
+            <column name="carbs_per_100g" valueNumeric="13.05"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0044-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000044"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="65.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0044-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000044"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="10.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0044-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000044"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="1.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000045"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Нут с томатами и луком"/>
+            <column name="description" value="Постное блюдо с растительным белком."/>
+            <column name="instructions" value="1. Отварите нут. 2. Прогрейте лук и тушёные томаты с маслом. 3. Добавьте нут, посолите и потушите 10 минут."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="503.00"/>
+            <column name="calories_per_100g" valueNumeric="138.86"/>
+            <column name="proteins_per_100g" valueNumeric="5.42"/>
+            <column name="fats_per_100g" valueNumeric="4.70"/>
+            <column name="carbs_per_100g" valueNumeric="19.85"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0045-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000045"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000019"/>
+            <column name="product_name_snapshot" value="Нут отварной"/>
+            <column name="weight_grams" valueNumeric="260.00"/>
+            <column name="calories_per_100g" valueNumeric="164.00"/>
+            <column name="proteins_per_100g" valueNumeric="8.86"/>
+            <column name="fats_per_100g" valueNumeric="2.59"/>
+            <column name="carbs_per_100g" valueNumeric="27.42"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0045-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000045"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000214"/>
+            <column name="product_name_snapshot" value="Томаты тушёные"/>
+            <column name="weight_grams" valueNumeric="180.00"/>
+            <column name="calories_per_100g" valueNumeric="79.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.96"/>
+            <column name="fats_per_100g" valueNumeric="2.68"/>
+            <column name="carbs_per_100g" valueNumeric="13.05"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0045-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000045"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="50.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0045-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000045"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="12.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0045-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000045"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="1.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000046"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Чечевица с морковью и тыквой"/>
+            <column name="description" value="Тёплое овощное блюдо с чечевицей."/>
+            <column name="instructions" value="1. Отварите чечевицу, морковь и тыкву. 2. Нарежьте овощи, смешайте с чечевицей и маслом, прогрейте и посолите."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="469.00"/>
+            <column name="calories_per_100g" valueNumeric="89.00"/>
+            <column name="proteins_per_100g" valueNumeric="5.14"/>
+            <column name="fats_per_100g" valueNumeric="1.96"/>
+            <column name="carbs_per_100g" valueNumeric="13.56"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0046-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000046"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000014"/>
+            <column name="product_name_snapshot" value="Чечевица красная отварная"/>
+            <column name="weight_grams" valueNumeric="250.00"/>
+            <column name="calories_per_100g" valueNumeric="116.00"/>
+            <column name="proteins_per_100g" valueNumeric="9.02"/>
+            <column name="fats_per_100g" valueNumeric="0.38"/>
+            <column name="carbs_per_100g" valueNumeric="20.13"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0046-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000046"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="90.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0046-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000046"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000091"/>
+            <column name="product_name_snapshot" value="Тыква отварная"/>
+            <column name="weight_grams" valueNumeric="120.00"/>
+            <column name="calories_per_100g" valueNumeric="20.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.72"/>
+            <column name="fats_per_100g" valueNumeric="0.07"/>
+            <column name="carbs_per_100g" valueNumeric="4.90"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0046-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000046"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="8.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0046-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000046"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="1.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000047"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Перловка с индейкой и грибами"/>
+            <column name="description" value="Сытная каша с мясом и шампиньонами."/>
+            <column name="instructions" value="1. Отварите перловку и индейку. 2. Прогрейте шампиньоны и лук с маслом. 3. Добавьте перловку и нарезанную индейку, посолите и подержите под крышкой."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="722.00"/>
+            <column name="calories_per_100g" valueNumeric="111.25"/>
+            <column name="proteins_per_100g" valueNumeric="10.81"/>
+            <column name="fats_per_100g" valueNumeric="2.29"/>
+            <column name="carbs_per_100g" valueNumeric="12.50"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0047-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000047"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000005"/>
+            <column name="product_name_snapshot" value="Перловка отварная"/>
+            <column name="weight_grams" valueNumeric="270.00"/>
+            <column name="calories_per_100g" valueNumeric="123.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.26"/>
+            <column name="fats_per_100g" valueNumeric="0.44"/>
+            <column name="carbs_per_100g" valueNumeric="28.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0047-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000047"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000062"/>
+            <column name="product_name_snapshot" value="Грудка индейки отварная"/>
+            <column name="weight_grams" valueNumeric="230.00"/>
+            <column name="calories_per_100g" valueNumeric="136.00"/>
+            <column name="proteins_per_100g" valueNumeric="29.51"/>
+            <column name="fats_per_100g" valueNumeric="1.97"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0047-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000047"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000210"/>
+            <column name="product_name_snapshot" value="Шампиньоны отварные"/>
+            <column name="weight_grams" valueNumeric="150.00"/>
+            <column name="calories_per_100g" valueNumeric="28.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.17"/>
+            <column name="fats_per_100g" valueNumeric="0.47"/>
+            <column name="carbs_per_100g" valueNumeric="5.29"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0047-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000047"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="60.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0047-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000047"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="10.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0047-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000047"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="2.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000048"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Лосось с брокколи и картофелем"/>
+            <column name="description" value="Рыба с овощным гарниром."/>
+            <column name="instructions" value="1. Запеките лосось. 2. Отварите картофель и брокколи. 3. Посолите гарнир и подайте с рыбой."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="732.00"/>
+            <column name="calories_per_100g" valueNumeric="108.39"/>
+            <column name="proteins_per_100g" valueNumeric="8.61"/>
+            <column name="fats_per_100g" valueNumeric="4.22"/>
+            <column name="carbs_per_100g" valueNumeric="9.18"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0048-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000048"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000070"/>
+            <column name="product_name_snapshot" value="Лосось приготовленный"/>
+            <column name="weight_grams" valueNumeric="240.00"/>
+            <column name="calories_per_100g" valueNumeric="206.00"/>
+            <column name="proteins_per_100g" valueNumeric="22.10"/>
+            <column name="fats_per_100g" valueNumeric="12.35"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0048-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000048"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000082"/>
+            <column name="product_name_snapshot" value="Брокколи отварная"/>
+            <column name="weight_grams" valueNumeric="240.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.38"/>
+            <column name="fats_per_100g" valueNumeric="0.41"/>
+            <column name="carbs_per_100g" valueNumeric="7.18"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0048-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000048"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="250.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0048-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000048"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="2.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000049"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Шашлык из свинины с картофелем"/>
+            <column name="description" value="Шашлык с отварным картофелем и ткемали."/>
+            <column name="instructions" value="1. Приготовьте шашлык с овощами на огне или в духовке. 2. Отварите картофель. 3. Подавайте с соусом ткемали."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="640.00"/>
+            <column name="calories_per_100g" valueNumeric="105.78"/>
+            <column name="proteins_per_100g" valueNumeric="8.32"/>
+            <column name="fats_per_100g" valueNumeric="2.89"/>
+            <column name="carbs_per_100g" valueNumeric="11.55"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0049-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000049"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000234"/>
+            <column name="product_name_snapshot" value="Шашлык из свинины с овощами"/>
+            <column name="weight_grams" valueNumeric="350.00"/>
+            <column name="calories_per_100g" valueNumeric="124.00"/>
+            <column name="proteins_per_100g" valueNumeric="13.90"/>
+            <column name="fats_per_100g" valueNumeric="5.17"/>
+            <column name="carbs_per_100g" valueNumeric="5.06"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0049-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000049"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000078"/>
+            <column name="product_name_snapshot" value="Картофель отварной"/>
+            <column name="weight_grams" valueNumeric="250.00"/>
+            <column name="calories_per_100g" valueNumeric="86.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.71"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="20.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0049-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000049"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000241"/>
+            <column name="product_name_snapshot" value="Соус ткемали"/>
+            <column name="weight_grams" valueNumeric="40.00"/>
+            <column name="calories_per_100g" valueNumeric="70.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.80"/>
+            <column name="fats_per_100g" valueNumeric="0.40"/>
+            <column name="carbs_per_100g" valueNumeric="15.50"/>
+        </insert>
+        <insert tableName="recipes">
+            <column name="id" value="10000000-0000-0000-0000-000000000050"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="author_id" value="system"/>
+            <column name="title" value="Свинина тушёная с гречкой"/>
+            <column name="description" value="Плотный обед с гречневым гарниром."/>
+            <column name="instructions" value="1. Потушите свинину до мягкости. 2. Прогрейте морковь и лук с маслом. 3. Подайте мясо и овощи с отварной гречкой."/>
+            <column name="visibility" value="PUBLIC"/>
+            <column name="servings_count" valueNumeric="2"/>
+            <column name="total_weight_g" valueNumeric="720.00"/>
+            <column name="calories_per_100g" valueNumeric="123.07"/>
+            <column name="proteins_per_100g" valueNumeric="9.93"/>
+            <column name="fats_per_100g" valueNumeric="4.60"/>
+            <column name="carbs_per_100g" valueNumeric="11.45"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueComputed="NOW()"/>
+            <column name="updated_at" valueComputed="NOW()"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0050-0000-0000-000000000001"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000050"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000205"/>
+            <column name="product_name_snapshot" value="Свинина тушёная"/>
+            <column name="weight_grams" valueNumeric="220.00"/>
+            <column name="calories_per_100g" valueNumeric="199.00"/>
+            <column name="proteins_per_100g" valueNumeric="26.48"/>
+            <column name="fats_per_100g" valueNumeric="10.32"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0050-0000-0000-000000000002"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000050"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000001"/>
+            <column name="product_name_snapshot" value="Гречка отварная"/>
+            <column name="weight_grams" valueNumeric="350.00"/>
+            <column name="calories_per_100g" valueNumeric="92.00"/>
+            <column name="proteins_per_100g" valueNumeric="3.38"/>
+            <column name="fats_per_100g" valueNumeric="0.62"/>
+            <column name="carbs_per_100g" valueNumeric="19.94"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0050-0000-0000-000000000003"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000050"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="product_name_snapshot" value="Морковь отварная"/>
+            <column name="weight_grams" valueNumeric="80.00"/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0050-0000-0000-000000000004"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000050"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="product_name_snapshot" value="Лук репчатый отварной"/>
+            <column name="weight_grams" valueNumeric="60.00"/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0050-0000-0000-000000000005"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000050"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000103"/>
+            <column name="product_name_snapshot" value="Масло подсолнечное рафинированное 1л"/>
+            <column name="weight_grams" valueNumeric="8.00"/>
+            <column name="calories_per_100g" valueNumeric="899.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="99.90"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+        <insert tableName="recipe_ingredients">
+            <column name="id" value="10000000-0050-0000-0000-000000000006"/>
+            <column name="recipe_id" value="10000000-0000-0000-0000-000000000050"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="product_name_snapshot" value="Соль поваренная"/>
+            <column name="weight_grams" valueNumeric="2.00"/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>

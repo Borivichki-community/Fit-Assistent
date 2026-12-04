@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- В выборе остаются регионы, по которым ведутся цены: Москва и Краснодарский край.
+         Остальные выключены, а не удалены: вернуть регион можно новой миграцией, когда по нему появятся цены. -->
+    <changeSet id="004-retire-regions-without-prices" author="nutritionist">
+        <update tableName="regions">
+            <column name="is_active" valueBoolean="false"/>
+            <where>id IN ('10000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000003',
+                '10000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000006')</where>
+        </update>
+    </changeSet>
+
+</databaseChangeLog>
