@@ -37,7 +37,8 @@
 ## Ждут ключей и решений владельца
 - [ ] **Вход через Google** и **Telegram**: идентификаторы и секреты, затем настроить провайдеры в боевом Keycloak
   (сейчас ни одного). Скрипт `11-Mail-and-Google.cmd` рассчитан на локальный кластер, на боевом — консоль Keycloak
-  или `admin.sh keycloak`. Подробности — [login-setup.md](login-setup.md).
+  или `admin.sh keycloak`. Кнопка Google в приложении появляется при сборке с `GOOGLE_LOGIN_ENABLED=true`
+  в `local.properties`. Подробности — [login-setup.md](login-setup.md).
 - [ ] **Firebase**: `google-services.json`; **Tracer**: `TRACER_PLUGIN_TOKEN`, `TRACER_APP_TOKEN` —
   [firebase-setup.md](firebase-setup.md). Перед релизом показать выбор об отправке при первом запуске.
 - [ ] **App Links**: собрать с `-PCARD_LINK_DOMAIN=fit-assistent.ru`, положить `/.well-known/assetlinks.json`
@@ -49,8 +50,8 @@
 - [ ] Платежи: RuStore и Google Play.
 
 ## Известные недоделки в коде
-- [ ] После ответа `UNAUTHENTICATED` вызов не повторяется с обновлённым токеном.
-- [ ] Аналитика (`getRange`) всё ещё ждёт сервер до 20 с.
+- [x] После ответа `UNAUTHENTICATED` вызов повторяется с обновлённым токеном (было сделано раньше).
+- [x] Экран статистики не ждёт сервер: сначала показывает записи с телефона (волна 50).
 - [ ] Токены входа лежат в `EncryptedSharedPreferences`, а `AGENTS.md` §3.6 требует Keystore/Tink напрямую.
 - [ ] Отладочная сборка в CI смотрит на эмулятор, пока не задана переменная репозитория `DEV_BACKEND_HOST`.
 

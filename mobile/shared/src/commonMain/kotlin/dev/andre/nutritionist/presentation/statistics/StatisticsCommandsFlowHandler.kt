@@ -6,9 +6,10 @@ import dev.andre.nutritionist.domain.usecase.GetStatisticsUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 
 class StatisticsCommandsFlowHandler(
@@ -23,7 +24,7 @@ class StatisticsCommandsFlowHandler(
         launch {
             // Новый период отменяет чтение предыдущего.
             loads.receiveAsFlow()
-                .mapLatest { load(it.request) }
+                .transformLatest { load(it.request) }
                 .collect { send(it) }
         }
 
@@ -38,9 +39,18 @@ class StatisticsCommandsFlowHandler(
         loads.close()
     }
 
-    private suspend fun load(request: StatisticsRequest): StatisticsEvent =
-        getStatistics(request.userId, request.period, request.anchor).fold(
-            onSuccess = { StatisticsEvent.Internal.Loaded(request, it) },
-            onFailure = { StatisticsEvent.Internal.LoadFailed(request) },
+    /** Сначала то, что уже есть на устройстве, чтобы экран не ждал сервер, затем уточнённое. */
+    private suspend fun FlowCollector<StatisticsEvent>.load(request: StatisticsRequest) {
+        val saved = getStatistics(request.userId, request.period, request.anchor, savedOnly = true).getOrNull()
+        // Пустой устройству верить нельзя: записи могли ещё не приехать с сервера.
+        if (saved != null && saved.days.any { it.entriesCount > 0 }) {
+            emit(StatisticsEvent.Internal.Loaded(request, saved))
+        }
+        emit(
+            getStatistics(request.userId, request.period, request.anchor).fold(
+                onSuccess = { StatisticsEvent.Internal.Loaded(request, it) },
+                onFailure = { StatisticsEvent.Internal.LoadFailed(request) },
+            ),
         )
+    }
 }
