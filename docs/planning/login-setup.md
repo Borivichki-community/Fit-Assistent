@@ -9,7 +9,7 @@
 
 - `11-Mail-and-Google.cmd` на сервере настраивает Keycloak: `m` — почта, `v` — обязательное подтверждение адреса,
   `g` — Google, `t` — Telegram (добавлен 01.12). Секреты вводятся скрытым вводом.
-- В приложении есть кнопка Google. Вход через Telegram появится кнопкой на странице входа Keycloak.
+- В приложении есть кнопки Яндекс ID (раздел 3). Google и Telegram не подключаются.
 - Скрипт проверен на подставном кластере. **На настоящем Keycloak пункты `g` и `t` не запускались.**
 
 ## 1. Почта и подтверждение адреса
@@ -49,77 +49,53 @@
 - настрою Keycloak на этот адрес (`hostname`, заголовки прокси) и проверку токенов на шлюзе;
 - добавлю в сборку приложения адрес входа вместо `http://…:8080` — сейчас он собирается только из адреса сервера.
 
-## 3. Вход через Google (боевой сервер, 04.12.2026)
+## 3. Вход с Яндекс ID (боевой сервер, 04.12.2026)
 
-> **Сначала прочитайте.** Владелец российского приложения вправе авторизовать пользователей из России только по
-> российскому номеру, через Госуслуги, биометрию или российскую систему (ч. 10 ст. 8 149-ФЗ). С 07.07.2026 за
-> нарушение штрафуют по ст. 13.55 КоАП: граждан на 10-20 тыс. руб., должностных лиц на 30-50 тыс., юридических
-> лиц на 500-700 тыс. ([разбор ГАРАНТ](https://www.garant.ru/article/2136195/)). Вход через Google и Telegram под
-> разрешённые способы не подпадает. Свой вход по почте и паролю на своём сервере остаётся как есть; для кнопки
-> «войти через» подходят Яндекс ID или VK ID. Инструкция ниже - на случай, если решение всё же принято.
+Выбран вместо Google. Владелец российского приложения вправе авторизовать пользователей из России только по
+российскому номеру, через Госуслуги, биометрию или российскую систему (ч. 10 ст. 8 149-ФЗ), а с 07.07.2026 за
+нарушение штрафуют по ст. 13.55 КоАП ([разбор ГАРАНТ](https://www.garant.ru/article/2136195/)). Поэтому кнопки
+Google в приложении больше нет.
 
-Состояние: провайдеры входа на боевом Keycloak не настроены; с узла сервера адреса Google открываются.
-Команды ниже на боевом Keycloak ещё не выполнялись.
+Что готово: кнопки «Войти с Яндекс ID» и «Регистрация с Яндекс ID» в приложении (скрыть: строка
+`YANDEX_LOGIN_ENABLED=false` в `local.properties`) и скрипт настройки Keycloak. Keycloak 26.8.2 подключает Яндекс
+своим провайдером OAuth 2.0, сторонние плагины не нужны. **С настоящими ключами вход ещё не проверялся.**
 
-### 3.1 Google Cloud
+### 3.1 Приложение в Яндексе
 
-1. [Google Auth Platform](https://console.cloud.google.com/auth/overview): создайте проект и нажмите Get started.
-2. **Branding**: название `FitAssistant`, почта поддержки, главная страница `https://fit-assistent.ru`,
-   политика `https://fit-assistent.ru/#privacy`, соглашение `https://fit-assistent.ru/#terms`,
-   Authorized domain `fit-assistent.ru`, почта разработчика.
-3. **Audience**: External. Пока статус Testing, добавьте свои адреса в Test users.
-4. **Data Access**: только `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`.
-5. **Clients → Create client**: тип **Web application** (не Android: входом занимается Keycloak).
-   Authorized redirect URI, символ в символ:
-   `https://auth.fit-assistent.ru/realms/FitAssistant/broker/google/endpoint`
-6. Сохраните Client ID и Client secret. Секрет показывается один раз. В чат и репозиторий не присылайте.
+1. Откройте <https://oauth.yandex.ru/client/new/id/> под аккаунтом, доступ к которому не потеряете.
+2. Название `FitAssistant`, значок (до 1 МБ), контактная почта.
+3. Платформа **Веб-сервисы** (не Android: входом занимается Keycloak). Redirect URI, символ в символ:
+   `https://auth.fit-assistent.ru/realms/FitAssistant/broker/yandex/endpoint`
+4. Доступ к данным: только **логин, имя и фамилия** и **адрес электронной почты**.
+5. Сохраните и возьмите **ClientID** и **Client secret**. Секрет в чат и репозиторий не присылайте.
+6. Пройдите [верификацию сервиса](https://yandex.ru/dev/id/doc/ru/confirm-account): без неё при входе
+   показывается предупреждение.
 
-### 3.2 Keycloak на сервере
+### 3.2 Сервер
 
-Подключитесь (нужен Tailscale):
+Включите Tailscale и запустите на компьютере `17-Yandex-login.cmd`: вставьте ClientID и секрет (секрет при вводе не
+виден). Повторный запуск обновляет ключи. Скрипт также включает проверку профиля при первом входе.
 
-```powershell
-ssh -o HostName=100.92.171.64 -o HostKeyAlias=5.35.99.154 fitassistant-vps
-```
-
-На сервере вставьте блок и введите значения (секрет при вводе не виден):
+Отключить вход:
 
 ```bash
-cd /root/fitassistant-current/infrastructure/k8s/production
-read -rp 'Client ID: ' GID
-read -rsp 'Client secret: ' GSECRET; echo
-bash admin.sh keycloak create identity-provider/instances -r FitAssistant -f /dev/stdin <<JSON
-{"alias":"google","providerId":"google","enabled":true,"trustEmail":true,
- "config":{"clientId":"$GID","clientSecret":"$GSECRET"}}
-JSON
-unset GSECRET
+bash admin.sh keycloak delete identity-provider/instances/yandex -r FitAssistant </dev/null
 ```
 
-При первом входе пусть человек сам выберет имя пользователя (иначе именем может стать его почта):
+### 3.3 Проверка
 
-```bash
-id=$(bash admin.sh keycloak get 'authentication/flows/first%20broker%20login/executions' -r FitAssistant --fields providerId,authenticationConfig --format csv --noquotes </dev/null | grep '^idp-review-profile,' | cut -d, -f2)
-bash admin.sh keycloak update "authentication/config/$id" -r FitAssistant -s 'config."update.profile.on.first.login"=on' </dev/null
-```
+1. В приложении «Войти с Яндекс ID» → вход в Яндекс → разрешить доступ → страница профиля → приложение.
+2. До настройки сервера кнопка открывает обычную страницу входа.
+3. Если почта уже занята своим аккаунтом, Keycloak предложит связать их.
+4. Строка про Яндекс ID в политике конфиденциальности попадает на сайт только с выкладкой из `master`.
 
-Отключить вход обратно:
-
-```bash
-bash admin.sh keycloak delete identity-provider/instances/google -r FitAssistant </dev/null
-```
-
-### 3.3 Приложение и политика
-
-1. В `local.properties` добавьте строку `GOOGLE_LOGIN_ENABLED=true` и пересоберите приложение - появится кнопка.
-2. До включения в политике конфиденциальности должно быть сказано, что при входе через Google приложение получает
-   почту и имя из аккаунта Google.
-3. Проверка: кнопка Google → выбор аккаунта → страница профиля → вход. `redirect_uri_mismatch` - адрес из
-   пункта 3.1.5 отличается. Если адрес почты уже занят своим аккаунтом, Keycloak предложит их связать.
-4. Перед выпуском: Audience → Publish app.
+Источники: [регистрация приложения](https://yandex.ru/dev/id/doc/ru/register-auth),
+[получение кода](https://yandex.ru/dev/id/doc/ru/codes/code-url),
+[данные пользователя](https://yandex.ru/dev/id/doc/ru/user-information).
 
 ## 4. Вход через Telegram
 
-> Для пользователей из России действует то же ограничение, что и для Google (см. раздел 3).
+> Для пользователей из России действует то же ограничение, что и для Google (см. раздел 3): не включайте.
 
 Telegram поддерживает OpenID Connect, поэтому Keycloak подключает его как обычный провайдер.
 

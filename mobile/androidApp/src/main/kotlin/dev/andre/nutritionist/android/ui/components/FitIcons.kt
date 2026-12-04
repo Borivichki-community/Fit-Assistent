@@ -350,26 +350,39 @@ object FitIcons {
         }.build()
     }
 
-    /** Иконка Google */
-    val Google: ImageVector by lazy {
+    /** Значок Яндекс ID: белая «Я» в красном круге, цвета не перекрашиваются. */
+    val YandexId: ImageVector by lazy {
         ImageVector.Builder(
-            name = "FitGoogle",
+            name = "FitYandexId",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).apply {
-            path(
-                stroke = SolidColor(Color(0xFFEA4335)),
-                strokeLineWidth = 2.4f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                moveTo(20f, 12f)
-                lineTo(12f, 12f)
-                moveTo(19f, 8f)
-                arcTo(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = false, 5f, 12f)
-                arcTo(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = false, 18.5f, 15.5f)
+            path(fill = SolidColor(Color(0xFFFC3F1D))) {
+                moveTo(12f, 0f)
+                arcTo(12f, 12f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12f, 24f)
+                arcTo(12f, 12f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12f, 0f)
+                close()
+            }
+            path(fill = SolidColor(Color.White), pathFillType = PathFillType.EvenOdd) {
+                moveTo(16f, 19f)
+                lineTo(13.4f, 19f)
+                lineTo(13.4f, 14f)
+                lineTo(12.2f, 14f)
+                lineTo(9.6f, 19f)
+                lineTo(6.8f, 19f)
+                lineTo(9.7f, 13.6f)
+                curveTo(8.2f, 12.9f, 7.4f, 11.6f, 7.4f, 9.7f)
+                curveTo(7.4f, 6.9f, 9.3f, 5f, 12.4f, 5f)
+                lineTo(16f, 5f)
+                close()
+                moveTo(13.4f, 7.2f)
+                lineTo(12.5f, 7.2f)
+                curveTo(11f, 7.2f, 10.1f, 8.1f, 10.1f, 9.7f)
+                curveTo(10.1f, 11.2f, 11f, 12f, 12.5f, 12f)
+                lineTo(13.4f, 12f)
+                close()
             }
         }.build()
     }

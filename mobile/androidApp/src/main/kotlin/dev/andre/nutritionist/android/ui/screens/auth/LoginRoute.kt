@@ -56,14 +56,14 @@ fun LoginRoute(
 
     LoginScreen(
         state = state,
-        showGoogle = BuildConfig.GOOGLE_LOGIN_ENABLED,
+        showYandex = BuildConfig.YANDEX_LOGIN_ENABLED,
         onLoginClick = {
             legalViewModel.dispatch(LegalEvent.Ui.SignInStarted)
             viewModel.dispatch(AuthEvent.Ui.StartLogin(prompt = "login"))
         },
-        onGoogleClick = {
+        onYandexClick = {
             legalViewModel.dispatch(LegalEvent.Ui.SignInStarted)
-            viewModel.dispatch(AuthEvent.Ui.StartLogin(idpHint = "google", prompt = "login"))
+            viewModel.dispatch(AuthEvent.Ui.StartLogin(idpHint = "yandex", prompt = "login"))
         },
         onCreateAccountClick = onNavigateToSignUp,
         modifier = modifier,

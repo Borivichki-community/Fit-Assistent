@@ -29,10 +29,10 @@ class AuthUpdateTest {
     fun `StartLogin with google idpHint issues LaunchAuthTab with idpHint`() {
         val initialState = AuthState(content = AuthState.Content.Idle)
 
-        val next = update.update(initialState, AuthEvent.Ui.StartLogin(idpHint = "google"))
+        val next = update.update(initialState, AuthEvent.Ui.StartLogin(idpHint = "yandex"))
 
         assertEquals(AuthState.Content.Loading, next.state?.content)
-        assertEquals(listOf(AuthCommand.LaunchAuthTab(idpHint = "google")), next.commands)
+        assertEquals(listOf(AuthCommand.LaunchAuthTab(idpHint = "yandex")), next.commands)
     }
 
     @Test
