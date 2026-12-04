@@ -52,7 +52,11 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## Обслуживание
 
-`bash admin.sh` на узле k3s: `status`, `reports`, `trusted`, `backup`, `backups`, `restore`, `keycloak …` (kcadm).
+`bash admin.sh` на узле k3s: `status`, `reports`, `trusted`, `hide recipe|product ID`, `delete-user ID`, `backup`,
+`backups`, `restore`, `keycloak …` (kcadm).
+
+Жалобы и обращения («Пожаловаться», «Написать нам») смотрятся через `reports`; обещанный на сайте срок для
+правообладателей — три рабочих дня, для запросов о персональных данных — десять.
 
 Копии PostgreSQL: ежедневно в 02:15 UTC, семь штук в `/var/backups/fitassistant/postgres`. Они на том же диске:
 потерю сервера не переживут. Свежую копию на свой компьютер забирает `16-Download-backup.cmd` (нужны Tailscale и

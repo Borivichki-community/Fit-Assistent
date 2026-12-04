@@ -151,3 +151,7 @@ data class ClientErrorReportRequest(
 )
 
 data class ClientErrorReportResponse(val accepted: Boolean = false)
+
+data class LegalRequest(val version: String = "")
+
+data class LegalStatusResponse(val accepted: Boolean = false)

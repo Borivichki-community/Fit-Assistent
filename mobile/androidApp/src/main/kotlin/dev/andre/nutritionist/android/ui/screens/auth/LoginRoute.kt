@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.auth
 
+import dev.andre.nutritionist.presentation.legal.LegalEvent
+import dev.andre.nutritionist.presentation.legal.LegalViewModel
 import dev.andre.nutritionist.android.BuildConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +25,7 @@ fun LoginRoute(
     onNavigateToSignUp: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AuthViewModel = koinViewModel(),
+    legalViewModel: LegalViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -55,9 +58,11 @@ fun LoginRoute(
         state = state,
         showGoogle = BuildConfig.GOOGLE_LOGIN_ENABLED,
         onLoginClick = {
+            legalViewModel.dispatch(LegalEvent.Ui.SignInStarted)
             viewModel.dispatch(AuthEvent.Ui.StartLogin(prompt = "login"))
         },
         onGoogleClick = {
+            legalViewModel.dispatch(LegalEvent.Ui.SignInStarted)
             viewModel.dispatch(AuthEvent.Ui.StartLogin(idpHint = "google", prompt = "login"))
         },
         onCreateAccountClick = onNavigateToSignUp,

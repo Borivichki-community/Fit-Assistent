@@ -580,3 +580,7 @@ data class SaveProgressEntryRequest(val entry: ProgressEntryProto = ProgressEntr
 data class ListProgressRequest(val userId: String = "", val from: String = "", val to: String = "")
 
 data class ListProgressResponse(val entries: List<ProgressEntryProto> = emptyList())
+
+data class SetUserBlockedRequest(val userId: String = "", val blocked: Boolean = false)
+
+data class BlockedUsersResponse(val userIds: List<String> = emptyList())

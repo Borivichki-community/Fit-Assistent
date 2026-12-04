@@ -44,6 +44,8 @@ class CatalogRepositoryImpl(
     private val deviceProductDao: DeviceProductDao,
     private val userIdProvider: UserIdProvider? = null,
     private val syncScheduler: SyncScheduler? = null,
+    /** Карточки этих авторов в поиске не показываются. */
+    private val hiddenAuthors: () -> Set<UserId> = { emptySet() },
 ) : CatalogRepository {
 
     override suspend fun searchProducts(
@@ -81,7 +83,10 @@ class CatalogRepositoryImpl(
             source = source,
             authorId = authorId,
             tags = tags,
-        )
+        ).map { (products, nextPageToken) ->
+            val hidden = hiddenAuthors()
+            products.filterNot { product -> hidden.any { it == product.authorId } } to nextPageToken
+        }
     }
 
     /** Неотправленная карточка новее серверной; без связи показывается сохранённая на устройстве. */

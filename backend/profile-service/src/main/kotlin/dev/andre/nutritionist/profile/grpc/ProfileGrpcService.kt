@@ -7,6 +7,8 @@ import com.budgetntr.proto.profile.v1.GetClientTargetsResponse
 import com.budgetntr.proto.profile.v1.GetProfileRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
+import com.budgetntr.proto.profile.v1.LegalRequest
+import com.budgetntr.proto.profile.v1.LegalStatusResponse
 import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesResponse
 import com.budgetntr.proto.profile.v1.ListFollowingRequest
@@ -38,6 +40,7 @@ import dev.andre.nutritionist.profile.grpc.validation.ProfileRequestValidator
 import dev.andre.nutritionist.profile.service.ClientError
 import dev.andre.nutritionist.profile.service.ClientErrorService
 import dev.andre.nutritionist.profile.service.ClosedProfileException
+import dev.andre.nutritionist.profile.service.LegalService
 import dev.andre.nutritionist.profile.service.ProfileService
 import dev.andre.nutritionist.profile.service.PublicProfileService
 import io.grpc.Status
@@ -56,6 +59,7 @@ class ProfileGrpcService(
     private val publicProfileService: PublicProfileService,
     private val coachAccess: CoachAccessChecker,
     private val clientErrors: ClientErrorService,
+    private val legal: LegalService,
     private val dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
 ) : ProfileServiceGrpcKt.ProfileServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(ProfileGrpcService::class.java)
@@ -226,6 +230,28 @@ class ProfileGrpcService(
                     }
                 }
             publicProfileService.setAvatar(caller, image).toProto()
+        }
+    }
+
+    override suspend fun acceptLegal(request: LegalRequest): LegalStatusResponse =
+        legalCall { userId ->
+            legal.accept(userId, request.version)
+            true
+        }
+
+    override suspend fun getLegalStatus(request: LegalRequest): LegalStatusResponse =
+        legalCall { userId -> legal.isAccepted(userId, request.version) }
+
+    private suspend fun legalCall(block: (String) -> Boolean): LegalStatusResponse {
+        val caller = requireCaller()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            val accepted =
+                try {
+                    block(caller.raw)
+                } catch (invalid: IllegalArgumentException) {
+                    throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+                }
+            LegalStatusResponse.newBuilder().setAccepted(accepted).build()
         }
     }
 

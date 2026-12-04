@@ -7,6 +7,7 @@ import com.budgetntr.proto.recipe.v1.AddProgressPhotoResponse
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
 import com.budgetntr.proto.recipe.v1.AssignMealPlanResponse
 import com.budgetntr.proto.recipe.v1.AuthorStatusResponse
+import com.budgetntr.proto.recipe.v1.BlockedUsersResponse
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.CardMarkKind
@@ -44,6 +45,7 @@ import com.budgetntr.proto.recipe.v1.GrantAccessRequest
 import com.budgetntr.proto.recipe.v1.GrantAccessResponse
 import com.budgetntr.proto.recipe.v1.InviteStudentRequest
 import com.budgetntr.proto.recipe.v1.InviteStudentResponse
+import com.budgetntr.proto.recipe.v1.ListBlockedUsersRequest
 import com.budgetntr.proto.recipe.v1.ListCoachDayNotesRequest
 import com.budgetntr.proto.recipe.v1.ListCoachDayNotesResponse
 import com.budgetntr.proto.recipe.v1.ListCoachLinksRequest
@@ -92,6 +94,7 @@ import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.SetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.SetRecipeMarkRequest
 import com.budgetntr.proto.recipe.v1.SetRecipeMarkResponse
+import com.budgetntr.proto.recipe.v1.SetUserBlockedRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkResponse
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanRequest
@@ -128,6 +131,8 @@ import dev.andre.nutritionist.recipe.domain.service.PublicationLimitException
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
 import dev.andre.nutritionist.recipe.domain.service.StoredProgressPhoto
+import dev.andre.nutritionist.recipe.domain.service.UserBlockService
+import dev.andre.nutritionist.recipe.domain.service.requireUserId
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.AuthorPrivacy
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.CatalogClient
 import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toDomain
@@ -193,6 +198,7 @@ class RecipeGrpcService(
     private val progress: ProgressService? = null,
     private val progressPhotos: ProgressPhotoService? = null,
     private val catalogClient: CatalogClient? = null,
+    private val userBlocks: UserBlockService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -306,6 +312,11 @@ class RecipeGrpcService(
                                 maxFats = if (request.hasMaxFats()) BigDecimal.valueOf(request.maxFats) else null,
                                 minCarbs = if (request.hasMinCarbs()) BigDecimal.valueOf(request.minCarbs) else null,
                                 maxCarbs = if (request.hasMaxCarbs()) BigDecimal.valueOf(request.maxCarbs) else null,
+                                excludedAuthorIds =
+                                    auth.userId
+                                        ?.let { userBlocks?.blockedBy(it) }
+                                        .orEmpty()
+                                        .toSet(),
                             ),
                     )
                 SearchRecipesResponse
@@ -1110,6 +1121,19 @@ class RecipeGrpcService(
             val link = requireLinks().updateDiaryPermission(uuid(request.linkId, "link_id"), request.canViewDiary, auth)
             UpdateCoachLinkResponse.newBuilder().setLink(link.toProto()).build()
         }
+
+    override suspend fun setUserBlocked(request: SetUserBlockedRequest): BlockedUsersResponse =
+        coachingCall { auth ->
+            blockedUsers(checkNotNull(userBlocks) { "UserBlockService is not configured" }.set(request.userId, request.blocked, auth))
+        }
+
+    override suspend fun listBlockedUsers(request: ListBlockedUsersRequest): BlockedUsersResponse =
+        coachingCall { auth ->
+            val service = checkNotNull(userBlocks) { "UserBlockService is not configured" }
+            blockedUsers(service.blockedBy(auth.requireUserId()))
+        }
+
+    private fun blockedUsers(ids: List<String>): BlockedUsersResponse = BlockedUsersResponse.newBuilder().addAllUserIds(ids).build()
 
     override suspend fun endCoachLink(request: EndCoachLinkRequest): EndCoachLinkResponse =
         coachingCall { auth ->

@@ -195,7 +195,7 @@ class NutritionGoalCalculatorTest {
                 ageYears = -5,
             )
 
-        assertTrue(goal.targetCalories >= 500)
+        assertTrue(goal.targetCalories >= 1_200)
         assertTrue(goal.targetProteinsGrams > BigDecimal.ZERO)
         assertTrue(goal.targetFatsGrams > BigDecimal.ZERO)
         assertTrue(goal.targetCarbsGrams >= BigDecimal.ZERO)

@@ -43,7 +43,9 @@ import java.math.RoundingMode
 object NutritionGoalCalculator {
     const val DEFAULT_AGE_YEARS: Int = 25
     private const val DEFAULT_FALLBACK_HEIGHT_CM = 170
-    private const val MIN_TARGET_CALORIES = 500
+
+    // Ниже этого рацион без наблюдения врача не назначается.
+    private const val MIN_TARGET_CALORIES = 1_200
 
     private val MIN_BMR = BigDecimal("500.00")
     private val BMR_WEIGHT_FACTOR = BigDecimal("10")

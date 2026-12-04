@@ -23,6 +23,8 @@ import dev.andre.nutritionist.data.remote.grpc.GrpcErrorMapper
 import dev.andre.nutritionist.data.remote.grpc.PhotoGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.ProfileGrpcRemoteDataSource
 import dev.andre.nutritionist.data.remote.grpc.ProfileGrpcServiceClient
+import dev.andre.nutritionist.data.remote.grpc.AndroidSafetyGrpcServiceClient
+import dev.andre.nutritionist.data.remote.grpc.SafetyGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.AndroidSocialGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.SocialGrpcServiceClient
 import dev.andre.nutritionist.data.remote.grpc.RecipeGrpcRemoteDataSource
@@ -73,6 +75,7 @@ fun androidRemoteDataModule(host: String, port: Int = 9090, tls: Boolean = false
     } bind io.grpc.Channel::class
     single<ProfileGrpcServiceClient> { AndroidProfileGrpcServiceClient(channel = get()) }
     single<SocialGrpcServiceClient> { AndroidSocialGrpcServiceClient(channel = get()) }
+    single<SafetyGrpcServiceClient> { AndroidSafetyGrpcServiceClient(channel = get()) }
     single<AuthorStatusGrpcServiceClient> { AndroidAuthorStatusGrpcServiceClient(channel = get()) }
     single<ErrorReportGrpcServiceClient> { AndroidErrorReportGrpcServiceClient(channel = get()) }
     single<CardMarkGrpcServiceClient> { AndroidCardMarkGrpcServiceClient(channel = get()) }

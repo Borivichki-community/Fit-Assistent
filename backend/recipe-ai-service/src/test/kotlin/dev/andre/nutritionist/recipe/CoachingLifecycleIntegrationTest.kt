@@ -15,6 +15,7 @@ import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GrantAccessRequest
 import com.budgetntr.proto.recipe.v1.GrantSource
 import com.budgetntr.proto.recipe.v1.InviteStudentRequest
+import com.budgetntr.proto.recipe.v1.ListBlockedUsersRequest
 import com.budgetntr.proto.recipe.v1.ListCoachDayNotesRequest
 import com.budgetntr.proto.recipe.v1.ListCoachingEventsRequest
 import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsRequest
@@ -29,6 +30,8 @@ import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
 import com.budgetntr.proto.recipe.v1.RequestCoachRequest
 import com.budgetntr.proto.recipe.v1.RespondCoachInviteRequest
 import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentRequest
+import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
+import com.budgetntr.proto.recipe.v1.SetUserBlockedRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkRequest
 import com.google.protobuf.Timestamp
 import dev.andre.nutritionist.recipe.domain.payment.PaymentGateway
@@ -37,6 +40,9 @@ import dev.andre.nutritionist.recipe.domain.payment.VerifiedPurchase
 import dev.andre.nutritionist.recipe.infrastructure.grpc.RecipeGrpcService
 import dev.andre.nutritionist.recipe.infrastructure.grpc.RecipeIdentityInterceptor
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.CatalogClient
+import dev.andre.nutritionist.recipe.persistence.entity.RecipeEntity
+import dev.andre.nutritionist.recipe.persistence.repository.CoachStudentLinkRepository
+import dev.andre.nutritionist.recipe.persistence.repository.RecipeRepository
 import io.grpc.ManagedChannel
 import io.grpc.Metadata
 import io.grpc.Server
@@ -110,6 +116,44 @@ class CoachingLifecycleIntegrationTest : AbstractPostgresIntegrationTest() {
             }
         return stub.withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers))
     }
+
+    @Autowired
+    private lateinit var recipes: RecipeRepository
+
+    @Autowired
+    private lateinit var links: CoachStudentLinkRepository
+
+    @Test
+    fun `blocking ends coaching, refuses new requests and hides the recipes until unblocked`() =
+        runTest {
+            recipes.save(RecipeEntity(authorType = "USER", authorId = coachId, title = "Блюдо $run", visibility = "PUBLIC"))
+            val search = SearchRecipesRequest.newBuilder().setQuery(run).build()
+            client.requestCoach(RequestCoachRequest.newBuilder().setCoachId(coachId).build())
+            assertEquals(1, client.searchRecipes(search).recipesCount)
+
+            val block =
+                SetUserBlockedRequest
+                    .newBuilder()
+                    .setUserId(coachId)
+                    .setBlocked(true)
+                    .build()
+            assertEquals(listOf(coachId), client.setUserBlocked(block).userIdsList)
+            assertEquals(listOf(coachId), client.setUserBlocked(block).userIdsList)
+
+            assertEquals("REVOKED", links.findByCoachIdAndStudentId(coachId, clientId)?.status)
+            assertEquals(0, client.searchRecipes(search).recipesCount)
+            assertEquals(1, stranger.searchRecipes(search).recipesCount)
+            assertEquals(
+                Status.Code.FAILED_PRECONDITION,
+                code { coach.inviteStudent(InviteStudentRequest.newBuilder().setStudentId(clientId).build()) },
+            )
+
+            val unblocked = client.setUserBlocked(block.toBuilder().setBlocked(false).build())
+            assertTrue(unblocked.userIdsList.isEmpty())
+            assertTrue(client.listBlockedUsers(ListBlockedUsersRequest.getDefaultInstance()).userIdsList.isEmpty())
+            assertEquals(1, client.searchRecipes(search).recipesCount)
+            coach.inviteStudent(InviteStudentRequest.newBuilder().setStudentId(clientId).build())
+        }
 
     private val coach get() = user(coachId, "ROLE_COACH")
     private val client get() = user(clientId)

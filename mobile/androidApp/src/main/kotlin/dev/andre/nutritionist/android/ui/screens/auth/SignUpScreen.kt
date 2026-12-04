@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens.auth
 
+import dev.andre.nutritionist.android.ui.components.LegalChecks
+import dev.andre.nutritionist.presentation.legal.LegalEvent
+import dev.andre.nutritionist.presentation.legal.LegalUiState
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +42,9 @@ fun SignUpScreen(
     modifier: Modifier = Modifier,
     /** Провайдер Google настроен в Keycloak. */
     showGoogle: Boolean = true,
+    /** Без отметок возраста, соглашения и согласия аккаунт не создаётся. */
+    legal: LegalUiState = LegalUiState(),
+    onLegalEvent: (LegalEvent.Ui) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -77,12 +83,17 @@ fun SignUpScreen(
             // 3. Круглый аватар пользователя
             AuthAvatarHeader(size = 96.dp)
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(Spacing.large))
+
+            LegalChecks(legal, onLegalEvent)
+
+            Spacer(modifier = Modifier.height(Spacing.medium))
 
             // 4. Главная кнопка "Зарегистрироваться через Keycloak"
             AuthActionButton(
                 text = stringResource(R.string.signup_register_keycloak),
                 onClick = onRegisterKeycloakClick,
+                enabled = legal.canAccept,
                 style = AuthButtonStyle.PRIMARY_WHITE,
                 icon = FitIcons.Key,
             )
@@ -94,6 +105,7 @@ fun SignUpScreen(
                 AuthActionButton(
                     text = stringResource(R.string.signup_via_google),
                     onClick = onGoogleSignUpClick,
+                    enabled = legal.canAccept,
                     style = AuthButtonStyle.SECONDARY_DARK,
                     icon = FitIcons.Google,
                 )

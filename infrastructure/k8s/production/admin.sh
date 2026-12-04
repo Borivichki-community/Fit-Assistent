@@ -66,6 +66,21 @@ SQL
             sql recipe_db -c "update trusted_authors set state='$state', decided_at=now() where user_id='$user'"
         fi
         ;;
+    hide)
+        # Снимает карточку с публикации по жалобе: автор по-прежнему видит её у себя.
+        kind=${2:?Supply recipe or product}
+        card=${3:?Supply the card ID}
+        [[ "$card" =~ ^[0-9a-fA-F-]{36}$ ]]
+        case "$kind" in
+            recipe) database=recipe_db; table=recipes ;;
+            product) database=catalog_db; table=products ;;
+            *) printf 'Supply recipe or product\n' >&2; exit 2 ;;
+        esac
+        sql "$database" -v "id=$card" <<SQL
+update $table set visibility = 'PRIVATE', version = version + 1 where id = :'id'::uuid;
+SQL
+        printf 'Hidden %s %s. Cached cards disappear within an hour.\n' "$kind" "$card"
+        ;;
     delete-user)
         user=${2:?Supply the user ID}
         [[ "$user" =~ ^[0-9a-fA-F-]{36}$ ]]
@@ -121,5 +136,5 @@ SQL
         PGSERVICE="$target" psql -X -At -v ON_ERROR_STOP=1 -c "select count(*) from pg_roles where rolname = 'postgres'" | grep -Fxq 0
         gzip -dc "$archive" | PGSERVICE="$target" psql -X -v ON_ERROR_STOP=1
         ;;
-    *) printf 'Usage: %s status|reports [id]|trusted [approve|reject id]|delete-user id|backup|backups|restore file recovery-service\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s status|reports [id]|trusted [approve|reject id]|hide recipe|product id|delete-user id|backup|backups|restore file recovery-service\n' "$0" >&2; exit 2 ;;
 esac

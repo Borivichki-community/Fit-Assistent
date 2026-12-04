@@ -4,9 +4,11 @@ import dev.andre.nutritionist.recipe.infrastructure.security.AuthContext
 import dev.andre.nutritionist.recipe.persistence.entity.AssignmentStatus
 import dev.andre.nutritionist.recipe.persistence.entity.CoachStudentLinkEntity
 import dev.andre.nutritionist.recipe.persistence.entity.CoachingEventType
+import dev.andre.nutritionist.recipe.persistence.entity.UserBlockKey
 import dev.andre.nutritionist.recipe.persistence.repository.AccessGrantRepository
 import dev.andre.nutritionist.recipe.persistence.repository.CoachStudentLinkRepository
 import dev.andre.nutritionist.recipe.persistence.repository.MealPlanAssignmentRepository
+import dev.andre.nutritionist.recipe.persistence.repository.UserBlockRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -23,6 +25,7 @@ class CoachLinkService(
     private val grants: AccessGrantRepository,
     private val assignments: MealPlanAssignmentRepository,
     private val events: CoachingEventService,
+    private val blocks: UserBlockRepository,
 ) {
     @Transactional
     fun invite(
@@ -130,6 +133,9 @@ class CoachLinkService(
         initiator: String,
         canViewDiary: Boolean,
     ): CoachStudentLinkEntity {
+        if (blocks.existsById(UserBlockKey(coachId, studentId)) || blocks.existsById(UserBlockKey(studentId, coachId))) {
+            throw CoachingStateException("Этот пользователь недоступен для связи")
+        }
         val caller = if (initiator == INITIATOR_STUDENT) studentId else coachId
         val opened =
             if (initiator == INITIATOR_STUDENT) CoachingEventType.LINK_REQUESTED else CoachingEventType.LINK_INVITED

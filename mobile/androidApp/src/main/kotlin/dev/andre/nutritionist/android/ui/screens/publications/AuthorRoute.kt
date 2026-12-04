@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.publications
 
+import dev.andre.nutritionist.android.ui.dialogs.rememberProblemReporter
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,8 +39,11 @@ fun AuthorRoute(
         }
     }
 
+    val reportProblem = rememberProblemReporter(onMessage = { snackbarHostState.showSnackbar(it) })
+
     AuthorScreen(
         state = state,
+        onReportClick = { name -> reportProblem("user ${authorId.raw}: $name") },
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,
         onOpen = onOpen,

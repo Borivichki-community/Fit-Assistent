@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.navigation
 
+import dev.andre.nutritionist.android.ui.screens.blocked.BlockedRoute
 import dev.andre.nutritionist.android.ui.screens.inbox.InboxRoute
 import dev.andre.nutritionist.presentation.inbox.InboxTarget
 import dev.andre.nutritionist.presentation.publications.PublicationRef
@@ -430,7 +431,11 @@ fun AppNavHost(
                 onBackClick = navController.rememberBack(),
                 onLogoutClick = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
                 onEditSurvey = { navController.navigateOnce(AppDestination.Registration.route) { launchSingleTop = true } },
+                onOpenBlocked = { navController.navigateOnce(AppDestination.Blocked.route) { launchSingleTop = true } },
             )
+        }
+        composable(AppDestination.Blocked.route) {
+            BlockedRoute(onBackClick = navController.rememberBack())
         }
         composable(AppDestination.Notifications.route) {
             NotificationsRoute(onBackClick = navController.rememberBack())

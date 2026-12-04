@@ -40,6 +40,12 @@ service ProfileService {
   // Authors the caller follows, the newest subscription first.
   rpc ListFollowing(ListFollowingRequest) returns (ListFollowingResponse);
 
+  // Records that the caller accepted a version of the terms and gave consent. Repeating it is harmless.
+  rpc AcceptLegal(LegalRequest) returns (LegalStatusResponse);
+
+  // Tells whether the caller has already accepted the given version.
+  rpc GetLegalStatus(LegalRequest) returns (LegalStatusResponse);
+
   // Open profiles of people who offer coaching, ordered by name, the caller excluded.
   rpc ListCoaches(ListCoachesRequest) returns (ListCoachesResponse);
 }
@@ -245,5 +251,14 @@ message ReportClientErrorRequest {
 }
 
 message ReportClientErrorResponse {
+  bool accepted = 1;
+}
+
+message LegalRequest {
+  // Version of the documents, the date they took effect: 2026-12-04.
+  string version = 1;
+}
+
+message LegalStatusResponse {
   bool accepted = 1;
 }
