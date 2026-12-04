@@ -46,6 +46,7 @@ object CatalogDtoMapper {
         imageId = imageId.takeIf { it.isNotBlank() }?.let(::ImageId),
         isVerified = isVerified,
         originId = originProductId.takeIf { it.isNotBlank() }?.let(::ProductId),
+        pieceWeightGrams = pieceWeightGrams?.takeIf { it > 0.0 },
     )
 
     fun Product.toCreateProductRequest(
@@ -81,6 +82,7 @@ object CatalogDtoMapper {
         tags = DietTag.codes(tags, extraTags),
         productId = id.raw,
         originProductId = originId?.raw.orEmpty(),
+        pieceWeightGrams = pieceWeightGrams,
     )
 
     fun Product.toUpdateProductRequest(
@@ -114,6 +116,8 @@ object CatalogDtoMapper {
         unit = unit,
         regionId = regionId?.raw.orEmpty(),
         tagSelection = DietTag.codes(tags, extraTags),
+        // Ноль говорит серверу, что штуками продукт больше не считают.
+        pieceWeightGrams = pieceWeightGrams ?: 0.0,
     )
 
     fun RegionalPriceItemProto.toDomain(): RegionalPrice = RegionalPrice(

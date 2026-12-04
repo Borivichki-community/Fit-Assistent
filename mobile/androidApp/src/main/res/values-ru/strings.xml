@@ -707,4 +707,12 @@
     <string name="client_entry_saving">Сохраняется…</string>
     <string name="client_entry_delete">Удалить запись</string>
     <string name="client_entry_delete_title">Удалить запись из дневника клиента?</string>
+    <string name="product_portion_title">Сколько</string>
+    <string name="product_portion_pieces">Штуки</string>
+    <string name="product_portion_grams">Граммы</string>
+    <string name="product_piece_weight_label">Вес одной штуки, г (необязательно)</string>
+    <string name="telemetry_choice_title">Помогать улучшать приложение?</string>
+    <string name="telemetry_choice_text">FitAssistant может отправлять отчёты о сбоях и статистику: только названия экранов и действий, без блюд, веса и почты. Выбор можно изменить в настройках.</string>
+    <string name="telemetry_choice_allow">Разрешить</string>
+    <string name="telemetry_choice_decline">Не отправлять</string>
 </resources>

@@ -23,7 +23,6 @@ data class MealRecordUiModel(
     val compactMacrosLabel: String = macrosLabel,
     val costLabel: String?,
     val dailyBalanceShareLabel: String = "0% от суточной нормы",
-    val durationLabel: String = "1 мин",
     val syncStatus: SyncStatus,
     val syncStatusLabel: String,
     val timeLabel: String,
@@ -33,6 +32,8 @@ data class MealRecordUiModel(
     val isFavorite: Boolean = false,
     val portionsLabel: String = "",
     val portionWeight: Double? = null,
+    /** Количество этой записи считают штуками, а не порциями по весу. */
+    val isCountedInPieces: Boolean = false,
     val canScalePortions: Boolean = false,
     /** Числа для суммы по слоту; готовые строки для показа лежат выше. */
     val nutrition: NutritionFacts = NutritionFacts.ZERO,

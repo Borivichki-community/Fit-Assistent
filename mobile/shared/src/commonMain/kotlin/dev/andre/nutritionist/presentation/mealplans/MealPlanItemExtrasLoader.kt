@@ -13,6 +13,7 @@ import dev.andre.nutritionist.domain.model.RegionId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.firstOrNull
 
 /**
  * Шаблон плана не хранит стоимость и вес порции, поэтому они рассчитываются
@@ -42,6 +43,13 @@ class MealPlanItemExtrasLoader(
                 emptyMap()
             }
             .orEmpty()
+
+        // Вес штуки берётся из карточек на устройстве: ради подписи сервер не опрашивается.
+        val pieceWeights = catalogRepository?.let { catalog ->
+            (catalog.observeFavoriteProducts().firstOrNull().orEmpty() + catalog.observeDeviceProducts().firstOrNull().orEmpty())
+                .mapNotNull { product -> product.pieceWeightGrams?.let { product.id.raw to it } }
+                .toMap()
+        }.orEmpty()
 
         fun productCost(item: MealPlanItem): Money? =
             prices[ProductId(item.itemId)]?.let { ProductPriceCalculator.calculatePortionCost(it, item.weightGrams) }
@@ -75,7 +83,8 @@ class MealPlanItemExtrasLoader(
                 }
                 PlanItemType.PRODUCT -> PlanItemExtras(
                     cost = item.estimatedCost ?: productCost(item),
-                    portionWeightGrams = PRODUCT_PORTION_GRAMS,
+                    portionWeightGrams = pieceWeights[item.itemId] ?: PRODUCT_PORTION_GRAMS,
+                    isCountedInPieces = item.itemId in pieceWeights,
                 )
                 PlanItemType.UNSPECIFIED -> PlanItemExtras(cost = item.estimatedCost)
             }

@@ -62,6 +62,7 @@ object FavoriteProductEntityMapper {
             extraTags = ExtraTags.decode(tags),
             imageId = imageId?.let(::ImageId),
             originId = originId?.let(::ProductId),
+            pieceWeightGrams = pieceWeightGrams,
         )
     }
 
@@ -100,6 +101,7 @@ object FavoriteProductEntityMapper {
             tags = DietTag.encode(tags, extraTags),
             imageId = imageId?.raw,
             originId = originId?.raw,
+            pieceWeightGrams = pieceWeightGrams,
         )
     }
 }

@@ -40,6 +40,12 @@ data class ProductDetailUiState(
     val priceBasisLabel: String = "на 100 г",
     val portionWeightLabel: String = "100 г",
     val portionGrams: Double = 100.0,
+    val canCountPieces: Boolean = false,
+    val isPortionInPieces: Boolean = false,
+    val portionAmountInput: String = "100",
+    /** «1 шт = 60 г»; null у того, что считают только граммами. */
+    val pieceHint: String? = null,
+    val pieceWeightInput: String = "",
     val portionCaloriesLabel: String = "0 ккал",
     val portionProteinsLabel: String = "0 г",
     val portionFatsLabel: String = "0 г",

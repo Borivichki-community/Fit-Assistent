@@ -29,19 +29,25 @@ object AddMealItemMapper {
     }
 
     fun Product.toSearchItemUiModel(): AddMealSearchItemUiModel {
+        // Яйцо или банан предлагаются одной штукой, остальное — сотней граммов.
+        val portionGrams = pieceWeightGrams ?: DEFAULT_PRODUCT_PORTION_GRAMS
         val portionNutrition = NutritionCalculator.calculatePortion(
             nutritionPer100g = nutritionPer100g,
-            weightGrams = DEFAULT_PRODUCT_PORTION_GRAMS,
+            weightGrams = portionGrams,
         )
         val price = prices.firstOrNull()?.price?.let {
-            NutritionCalculator.calculatePortionCost(it, DEFAULT_PRODUCT_PORTION_GRAMS)
+            NutritionCalculator.calculatePortionCost(it, portionGrams)
         }
         return AddMealSearchItemUiModel(
             id = id.raw,
             kind = AddMealItemKind.PRODUCT,
             title = name,
             typeLabel = "Продукт",
-            portionLabel = NutritionFormatter.formatGram(DEFAULT_PRODUCT_PORTION_GRAMS),
+            portionLabel = if (pieceWeightGrams != null) {
+                "1 шт · ${NutritionFormatter.formatGram(portionGrams)}"
+            } else {
+                NutritionFormatter.formatGram(portionGrams)
+            },
             caloriesLabel = NutritionFormatter.formatCalories(portionNutrition.calories),
             macrosLabel = formatCompactMacros(portionNutrition),
             priceLabel = price?.let { MoneyFormatter.format(it) },

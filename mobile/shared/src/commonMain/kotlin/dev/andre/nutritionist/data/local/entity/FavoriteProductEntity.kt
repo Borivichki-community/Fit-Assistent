@@ -29,6 +29,7 @@ data class FavoriteProductEntity(
     @ColumnInfo(name = "tags", defaultValue = "''") val tags: String = "",
     @ColumnInfo(name = "image_id") val imageId: String? = null,
     @ColumnInfo(name = "origin_id") val originId: String? = null,
+    @ColumnInfo(name = "piece_weight_grams") val pieceWeightGrams: Double? = null,
     /** Чей это список: на одном телефоне может быть несколько аккаунтов. */
     @ColumnInfo(name = "owner_id", defaultValue = "''") val ownerId: String = "",
 )

@@ -48,6 +48,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${cardLinkHost}" />
+                <!-- Только карточки: остальной сайт открывается в браузере. -->
+                <data android:pathPrefix="/product/" />
+                <data android:pathPrefix="/recipe/" />
+                <data android:pathPrefix="/user/" />
+                <data android:pathPrefix="/plan/" />
             </intent-filter>
         </activity>
 
@@ -77,6 +82,9 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- Firebase ничего не собирает, пока человек не согласился: приложение включает сбор само. -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
     </application>
 
 </manifest>

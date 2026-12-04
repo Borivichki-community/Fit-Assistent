@@ -16,6 +16,8 @@ import kotlinx.datetime.LocalDate
 data class PlanItemExtras(
     val cost: Money? = null,
     val portionWeightGrams: Double? = null,
+    /** Порция этого продукта — одна штука. */
+    val isCountedInPieces: Boolean = false,
 )
 
 data class PlanTargets(

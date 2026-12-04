@@ -64,6 +64,10 @@ sealed interface DiaryEvent {
             val loggedDatesInWeek: Set<LocalDate> = emptySet(),
             val showCompleteProfileBanner: Boolean = false,
             val recipePortionWeights: Map<RecipeId, Double> = emptyMap(),
+            /** Вес штуки у продуктов, карточки которых лежат на устройстве. */
+            val productPieceWeights: Map<String, Double> = emptyMap(),
+            /** Продукты записей, карточек которых на устройстве нет: их стоит получить с сервера. */
+            val missingProductCards: List<String> = emptyList(),
             /** Фото карточек по ключу [cardPhotoKey]: записи дневника показывают их рядом с названием. */
             val cardPhotos: Map<String, PhotoRef> = emptyMap(),
         ) : Internal

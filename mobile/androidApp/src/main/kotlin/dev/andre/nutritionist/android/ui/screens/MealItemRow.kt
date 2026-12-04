@@ -247,15 +247,12 @@ fun MealItemRow(
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
-                            // Времени готовки в записи дневника нет: тренеру его не показываем.
-                            if (!readOnly) {
-                                DotSeparator()
-                                Text(
-                                    text = entry.durationLabel,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                            DotSeparator()
+                            Text(
+                                text = entry.weightLabel,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
 
                         Text(

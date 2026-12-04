@@ -42,6 +42,10 @@ sealed interface ProductDetailEvent {
         data class PriceUnitChanged(val unit: String) : Ui
         data class PortionDelta(val deltaGrams: Double) : Ui
         data class PortionSet(val grams: Double) : Ui
+        data class PortionUnitSelected(val inPieces: Boolean) : Ui
+        data class PortionAmountChanged(val value: String) : Ui
+        data class PortionStepped(val isUp: Boolean) : Ui
+        data class PieceWeightChanged(val value: String) : Ui
         data class MealTypeSelected(val mealType: MealType) : Ui
         data object ToggleFavorite : Ui
         data object AddToDiaryClicked : Ui

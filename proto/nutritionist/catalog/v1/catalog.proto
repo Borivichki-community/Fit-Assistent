@@ -91,6 +91,8 @@ message ProductItem {
   int32 copies_count = 20;
   // The card this one was copied from; empty for an independent card.
   string origin_product_id = 21;
+  // Вес одной штуки (ломтика, упаковки) в граммах; нет у того, что считают только граммами.
+  optional double piece_weight_grams = 22;
 }
 
 // What a reader did with a published card. Only one mark of a kind is counted per user,
@@ -223,6 +225,7 @@ message CreateProductRequest {
   string product_id = 16;
   // The card being copied; its photo is copied too.
   string origin_product_id = 17;
+  optional double piece_weight_grams = 18;
 }
 
 // Ответ с созданной карточкой продукта.
@@ -249,6 +252,8 @@ message UpdateProductRequest {
   string region_id = 15;
   // Без этого поля отметки продукта не меняются.
   TagSelection tag_selection = 16;
+  // Без этого поля вес штуки не меняется; ноль убирает его.
+  optional double piece_weight_grams = 17;
 }
 
 // Ответ с обновлённой карточкой продукта.

@@ -18,6 +18,7 @@ fun Product.hasSameContentAs(other: Product): Boolean =
         storageConditions.orEmpty() == other.storageConditions.orEmpty() &&
         tags == other.tags &&
         extraTags == other.extraTags &&
+        pieceWeightGrams == other.pieceWeightGrams &&
         primaryPricePer100g() == other.primaryPricePer100g()
 
 private fun Product.primaryPricePer100g(): Money? =

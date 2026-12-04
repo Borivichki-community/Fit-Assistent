@@ -68,7 +68,7 @@ interface AuthRepository : AuthTokenProvider {
     suspend fun processAuthResponse(intent: Intent): Result<Unit>
 
     /**
-     * Выход из системы: сброс состояния сессии и очистка токенов из EncryptedSharedPreferences.
+     * Выход из системы: сброс состояния сессии и очистка токенов из зашифрованного хранилища.
      */
     suspend fun logout(): Result<Unit>
 }

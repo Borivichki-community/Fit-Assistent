@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.dashboard
 
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.calculator.PieceSteps
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.PhotoKind
@@ -204,7 +205,15 @@ class DiaryUpdate(
 
             is DiaryEvent.Ui.ScaleRecord -> {
                 val entry = state.items.firstOrNull { it.id == event.recordId && it.canScalePortions } ?: return
-                commands(DiaryCommand.ScaleRecord(event.recordId, event.delta, entry.portionWeight))
+                val portionWeight = entry.portionWeight
+                // Штуки меняются по одной, а не по половине.
+                val delta = if (entry.isCountedInPieces && portionWeight != null) {
+                    val pieces = entry.weightGrams / portionWeight
+                    PieceSteps.next(pieces, isUp = event.delta > 0) - pieces
+                } else {
+                    event.delta
+                }
+                commands(DiaryCommand.ScaleRecord(event.recordId, delta, portionWeight))
             }
 
             is DiaryEvent.Ui.MoveRecordToMeal -> {
@@ -248,11 +257,18 @@ class DiaryUpdate(
             }
 
             is DiaryEvent.Internal.RecordsLoaded -> {
+                // Каждая карточка запрашивается один раз за жизнь экрана.
+                val unknown = event.missingProductCards.filterNot { it in state.requestedProductCards }
+                if (unknown.isNotEmpty()) {
+                    state { copy(requestedProductCards = requestedProductCards + unknown) }
+                    commands(DiaryCommand.KeepProductCards(unknown))
+                }
                 val uiItems = event.records.map {
                     it.toUiModel(
                         targetCalories = event.targetCalories,
                         timeZone = timeZone,
                         recipePortionWeight = it.sourceId?.let { id -> event.recipePortionWeights[RecipeId(id)] },
+                        productPieceWeight = it.sourceId?.let { id -> event.productPieceWeights[id] },
                     ).withFavoriteFlag(
                         favoriteProductIds = state.favoriteProductIds,
                         favoriteRecipeIds = state.favoriteRecipeIds,
