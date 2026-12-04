@@ -683,4 +683,14 @@
     <string name="coach_card_plans_only">I only make plans, no in-person sessions</string>
     <string name="coach_card_home_visits">I visit clients</string>
     <string name="coach_card_private">I am a private coach</string>
+    <string name="progress_photos_title">Progress photos</string>
+    <string name="progress_photos_share">Show to my coach</string>
+    <string name="progress_photos_share_hint">Only an active coach with access to your diary sees them</string>
+    <string name="progress_photos_add">Add a photo</string>
+    <string name="progress_photos_sending">Sending…</string>
+    <string name="progress_photos_retry">Send again</string>
+    <string name="progress_photos_delete">Delete</string>
+    <string name="progress_photos_refresh">Refresh photos</string>
+    <string name="progress_photos_delete_title">Delete this photo?</string>
+    <string name="progress_photos_cancel">Cancel</string>
 </resources>

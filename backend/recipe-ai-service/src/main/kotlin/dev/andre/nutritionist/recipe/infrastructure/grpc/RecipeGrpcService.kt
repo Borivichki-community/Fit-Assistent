@@ -2,6 +2,8 @@ package dev.andre.nutritionist.recipe.infrastructure.grpc
 
 import com.budgetntr.proto.recipe.v1.ActivatePurchaseRequest
 import com.budgetntr.proto.recipe.v1.ActivatePurchaseResponse
+import com.budgetntr.proto.recipe.v1.AddProgressPhotoRequest
+import com.budgetntr.proto.recipe.v1.AddProgressPhotoResponse
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
 import com.budgetntr.proto.recipe.v1.AssignMealPlanResponse
 import com.budgetntr.proto.recipe.v1.AuthorStatusResponse
@@ -17,6 +19,8 @@ import com.budgetntr.proto.recipe.v1.CreateRecipeRequest
 import com.budgetntr.proto.recipe.v1.CreateRecipeResponse
 import com.budgetntr.proto.recipe.v1.DeleteMealPlanRequest
 import com.budgetntr.proto.recipe.v1.DeleteMealPlanResponse
+import com.budgetntr.proto.recipe.v1.DeleteProgressPhotoRequest
+import com.budgetntr.proto.recipe.v1.DeleteProgressPhotoResponse
 import com.budgetntr.proto.recipe.v1.DeleteRecipeRequest
 import com.budgetntr.proto.recipe.v1.DeleteRecipeResponse
 import com.budgetntr.proto.recipe.v1.EndCoachLinkRequest
@@ -30,6 +34,8 @@ import com.budgetntr.proto.recipe.v1.GenerateWeekMenuResponse
 import com.budgetntr.proto.recipe.v1.GetAuthorStatusRequest
 import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GetMealPlanResponse
+import com.budgetntr.proto.recipe.v1.GetProgressPhotoRequest
+import com.budgetntr.proto.recipe.v1.GetProgressPhotoResponse
 import com.budgetntr.proto.recipe.v1.GetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.GetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.GetRecipeRequest
@@ -48,9 +54,13 @@ import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsRequest
 import com.budgetntr.proto.recipe.v1.ListMealPlanAssignmentsResponse
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsRequest
 import com.budgetntr.proto.recipe.v1.ListMyEntitlementsResponse
+import com.budgetntr.proto.recipe.v1.ListProgressPhotosRequest
+import com.budgetntr.proto.recipe.v1.ListProgressPhotosResponse
 import com.budgetntr.proto.recipe.v1.ListProgressRequest
 import com.budgetntr.proto.recipe.v1.ListProgressResponse
 import com.budgetntr.proto.recipe.v1.ProgressEntry
+import com.budgetntr.proto.recipe.v1.ProgressPhoto
+import com.budgetntr.proto.recipe.v1.ProgressPose
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
@@ -75,6 +85,8 @@ import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
 import com.budgetntr.proto.recipe.v1.SearchRecipesResponse
 import com.budgetntr.proto.recipe.v1.SetMealPlanMarkRequest
 import com.budgetntr.proto.recipe.v1.SetMealPlanMarkResponse
+import com.budgetntr.proto.recipe.v1.SetProgressPhotoSharingRequest
+import com.budgetntr.proto.recipe.v1.SetProgressPhotoSharingResponse
 import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.SetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.SetRecipeMarkRequest
@@ -107,11 +119,14 @@ import dev.andre.nutritionist.recipe.domain.service.DietaryTags
 import dev.andre.nutritionist.recipe.domain.service.EntitlementService
 import dev.andre.nutritionist.recipe.domain.service.MarkedCard
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
+import dev.andre.nutritionist.recipe.domain.service.PhotoPose
 import dev.andre.nutritionist.recipe.domain.service.PlanAssignmentService
+import dev.andre.nutritionist.recipe.domain.service.ProgressPhotoService
 import dev.andre.nutritionist.recipe.domain.service.ProgressService
 import dev.andre.nutritionist.recipe.domain.service.PublicationLimitException
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
+import dev.andre.nutritionist.recipe.domain.service.StoredProgressPhoto
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.AuthorPrivacy
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.CatalogClient
 import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toDomain
@@ -174,6 +189,7 @@ class RecipeGrpcService(
     private val authorStatus: AuthorStatusService? = null,
     private val cardMarks: CardMarkService? = null,
     private val progress: ProgressService? = null,
+    private val progressPhotos: ProgressPhotoService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -856,6 +872,92 @@ class RecipeGrpcService(
             }
         }
     }
+
+    override suspend fun addProgressPhoto(request: AddProgressPhotoRequest): AddProgressPhotoResponse =
+        photoCall { userId ->
+            val photo = StoredProgressPhoto(parsePhotoId(request.id), parseDay(request.day), request.pose.toDomain())
+            requirePhotos().add(userId, photo, request.content.toByteArray())
+            AddProgressPhotoResponse.newBuilder().setPhoto(photo.toProto()).build()
+        }
+
+    override suspend fun listProgressPhotos(request: ListProgressPhotosRequest): ListProgressPhotosResponse =
+        photoCall { userId ->
+            val album = requirePhotos().album(userId, request.userId.ifBlank { userId })
+            ListProgressPhotosResponse
+                .newBuilder()
+                .addAllPhotos(album.photos.map { it.toProto() })
+                .setSharedWithCoach(album.sharedWithCoach)
+                .build()
+        }
+
+    override suspend fun getProgressPhoto(request: GetProgressPhotoRequest): GetProgressPhotoResponse =
+        photoCall { userId ->
+            GetProgressPhotoResponse
+                .newBuilder()
+                .setContent(ByteString.copyFrom(requirePhotos().content(userId, parsePhotoId(request.id))))
+                .setContentType(ImageSanitizer.CONTENT_TYPE)
+                .build()
+        }
+
+    override suspend fun deleteProgressPhoto(request: DeleteProgressPhotoRequest): DeleteProgressPhotoResponse =
+        photoCall { userId ->
+            requirePhotos().delete(userId, parsePhotoId(request.id))
+            DeleteProgressPhotoResponse.getDefaultInstance()
+        }
+
+    override suspend fun setProgressPhotoSharing(request: SetProgressPhotoSharingRequest): SetProgressPhotoSharingResponse =
+        photoCall { userId ->
+            requirePhotos().share(userId, request.sharedWithCoach)
+            SetProgressPhotoSharingResponse.newBuilder().setSharedWithCoach(request.sharedWithCoach).build()
+        }
+
+    private suspend fun <T> photoCall(block: (String) -> T): T {
+        val userId = currentAuthContext().userId ?: throw Status.UNAUTHENTICATED.asException()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to userId))) {
+            try {
+                block(userId)
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    private fun requirePhotos(): ProgressPhotoService = checkNotNull(progressPhotos) { "Photo service is not configured" }
+
+    private fun parsePhotoId(raw: String): UUID =
+        runCatching { UUID.fromString(raw) }.getOrElse { throw IllegalArgumentException("Invalid photo id") }
+
+    private fun ProgressPose.toDomain(): PhotoPose =
+        when (this) {
+            ProgressPose.PROGRESS_POSE_FRONT -> {
+                PhotoPose.FRONT
+            }
+
+            ProgressPose.PROGRESS_POSE_SIDE -> {
+                PhotoPose.SIDE
+            }
+
+            ProgressPose.PROGRESS_POSE_BACK -> {
+                PhotoPose.BACK
+            }
+
+            ProgressPose.PROGRESS_POSE_UNSPECIFIED, ProgressPose.UNRECOGNIZED -> {
+                throw IllegalArgumentException("The pose is required")
+            }
+        }
+
+    private fun StoredProgressPhoto.toProto(): ProgressPhoto =
+        ProgressPhoto
+            .newBuilder()
+            .setId(id.toString())
+            .setDay(day.toString())
+            .setPose(
+                when (pose) {
+                    PhotoPose.FRONT -> ProgressPose.PROGRESS_POSE_FRONT
+                    PhotoPose.SIDE -> ProgressPose.PROGRESS_POSE_SIDE
+                    PhotoPose.BACK -> ProgressPose.PROGRESS_POSE_BACK
+                },
+            ).build()
 
     private fun requireProgress(): ProgressService = checkNotNull(progress) { "ProgressService is not configured" }
 

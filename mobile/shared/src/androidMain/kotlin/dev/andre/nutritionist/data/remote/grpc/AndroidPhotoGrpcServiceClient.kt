@@ -53,6 +53,7 @@ class AndroidPhotoGrpcServiceClient(
             PhotoKind.PRODUCT -> getProductImage
             PhotoKind.RECIPE -> getRecipeImage
             PhotoKind.AVATAR -> getAvatar
+            PhotoKind.PROGRESS -> getProgressPhoto
         }
         return PhotoWire.bytesField(channel.unaryCall(method, PhotoWire.downloadRequest(ref.id.raw)), 1)
     }
@@ -68,6 +69,7 @@ class AndroidPhotoGrpcServiceClient(
         val getRecipeImage = rawMethod(RECIPES, "GetRecipeImage")
         val setAvatar = rawMethod(PROFILES, "SetAvatar")
         val getAvatar = rawMethod(PROFILES, "GetAvatar")
+        val getProgressPhoto = rawMethod(RECIPES, "GetProgressPhoto")
 
         fun rawMethod(service: String, name: String): MethodDescriptor<ByteArray, ByteArray> =
             MethodDescriptor.newBuilder<ByteArray, ByteArray>()
