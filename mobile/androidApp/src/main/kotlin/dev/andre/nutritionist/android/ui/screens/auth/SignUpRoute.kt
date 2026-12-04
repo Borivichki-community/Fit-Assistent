@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.transformWhile
 
 /**
  * Stateful контейнер экрана регистрации (SignUpRoute).
- * Запускает AppAuth регистрационный flow Keycloak (prompt=create или kc_idp_hint=google),
+ * Запускает AppAuth регистрационный flow Keycloak (prompt=create или kc_idp_hint=yandex),
  * а по завершении перенаправляет в онбординг-визард.
  */
 @Composable
@@ -55,7 +55,7 @@ fun SignUpRoute(
     }
 
     SignUpScreen(
-        showGoogle = BuildConfig.GOOGLE_LOGIN_ENABLED,
+        showYandex = BuildConfig.YANDEX_LOGIN_ENABLED,
         legal = legal,
         onLegalEvent = legalViewModel::dispatch,
         onRegisterKeycloakClick = {
@@ -63,9 +63,9 @@ fun SignUpRoute(
             viewModel.dispatch(AuthEvent.Ui.StartLogin(prompt = "create"))
         },
         onNavigateBack = onNavigateBack,
-        onGoogleSignUpClick = {
+        onYandexSignUpClick = {
             legalViewModel.dispatch(LegalEvent.Ui.SignUpAccepted)
-            viewModel.dispatch(AuthEvent.Ui.StartLogin(idpHint = "google", prompt = "login"))
+            viewModel.dispatch(AuthEvent.Ui.StartLogin(idpHint = "yandex", prompt = "login"))
         },
         modifier = modifier,
     )

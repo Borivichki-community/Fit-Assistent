@@ -24,7 +24,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.ui.components.AuthActionButton
-import dev.andre.nutritionist.android.ui.components.AuthAvatarHeader
 import dev.andre.nutritionist.android.ui.components.AuthButtonStyle
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.Spacing
@@ -38,10 +37,9 @@ import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
 fun SignUpScreen(
     onRegisterKeycloakClick: () -> Unit,
     onNavigateBack: () -> Unit,
-    onGoogleSignUpClick: () -> Unit,
+    onYandexSignUpClick: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Провайдер Google настроен в Keycloak. */
-    showGoogle: Boolean = true,
+    showYandex: Boolean = true,
     /** Без отметок возраста, соглашения и согласия аккаунт не создаётся. */
     legal: LegalUiState = LegalUiState(),
     onLegalEvent: (LegalEvent.Ui) -> Unit = {},
@@ -58,7 +56,7 @@ fun SignUpScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(Spacing.large))
 
             // 1. Заголовок "Регистрация"
             Text(
@@ -78,12 +76,8 @@ fun SignUpScreen(
                 modifier = Modifier.padding(horizontal = Spacing.medium),
             )
 
-            Spacer(modifier = Modifier.height(36.dp))
-
-            // 3. Круглый аватар пользователя
-            AuthAvatarHeader(size = 96.dp)
-
-            Spacer(modifier = Modifier.height(Spacing.large))
+            // Без аватара: отметки согласия и обе кнопки регистрации помещаются на экран без прокрутки.
+            Spacer(modifier = Modifier.height(Spacing.medium))
 
             LegalChecks(legal, onLegalEvent)
 
@@ -100,14 +94,15 @@ fun SignUpScreen(
 
             Spacer(modifier = Modifier.height(Spacing.medium))
 
-            if (showGoogle) {
-                // 5. Быстрая регистрация через Google
+            if (showYandex) {
+                // 5. Регистрация с Яндекс ID
                 AuthActionButton(
-                    text = stringResource(R.string.signup_via_google),
-                    onClick = onGoogleSignUpClick,
+                    text = stringResource(R.string.signup_via_yandex),
+                    onClick = onYandexSignUpClick,
                     enabled = legal.canAccept,
                     style = AuthButtonStyle.SECONDARY_DARK,
-                    icon = FitIcons.Google,
+                    icon = FitIcons.YandexId,
+                    keepIconColors = true,
                 )
             }
 
@@ -133,7 +128,7 @@ private fun SignUpScreenPreview() {
         SignUpScreen(
             onRegisterKeycloakClick = {},
             onNavigateBack = {},
-            onGoogleSignUpClick = {},
+            onYandexSignUpClick = {},
         )
     }
 }

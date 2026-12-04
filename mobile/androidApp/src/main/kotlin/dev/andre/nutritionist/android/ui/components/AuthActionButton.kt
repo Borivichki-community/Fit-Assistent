@@ -38,6 +38,8 @@ fun AuthActionButton(
     icon: ImageVector? = null,
     iconTint: Color = Color.Unspecified,
     enabled: Boolean = true,
+    /** Фирменный значок рисуется своими цветами. */
+    keepIconColors: Boolean = false,
 ) {
     val containerColor = when (style) {
         AuthButtonStyle.PRIMARY_WHITE -> Color.White
@@ -67,7 +69,11 @@ fun AuthActionButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (iconTint == Color.Unspecified) contentColor else iconTint,
+                tint = when {
+                    keepIconColors -> Color.Unspecified
+                    iconTint == Color.Unspecified -> contentColor
+                    else -> iconTint
+                },
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(10.dp))

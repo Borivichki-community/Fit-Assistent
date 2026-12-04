@@ -33,20 +33,20 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Idle),
                 onLoginClick = {},
                 onCreateAccountClick = {},
-                onGoogleClick = {},
+                onYandexClick = {},
             )
         }
 
         val titleText = context.getString(R.string.auth_title)
         val subtitleText = context.getString(R.string.auth_subtitle)
         val loginKeycloakText = context.getString(R.string.auth_login_keycloak)
-        val googleText = context.getString(R.string.auth_via_google)
+        val yandexText = context.getString(R.string.auth_via_yandex)
         val createAccountText = context.getString(R.string.auth_create_account)
 
         composeTestRule.onNodeWithText(titleText).assertIsDisplayed()
         composeTestRule.onNodeWithText(subtitleText).assertIsDisplayed()
         composeTestRule.onNodeWithText(loginKeycloakText).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(googleText).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(yandexText).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(createAccountText).performScrollTo().assertIsDisplayed()
     }
 
@@ -59,7 +59,7 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Idle),
                 onLoginClick = { loginClicked = true },
                 onCreateAccountClick = {},
-                onGoogleClick = {},
+                onYandexClick = {},
             )
         }
 
@@ -70,22 +70,22 @@ class LoginScreenTest {
     }
 
     @Test
-    fun `google click triggers onGoogleClick callback`() {
-        var googleClicked = false
+    fun `yandex click triggers onYandexClick callback`() {
+        var yandexClicked = false
 
         composeTestRule.setContent {
             LoginScreen(
                 state = AuthUiState(content = AuthUiState.Content.Idle),
                 onLoginClick = {},
                 onCreateAccountClick = {},
-                onGoogleClick = { googleClicked = true },
+                onYandexClick = { yandexClicked = true },
             )
         }
 
-        val googleText = context.getString(R.string.auth_via_google)
-        composeTestRule.onNodeWithText(googleText).performScrollTo().performClick()
+        val yandexText = context.getString(R.string.auth_via_yandex)
+        composeTestRule.onNodeWithText(yandexText).performScrollTo().performClick()
 
-        assertTrue(googleClicked)
+        assertTrue(yandexClicked)
     }
 
     @Test
@@ -97,7 +97,7 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Idle),
                 onLoginClick = {},
                 onCreateAccountClick = { createAccountClicked = true },
-                onGoogleClick = {},
+                onYandexClick = {},
             )
         }
 
@@ -114,7 +114,7 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Loading),
                 onLoginClick = {},
                 onCreateAccountClick = {},
-                onGoogleClick = {},
+                onYandexClick = {},
             )
         }
 
@@ -131,7 +131,7 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Error("Keycloak unreachable")),
                 onLoginClick = { retryClicked = true },
                 onCreateAccountClick = {},
-                onGoogleClick = {},
+                onYandexClick = {},
             )
         }
 
