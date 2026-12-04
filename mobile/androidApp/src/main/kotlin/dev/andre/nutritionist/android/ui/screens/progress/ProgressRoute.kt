@@ -52,6 +52,7 @@ fun ProgressRoute(
         onSwitchRole = onSwitchRole,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
+        photos = { ProgressPhotosRoute(userId, isOwn = true) },
     )
 }
 
@@ -67,7 +68,10 @@ fun ClientProgressRoute(
         viewModel.dispatch(ProgressEvent.Ui.Load(clientId, isOwn = false))
     }
 
-    ClientProgressSection(state, viewModel::dispatch)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+        ClientProgressSection(state, viewModel::dispatch)
+        ProgressPhotosRoute(clientId, isOwn = false)
+    }
 }
 
 /** Показывается внутри списка дневника, поэтому без собственной прокрутки. */
