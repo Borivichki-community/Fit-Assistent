@@ -59,6 +59,8 @@ import dev.andre.nutritionist.data.repository.ProfileRepositoryImpl
 import dev.andre.nutritionist.data.repository.RecipeCatalogRepositoryImpl
 import dev.andre.nutritionist.data.repository.RecipeRepositoryImpl
 import dev.andre.nutritionist.data.repository.SocialRepositoryImpl
+import dev.andre.nutritionist.data.repository.SafetyRepositoryImpl
+import dev.andre.nutritionist.domain.repository.SafetyRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
@@ -243,6 +245,7 @@ val dataModule: Module = module {
             deviceProductDao = get(),
             userIdProvider = getOrNull(),
             syncScheduler = getOrNull(),
+            hiddenAuthors = { getOrNull<SafetyRepository>()?.savedBlockedUsers().orEmpty() },
         )
     }
     single<RecipeRepository> {
@@ -287,6 +290,29 @@ val dataModule: Module = module {
         )
     }
     single<AuthorStatusRepository> { AuthorStatusRepositoryImpl(client = get(), dispatchers = get()) }
+    single<SafetyRepository> {
+        SafetyRepositoryImpl(client = get(), settings = get(), userIdProvider = sessionUser(), dispatchers = get())
+    }
+    factory { dev.andre.nutritionist.presentation.legal.LegalUpdate() }
+    factory { dev.andre.nutritionist.presentation.legal.LegalCommandsFlowHandler(safety = get(), settings = get()) }
+    factory { dev.andre.nutritionist.presentation.legal.LegalUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.legal.LegalViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.blocked.BlockedUpdate() }
+    factory { dev.andre.nutritionist.presentation.blocked.BlockedCommandsFlowHandler(safety = get(), social = get()) }
+    factory { dev.andre.nutritionist.presentation.blocked.BlockedUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.blocked.BlockedViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
     single<SocialRepository> {
         SocialRepositoryImpl(
             client = get(),
@@ -425,6 +451,7 @@ val presentationModule: Module = module {
             copyFromAuthor = get(),
             profileRepository = get(),
             userIdProvider = getOrNull() ?: UserIdProvider { null },
+            safety = getOrNull(),
         )
     }
     factory { AuthorPageUiStateMapper() }

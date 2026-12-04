@@ -451,7 +451,7 @@ private fun RecipeSettingsPanel(
                         ) {
                             if (state.prompt.query.isEmpty()) {
                                 Text(
-                                    text = "Например, без лактозы, больше овощей и простые блюда",
+                                    text = "Например, без лактозы и больше овощей. Без личных данных",
                                     color = MutedDimText,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp,

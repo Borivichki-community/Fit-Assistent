@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.airecipe
 
+import androidx.compose.ui.res.stringResource
+import dev.andre.nutritionist.android.R
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.ScrollState
 import dev.andre.nutritionist.domain.model.MealType
@@ -60,7 +62,7 @@ private val ResultMintEnd: Color @Composable get() = AiPalette.accentEnd
 private val ResultOutline: Color @Composable get() = AiPalette.outline
 
 @Composable
-fun AiRecipeScreen(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
+fun AiRecipeScreen(state: AiRecipeUiState, onReport: () -> Unit = {}, onEvent: (Ui) -> Unit) {
     val scrim = when (state.content) {
         is Content.Configuring -> Color(0xBF000000)
         is Content.Generating, is Content.Success, is Content.PlanSuccess, is Content.Error -> ResultBackdrop
@@ -76,13 +78,13 @@ fun AiRecipeScreen(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                 state = content,
                 onCancel = { onEvent(Ui.CancelClicked) },
             )
-            is Content.Success, is Content.PlanSuccess, is Content.Error -> AiRecipeResult(state, onEvent)
+            is Content.Success, is Content.PlanSuccess, is Content.Error -> AiRecipeResult(state, onEvent, onReport)
         }
     }
 }
 
 @Composable
-private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
+private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit, onReport: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = ResultSheetBg,
@@ -212,6 +214,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                                 lineHeight = 19.sp,
                             )
                         }
+                        AiSafetyNote(onReport)
                     }
 
                     val ctaShape = RoundedCornerShape(16.dp)
@@ -269,6 +272,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                                 modifier = Modifier.fillMaxWidth().testTag("ai_plan_next_day"),
                             ) { Text("Следующий день", color = ResultMint, fontWeight = FontWeight.Bold) }
                         }
+                        AiSafetyNote(onReport)
                     }
                     Button(
                         onClick = { onEvent(Ui.AddPlanToDiaryClicked) },
@@ -331,6 +335,22 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Что ответ составлен ИИ и не заменяет врача; пожаловаться можно, не выходя из приложения. */
+@Composable
+private fun AiSafetyNote(onReport: () -> Unit) {
+    Column {
+        Text(
+            text = stringResource(R.string.ai_safety_note),
+            color = AiPalette.muted,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+        )
+        TextButton(onClick = onReport, modifier = Modifier.testTag("ai_report")) {
+            Text(stringResource(R.string.ai_report), color = AiPalette.muted, fontSize = 12.sp)
         }
     }
 }

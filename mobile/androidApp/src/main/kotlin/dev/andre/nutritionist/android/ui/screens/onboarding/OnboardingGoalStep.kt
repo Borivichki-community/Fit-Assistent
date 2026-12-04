@@ -72,6 +72,14 @@ fun OnboardingGoalStep(
             isSelected = selectedGoal == GoalType.MAINTAIN,
             onClick = { onGoalSelected(GoalType.MAINTAIN) },
         )
+
+        Spacer(modifier = Modifier.height(Spacing.large))
+
+        Text(
+            text = stringResource(R.string.medical_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.settings
 
+import dev.andre.nutritionist.domain.model.LegalDocuments
+import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,8 +35,6 @@ import dev.andre.nutritionist.presentation.settings.SettingsEvent
 import dev.andre.nutritionist.presentation.settings.SettingsUiState
 import dev.andre.nutritionist.presentation.settings.VisibilityUiModel
 
-private const val PRIVACY_URL = "https://fit-assistent.ru/#privacy"
-
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -44,6 +44,8 @@ fun SettingsScreen(
     onLogoutClick: () -> Unit,
     onEditSurvey: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onOpenBlocked: () -> Unit = {},
+    onWriteUs: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -63,6 +65,8 @@ fun SettingsScreen(
                     onManageSessionsClick = onManageSessionsClick,
                     onLogoutClick = onLogoutClick,
                     onEditSurvey = onEditSurvey,
+                    onOpenBlocked = onOpenBlocked,
+                    onWriteUs = onWriteUs,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -79,6 +83,8 @@ private fun SettingsSections(
     onManageSessionsClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onEditSurvey: () -> Unit = {},
+    onOpenBlocked: () -> Unit = {},
+    onWriteUs: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -209,13 +215,6 @@ private fun SettingsSections(
                 onClick = { onEvent(SettingsEvent.Ui.DialogRequested(SettingsDialog.EXPORT)) },
                 enabled = !isBusy,
             )
-            val uriHandler = LocalUriHandler.current
-            SettingsActionRow(
-                icon = FitIcons.Document,
-                title = stringResource(R.string.settings_privacy),
-                subtitle = stringResource(R.string.settings_privacy_desc),
-                onClick = { runCatching { uriHandler.openUri(PRIVACY_URL) } },
-            )
             SettingsActionRow(
                 icon = FitIcons.Trash,
                 title = stringResource(R.string.settings_delete_account),
@@ -229,6 +228,45 @@ private fun SettingsSections(
                 subtitle = stringResource(R.string.settings_clear_cache_desc),
                 onClick = { onEvent(SettingsEvent.Ui.DialogRequested(SettingsDialog.CLEAR_CACHE)) },
                 enabled = !isBusy,
+            )
+        }
+        FitSection(title = stringResource(R.string.settings_section_legal)) {
+            val uriHandler = LocalUriHandler.current
+            val open: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
+            SettingsActionRow(
+                icon = FitIcons.Document,
+                title = stringResource(R.string.settings_privacy),
+                subtitle = stringResource(R.string.settings_privacy_desc),
+                onClick = { open(LegalDocuments.PRIVACY_URL) },
+            )
+            SettingsActionRow(
+                icon = FitIcons.Document,
+                title = stringResource(R.string.legal_open_terms),
+                subtitle = stringResource(R.string.settings_terms_desc),
+                onClick = { open(LegalDocuments.TERMS_URL) },
+            )
+            SettingsActionRow(
+                icon = FitIcons.Document,
+                title = stringResource(R.string.legal_open_consent),
+                subtitle = stringResource(R.string.settings_consent_desc),
+                onClick = { open(LegalDocuments.CONSENT_URL) },
+            )
+            SettingsActionRow(
+                icon = FitIcons.Profile,
+                title = stringResource(R.string.blocked_title),
+                subtitle = stringResource(R.string.settings_blocked_desc),
+                onClick = onOpenBlocked,
+            )
+            SettingsActionRow(
+                icon = FitIcons.Info,
+                title = stringResource(R.string.settings_feedback),
+                subtitle = stringResource(R.string.settings_feedback_desc),
+                onClick = onWriteUs,
+            )
+            Text(
+                text = stringResource(R.string.medical_disclaimer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(modifier = Modifier.height(Spacing.large))

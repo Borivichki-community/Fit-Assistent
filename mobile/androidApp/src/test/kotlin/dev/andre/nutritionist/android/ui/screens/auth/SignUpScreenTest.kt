@@ -2,12 +2,16 @@ package dev.andre.nutritionist.android.ui.screens.auth
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.presentation.legal.LegalUiState
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -21,6 +25,8 @@ class SignUpScreenTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    private val accepted = LegalUiState(isAdult = true, acceptsTerms = true, givesConsent = true, canAccept = true)
 
     private val context: Context
         get() = ApplicationProvider.getApplicationContext()
@@ -54,6 +60,7 @@ class SignUpScreenTest {
 
         composeTestRule.setContent {
             SignUpScreen(
+                legal = accepted,
                 onRegisterKeycloakClick = { registerClicked = true },
                 onNavigateBack = {},
                 onGoogleSignUpClick = {},
@@ -74,6 +81,7 @@ class SignUpScreenTest {
             SignUpScreen(
                 onRegisterKeycloakClick = {},
                 onNavigateBack = {},
+                legal = accepted,
                 onGoogleSignUpClick = { googleClicked = true },
             )
         }
@@ -82,6 +90,27 @@ class SignUpScreenTest {
         composeTestRule.onNodeWithText(googleBtnText).performScrollTo().performClick()
 
         assertTrue(googleClicked)
+    }
+
+    @Test
+    fun `without the confirmations an account cannot be created`() {
+        var registerClicked = false
+
+        composeTestRule.setContent {
+            SignUpScreen(
+                onRegisterKeycloakClick = { registerClicked = true },
+                onNavigateBack = {},
+                onGoogleSignUpClick = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.signup_register_keycloak))
+            .performScrollTo()
+            .assertIsNotEnabled()
+            .performClick()
+        composeTestRule.onNodeWithTag("legal_consent").performScrollTo().assertIsDisplayed()
+
+        assertFalse(registerClicked)
     }
 
     @Test

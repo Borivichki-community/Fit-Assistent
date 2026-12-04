@@ -35,6 +35,14 @@ data class AppSettings(
     val telemetryEnabled: Boolean = true,
     /** Человек уже решил, отправлять ли статистику; до этого ничего не уходит. */
     val telemetryAsked: Boolean = false,
+    /** Редакция документов, принятая пользователем и записанная на сервере, по идентификатору пользователя. */
+    val acceptedLegal: Map<String, String> = emptyMap(),
+    /** Принятое на устройстве, но ещё не отправленное. */
+    val pendingLegal: Map<String, String> = emptyMap(),
+    /** Редакция, принятая на экране регистрации до появления аккаунта. */
+    val signUpLegal: String? = null,
+    /** Чёрные списки вошедших на этом устройстве: «владелец|заблокированный». */
+    val blockedUsers: Set<String> = emptySet(),
 )
 
 /** [isPending] — изменение ещё не отправлено на сервер. */

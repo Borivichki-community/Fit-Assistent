@@ -118,8 +118,8 @@ class ProfileScreenUnitTest {
         assertEquals(FieldValidationError.NotANumber, ProfileValidator.validateAge("abc"))
         assertEquals(FieldValidationError.NegativeOrZero, ProfileValidator.validateAge("-5"))
         assertEquals(FieldValidationError.NegativeOrZero, ProfileValidator.validateAge("0"))
-        assertEquals(FieldValidationError.OutOfRange(14, 120), ProfileValidator.validateAge("10"))
-        assertEquals(FieldValidationError.OutOfRange(14, 120), ProfileValidator.validateAge("150"))
+        assertEquals(FieldValidationError.OutOfRange(18, 120), ProfileValidator.validateAge("10"))
+        assertEquals(FieldValidationError.OutOfRange(18, 120), ProfileValidator.validateAge("150"))
         assertNull(ProfileValidator.validateAge("25"))
 
         // Weight validation (20.0..500.0 aligned with backend)
@@ -134,8 +134,8 @@ class ProfileScreenUnitTest {
         assertEquals(FieldValidationError.Empty, ProfileValidator.validateDailyCalories(""))
         assertEquals(FieldValidationError.NotANumber, ProfileValidator.validateDailyCalories("xyz"))
         assertEquals(FieldValidationError.NegativeOrZero, ProfileValidator.validateDailyCalories("0"))
-        assertEquals(FieldValidationError.OutOfRange(500, 10000), ProfileValidator.validateDailyCalories("300"))
-        assertEquals(FieldValidationError.OutOfRange(500, 10000), ProfileValidator.validateDailyCalories("12000"))
+        assertEquals(FieldValidationError.OutOfRange(1200, 10000), ProfileValidator.validateDailyCalories("300"))
+        assertEquals(FieldValidationError.OutOfRange(1200, 10000), ProfileValidator.validateDailyCalories("12000"))
         assertNull(ProfileValidator.validateDailyCalories("2200"))
 
         // String resource mapping
