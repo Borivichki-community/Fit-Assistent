@@ -80,6 +80,9 @@ fun androidRemoteDataModule(host: String, port: Int = 9090, tls: Boolean = false
         dev.andre.nutritionist.data.remote.grpc.AndroidProgressGrpcServiceClient(channel = get())
     }
     single<PhotoGrpcServiceClient> { AndroidPhotoGrpcServiceClient(channel = get()) }
+    single<dev.andre.nutritionist.data.remote.grpc.ProgressPhotoGrpcServiceClient> {
+        dev.andre.nutritionist.data.remote.grpc.AndroidProgressPhotoGrpcServiceClient(channel = get())
+    }
     single { ProfileGrpcRemoteDataSource(client = get(), dispatchers = get()) } bind ProfileRemoteDataSource::class
 
     single<CatalogGrpcServiceClient> { AndroidCatalogGrpcServiceClient(channel = get()) }

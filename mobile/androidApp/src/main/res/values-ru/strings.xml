@@ -683,4 +683,14 @@
     <string name="coach_card_plans_only">Только составляю планы, без очных занятий</string>
     <string name="coach_card_home_visits">Выезжаю к клиенту</string>
     <string name="coach_card_private">Частный тренер</string>
+    <string name="progress_photos_title">Фото прогресса</string>
+    <string name="progress_photos_share">Показывать тренеру</string>
+    <string name="progress_photos_share_hint">Увидит только действующий тренер с доступом к дневнику</string>
+    <string name="progress_photos_add">Добавить фото</string>
+    <string name="progress_photos_sending">Отправляется…</string>
+    <string name="progress_photos_retry">Отправить ещё раз</string>
+    <string name="progress_photos_delete">Удалить</string>
+    <string name="progress_photos_refresh">Обновить фото</string>
+    <string name="progress_photos_delete_title">Удалить это фото?</string>
+    <string name="progress_photos_cancel">Отмена</string>
 </resources>

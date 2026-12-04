@@ -1,18 +1,65 @@
 package dev.andre.nutritionist.recipe
 
 import dev.andre.nutritionist.recipe.domain.service.DayMeasurements
+import dev.andre.nutritionist.recipe.domain.service.PhotoPose
+import dev.andre.nutritionist.recipe.domain.service.ProgressPhotoService
 import dev.andre.nutritionist.recipe.domain.service.ProgressService
+import dev.andre.nutritionist.recipe.domain.service.StoredProgressPhoto
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.simple.JdbcClient
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.util.Base64
 import java.util.UUID
 
 class ProgressIntegrationTest : AbstractPostgresIntegrationTest() {
     @Autowired
     private lateinit var progress: ProgressService
+
+    @Autowired
+    private lateinit var photos: ProgressPhotoService
+
+    @Autowired
+    private lateinit var database: JdbcClient
+
+    @Test
+    fun `a coach sees progress photos only while the client allows it`() {
+        val client = "photo-${UUID.randomUUID().toString().take(8)}"
+        val coach = "coach-${UUID.randomUUID().toString().take(8)}"
+        val photo = StoredProgressPhoto(UUID.randomUUID(), LocalDate.of(2026, 12, 4), PhotoPose.FRONT)
+        val image = Base64.getDecoder().decode(TINY_PNG)
+
+        photos.add(client, photo, image)
+        photos.add(client, photo, image)
+
+        assertEquals(listOf(photo), photos.album(client, client).photos)
+        assertThrows(SecurityException::class.java) { photos.album(coach, client) }
+        assertThrows(SecurityException::class.java) { photos.add(coach, photo, image) }
+        database
+            .sql(
+                "INSERT INTO coach_student_links (id, coach_id, student_id, status, can_view_diary, created_at, updated_at) " +
+                    "VALUES (:id, :coach, :student, 'ACTIVE', TRUE, now(), now())",
+            ).param("id", UUID.randomUUID())
+            .param("coach", coach)
+            .param("student", client)
+            .update()
+        assertEquals(emptyList<StoredProgressPhoto>(), photos.album(coach, client).photos)
+        assertThrows(NoSuchElementException::class.java) { photos.content(coach, photo.id) }
+
+        photos.share(client, true)
+        assertEquals(listOf(photo), photos.album(coach, client).photos)
+        assertEquals(true, photos.content(coach, photo.id).isNotEmpty())
+        photos.delete(coach, photo.id)
+        assertEquals(listOf(photo), photos.album(client, client).photos)
+
+        photos.share(client, false)
+        assertThrows(NoSuchElementException::class.java) { photos.content(coach, photo.id) }
+        photos.delete(client, photo.id)
+        assertEquals(emptyList<StoredProgressPhoto>(), photos.album(client, client).photos)
+    }
 
     @Test
     fun `a day is saved once, replaced and removed, and hidden from strangers`() {
@@ -29,5 +76,10 @@ class ProgressIntegrationTest : AbstractPostgresIntegrationTest() {
 
         progress.save(user, DayMeasurements(day))
         assertEquals(emptyList<DayMeasurements>(), progress.list(user, user, day, day))
+    }
+
+    private companion object {
+        const val TINY_PNG =
+            "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4z8DwnwGM/zMwAAAf7gP9NRsAMwAAAABJRU5ErkJggg=="
     }
 }

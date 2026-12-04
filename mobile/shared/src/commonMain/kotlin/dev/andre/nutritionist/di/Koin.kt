@@ -274,6 +274,9 @@ val dataModule: Module = module {
             syncScheduler = getOrNull(),
         )
     }
+    single<dev.andre.nutritionist.domain.repository.ProgressPhotoRepository> {
+        dev.andre.nutritionist.data.repository.ProgressPhotoRepositoryImpl(client = get(), dispatchers = get())
+    }
     single<MealPlanRepository> {
         MealPlanRepositoryImpl(
             localMealPlanDao = get(),
@@ -684,6 +687,21 @@ val presentationModule: Module = module {
         )
     }
 
+    factory { dev.andre.nutritionist.presentation.progressphotos.ProgressPhotosUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.progressphotos.ProgressPhotosCommandsFlowHandler(
+            repository = get(),
+            processor = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.progressphotos.ProgressPhotosUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.progressphotos.ProgressPhotosViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
     factory { dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryUpdate() }
     factory {
         dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryCommandsFlowHandler(socialRepository = get())

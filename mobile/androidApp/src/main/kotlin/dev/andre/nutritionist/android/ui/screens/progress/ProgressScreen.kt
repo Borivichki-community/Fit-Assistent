@@ -40,6 +40,7 @@ fun ProgressScreen(
     onSwitchRole: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    photos: @Composable () -> Unit = {},
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -93,6 +94,7 @@ fun ProgressScreen(
                     }
                 }
             }
+            item { photos() }
             item {
                 OutlinedButton(onClick = onSwitchRole, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.coaching_switch_role))

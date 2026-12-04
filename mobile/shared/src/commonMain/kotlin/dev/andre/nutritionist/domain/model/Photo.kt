@@ -5,6 +5,7 @@ enum class PhotoKind {
     PRODUCT,
     RECIPE,
     AVATAR,
+    PROGRESS,
 }
 
 /** Ссылка на неизменяемое фото: для нового содержимого сервер выдаёт новый идентификатор. */

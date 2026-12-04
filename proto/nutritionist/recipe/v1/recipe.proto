@@ -92,6 +92,13 @@ service RecipeAiService {
 
   // Measurements of the caller, or of a client who is linked to the caller and has opened the diary.
   rpc ListProgress(ListProgressRequest) returns (ListProgressResponse);
+  // Progress photos belong to their owner; an active coach sees them only after the owner allows it.
+  // Repeating AddProgressPhoto with the same id stores nothing new.
+  rpc AddProgressPhoto(AddProgressPhotoRequest) returns (AddProgressPhotoResponse);
+  rpc ListProgressPhotos(ListProgressPhotosRequest) returns (ListProgressPhotosResponse);
+  rpc GetProgressPhoto(GetProgressPhotoRequest) returns (GetProgressPhotoResponse);
+  rpc DeleteProgressPhoto(DeleteProgressPhotoRequest) returns (DeleteProgressPhotoResponse);
+  rpc SetProgressPhotoSharing(SetProgressPhotoSharingRequest) returns (SetProgressPhotoSharingResponse);
 
   // GrantAccess grants access to a specific recipe or meal plan to a user.
   rpc GrantAccess(GrantAccessRequest) returns (GrantAccessResponse);
@@ -1049,4 +1056,65 @@ message ListProgressRequest {
 
 message ListProgressResponse {
   repeated ProgressEntry entries = 1;
+}
+
+enum ProgressPose {
+  PROGRESS_POSE_UNSPECIFIED = 0;
+  PROGRESS_POSE_FRONT = 1;
+  PROGRESS_POSE_SIDE = 2;
+  PROGRESS_POSE_BACK = 3;
+}
+
+message ProgressPhoto {
+  // UUID chosen by the client.
+  string id = 1;
+  // ISO date.
+  string day = 2;
+  ProgressPose pose = 3;
+}
+
+message AddProgressPhotoRequest {
+  string id = 1;
+  string day = 2;
+  ProgressPose pose = 3;
+  // JPEG or PNG up to 2 MB.
+  bytes content = 4;
+}
+
+message AddProgressPhotoResponse {
+  ProgressPhoto photo = 1;
+}
+
+message ListProgressPhotosRequest {
+  // Empty: the caller.
+  string user_id = 1;
+}
+
+message ListProgressPhotosResponse {
+  // Newest day first; empty for a coach until the owner allows it.
+  repeated ProgressPhoto photos = 1;
+  bool shared_with_coach = 2;
+}
+
+message GetProgressPhotoRequest {
+  string id = 1;
+}
+
+message GetProgressPhotoResponse {
+  bytes content = 1;
+  string content_type = 2;
+}
+
+message DeleteProgressPhotoRequest {
+  string id = 1;
+}
+
+message DeleteProgressPhotoResponse {}
+
+message SetProgressPhotoSharingRequest {
+  bool shared_with_coach = 1;
+}
+
+message SetProgressPhotoSharingResponse {
+  bool shared_with_coach = 1;
 }
