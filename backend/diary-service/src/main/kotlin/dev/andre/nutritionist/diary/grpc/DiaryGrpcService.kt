@@ -54,10 +54,12 @@ class DiaryGrpcService(
         val traceparent = DiaryRequestContextInterceptor.currentTraceparent()
         return execute(userId, traceparent) {
             validator.validate(request)
+            val ownerId = resolveTargetUserId(userId, request.hasTargetUserId(), request.targetUserId)
+            authorizeTargetDiaryWrite(userId, ownerId)
             val scope = IdempotencyScope(userId, DiaryServiceGrpc.getAddEntryMethod().fullMethodName, key)
             val response =
                 idempotency.execute(scope, request.toByteArray()) {
-                    val entry = diaryService.addEntry(mapper.toCommand(request, userId, key), traceparent)
+                    val entry = diaryService.addEntry(mapper.toCommand(request, ownerId, key), traceparent)
                     AddEntryResponse
                         .newBuilder()
                         .setEntry(mapper.toProto(entry))
@@ -74,10 +76,12 @@ class DiaryGrpcService(
         val traceparent = DiaryRequestContextInterceptor.currentTraceparent()
         return execute(userId, traceparent) {
             validator.validate(request)
+            val ownerId = resolveTargetUserId(userId, request.hasTargetUserId(), request.targetUserId)
+            authorizeTargetDiaryWrite(userId, ownerId)
             val scope = IdempotencyScope(userId, DiaryServiceGrpc.getUpdateEntryMethod().fullMethodName, key)
             val response =
                 idempotency.execute(scope, request.toByteArray()) {
-                    val entry = diaryService.updateEntry(mapper.toUpdateCommand(request, userId))
+                    val entry = diaryService.updateEntry(mapper.toUpdateCommand(request, ownerId))
                     UpdateEntryResponse
                         .newBuilder()
                         .setEntry(mapper.toProto(entry))
@@ -94,10 +98,12 @@ class DiaryGrpcService(
         val traceparent = DiaryRequestContextInterceptor.currentTraceparent()
         return execute(userId, traceparent) {
             validator.validate(request)
+            val ownerId = resolveTargetUserId(userId, request.hasTargetUserId(), request.targetUserId)
+            authorizeTargetDiaryWrite(userId, ownerId)
             val scope = IdempotencyScope(userId, DiaryServiceGrpc.getDeleteMealMethod().fullMethodName, key)
             val response =
                 idempotency.execute(scope, request.toByteArray()) {
-                    diaryService.deleteMeal(userId, DiaryEntryId(UUID.fromString(request.entryId)))
+                    diaryService.deleteMeal(ownerId, DiaryEntryId(UUID.fromString(request.entryId)))
                     DeleteMealResponse.getDefaultInstance().toByteArray()
                 }
             DeleteMealResponse.parseFrom(response)
@@ -162,6 +168,21 @@ class DiaryGrpcService(
         }
         val hasAccess = coachAccessCacheService.hasCoachAccess(currentUserId.raw, targetUserId.raw)
         if (!hasAccess) {
+            throw Status.PERMISSION_DENIED
+                .withDescription("Coach access denied for target user diary")
+                .asRuntimeException()
+        }
+    }
+
+    /** Чужой дневник меняет только тренер с доступом; отозванный доступ действует сразу, без кэша. */
+    private suspend fun authorizeTargetDiaryWrite(
+        currentUserId: UserId,
+        targetUserId: UserId,
+    ) {
+        if (targetUserId == currentUserId) {
+            return
+        }
+        if (!coachAccessCacheService.confirmCoachAccess(currentUserId.raw, targetUserId.raw)) {
             throw Status.PERMISSION_DENIED
                 .withDescription("Coach access denied for target user diary")
                 .asRuntimeException()

@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.IdempotencyKey
@@ -99,6 +100,10 @@ sealed interface ClientDiaryEvent {
         data object SendNote : Ui
         data object CloseNote : Ui
         data class EntryClicked(val id: MealRecordId) : Ui
+        data class AddEntryClicked(val type: MealType) : Ui
+        data class EditEntryClicked(val id: MealRecordId) : Ui
+        /** Тренер изменил запись: неделя читается заново. */
+        data class EntriesChanged(val message: String) : Ui
         data object OpenPlans : Ui
     }
 
@@ -153,5 +158,6 @@ sealed interface ClientDiaryNews {
     data class ShowSnackbar(val message: String) : ClientDiaryNews
     data class OpenRecipe(val id: RecipeId) : ClientDiaryNews
     data class OpenProduct(val id: ProductId) : ClientDiaryNews
+    data class EditEntry(val target: ClientEntryTarget) : ClientDiaryNews
     data object OpenPlans : ClientDiaryNews
 }

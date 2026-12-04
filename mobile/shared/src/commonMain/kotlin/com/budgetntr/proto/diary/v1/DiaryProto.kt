@@ -43,6 +43,8 @@ data class AddEntryRequest(
     val weightGrams: Double = 0.0,
     val nutrition: NutritionSummaryProto = NutritionSummaryProto(),
     val cost: CostSnapshotProto = CostSnapshotProto(),
+    /** Дневник клиента, в который пишет тренер; null — собственный. */
+    val targetUserId: String? = null,
 )
 
 data class DiaryEntryItemProto(
@@ -71,6 +73,7 @@ data class UpdateEntryRequest(
     val weightGrams: Double = 0.0,
     val nutrition: NutritionSummaryProto = NutritionSummaryProto(),
     val cost: CostSnapshotProto? = null,
+    val targetUserId: String? = null,
 )
 
 data class UpdateEntryResponse(
@@ -96,6 +99,7 @@ data class GetDailyEntriesResponse(
 
 data class DeleteMealRequest(
     val entryId: String = "",
+    val targetUserId: String? = null,
 )
 
 data class DeleteMealResponse(

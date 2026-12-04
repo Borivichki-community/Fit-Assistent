@@ -65,6 +65,16 @@ class CoachAccessCacheService(
         return hasAccess
     }
 
+    /** Проверка перед изменением чужих данных: всегда свежая, заодно обновляет кэш. */
+    suspend fun confirmCoachAccess(
+        coachId: String,
+        studentId: String,
+    ): Boolean {
+        val hasAccess = recipeAccessClient.checkCoachAccess(coachId, studentId)
+        writeCached(formatKey(coachId, studentId), hasAccess)
+        return hasAccess
+    }
+
     private suspend fun readCached(key: String): Boolean? =
         try {
             val raw = withContext(dispatchers.io) { redisTemplate.opsForValue().get(key) }

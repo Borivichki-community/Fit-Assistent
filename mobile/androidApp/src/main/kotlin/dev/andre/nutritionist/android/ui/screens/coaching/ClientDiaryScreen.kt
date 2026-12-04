@@ -298,6 +298,12 @@ private fun MealSlot(
                     onClick = { onEvent(ClientDiaryEvent.Ui.EntryClicked(entry.id)) },
                     readOnly = true,
                 )
+                TextButton(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.EditEntryClicked(entry.id)) },
+                    modifier = Modifier.align(Alignment.End).testTag("edit_entry_${entry.id.raw}"),
+                ) {
+                    Text(stringResource(R.string.client_entry_edit))
+                }
             }
             if (!slot.isFilled) {
                 Text(
@@ -305,12 +311,12 @@ private fun MealSlot(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(
-                    onClick = { onEvent(ClientDiaryEvent.Ui.OpenAssign) },
-                    modifier = Modifier.fillMaxWidth().testTag("assign_slot_${slot.type.name}"),
-                ) {
-                    Text(stringResource(R.string.coach_students_assign_menu))
-                }
+            }
+            OutlinedButton(
+                onClick = { onEvent(ClientDiaryEvent.Ui.AddEntryClicked(slot.type)) },
+                modifier = Modifier.fillMaxWidth().testTag("add_entry_${slot.type.name}"),
+            ) {
+                Text(stringResource(R.string.client_entry_add))
             }
         }
     }
