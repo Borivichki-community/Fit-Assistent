@@ -1,13 +1,14 @@
 package dev.andre.nutritionist.profile.grpc
 
+import com.budgetntr.proto.profile.v1.AcceptLegalRequest
 import com.budgetntr.proto.profile.v1.GetAvatarRequest
 import com.budgetntr.proto.profile.v1.GetAvatarResponse
 import com.budgetntr.proto.profile.v1.GetClientTargetsRequest
 import com.budgetntr.proto.profile.v1.GetClientTargetsResponse
+import com.budgetntr.proto.profile.v1.GetLegalStatusRequest
 import com.budgetntr.proto.profile.v1.GetProfileRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
-import com.budgetntr.proto.profile.v1.LegalRequest
 import com.budgetntr.proto.profile.v1.LegalStatusResponse
 import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesResponse
@@ -233,13 +234,13 @@ class ProfileGrpcService(
         }
     }
 
-    override suspend fun acceptLegal(request: LegalRequest): LegalStatusResponse =
+    override suspend fun acceptLegal(request: AcceptLegalRequest): LegalStatusResponse =
         legalCall { userId ->
             legal.accept(userId, request.version)
             true
         }
 
-    override suspend fun getLegalStatus(request: LegalRequest): LegalStatusResponse =
+    override suspend fun getLegalStatus(request: GetLegalStatusRequest): LegalStatusResponse =
         legalCall { userId -> legal.isAccepted(userId, request.version) }
 
     private suspend fun legalCall(block: (String) -> Boolean): LegalStatusResponse {
