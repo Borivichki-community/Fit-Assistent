@@ -80,6 +80,13 @@ fun androidRemoteDataModule(host: String, port: Int = 9090, tls: Boolean = false
         dev.andre.nutritionist.data.remote.grpc.AndroidProgressGrpcServiceClient(channel = get())
     }
     single<PhotoGrpcServiceClient> { AndroidPhotoGrpcServiceClient(channel = get()) }
+    single<dev.andre.nutritionist.domain.repository.ClientDiaryRepository> {
+        dev.andre.nutritionist.data.repository.ClientDiaryRepositoryImpl(
+            client = get(),
+            dispatchers = get(),
+            errorMapper = { GrpcErrorMapper.map(it) },
+        )
+    }
     single<dev.andre.nutritionist.data.remote.grpc.ProgressPhotoGrpcServiceClient> {
         dev.andre.nutritionist.data.remote.grpc.AndroidProgressPhotoGrpcServiceClient(channel = get())
     }

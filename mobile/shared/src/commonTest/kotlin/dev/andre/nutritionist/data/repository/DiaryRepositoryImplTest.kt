@@ -21,6 +21,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -136,6 +137,22 @@ class DiaryRepositoryImplTest {
         assertEquals(key.raw, remoteDataSource.receivedIdempotencyKeys[0])
         assertEquals(key.raw, remoteDataSource.receivedIdempotencyKeys[1])
     }
+
+    @Test
+    fun `a sent record that the server no longer returns leaves the device and an unsent one stays`() =
+        runTest(scheduler) {
+            val at = Instant.parse("2026-12-04T10:00:00Z").toEpochMilliseconds()
+            repository.addEntry(createRecord(id = "rec-removed-by-coach", timestampMs = at))
+            remoteDataSource.shouldFail = RuntimeException("Offline")
+            repository.addEntry(createRecord(id = "rec-waiting", timestampMs = at))
+            remoteDataSource.shouldFail = null
+            remoteDataSource.sentRecords.clear()
+
+            val shown = repository.getRange("2026-12-04", "2026-12-04", targetUserId = null, timeZone = "UTC")
+
+            assertEquals(listOf("rec-waiting"), shown.getOrThrow().map { it.id.raw })
+            assertNull(dao.getById(OWNER, "rec-removed-by-coach"))
+        }
 
     @Test
     fun `observeDailyRecords emits Room changes reactively`() = runTest(scheduler) {

@@ -1,0 +1,69 @@
+package dev.andre.nutritionist.presentation.coaching
+
+import dev.andre.nutritionist.domain.model.EntrySourceType
+import dev.andre.nutritionist.domain.model.MealType
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.UserId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+
+class ClientEntryEditorTest {
+
+    private val update = ClientEntryUpdate { TimeZone.UTC }
+    private val target = ClientEntryTarget(UserId("client"), LocalDate(2026, 12, 4), MealType.LUNCH, record = null)
+
+    private fun ClientEntryState.on(event: ClientEntryEvent) = update.update(this, event).state ?: this
+
+    private fun ClientEntryState.type(field: EntryField, text: String) = on(ClientEntryEvent.Ui.FieldChanged(field, text))
+
+    private fun form(state: ClientEntryState) = requireNotNull(state.form)
+
+    @Test
+    fun `a picked dish follows the weight and a manual correction becomes the new base`() {
+        val option = FoodOption(EntrySourceType.RECIPE, "r", "Суп", NutritionFacts(50.0, 2.0, 1.0, 8.0), 300.0, 0.5)
+        var state = ClientEntryState()
+            .on(ClientEntryEvent.Ui.Open(target))
+            .on(ClientEntryEvent.Ui.QueryChanged("суп"))
+            .on(ClientEntryEvent.Ui.SearchClicked)
+            .on(ClientEntryEvent.Internal.Found("суп", listOf(option)))
+            .on(ClientEntryEvent.Ui.OptionPicked(0))
+        assertEquals("150", form(state).text(EntryField.CALORIES))
+
+        state = state.type(EntryField.WEIGHT, "200")
+        assertEquals("100", form(state).text(EntryField.CALORIES))
+        assertEquals(100L, form(state).cost?.amountMinor)
+
+        state = state.type(EntryField.CALORIES, "120").type(EntryField.WEIGHT, "100")
+        assertEquals("60", form(state).text(EntryField.CALORIES))
+    }
+
+    @Test
+    fun `saving keeps the record number and changes the retry key only after an edit`() {
+        val filled = ClientEntryState()
+            .on(ClientEntryEvent.Ui.Open(target))
+            .type(EntryField.NAME, "Каша")
+            .type(EntryField.WEIGHT, "250")
+        assertEquals("Укажите калории", form(filled.on(ClientEntryEvent.Ui.SaveClicked)).error)
+
+        val ready = filled.type(EntryField.CALORIES, "220").type(EntryField.PROTEINS, "7,5")
+        val first = update.update(ready, ClientEntryEvent.Ui.SaveClicked)
+        val sent = first.commands.single() as ClientEntryCommand.Save
+        assertEquals(7.5, sent.record.nutrition.proteins)
+        assertEquals(true, sent.isNew)
+
+        val failed = requireNotNull(first.state).on(ClientEntryEvent.Internal.Failed(sent.record.id, "нет связи"))
+        val repeated = update.update(failed, ClientEntryEvent.Ui.SaveClicked).commands.single() as ClientEntryCommand.Save
+        assertEquals(sent.record.idempotencyKey, repeated.record.idempotencyKey)
+
+        val edited = update.update(failed.type(EntryField.WEIGHT, "200"), ClientEntryEvent.Ui.SaveClicked)
+            .commands.single() as ClientEntryCommand.Save
+        assertEquals(sent.record.id, edited.record.id)
+        assertNotEquals(sent.record.idempotencyKey, edited.record.idempotencyKey)
+
+        assertNull(failed.on(ClientEntryEvent.Internal.Done(sent.record.id, "ok")).form)
+    }
+}

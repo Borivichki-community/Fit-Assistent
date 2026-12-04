@@ -150,6 +150,7 @@ internal object AddEntryRequestMarshaller : MethodDescriptor.Marshaller<AddEntry
         costCos.writeByteArray(1, totBaos.toByteArray())
         costCos.flush()
         cos.writeByteArray(9, costBaos.toByteArray())
+        value.targetUserId?.let { cos.writeString(13, it) }
 
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
@@ -166,6 +167,7 @@ internal object AddEntryRequestMarshaller : MethodDescriptor.Marshaller<AddEntry
         var weightGrams = 0.0
         var nutrition = NutritionSummaryProto()
         var cost = CostSnapshotProto()
+        var targetUserId: String? = null
 
         while (true) {
             val tag = cis.readTag()
@@ -242,6 +244,7 @@ internal object AddEntryRequestMarshaller : MethodDescriptor.Marshaller<AddEntry
                     }
                     cost = CostSnapshotProto(total = total)
                 }
+                (13 shl 3) or 2 -> targetUserId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
@@ -255,6 +258,7 @@ internal object AddEntryRequestMarshaller : MethodDescriptor.Marshaller<AddEntry
             weightGrams = weightGrams,
             nutrition = nutrition,
             cost = cost,
+            targetUserId = targetUserId,
         )
     }
 }
@@ -297,12 +301,28 @@ internal object UpdateEntryRequestMarshaller : MethodDescriptor.Marshaller<Updat
             nutrition = value.nutrition,
             cost = value.cost ?: CostSnapshotProto(),
         )
-        return AddEntryRequestMarshaller.stream(equivalent)
+        val body = AddEntryRequestMarshaller.stream(equivalent).readBytes()
+        val target = value.targetUserId ?: return ByteArrayInputStream(body)
+        // У изменения номер поля клиента другой, чем у добавления.
+        val tail = ByteArrayOutputStream()
+        val output = CodedOutputStream.newInstance(tail)
+        output.writeString(10, target)
+        output.flush()
+        return ByteArrayInputStream(body + tail.toByteArray())
     }
 
     override fun parse(stream: InputStream): UpdateEntryRequest {
-        val parsed = AddEntryRequestMarshaller.parse(stream)
+        val bytes = stream.readBytes()
+        val parsed = AddEntryRequestMarshaller.parse(ByteArrayInputStream(bytes))
+        val input = CodedInputStream.newInstance(bytes)
+        var targetUserId: String? = null
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            if (tag == (10 shl 3 or 2)) targetUserId = input.readString() else input.skipField(tag)
+        }
         return UpdateEntryRequest(
+            targetUserId = targetUserId,
             entryId = parsed.entryId,
             mealType = parsed.mealType,
             recordedAt = parsed.recordedAt,
@@ -550,6 +570,7 @@ internal object DeleteMealRequestMarshaller : MethodDescriptor.Marshaller<Delete
         val baos = ByteArrayOutputStream()
         val cos = CodedOutputStream.newInstance(baos)
         if (value.entryId.isNotEmpty()) cos.writeString(1, value.entryId)
+        value.targetUserId?.let { cos.writeString(2, it) }
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
     }
@@ -557,15 +578,17 @@ internal object DeleteMealRequestMarshaller : MethodDescriptor.Marshaller<Delete
     override fun parse(stream: InputStream): DeleteMealRequest {
         val cis = CodedInputStream.newInstance(stream)
         var entryId = ""
+        var targetUserId: String? = null
         while (true) {
             val tag = cis.readTag()
             if (tag == 0) break
             when (tag) {
                 (1 shl 3) or 2 -> entryId = cis.readString()
+                (2 shl 3) or 2 -> targetUserId = cis.readString()
                 else -> cis.skipField(tag)
             }
         }
-        return DeleteMealRequest(entryId = entryId)
+        return DeleteMealRequest(entryId = entryId, targetUserId = targetUserId)
     }
 }
 

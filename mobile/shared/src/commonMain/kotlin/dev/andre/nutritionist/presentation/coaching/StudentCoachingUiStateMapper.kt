@@ -45,7 +45,7 @@ class StudentCoachingUiStateMapper : UiStateMapper<StudentCoachingState, Student
             coachLabel = "Тренер: ${state.coachNames[coachId] ?: coachId.raw}",
             status = status,
             canViewDiary = consent,
-            diaryAccessLabel = if (consent) "Тренер видит дневник и нормы" else "Дневник тренеру не виден",
+            diaryAccessLabel = if (consent) "Тренер видит и правит дневник, видит нормы" else "Дневник тренеру не виден",
             isBusy = id in state.busyLinkIds,
             feedback = feedback.takeIf { status == CoachLinkStatus.ACTIVE },
             dayNotes = state.dayNotes[id].orEmpty().sortedByDescending { it.date }.map { note ->
