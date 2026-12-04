@@ -42,7 +42,7 @@ class RecipePersistenceIntegrationTest : AbstractPostgresIntegrationTest() {
     @Test
     fun `seed system recipes are loaded by liquibase and match catalog product ids`() {
         val systemRecipes = recipeRepository.findByAuthorType("SYSTEM")
-        assertThat(systemRecipes).hasSize(50)
+        assertThat(systemRecipes).hasSize(90)
 
         systemRecipes.forEach { recipe ->
             assertThat(recipe.visibility).isEqualTo("PUBLIC")
