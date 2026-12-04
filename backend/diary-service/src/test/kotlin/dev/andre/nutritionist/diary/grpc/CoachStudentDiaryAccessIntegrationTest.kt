@@ -1,12 +1,16 @@
 package dev.andre.nutritionist.diary.grpc
 
+import com.budgetntr.proto.diary.v1.AddEntryRequest
 import com.budgetntr.proto.diary.v1.DeleteMealRequest
 import com.budgetntr.proto.diary.v1.DiaryServiceGrpc
 import com.budgetntr.proto.diary.v1.GetDailyEntriesRequest
 import com.budgetntr.proto.diary.v1.GetRangeRequest
+import com.budgetntr.proto.diary.v1.NutritionSummary
+import com.budgetntr.proto.diary.v1.UpdateEntryRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessResponse
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
+import com.google.protobuf.Timestamp
 import dev.andre.nutritionist.diary.DiaryApplication
 import dev.andre.nutritionist.diary.config.DiaryClientConfiguration
 import dev.andre.nutritionist.diary.domain.model.MealType
@@ -50,6 +54,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import com.budgetntr.proto.diary.v1.EntrySourceType as EntrySourceTypeProto
 
 @SpringBootTest(
     classes = [DiaryApplication::class],
@@ -232,6 +237,81 @@ class CoachStudentDiaryAccessIntegrationTest
                 }
             assertEquals(Status.Code.NOT_FOUND, deleteError.status.code)
         }
+
+        @Test
+        fun `coach with access writes into the student diary and loses it as soon as it is revoked`() {
+            fakeRecipeService.responder.set { accessResponse(hasAccess = true, canViewDiary = true) }
+            val entryId = UUID.randomUUID().toString()
+            val added =
+                diaryStub(coachId, idempotencyKey = UUID.randomUUID().toString())
+                    .addEntry(coachEntry(entryId))
+            assertEquals("Coach Soup", added.entry.nameSnapshot)
+
+            val seen = diaryStub(studentId).getDailyEntries(dayRequest())
+            assertEquals(listOf(entryId), seen.entriesList.map { it.id })
+            assertEquals(0, diaryStub(coachId).getDailyEntries(dayRequest()).entriesCount)
+
+            val changed =
+                diaryStub(coachId, idempotencyKey = UUID.randomUUID().toString())
+                    .updateEntry(
+                        UpdateEntryRequest
+                            .newBuilder()
+                            .setEntryId(entryId)
+                            .setTargetUserId(studentId)
+                            .setMealType(MealType.DINNER.name)
+                            .setRecordedAt(added.entry.recordedAt)
+                            .setSourceType(EntrySourceTypeProto.ENTRY_SOURCE_TYPE_CUSTOM)
+                            .setNameSnapshot("Coach Soup, smaller")
+                            .setWeightGrams(200.0)
+                            .setNutrition(NutritionSummary.newBuilder().setCalories(150))
+                            .build(),
+                    )
+            assertEquals("Coach Soup, smaller", changed.entry.nameSnapshot)
+
+            // Кэш ещё помнит разрешение, но изменение проверяется заново.
+            fakeRecipeService.responder.set { accessResponse(hasAccess = true, canViewDiary = false) }
+            val delete =
+                DeleteMealRequest
+                    .newBuilder()
+                    .setEntryId(entryId)
+                    .setTargetUserId(studentId)
+                    .build()
+            val denied =
+                assertThrows(StatusRuntimeException::class.java) {
+                    diaryStub(coachId, idempotencyKey = UUID.randomUUID().toString()).deleteMeal(delete)
+                }
+            assertEquals(Status.Code.PERMISSION_DENIED, denied.status.code)
+
+            fakeRecipeService.responder.set { accessResponse(hasAccess = true, canViewDiary = true) }
+            diaryStub(coachId, idempotencyKey = UUID.randomUUID().toString()).deleteMeal(delete)
+            assertEquals(0, diaryStub(studentId).getDailyEntries(dayRequest()).entriesCount)
+        }
+
+        @Test
+        fun `stranger and admin cannot add entries into another diary`() {
+            listOf(strangerId to null, adminId to "ROLE_ADMIN").forEach { (caller, roles) ->
+                val error =
+                    assertThrows(StatusRuntimeException::class.java) {
+                        diaryStub(caller, roles = roles, idempotencyKey = UUID.randomUUID().toString())
+                            .addEntry(coachEntry(UUID.randomUUID().toString()))
+                    }
+                assertEquals(Status.Code.PERMISSION_DENIED, error.status.code)
+            }
+            assertEquals(0, diaryStub(studentId).getDailyEntries(dayRequest()).entriesCount)
+        }
+
+        private fun coachEntry(entryId: String): AddEntryRequest =
+            AddEntryRequest
+                .newBuilder()
+                .setEntryId(entryId)
+                .setTargetUserId(studentId)
+                .setMealType(MealType.LUNCH.name)
+                .setRecordedAt(Timestamp.newBuilder().setSeconds(1_794_916_800))
+                .setSourceType(EntrySourceTypeProto.ENTRY_SOURCE_TYPE_CUSTOM)
+                .setNameSnapshot("Coach Soup")
+                .setWeightGrams(300.0)
+                .setNutrition(NutritionSummary.newBuilder().setCalories(220))
+                .build()
 
         private fun seedDiaryEntry(
             ownerId: String,

@@ -56,6 +56,9 @@ message AddEntryRequest {
   string food_item_id = 10 [deprecated = true];
   string food_name = 11 [deprecated = true];
   double quantity_grams = 12 [deprecated = true];
+
+  // Дневник клиента, в который пишет его тренер. Пусто — собственный дневник.
+  optional string target_user_id = 13;
 }
 
 message AddEntryResponse {
@@ -72,6 +75,7 @@ message UpdateEntryRequest {
   double weight_grams = 7;
   NutritionSummary nutrition = 8;
   CostSnapshot cost = 9;
+  optional string target_user_id = 10;
 }
 
 message UpdateEntryResponse {
@@ -131,6 +135,7 @@ message DiaryEntryProto {
 
 message DeleteMealRequest {
   string entry_id = 1;
+  optional string target_user_id = 2;
 }
 
 message DeleteMealResponse {}
