@@ -4,7 +4,7 @@ import unittest
 import cleanup_unverified as subject
 
 NOW = 1_800_000_000_000
-OLD = NOW - 601_000
+OLD = NOW - 1_201_000
 
 
 def user(number, **changes):
@@ -43,7 +43,7 @@ class CleanupTest(unittest.TestCase):
 
     def test_keeps_a_fresh_confirmed_or_unasked_account(self):
         keycloak = FakeKeycloak([
-            user(1, createdTimestamp=NOW - 599_000),
+            user(1, createdTimestamp=NOW - 1_199_000),
             user(2, emailVerified=True),
             user(3, requiredActions=[]),
             user(4, serviceAccountClientId="service"),

@@ -37,7 +37,7 @@ done
 k3s kubectl -n budget-nutritionist rollout status statefulset/postgres --timeout=300s
 ln -sfnT "$PWD" /root/fitassistant-current
 
-# Аккаунты без подтверждённой почты удаляются через 10 минут (cleanup_unverified.py).
+# Аккаунты без подтверждённой почты удаляются через 20 минут (cleanup_unverified.py).
 install -m 0644 "$production/fitassistant-unverified.service" "$production/fitassistant-unverified.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now fitassistant-unverified.timer

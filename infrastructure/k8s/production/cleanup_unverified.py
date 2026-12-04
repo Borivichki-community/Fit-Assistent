@@ -18,8 +18,9 @@ import urllib.request
 
 NAMESPACE = "budget-nutritionist"
 REALM = "FitAssistant"
-# The time given to confirm the address; one confirmation link lives less and can be sent again.
-TERM_SECONDS = 600
+# The time given to confirm the address: a link lives 10 minutes and can be sent once more after them
+# (emailResendCooldownSeconds of the VERIFY_EMAIL action).
+TERM_SECONDS = 1200
 # A fault in the data must not empty the realm in one run.
 MAX_PER_RUN = 20
 DATABASES = ("profile_db", "diary_db", "catalog_db", "recipe_db")
