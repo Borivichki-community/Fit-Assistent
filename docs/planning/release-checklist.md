@@ -36,10 +36,9 @@
 - [ ] Если включить сжатие кода, сохранять файл соответствия имён, иначе стек в отчётах не прочитать.
 
 ## Ждут ключей и решений владельца
-- [ ] **Вход через Google** и **Telegram**: идентификаторы и секреты, затем настроить провайдеры в боевом Keycloak
-  (сейчас ни одного). Скрипт `11-Mail-and-Google.cmd` рассчитан на локальный кластер, на боевом — консоль Keycloak
-  или `admin.sh keycloak`. Кнопка Google в приложении появляется при сборке с `GOOGLE_LOGIN_ENABLED=true`
-  в `local.properties`. Подробности — [login-setup.md](login-setup.md).
+- [ ] **Вход с Яндекс ID**: кнопки в приложении и скрипт `17-Yandex-login.cmd` готовы; владельцу нужно
+  зарегистрировать приложение на oauth.yandex.ru, ввести ключи и проверить вход
+  ([login-setup.md](login-setup.md), раздел 3). Google и Telegram не подключать (149-ФЗ, ст. 13.55 КоАП).
 - [ ] **Firebase**: `google-services.json`; **Tracer**: `TRACER_PLUGIN_TOKEN`, `TRACER_APP_TOKEN` —
   [firebase-setup.md](firebase-setup.md). Выбор об отправке при первом запуске готов (волна 52).
 - [x] Ссылки на карточки в выпуске — `https://fit-assistent.ru/…`, на сайте есть их страницы (волна 52).
