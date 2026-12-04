@@ -261,7 +261,6 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                                 onRegenerate = { onEvent(Ui.PlanDayRegenerateClicked(index)) },
                                 onRemove = { meal -> onEvent(Ui.PlanMealRemoved(index, meal)) },
                                 onSlot = { type, meal -> onEvent(Ui.PlanSlotGenerateClicked(index, type, meal)) },
-                                onAddOwn = { onEvent(Ui.OwnDishClicked(index)) },
                             )
                         }
                         if (c.selectedDay < c.days.lastIndex) {
@@ -301,7 +300,7 @@ private fun AiRecipeResult(state: AiRecipeUiState, onEvent: (Ui) -> Unit) {
                     ) {
                         Text("Новое меню", color = AiPalette.muted)
                     }
-                    c.picker?.let { AiOwnDishDialog(it, onEvent) }
+                    c.slotSheet?.let { AiSlotRequestDialog(it, onEvent) }
                 }
                 is Content.Error -> {
                     Column(
@@ -388,7 +387,6 @@ private fun AiPlanDayCard(
     enabled: Boolean,
     onRegenerate: () -> Unit,
     onRemove: (Int) -> Unit,
-    onAddOwn: () -> Unit,
     onSlot: (MealType, Int?) -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
@@ -451,13 +449,6 @@ private fun AiPlanDayCard(
                     }
                 }
             }
-        }
-        TextButton(
-            onClick = onAddOwn,
-            enabled = enabled,
-            modifier = Modifier.testTag("ai_plan_own_$index"),
-        ) {
-            Text("+ Своё блюдо", color = ResultMint, fontSize = 12.sp)
         }
     }
 }

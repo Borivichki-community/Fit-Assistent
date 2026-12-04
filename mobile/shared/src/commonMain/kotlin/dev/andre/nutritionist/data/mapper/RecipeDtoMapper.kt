@@ -97,6 +97,7 @@ object RecipeDtoMapper {
         productId = if (productId.isNotEmpty()) ProductId(productId) else null,
         name = name,
         weightGrams = grams.toDouble(),
+        nutritionPer100g = nutritionPer100g.toDomain(),
         cost = null,
     )
 

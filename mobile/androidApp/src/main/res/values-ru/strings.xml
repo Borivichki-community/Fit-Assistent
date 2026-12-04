@@ -406,7 +406,7 @@
     <string name="recipe_detail_servings_label">Порции</string>
     <string name="profile_label_region">Регион расчёта цен</string>
     <string name="profile_region_picker_title">Выбор региона</string>
-    <string name="profile_region_average">Средняя цена (вся РФ)</string>
+    <string name="profile_region_average">Средняя цена по регионам</string>
     <string name="onboarding_label_region">Регион для расчёта цен</string>
     <string name="onboarding_region_hint">Выберите город или среднюю цену</string>
     <string name="add_to_diary_title">Добавить в рацион</string>
@@ -669,8 +669,6 @@
     <string name="diary_copy_day_title">План из этого дня</string>
     <string name="diary_copy_day_name">Название плана</string>
     <string name="diary_copy_day_save">Сохранить</string>
-    <string name="settings_edit_name">Имя и фамилия</string>
-    <string name="settings_edit_name_desc">Логин: %1$s (изменить нельзя)</string>
     <string name="coach_search_open">Поиск тренеров</string>
     <string name="coach_search_reset">Сбросить</string>
     <string name="coach_work_city">Город</string>
@@ -715,4 +713,17 @@
     <string name="telemetry_choice_text">FitAssistant может отправлять отчёты о сбоях и статистику: только названия экранов и действий, без блюд, веса и почты. Выбор можно изменить в настройках.</string>
     <string name="telemetry_choice_allow">Разрешить</string>
     <string name="telemetry_choice_decline">Не отправлять</string>
+    <string name="account_title">Личные данные</string>
+    <string name="account_first_name">Имя</string>
+    <string name="account_last_name">Фамилия</string>
+    <string name="account_username">Имя пользователя</string>
+    <string name="account_email">Почта</string>
+    <string name="account_read_only">Изменить нельзя</string>
+    <string name="account_autosave_hint">Изменения сохраняются, когда вы уходите с экрана.</string>
+    <string name="settings_survey">Анкета: параметры и цель</string>
+    <string name="settings_survey_desc">Заново указать рост, вес, цель и бюджет</string>
+    <string name="subscriptions_title">Мои подписки</string>
+    <string name="subscriptions_desc">Авторы, на которых вы подписаны, и их рецепты</string>
+    <string name="subscriptions_unfollow">Отписаться</string>
+    <string name="subscriptions_more">Показать ещё</string>
 </resources>

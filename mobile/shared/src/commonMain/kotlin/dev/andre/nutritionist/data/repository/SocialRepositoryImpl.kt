@@ -3,6 +3,7 @@ package dev.andre.nutritionist.data.repository
 import dev.andre.nutritionist.domain.model.CoachWork
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesRequest
+import com.budgetntr.proto.profile.v1.ListFollowingRequest
 import com.budgetntr.proto.profile.v1.PublicProfileProto
 import com.budgetntr.proto.profile.v1.SearchPeopleRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
@@ -39,6 +40,11 @@ class SocialRepositoryImpl(
 
     override suspend fun searchPeople(query: String): Result<List<PublicProfile>> = call {
         client.searchPeople(SearchPeopleRequest(query.trim())).profiles.map { it.toDomain() }
+    }
+
+    override suspend fun listFollowing(pageToken: String?): Result<PagedResult<PublicProfile>> = call {
+        val page = client.listFollowing(ListFollowingRequest(pageToken = pageToken.orEmpty()))
+        PagedResult(page.profiles.map { it.toDomain() }, page.nextPageToken.ifBlank { null })
     }
 
     override suspend fun listCoaches(pageToken: String?, filter: CoachWork): Result<PagedResult<PublicProfile>> = call {

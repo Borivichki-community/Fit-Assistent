@@ -14,6 +14,7 @@ data class MenuIngredient(
     val productId: String,
     val name: String,
     val grams: Int,
+    val per100g: TargetNutrition? = null,
 )
 
 data class GeneratedMeal(

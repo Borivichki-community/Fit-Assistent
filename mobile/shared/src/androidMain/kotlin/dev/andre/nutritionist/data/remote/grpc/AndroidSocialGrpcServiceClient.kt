@@ -4,6 +4,7 @@ import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
 import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesResponse
+import com.budgetntr.proto.profile.v1.ListFollowingRequest
 import com.budgetntr.proto.profile.v1.PublicProfileProto
 import com.budgetntr.proto.profile.v1.SearchPeopleRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
@@ -48,6 +49,14 @@ class AndroidSocialGrpcServiceClient(
     /** Ответ SearchPeopleResponse устроен так же, как список профилей по идентификаторам. */
     override suspend fun searchPeople(request: SearchPeopleRequest): GetPublicProfilesResponse = try {
         call(searchPeopleMethod, request)
+    } catch (e: StatusException) {
+        throw GrpcErrorMapper.map(e)
+    } catch (e: StatusRuntimeException) {
+        throw GrpcErrorMapper.map(e)
+    }
+
+    override suspend fun listFollowing(request: ListFollowingRequest): ListCoachesResponse = try {
+        call(listFollowingMethod, request)
     } catch (e: StatusException) {
         throw GrpcErrorMapper.map(e)
     } catch (e: StatusRuntimeException) {
@@ -182,6 +191,28 @@ class AndroidSocialGrpcServiceClient(
 
         private val listCoachesMethod =
             unary("ListCoaches", listCoachesRequestMarshaller, listCoachesResponseMarshaller)
+
+        private val listFollowingMethod = unary(
+            "ListFollowing",
+            marshaller<ListFollowingRequest>(
+                write = { value ->
+                    if (value.pageSize != 0) writeInt32(1, value.pageSize)
+                    if (value.pageToken.isNotEmpty()) writeString(2, value.pageToken)
+                },
+                read = { input ->
+                    var request = ListFollowingRequest()
+                    input.forEachField { tag ->
+                        when (tag) {
+                            (1 shl 3 or 0) -> request = request.copy(pageSize = input.readInt32())
+                            (2 shl 3 or 2) -> request = request.copy(pageToken = input.readString())
+                            else -> input.skipField(tag)
+                        }
+                    }
+                    request
+                },
+            ),
+            listCoachesResponseMarshaller,
+        )
 
         val updatePublicProfileMethod = unary(
             "UpdatePublicProfile",

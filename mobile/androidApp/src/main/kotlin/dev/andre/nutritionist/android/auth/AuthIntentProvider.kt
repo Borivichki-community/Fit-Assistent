@@ -23,9 +23,6 @@ interface AuthIntentProvider {
     ): Intent
 }
 
-/** Значение prompt, открывающее изменение профиля вместо входа. */
-const val UPDATE_PROFILE_ACTION = "update_profile"
-
 /**
  * Реализация на базе AppAuth с автоматической генерацией PKCE (Code Verifier + S256 Challenge).
  */
@@ -68,10 +65,7 @@ class AppAuthIntentProvider(
                 additionalParams["kc_idp_hint"] = idpHint
             }
 
-            // Не вход, а изменение имени и фамилии на странице Keycloak (username там не меняется).
-            if (prompt == UPDATE_PROFILE_ACTION) additionalParams["kc_action"] = "UPDATE_PROFILE"
-
-            if (!prompt.isNullOrBlank() && prompt != "create" && prompt != UPDATE_PROFILE_ACTION) {
+            if (!prompt.isNullOrBlank() && prompt != "create") {
                 requestBuilder.setPrompt(prompt)
             }
 

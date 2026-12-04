@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -97,12 +98,7 @@ private fun RecipeSettingsPanel(
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.92f).dp
     val focusManager = LocalFocusManager.current
     val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-    val dietaryTags = listOf(
-        "⚡ До 15 мин",
-        "🌾 Без глютена",
-        "💪 Высокий белок",
-        "🥬 Из простых продуктов",
-    )
+    val dietaryTags = AiRecipePrompt.PREFERENCES
 
     Column(
         modifier = modifier
@@ -224,6 +220,21 @@ private fun RecipeSettingsPanel(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            state.savedMenuLabel?.let { label ->
+                RecipeSettingsCard {
+                    Text(
+                        text = label,
+                        color = MintAccent,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) { onEvent(Ui.SavedMenuClicked) }
+                            .padding(vertical = 4.dp)
+                            .testTag("ai_saved_menu"),
+                    )
+                }
+            }
             val selectedPeriod = state.prompt.planPeriod
             if (selectedPeriod != null) {
                 RecipeSettingsCard {

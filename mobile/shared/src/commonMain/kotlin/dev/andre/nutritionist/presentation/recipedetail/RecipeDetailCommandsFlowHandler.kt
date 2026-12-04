@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.recipedetail
 
+import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
@@ -182,10 +183,11 @@ class RecipeDetailCommandsFlowHandler(
         }
         val priceMap: Map<ProductId, Money> = priceItemMap.mapValues { (_, price) -> price.amount }
 
+        val shownRecord = mealRecord?.let { withRecipeNutrition(it, resolvedRecipe) }
         emit(
             RecipeDetailEvent.Internal.Loaded(
                 recipe = resolvedRecipe,
-                mealRecord = mealRecord,
+                mealRecord = shownRecord,
                 ingredientUnitPrices = priceMap,
                 currentUserId = currentUserId,
                 isFavorite = savedSnapshot != null,
@@ -196,6 +198,18 @@ class RecipeDetailCommandsFlowHandler(
                 ownCopyId = myCopy?.id?.takeIf { it != targetId },
             ),
         )
+    }
+
+    /** Блюдо, попавшее в дневник без КБЖУ, получает их, как только они появились у рецепта. */
+    private suspend fun withRecipeNutrition(record: MealRecord, recipe: Recipe?): MealRecord {
+        if (recipe == null || record.sourceId != recipe.id.raw || record.nutrition != NutritionFacts.ZERO) return record
+        val per100g = recipe.nutrition.takeIf { it != NutritionFacts.ZERO }
+            ?: RecipeNutritionCalculator.calculatePer100g(recipe.ingredients)
+        if (per100g.calories <= 0.0) return record
+        val repaired = record.copy(nutrition = RecipeNutritionCalculator.calculatePortion(per100g, record.weightGrams))
+        return diaryRepository.updateEntry(repaired)
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrDefault(record)
     }
 
     private fun executeResolvePrice(productId: ProductId): Flow<RecipeDetailEvent> = flow {

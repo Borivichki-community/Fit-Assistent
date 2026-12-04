@@ -77,7 +77,6 @@ class FileMenuDraftStore(
         .put("days", array(draft.days) { day ->
             JSONObject().put("date", day.date.toString()).put("meals", array(day.meals, ::write))
         })
-        .put("ownDishIds", JSONArray(draft.ownDishIds.map { it.raw }))
         .put("templateDays", JSONArray(draft.templateDays))
         .put("targetCalories", draft.targetCalories)
         .put("budgetRub", draft.budgetRub)
@@ -91,7 +90,6 @@ class FileMenuDraftStore(
                 meals = day.getJSONArray("meals").objects().map(::readRecipe),
             )
         },
-        ownDishIds = json.getJSONArray("ownDishIds").strings().map(::RecipeId).toSet(),
         templateDays = json.getJSONArray("templateDays").let { list -> List(list.length()) { list.getInt(it) } },
         targetCalories = json.getInt("targetCalories"),
         budgetRub = json.getInt("budgetRub"),

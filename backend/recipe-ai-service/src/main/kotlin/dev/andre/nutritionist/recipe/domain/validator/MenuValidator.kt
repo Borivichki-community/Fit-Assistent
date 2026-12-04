@@ -106,6 +106,13 @@ class MenuValidator(
                             productId = prod.id.raw,
                             name = prod.name,
                             grams = grams,
+                            per100g =
+                                TargetNutrition(
+                                    calories = prod.caloriesPer100g,
+                                    proteinsGrams = prod.proteinsPer100g,
+                                    fatsGrams = prod.fatsPer100g,
+                                    carbsGrams = prod.carbsPer100g,
+                                ),
                         )
                     }
                 val mealCalories =

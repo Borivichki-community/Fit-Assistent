@@ -27,7 +27,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import dev.andre.nutritionist.android.auth.AuthEvent
-import dev.andre.nutritionist.android.auth.UPDATE_PROFILE_ACTION
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.auth.AuthUiState
 import dev.andre.nutritionist.android.auth.AuthViewModel
@@ -44,6 +43,8 @@ import dev.andre.nutritionist.android.ui.screens.catalog.CatalogRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.ClientDiaryRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachWorkspaceRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.MealPlansAndPublishRoute
+import dev.andre.nutritionist.android.ui.screens.account.AccountRoute
+import dev.andre.nutritionist.android.ui.screens.subscriptions.SubscriptionsRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.CoachDirectoryRoute
 import dev.andre.nutritionist.android.ui.screens.coaching.StudentWorkspaceRoute
 import dev.andre.nutritionist.android.ui.screens.onboarding.RegistrationWizardRoute
@@ -411,14 +412,24 @@ fun AppNavHost(
                     navController.navigateOnce(AppDestination.MyPublications.route) { launchSingleTop = true }
                 },
                 onInboxClick = openInbox,
+                onEditAccountClick = { navController.navigateOnce(AppDestination.Account.route) { launchSingleTop = true } },
+                onOpenSubscriptionsClick = {
+                    navController.navigateOnce(AppDestination.Subscriptions.route) { launchSingleTop = true }
+                },
             )
+        }
+        composable(AppDestination.Account.route) {
+            AccountRoute(onBackClick = navController.rememberBack())
+        }
+        composable(AppDestination.Subscriptions.route) {
+            SubscriptionsRoute(onBackClick = navController.rememberBack(), onOpenAuthor = openAuthor)
         }
         composable(AppDestination.Settings.route) {
             // Выход идёт тем же путём, что и из профиля: после него сработает переход на экран входа.
             SettingsRoute(
                 onBackClick = navController.rememberBack(),
                 onLogoutClick = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
-                onEditName = { authViewModel.dispatch(AuthEvent.Ui.StartLogin(prompt = UPDATE_PROFILE_ACTION)) },
+                onEditSurvey = { navController.navigateOnce(AppDestination.Registration.route) { launchSingleTop = true } },
             )
         }
         composable(AppDestination.Notifications.route) {

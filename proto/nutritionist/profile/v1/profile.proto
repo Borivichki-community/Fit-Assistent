@@ -37,6 +37,9 @@ service ProfileService {
   // Finds people by the start of a username (at least 3 characters) or by an exact e-mail address.
   rpc SearchPeople(SearchPeopleRequest) returns (SearchPeopleResponse);
 
+  // Authors the caller follows, the newest subscription first.
+  rpc ListFollowing(ListFollowingRequest) returns (ListFollowingResponse);
+
   // Open profiles of people who offer coaching, ordered by name, the caller excluded.
   rpc ListCoaches(ListCoachesRequest) returns (ListCoachesResponse);
 }
@@ -186,6 +189,18 @@ message ListCoachesRequest {
 }
 
 message ListCoachesResponse {
+  repeated PublicProfileProto profiles = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message ListFollowingRequest {
+  // 20 by default, at most 50.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListFollowingResponse {
   repeated PublicProfileProto profiles = 1;
   // Empty on the last page.
   string next_page_token = 2;

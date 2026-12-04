@@ -1,5 +1,10 @@
 package dev.andre.nutritionist.recipe
 
+import com.budgetntr.proto.catalog.v1.CatalogServiceGrpcKt
+import com.budgetntr.proto.catalog.v1.GetProductRequest
+import com.budgetntr.proto.catalog.v1.GetProductResponse
+import com.budgetntr.proto.catalog.v1.NutritionFacts
+import com.budgetntr.proto.catalog.v1.ProductItem
 import com.budgetntr.proto.recipe.v1.AuthorType
 import com.budgetntr.proto.recipe.v1.ContentVisibility
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
@@ -17,6 +22,7 @@ import com.budgetntr.proto.recipe.v1.SetRecipeImageRequest
 import com.budgetntr.proto.recipe.v1.TagSelection
 import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
 import com.google.protobuf.ByteString
+import dev.andre.nutritionist.recipe.config.RecipeProperties
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
 import dev.andre.nutritionist.recipe.domain.service.RecipePublicationRules
@@ -64,6 +70,9 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
 
     @Autowired
     private lateinit var jdbc: org.springframework.jdbc.core.JdbcTemplate
+
+    @Autowired
+    private lateinit var properties: RecipeProperties
 
     private lateinit var server: Server
     private lateinit var channel: ManagedChannel
@@ -212,6 +221,94 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             assertEquals(30.0, created.carbsPer100G, 0.01)
             assertEquals(2, created.ingredientsCount)
         }
+
+    @Test
+    fun `ingredients saved without nutrition take it from the catalog also when an old recipe is opened`() =
+        runTest {
+            val productId = UUID.randomUUID().toString()
+            val bare =
+                RecipeIngredientProto
+                    .newBuilder()
+                    .setProductId(productId)
+                    .setProductNameSnapshot("Гречка отварная")
+                    .setWeightGrams(300.0)
+                    .build()
+
+            fun draft(title: String) =
+                CreateRecipeRequest
+                    .newBuilder()
+                    .setTitle(title)
+                    .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PRIVATE)
+                    .setServingsCount(1)
+                    .addIngredients(bare)
+                    .build()
+            // Каталога нет: рецепт сохраняется пустым, как это было с составом от ИИ.
+            val empty = stubForUser("usr_bare").createRecipe(draft("Пустой рецепт")).recipe
+            assertEquals(0.0, empty.caloriesPer100G, 0.01)
+
+            val catalogName = InProcessServerBuilder.generateName()
+            val catalog =
+                InProcessServerBuilder
+                    .forName(catalogName)
+                    .directExecutor()
+                    .addService(BuckwheatCatalog())
+                    .build()
+                    .start()
+            val catalogChannel = InProcessChannelBuilder.forName(catalogName).directExecutor().build()
+            val name = InProcessServerBuilder.generateName()
+            val withCatalog =
+                InProcessServerBuilder
+                    .forName(name)
+                    .directExecutor()
+                    .addService(
+                        ServerInterceptors.intercept(
+                            RecipeGrpcService(
+                                recipe = recipeMenuService,
+                                catalogService = recipeCatalogService,
+                                catalogClient = CatalogClient(catalogChannel, properties),
+                            ),
+                            recipeIdentityInterceptor,
+                        ),
+                    ).build()
+                    .start()
+            val serviceChannel = InProcessChannelBuilder.forName(name).directExecutor().build()
+            try {
+                val headers =
+                    Metadata().apply {
+                        put(CatalogClient.userHeader, "usr_bare")
+                        put(CatalogClient.devBypassHeader, "true")
+                    }
+                val client =
+                    RecipeAiServiceGrpcKt
+                        .RecipeAiServiceCoroutineStub(serviceChannel)
+                        .withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers))
+
+                val created = client.createRecipe(draft("Новый рецепт")).recipe
+                assertEquals(92.0, created.caloriesPer100G, 0.01)
+                assertEquals(3.38, created.ingredientsList.single().proteinsPer100G, 0.01)
+
+                val opened = client.getRecipe(GetRecipeRequest.newBuilder().setRecipeId(empty.id).build()).recipe
+                assertEquals(92.0, opened.caloriesPer100G, 0.01)
+                assertEquals(92.0, opened.ingredientsList.single().caloriesPer100G, 0.01)
+            } finally {
+                serviceChannel.shutdownNow()
+                withCatalog.shutdownNow()
+                catalogChannel.shutdownNow()
+                catalog.shutdownNow()
+            }
+        }
+
+    private class BuckwheatCatalog : CatalogServiceGrpcKt.CatalogServiceCoroutineImplBase() {
+        override suspend fun getProduct(request: GetProductRequest): GetProductResponse =
+            GetProductResponse
+                .newBuilder()
+                .setProduct(
+                    ProductItem
+                        .newBuilder()
+                        .setId(request.productId)
+                        .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(92.0).setProteinsPer100G(3.38)),
+                ).build()
+    }
 
     @Test
     fun `author filter returns only public recipes and closed author forbids forking`() =

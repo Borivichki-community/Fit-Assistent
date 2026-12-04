@@ -67,6 +67,7 @@ import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
 import com.budgetntr.proto.recipe.v1.PublishRecipeResponse
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpc
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpcKt
+import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
 import com.budgetntr.proto.recipe.v1.RecipeProto
 import com.budgetntr.proto.recipe.v1.RequestCoachRequest
 import com.budgetntr.proto.recipe.v1.RequestCoachResponse
@@ -137,6 +138,7 @@ import dev.andre.nutritionist.recipe.infrastructure.llm.QuotaExceeded
 import dev.andre.nutritionist.recipe.infrastructure.redis.RedisMenuStore
 import dev.andre.nutritionist.recipe.infrastructure.security.AuthContext
 import dev.andre.nutritionist.recipe.infrastructure.security.currentAuthContext
+import dev.andre.nutritionist.recipe.persistence.entity.RecipeEntity
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeSearchCriteria
 import dev.andre.nutritionist.recipe.persistence.repository.RecipeSourceFilter
 import io.grpc.Context
@@ -190,6 +192,7 @@ class RecipeGrpcService(
     private val cardMarks: CardMarkService? = null,
     private val progress: ProgressService? = null,
     private val progressPhotos: ProgressPhotoService? = null,
+    private val catalogClient: CatalogClient? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -319,6 +322,7 @@ class RecipeGrpcService(
 
     override suspend fun getRecipe(request: GetRecipeRequest): GetRecipeResponse {
         val auth = currentAuthContext()
+        val caller = callerContext(auth.userId)
         val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
         val recipeId =
             runCatching { UUID.fromString(request.recipeId) }
@@ -336,7 +340,7 @@ class RecipeGrpcService(
                     }
                 }
 
-                val recipeEntity = requireCatalog().getRecipe(recipeId, auth)
+                val recipeEntity = repaired(requireCatalog().getRecipe(recipeId, auth), auth, caller)
                 val recipeProto = recipeEntity.toProto(includeIngredients = true)
 
                 // Если рецепт публичный, сохраняем в Redis-кэш
@@ -353,8 +357,59 @@ class RecipeGrpcService(
         }
     }
 
+    /** Ингредиенту с карточкой каталога, но без КБЖУ (так приходил состав от ИИ), даются значения карточки. */
+    private suspend fun withCatalogNutrition(
+        ingredients: List<RecipeIngredientProto>,
+        context: RequestContext?,
+    ): List<RecipeIngredientProto> {
+        val missing = ingredients.filter { it.lacksNutrition() }.mapNotNull { productId(it.productId) }
+        if (missing.isEmpty() || context == null) return ingredients
+        val known = catalogClient?.nutritionOf(missing, context) ?: return ingredients
+        return ingredients.map { item ->
+            val facts = productId(item.productId)?.let(known::get)
+            if (facts == null || !item.lacksNutrition()) {
+                item
+            } else {
+                item
+                    .toBuilder()
+                    .setCaloriesPer100G(facts.calories)
+                    .setProteinsPer100G(facts.proteinsGrams)
+                    .setFatsPer100G(facts.fatsGrams)
+                    .setCarbsPer100G(facts.carbsGrams)
+                    .build()
+            }
+        }
+    }
+
+    /** Рецепты, сохранённые без КБЖУ, пересчитываются, когда их открывают. */
+    private suspend fun repaired(
+        recipe: RecipeEntity,
+        auth: AuthContext,
+        context: RequestContext?,
+    ): RecipeEntity {
+        val empty = recipe.caloriesPer100g.signum() <= 0
+        val ids = recipe.ingredients.mapNotNull { it.productId?.toString()?.let(::productId) }
+        if (!empty || ids.isEmpty() || context == null) return recipe
+        val known = catalogClient?.nutritionOf(ids, context).orEmpty().filterValues { it.calories > 0 }
+        if (known.isEmpty()) return recipe
+        return requireCatalog().fillIngredientNutrition(recipe.id, known.mapKeys { UUID.fromString(it.key.raw) }, auth)
+    }
+
+    private fun productId(raw: String): ProductId? = raw.takeIf { it.isNotBlank() }?.let(::ProductId)
+
+    private fun RecipeIngredientProto.lacksNutrition(): Boolean =
+        productId.isNotBlank() &&
+            caloriesPer100G == 0.0 &&
+            proteinsPer100G == 0.0 &&
+            fatsPer100G == 0.0 &&
+            carbsPer100G == 0.0
+
+    private fun callerContext(userId: String?): RequestContext? =
+        RecipeIdentityInterceptor.requestContext.get() ?: userId?.let { RequestContext(UserId(it)) }
+
     override suspend fun createRecipe(request: CreateRecipeRequest): CreateRecipeResponse {
         val auth = currentAuthContext()
+        val caller = callerContext(auth.userId)
         val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
         val requestedId = parseOptionalId(request.recipeId, "recipe_id")
         val requestedOrigin = parseOptionalId(request.originRecipeId, "origin_recipe_id")
@@ -364,6 +419,8 @@ class RecipeGrpcService(
                 // Согласие автора на копирование проверяется до транзакции, как и при обычном копировании.
                 val originId = requestedOrigin?.takeIf { requireCatalog().isReadable(it, auth) }
                 if (originId != null) requireCopyConsent(originId, auth)
+                // Каталог спрашивается до транзакции.
+                val ingredients = withCatalogNutrition(request.ingredientsList, caller)
                 val created =
                     requireCatalog().createRecipe(
                         title = request.title,
@@ -371,7 +428,7 @@ class RecipeGrpcService(
                         instructions = request.instructions.takeIf { it.isNotBlank() },
                         visibility = request.visibility.name,
                         servingsCount = request.servingsCount,
-                        ingredients = request.ingredientsList,
+                        ingredients = ingredients,
                         authContext = auth,
                         tags = DietaryTags.parse(request.tagsList),
                         recipeId = requestedId,
@@ -387,6 +444,7 @@ class RecipeGrpcService(
 
     override suspend fun updateRecipe(request: UpdateRecipeRequest): UpdateRecipeResponse {
         val auth = currentAuthContext()
+        val caller = callerContext(auth.userId)
         val logging = mapOf("userId" to (auth.userId ?: "anonymous"))
         val recipeId =
             runCatching { UUID.fromString(request.recipeId) }
@@ -394,6 +452,7 @@ class RecipeGrpcService(
 
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(logging)) {
             try {
+                val ingredients = withCatalogNutrition(request.ingredientsList, caller)
                 val updated =
                     requireCatalog().updateRecipe(
                         recipeId = recipeId,
@@ -402,7 +461,7 @@ class RecipeGrpcService(
                         instructions = request.instructions.takeIf { it.isNotBlank() },
                         visibility = request.visibility.name,
                         servingsCount = request.servingsCount,
-                        ingredients = request.ingredientsList,
+                        ingredients = ingredients,
                         authContext = auth,
                         overrideNutrition = request.overrideNutrition,
                         caloriesPer100g = request.caloriesPer100G,
