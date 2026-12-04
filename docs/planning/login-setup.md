@@ -49,22 +49,77 @@
 - настрою Keycloak на этот адрес (`hostname`, заголовки прокси) и проверку токенов на шлюзе;
 - добавлю в сборку приложения адрес входа вместо `http://…:8080` — сейчас он собирается только из адреса сервера.
 
-## 3. Вход через Google
+## 3. Вход через Google (боевой сервер, 04.12.2026)
 
-1. Откройте [Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients), создайте проект.
-2. Google попросит оформить экран согласия: название приложения, почта поддержки, аудитория **External**.
-   Пока приложение в режиме Testing, добавьте свои адреса в **Test users**. Перед релизом — Publish app
-   (понадобятся ссылка на политику конфиденциальности и домен).
-3. Create client → тип **Web application** (не Android: входом занимается сервер Keycloak).
-4. Authorized redirect URI:
-   `https://<ваш адрес>/realms/FitAssistant/broker/google/endpoint`
-5. Скопируйте Client ID и Client secret — **секрет показывается один раз**.
-6. На сервере: `11-Mail-and-Google.cmd`, пункт `g`, вставьте оба значения. Изменения в Google применяются от
-   нескольких минут до часов.
-7. Проверка: кнопка Google в приложении → выбор аккаунта → страница Keycloak с выбором имени пользователя →
-   приложение открывается. Ошибка `redirect_uri_mismatch` значит, что адрес в пункте 4 отличается хотя бы знаком.
+> **Сначала прочитайте.** Владелец российского приложения вправе авторизовать пользователей из России только по
+> российскому номеру, через Госуслуги, биометрию или российскую систему (ч. 10 ст. 8 149-ФЗ). С 07.07.2026 за
+> нарушение штрафуют по ст. 13.55 КоАП: граждан на 10-20 тыс. руб., должностных лиц на 30-50 тыс., юридических
+> лиц на 500-700 тыс. ([разбор ГАРАНТ](https://www.garant.ru/article/2136195/)). Вход через Google и Telegram под
+> разрешённые способы не подпадает. Свой вход по почте и паролю на своём сервере остаётся как есть; для кнопки
+> «войти через» подходят Яндекс ID или VK ID. Инструкция ниже - на случай, если решение всё же принято.
+
+Состояние: провайдеры входа на боевом Keycloak не настроены; с узла сервера адреса Google открываются.
+Команды ниже на боевом Keycloak ещё не выполнялись.
+
+### 3.1 Google Cloud
+
+1. [Google Auth Platform](https://console.cloud.google.com/auth/overview): создайте проект и нажмите Get started.
+2. **Branding**: название `FitAssistant`, почта поддержки, главная страница `https://fit-assistent.ru`,
+   политика `https://fit-assistent.ru/#privacy`, соглашение `https://fit-assistent.ru/#terms`,
+   Authorized domain `fit-assistent.ru`, почта разработчика.
+3. **Audience**: External. Пока статус Testing, добавьте свои адреса в Test users.
+4. **Data Access**: только `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`.
+5. **Clients → Create client**: тип **Web application** (не Android: входом занимается Keycloak).
+   Authorized redirect URI, символ в символ:
+   `https://auth.fit-assistent.ru/realms/FitAssistant/broker/google/endpoint`
+6. Сохраните Client ID и Client secret. Секрет показывается один раз. В чат и репозиторий не присылайте.
+
+### 3.2 Keycloak на сервере
+
+Подключитесь (нужен Tailscale):
+
+```powershell
+ssh -o HostName=100.92.171.64 -o HostKeyAlias=5.35.99.154 fitassistant-vps
+```
+
+На сервере вставьте блок и введите значения (секрет при вводе не виден):
+
+```bash
+cd /root/fitassistant-current/infrastructure/k8s/production
+read -rp 'Client ID: ' GID
+read -rsp 'Client secret: ' GSECRET; echo
+bash admin.sh keycloak create identity-provider/instances -r FitAssistant -f /dev/stdin <<JSON
+{"alias":"google","providerId":"google","enabled":true,"trustEmail":true,
+ "config":{"clientId":"$GID","clientSecret":"$GSECRET"}}
+JSON
+unset GSECRET
+```
+
+При первом входе пусть человек сам выберет имя пользователя (иначе именем может стать его почта):
+
+```bash
+id=$(bash admin.sh keycloak get 'authentication/flows/first%20broker%20login/executions' -r FitAssistant --fields providerId,authenticationConfig --format csv --noquotes </dev/null | grep '^idp-review-profile,' | cut -d, -f2)
+bash admin.sh keycloak update "authentication/config/$id" -r FitAssistant -s 'config."update.profile.on.first.login"=on' </dev/null
+```
+
+Отключить вход обратно:
+
+```bash
+bash admin.sh keycloak delete identity-provider/instances/google -r FitAssistant </dev/null
+```
+
+### 3.3 Приложение и политика
+
+1. В `local.properties` добавьте строку `GOOGLE_LOGIN_ENABLED=true` и пересоберите приложение - появится кнопка.
+2. До включения в политике конфиденциальности должно быть сказано, что при входе через Google приложение получает
+   почту и имя из аккаунта Google.
+3. Проверка: кнопка Google → выбор аккаунта → страница профиля → вход. `redirect_uri_mismatch` - адрес из
+   пункта 3.1.5 отличается. Если адрес почты уже занят своим аккаунтом, Keycloak предложит их связать.
+4. Перед выпуском: Audience → Publish app.
 
 ## 4. Вход через Telegram
+
+> Для пользователей из России действует то же ограничение, что и для Google (см. раздел 3).
 
 Telegram поддерживает OpenID Connect, поэтому Keycloak подключает его как обычный провайдер.
 
