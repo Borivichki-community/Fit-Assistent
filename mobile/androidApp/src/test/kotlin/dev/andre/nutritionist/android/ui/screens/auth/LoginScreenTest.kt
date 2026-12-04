@@ -33,7 +33,6 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Idle),
                 onLoginClick = {},
                 onCreateAccountClick = {},
-                onTelegramClick = {},
                 onGoogleClick = {},
             )
         }
@@ -43,14 +42,12 @@ class LoginScreenTest {
         val loginKeycloakText = context.getString(R.string.auth_login_keycloak)
         val googleText = context.getString(R.string.auth_via_google)
         val createAccountText = context.getString(R.string.auth_create_account)
-        val telegramText = context.getString(R.string.auth_via_telegram)
 
         composeTestRule.onNodeWithText(titleText).assertIsDisplayed()
         composeTestRule.onNodeWithText(subtitleText).assertIsDisplayed()
         composeTestRule.onNodeWithText(loginKeycloakText).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(googleText).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(createAccountText).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(telegramText).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -62,7 +59,6 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Idle),
                 onLoginClick = { loginClicked = true },
                 onCreateAccountClick = {},
-                onTelegramClick = {},
                 onGoogleClick = {},
             )
         }
@@ -82,7 +78,6 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Idle),
                 onLoginClick = {},
                 onCreateAccountClick = {},
-                onTelegramClick = {},
                 onGoogleClick = { googleClicked = true },
             )
         }
@@ -102,7 +97,6 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Idle),
                 onLoginClick = {},
                 onCreateAccountClick = { createAccountClicked = true },
-                onTelegramClick = {},
                 onGoogleClick = {},
             )
         }
@@ -120,7 +114,6 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Loading),
                 onLoginClick = {},
                 onCreateAccountClick = {},
-                onTelegramClick = {},
                 onGoogleClick = {},
             )
         }
@@ -138,7 +131,6 @@ class LoginScreenTest {
                 state = AuthUiState(content = AuthUiState.Content.Error("Keycloak unreachable")),
                 onLoginClick = { retryClicked = true },
                 onCreateAccountClick = {},
-                onTelegramClick = {},
                 onGoogleClick = {},
             )
         }

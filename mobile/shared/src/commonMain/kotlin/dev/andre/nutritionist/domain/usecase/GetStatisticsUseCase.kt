@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -35,11 +36,13 @@ class GetStatisticsUseCase(
 
     /**
      * @param anchor любой день нужного периода; null означает текущий период.
+     * @param savedOnly посчитать по записям, уже лежащим на устройстве, не обращаясь к серверу.
      */
     suspend operator fun invoke(
         userId: UserId,
         period: StatisticsPeriod,
         anchor: LocalDate? = null,
+        savedOnly: Boolean = false,
     ): Result<NutritionStatistics> = withContext(dispatchers.io) {
         try {
             val timeZone = timeZoneProvider()
@@ -57,6 +60,7 @@ class GetStatisticsUseCase(
                             today = today,
                             profile = profile,
                             timeZone = timeZone,
+                            savedOnly = savedOnly,
                         )
                     }
 
@@ -71,10 +75,11 @@ class GetStatisticsUseCase(
                             today = today,
                             profile = profile,
                             timeZone = timeZone,
+                            savedOnly = savedOnly,
                         )
                     }
 
-                    StatisticsPeriod.ALL_TIME -> allTime(today, profile, timeZone)
+                    StatisticsPeriod.ALL_TIME -> allTime(today, profile, timeZone, savedOnly)
                 },
             )
         } catch (e: CancellationException) {
@@ -92,9 +97,10 @@ class GetStatisticsUseCase(
         today: LocalDate,
         profile: Profile?,
         timeZone: TimeZone,
+        savedOnly: Boolean,
     ): NutritionStatistics {
         // Одним запросом читаются и предыдущий период, и выбранный.
-        val records = loadRecords(previousFrom, to, timeZone)
+        val records = loadRecords(previousFrom, to, timeZone, savedOnly)
         val elapsedTo = minOf(maxOf(today, from), to)
         val whole = NutritionAnalyticsCalculator.calculate(records, profile, from, to, timeZone)
         val summary = NutritionAnalyticsCalculator.calculate(records, profile, from, elapsedTo, timeZone)
@@ -119,8 +125,13 @@ class GetStatisticsUseCase(
         )
     }
 
-    private suspend fun allTime(today: LocalDate, profile: Profile?, timeZone: TimeZone): NutritionStatistics {
-        val records = loadRecords(ALL_TIME_START, today, timeZone)
+    private suspend fun allTime(
+        today: LocalDate,
+        profile: Profile?,
+        timeZone: TimeZone,
+        savedOnly: Boolean,
+    ): NutritionStatistics {
+        val records = loadRecords(ALL_TIME_START, today, timeZone, savedOnly)
         val firstDay = records.minOfOrNull { it.recordedAt.toLocalDateTime(timeZone).date }
         val from = firstDay?.coerceIn(ALL_TIME_START, today) ?: today
         val summary = NutritionAnalyticsCalculator.calculate(records, profile, from, today, timeZone)
@@ -135,12 +146,24 @@ class GetStatisticsUseCase(
         )
     }
 
-    private suspend fun loadRecords(from: LocalDate, to: LocalDate, timeZone: TimeZone): List<MealRecord> =
-        diaryRepository.getRange(
-            fromIso = from.toString(),
-            untilIso = to.toString(),
-            timeZone = timeZone.id,
-        ).getOrThrow()
+    private suspend fun loadRecords(
+        from: LocalDate,
+        to: LocalDate,
+        timeZone: TimeZone,
+        savedOnly: Boolean,
+    ): List<MealRecord> =
+        if (savedOnly) {
+            diaryRepository.getDailyRecords(
+                fromEpochMs = from.atStartOfDayIn(timeZone).toEpochMilliseconds(),
+                toEpochMs = to.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone).toEpochMilliseconds() - 1,
+            ).getOrThrow()
+        } else {
+            diaryRepository.getRange(
+                fromIso = from.toString(),
+                untilIso = to.toString(),
+                timeZone = timeZone.id,
+            ).getOrThrow()
+        }
 
     /** Без профиля статистика остаётся доступной, но без норм и бюджета. */
     private suspend fun loadProfile(userId: UserId): Profile? =

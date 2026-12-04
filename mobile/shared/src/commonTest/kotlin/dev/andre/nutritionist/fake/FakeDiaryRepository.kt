@@ -5,6 +5,7 @@ import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.DiaryRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -23,6 +24,7 @@ class FakeDiaryRepository : DiaryRepository {
     var lastGetRangeTargetUserId: UserId? = null
     var shouldFailAddEntry: Throwable? = null
     var shouldFailGetRange: Throwable? = null
+    var getRangeGate: CompletableDeferred<Unit>? = null
     var failOnAddCallNumber: Int? = null
 
     val addedRecords: List<MealRecord>
@@ -75,6 +77,7 @@ class FakeDiaryRepository : DiaryRepository {
     ): Result<List<MealRecord>> {
         getRangeCallCount++
         lastGetRangeTargetUserId = targetUserId
+        getRangeGate?.await()
         shouldFailGetRange?.let { return Result.failure(it) }
 
         val tz = runCatching { TimeZone.of(timeZone) }.getOrElse { TimeZone.UTC }

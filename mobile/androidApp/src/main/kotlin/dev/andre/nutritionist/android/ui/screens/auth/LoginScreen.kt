@@ -45,7 +45,6 @@ fun LoginScreen(
     onGoogleClick: () -> Unit,
     onCreateAccountClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onTelegramClick: () -> Unit = {},
     /** Провайдер Google настроен в Keycloak. */
     showGoogle: Boolean = true,
 ) {
@@ -116,7 +115,7 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(48.dp))
 
-                    // 4. Главная кнопка "Войти через Keycloak / Аккаунт"
+                    // 4. Главная кнопка "Войти"
                     AuthActionButton(
                         text = stringResource(R.string.auth_login_keycloak),
                         onClick = onLoginClick,
@@ -169,16 +168,6 @@ fun LoginScreen(
                         text = stringResource(R.string.auth_create_account),
                         onClick = onCreateAccountClick,
                         style = AuthButtonStyle.SECONDARY_DARK,
-                    )
-
-                    Spacer(modifier = Modifier.height(Spacing.medium))
-
-                    // 8. Кнопка "Через Telegram"
-                    AuthActionButton(
-                        text = stringResource(R.string.auth_via_telegram),
-                        onClick = onTelegramClick,
-                        style = AuthButtonStyle.SECONDARY_DARK,
-                        icon = FitIcons.Telegram,
                     )
 
                     Spacer(modifier = Modifier.height(Spacing.large))
