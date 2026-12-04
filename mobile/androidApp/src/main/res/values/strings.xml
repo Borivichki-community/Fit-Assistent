@@ -295,7 +295,7 @@
     <string name="student_coaching_accept">Accept</string>
     <string name="student_coaching_decline">Decline</string>
     <string name="student_coaching_revoke">Unlink coach</string>
-    <string name="student_coaching_allow_diary_checkbox">Allow diary view</string>
+    <string name="student_coaching_allow_diary_checkbox">Let the coach view and edit my diary</string>
     <string name="student_coaching_request_header">Apply to a coach</string>
     <string name="student_coaching_coach_id_label">Username, e-mail or coach ID</string>
     <string name="student_coaching_send_request">Send request</string>
@@ -625,7 +625,7 @@
     <string name="coach_directory_retry">Retry</string>
     <string name="coach_offer_about">About</string>
     <string name="coach_offer_plans">Plans and prices</string>
-    <string name="coach_offer_open_diary">Open my diary to the coach</string>
+    <string name="coach_offer_open_diary">Open my diary to the coach to view and edit</string>
     <string name="coach_offer_request">Send a request</string>
     <string name="coach_card_title">Coach card</string>
     <string name="coach_card_listed">Show me in the list of coaches</string>
@@ -693,4 +693,19 @@
     <string name="progress_photos_refresh">Refresh photos</string>
     <string name="progress_photos_delete_title">Delete this photo?</string>
     <string name="progress_photos_cancel">Cancel</string>
+    <string name="client_entry_add">Add food</string>
+    <string name="client_entry_edit">Edit</string>
+    <string name="client_entry_query">Product or recipe</string>
+    <string name="client_entry_search">Find</string>
+    <string name="client_entry_searching">Searching…</string>
+    <string name="client_entry_name">Name</string>
+    <string name="client_entry_weight">Weight, g</string>
+    <string name="client_entry_calories">Calories</string>
+    <string name="client_entry_proteins">Protein</string>
+    <string name="client_entry_fats">Fat</string>
+    <string name="client_entry_carbs">Carbs</string>
+    <string name="client_entry_save">Save to client</string>
+    <string name="client_entry_saving">Saving…</string>
+    <string name="client_entry_delete">Delete entry</string>
+    <string name="client_entry_delete_title">Delete this entry from the client diary?</string>
 </resources>

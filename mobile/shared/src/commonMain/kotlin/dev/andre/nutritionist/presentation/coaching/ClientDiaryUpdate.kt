@@ -216,6 +216,29 @@ class ClientDiaryUpdate(
 
             ClientDiaryEvent.Ui.OpenPlans -> news(ClientDiaryNews.OpenPlans)
 
+            is ClientDiaryEvent.Ui.AddEntryClicked -> {
+                if (state.week !is ClientDiaryState.WeekDiary.Loaded) return
+                news(
+                    ClientDiaryNews.EditEntry(
+                        ClientEntryTarget(state.studentId, state.selectedDate, event.type, record = null),
+                    ),
+                )
+            }
+
+            is ClientDiaryEvent.Ui.EditEntryClicked -> {
+                val record = state.dayMeals().firstOrNull { it.record.id == event.id }?.record ?: return
+                news(
+                    ClientDiaryNews.EditEntry(
+                        ClientEntryTarget(state.studentId, state.selectedDate, record.mealType, record),
+                    ),
+                )
+            }
+
+            is ClientDiaryEvent.Ui.EntriesChanged -> {
+                commands(ClientDiaryCommand.LoadWeek(state.studentId, state.selectedDate, state.client.link?.id))
+                news(ClientDiaryNews.ShowSnackbar(event.message))
+            }
+
             is ClientDiaryEvent.Internal.Loaded -> state {
                 copy(
                     client = event.client,

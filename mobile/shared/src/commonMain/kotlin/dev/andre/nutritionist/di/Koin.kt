@@ -651,6 +651,22 @@ val presentationModule: Module = module {
             dispatchers = get(),
         )
     }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientEntryUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.coaching.ClientEntryCommandsFlowHandler(
+            diary = get(),
+            products = get(),
+            recipes = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientEntryUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.coaching.ClientEntryViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
     factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUiStateMapper() }
     factory {
         dev.andre.nutritionist.presentation.coaching.ClientDiaryViewModel(

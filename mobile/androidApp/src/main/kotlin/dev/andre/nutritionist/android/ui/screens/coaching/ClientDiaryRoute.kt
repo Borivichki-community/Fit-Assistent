@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import dev.andre.nutritionist.presentation.coaching.ClientEntryEvent
+import dev.andre.nutritionist.presentation.coaching.ClientEntryNews
+import dev.andre.nutritionist.presentation.coaching.ClientEntryViewModel
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +30,16 @@ fun ClientDiaryRoute(
     onOpenRecipe: (RecipeId) -> Unit = {},
     onOpenProduct: (ProductId) -> Unit = {},
     viewModel: ClientDiaryViewModel = koinViewModel(key = studentId.raw),
+    entryViewModel: ClientEntryViewModel = koinViewModel(key = "entry_${studentId.raw}"),
 ) {
+    val entry by entryViewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(entryViewModel) {
+        entryViewModel.news.collect { news ->
+            when (news) {
+                is ClientEntryNews.Done -> viewModel.dispatch(ClientDiaryEvent.Ui.EntriesChanged(news.message))
+            }
+        }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -42,6 +54,7 @@ fun ClientDiaryRoute(
                 is ClientDiaryNews.OpenRecipe -> onOpenRecipe(news.id)
                 is ClientDiaryNews.OpenProduct -> onOpenProduct(news.id)
                 ClientDiaryNews.OpenPlans -> onNavigateToMealPlans()
+                is ClientDiaryNews.EditEntry -> entryViewModel.dispatch(ClientEntryEvent.Ui.Open(news.target))
             }
         }
     }
@@ -54,4 +67,5 @@ fun ClientDiaryRoute(
         snackbarHostState = snackbarHostState,
         progress = { ClientProgressRoute(studentId) },
     )
+    entry.form?.let { ClientEntrySheet(it, entryViewModel::dispatch) }
 }

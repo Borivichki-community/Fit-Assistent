@@ -142,6 +142,14 @@ class DiaryRepositoryImpl(
             }
 
             val owner = currentOwner()
+            val fromEpochMs = fromDate.atStartOfDayIn(tz).toEpochMilliseconds()
+            val toEpochMs = untilDate.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds() - 1L
+            // Запомнено до запроса: пропавшее из ответа удалили на сервере, а не добавили, пока он шёл.
+            val sentBefore = if (targetUserId == null) {
+                ownRecords(owner, fromEpochMs, toEpochMs).filter { it.syncStatus == SyncStatus.SYNCED }.map { it.id.raw }
+            } else {
+                emptyList()
+            }
             val remoteResult = remoteDataSource.getRange(
                 fromIso = fromIso,
                 untilIso = untilIso,
@@ -152,9 +160,6 @@ class DiaryRepositoryImpl(
             if (targetUserId != null) {
                 return@withContext remoteResult
             }
-
-            val fromEpochMs = fromDate.atStartOfDayIn(tz).toEpochMilliseconds()
-            val toEpochMs = untilDate.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz).toEpochMilliseconds() - 1L
 
             // Аккаунт сменился, пока шёл запрос: чужой ответ и чужой локальный дневник не смешиваем.
             if (owner != currentOwner()) {
@@ -168,7 +173,10 @@ class DiaryRepositoryImpl(
                     val pendingLocal = ownRecords(owner, fromEpochMs, toEpochMs)
                         .filter { it.syncStatus == SyncStatus.PENDING && it.id.raw !in deletedIds }
                     val filteredRemote = remoteRecords.filterNot { it.id.raw in deletedIds }
-                    if (owner != null) keepForOffline(owner, filteredRemote)
+                    if (owner != null) {
+                        forgetRemoved(owner, sentBefore - remoteRecords.mapTo(HashSet()) { it.id.raw })
+                        keepForOffline(owner, filteredRemote)
+                    }
                     val mergedById = LinkedHashMap<String, MealRecord>(filteredRemote.size + pendingLocal.size)
                     for (record in filteredRemote) {
                         mergedById[record.id.raw] = record
@@ -301,6 +309,16 @@ class DiaryRepositoryImpl(
             if (currentOwner() != owner) return
             claim(owner, remote.getOrDefault(emptyList()).map { it.id.raw })
             from = until.plus(1, DateTimeUnit.DAY)
+        }
+    }
+
+    /** Убирает записи, которых на сервере больше нет, например удалённые тренером. */
+    private suspend fun forgetRemoved(owner: String, ids: Collection<String>) {
+        for (id in ids) {
+            val local = dao.getById(owner, id)
+            if (local != null && !local.isDeleted && local.syncStatus == SyncStatus.SYNCED.name) {
+                dao.deletePermanently(owner, id)
+            }
         }
     }
 

@@ -295,7 +295,7 @@
     <string name="student_coaching_accept">Принять</string>
     <string name="student_coaching_decline">Отклонить</string>
     <string name="student_coaching_revoke">Отвязать тренера</string>
-    <string name="student_coaching_allow_diary_checkbox">Разрешить просмотр дневника</string>
+    <string name="student_coaching_allow_diary_checkbox">Разрешить тренеру видеть и править дневник</string>
     <string name="student_coaching_request_header">Подать заявку тренеру</string>
     <string name="student_coaching_coach_id_label">Имя пользователя, почта или ID тренера</string>
     <string name="student_coaching_send_request">Отправить заявку</string>
@@ -625,7 +625,7 @@
     <string name="coach_directory_retry">Повторить</string>
     <string name="coach_offer_about">О себе</string>
     <string name="coach_offer_plans">Планы и цены</string>
-    <string name="coach_offer_open_diary">Открыть тренеру мой дневник</string>
+    <string name="coach_offer_open_diary">Открыть тренеру мой дневник: видеть и править</string>
     <string name="coach_offer_request">Отправить заявку</string>
     <string name="coach_card_title">Анкета тренера</string>
     <string name="coach_card_listed">Показывать меня в списке тренеров</string>
@@ -693,4 +693,19 @@
     <string name="progress_photos_refresh">Обновить фото</string>
     <string name="progress_photos_delete_title">Удалить это фото?</string>
     <string name="progress_photos_cancel">Отмена</string>
+    <string name="client_entry_add">Добавить блюдо</string>
+    <string name="client_entry_edit">Изменить</string>
+    <string name="client_entry_query">Продукт или рецепт</string>
+    <string name="client_entry_search">Найти</string>
+    <string name="client_entry_searching">Ищу…</string>
+    <string name="client_entry_name">Название</string>
+    <string name="client_entry_weight">Вес, г</string>
+    <string name="client_entry_calories">Калории</string>
+    <string name="client_entry_proteins">Белки</string>
+    <string name="client_entry_fats">Жиры</string>
+    <string name="client_entry_carbs">Углеводы</string>
+    <string name="client_entry_save">Сохранить клиенту</string>
+    <string name="client_entry_saving">Сохраняется…</string>
+    <string name="client_entry_delete">Удалить запись</string>
+    <string name="client_entry_delete_title">Удалить запись из дневника клиента?</string>
 </resources>
