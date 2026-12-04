@@ -1,0 +1,1299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Общие карточки приложения. Числа: USDA FoodData Central (CC0, общественное достояние); пельмени,
+         сырники, блинчики, вареники, ткемали и хмели-сунели оценены по типовому составу; кальмар пересчитан
+         из сырого значения USDA на потерю воды при варке. Названия и описания свои. Цены - ориентиры. -->
+
+    <changeSet id="005-verified-values" author="nutritionist">
+        <sql>
+            UPDATE products SET calories_per_100g = 216.00, proteins_per_100g = 34.34, fats_per_100g = 7.73, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000047';
+            UPDATE products SET calories_per_100g = 283.00, proteins_per_100g = 29.23, fats_per_100g = 17.56, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000048';
+            UPDATE products SET calories_per_100g = 136.00, proteins_per_100g = 29.51, fats_per_100g = 1.97, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000062';
+            UPDATE products SET calories_per_100g = 165.00, proteins_per_100g = 27.71, fats_per_100g = 6.04, carbs_per_100g = 0.00, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000063';
+            UPDATE products SET calories_per_100g = 106.00, proteins_per_100g = 17.90, fats_per_100g = 1.60, carbs_per_100g = 3.50, version = version + 1 WHERE id = '20000000-0000-0000-0000-000000000076';
+        </sql>
+    </changeSet>
+
+    <!-- Штрихкоды стартовых карточек были выдуманы и могли совпасть с чужими товарами. -->
+    <changeSet id="005-generic-seed-cards" author="nutritionist">
+        <sql>
+            UPDATE products SET barcode = NULL, version = version + 1
+                WHERE author_id IS NULL AND barcode LIKE '4607001%';
+            UPDATE products SET description = 'Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке.', version = version + 1
+                WHERE author_id IS NULL AND description IS NULL
+                  AND id BETWEEN '20000000-0000-0000-0000-000000000001' AND '20000000-0000-0000-0000-000000000110';
+        </sql>
+    </changeSet>
+
+    <changeSet id="005-general-products" author="nutritionist">
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000201"/>
+            <column name="name" value="Рис белый отварной"/>
+            <column name="category" value="GRAIN"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="130.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.69"/>
+            <column name="fats_per_100g" valueNumeric="0.28"/>
+            <column name="carbs_per_100g" valueNumeric="28.17"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000202"/>
+            <column name="name" value="Рис бурый отварной"/>
+            <column name="category" value="GRAIN"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="123.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.74"/>
+            <column name="fats_per_100g" valueNumeric="0.97"/>
+            <column name="carbs_per_100g" valueNumeric="25.58"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000203"/>
+            <column name="name" value="Макароны отварные"/>
+            <column name="category" value="GRAIN"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="158.00"/>
+            <column name="proteins_per_100g" valueNumeric="5.80"/>
+            <column name="fats_per_100g" valueNumeric="0.93"/>
+            <column name="carbs_per_100g" valueNumeric="30.86"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000204"/>
+            <column name="name" value="Омлет из яиц"/>
+            <column name="category" value="POULTRY"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="154.00"/>
+            <column name="proteins_per_100g" valueNumeric="10.57"/>
+            <column name="fats_per_100g" valueNumeric="11.66"/>
+            <column name="carbs_per_100g" valueNumeric="0.64"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000205"/>
+            <column name="name" value="Свинина тушёная"/>
+            <column name="category" value="MEAT"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="199.00"/>
+            <column name="proteins_per_100g" valueNumeric="26.48"/>
+            <column name="fats_per_100g" valueNumeric="10.32"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000206"/>
+            <column name="name" value="Колбаса варёная"/>
+            <column name="category" value="MEAT"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="308.00"/>
+            <column name="proteins_per_100g" valueNumeric="15.20"/>
+            <column name="fats_per_100g" valueNumeric="24.59"/>
+            <column name="carbs_per_100g" valueNumeric="5.49"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000207"/>
+            <column name="name" value="Сельдь маринованная"/>
+            <column name="category" value="FISH"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="262.00"/>
+            <column name="proteins_per_100g" valueNumeric="14.19"/>
+            <column name="fats_per_100g" valueNumeric="18.00"/>
+            <column name="carbs_per_100g" valueNumeric="9.64"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000208"/>
+            <column name="name" value="Горбуша консервированная"/>
+            <column name="category" value="FISH"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="136.00"/>
+            <column name="proteins_per_100g" valueNumeric="24.62"/>
+            <column name="fats_per_100g" valueNumeric="4.21"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000209"/>
+            <column name="name" value="Крабовые палочки"/>
+            <column name="category" value="FISH"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="95.00"/>
+            <column name="proteins_per_100g" valueNumeric="7.62"/>
+            <column name="fats_per_100g" valueNumeric="0.46"/>
+            <column name="carbs_per_100g" valueNumeric="15.00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000210"/>
+            <column name="name" value="Шампиньоны отварные"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="28.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.17"/>
+            <column name="fats_per_100g" valueNumeric="0.47"/>
+            <column name="carbs_per_100g" valueNumeric="5.29"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="name" value="Морковь отварная"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="35.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.76"/>
+            <column name="fats_per_100g" valueNumeric="0.18"/>
+            <column name="carbs_per_100g" valueNumeric="8.22"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000212"/>
+            <column name="name" value="Капуста белокочанная отварная"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="23.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.27"/>
+            <column name="fats_per_100g" valueNumeric="0.06"/>
+            <column name="carbs_per_100g" valueNumeric="5.51"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="name" value="Лук репчатый отварной"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="44.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.19"/>
+            <column name="carbs_per_100g" valueNumeric="10.15"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000214"/>
+            <column name="name" value="Томаты тушёные"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="79.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.96"/>
+            <column name="fats_per_100g" valueNumeric="2.68"/>
+            <column name="carbs_per_100g" valueNumeric="13.05"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000215"/>
+            <column name="name" value="Томатная паста"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="82.00"/>
+            <column name="proteins_per_100g" valueNumeric="4.32"/>
+            <column name="fats_per_100g" valueNumeric="0.47"/>
+            <column name="carbs_per_100g" valueNumeric="18.91"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000216"/>
+            <column name="name" value="Огурцы солёные"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="11.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.33"/>
+            <column name="fats_per_100g" valueNumeric="0.20"/>
+            <column name="carbs_per_100g" valueNumeric="2.26"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000217"/>
+            <column name="name" value="Горошек зелёный консервированный"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="69.00"/>
+            <column name="proteins_per_100g" valueNumeric="4.42"/>
+            <column name="fats_per_100g" valueNumeric="0.35"/>
+            <column name="carbs_per_100g" valueNumeric="12.58"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000218"/>
+            <column name="name" value="Кукуруза консервированная"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="67.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.29"/>
+            <column name="fats_per_100g" valueNumeric="1.22"/>
+            <column name="carbs_per_100g" valueNumeric="14.34"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000219"/>
+            <column name="name" value="Салат листовой свежий"/>
+            <column name="category" value="VEGETABLE"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="15.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.36"/>
+            <column name="fats_per_100g" valueNumeric="0.15"/>
+            <column name="carbs_per_100g" valueNumeric="2.87"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000220"/>
+            <column name="name" value="Творог зернёный 2%"/>
+            <column name="category" value="DAIRY"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="81.00"/>
+            <column name="proteins_per_100g" valueNumeric="10.45"/>
+            <column name="fats_per_100g" valueNumeric="2.27"/>
+            <column name="carbs_per_100g" valueNumeric="4.76"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000221"/>
+            <column name="name" value="Йогурт натуральный 3,2%"/>
+            <column name="category" value="DAIRY"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="61.00"/>
+            <column name="proteins_per_100g" valueNumeric="3.47"/>
+            <column name="fats_per_100g" valueNumeric="3.25"/>
+            <column name="carbs_per_100g" valueNumeric="4.66"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000222"/>
+            <column name="name" value="Сыр Гауда"/>
+            <column name="category" value="DAIRY"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="356.00"/>
+            <column name="proteins_per_100g" valueNumeric="24.94"/>
+            <column name="fats_per_100g" valueNumeric="27.44"/>
+            <column name="carbs_per_100g" valueNumeric="2.22"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000223"/>
+            <column name="name" value="Майонез"/>
+            <column name="category" value="OILS_FATS"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="680.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.96"/>
+            <column name="fats_per_100g" valueNumeric="74.85"/>
+            <column name="carbs_per_100g" valueNumeric="0.57"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000224"/>
+            <column name="name" value="Хлеб ржаной"/>
+            <column name="category" value="GRAIN"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="259.00"/>
+            <column name="proteins_per_100g" valueNumeric="8.50"/>
+            <column name="fats_per_100g" valueNumeric="3.30"/>
+            <column name="carbs_per_100g" valueNumeric="48.30"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000225"/>
+            <column name="name" value="Хлеб пшеничный белый"/>
+            <column name="category" value="GRAIN"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="266.00"/>
+            <column name="proteins_per_100g" valueNumeric="8.85"/>
+            <column name="fats_per_100g" valueNumeric="3.33"/>
+            <column name="carbs_per_100g" valueNumeric="49.42"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000226"/>
+            <column name="name" value="Яблочное пюре без сахара"/>
+            <column name="category" value="FRUIT"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="42.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.17"/>
+            <column name="fats_per_100g" valueNumeric="0.10"/>
+            <column name="carbs_per_100g" valueNumeric="11.27"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000227"/>
+            <column name="name" value="Яблоко печёное с сахаром"/>
+            <column name="category" value="FRUIT"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="113.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.32"/>
+            <column name="fats_per_100g" valueNumeric="3.08"/>
+            <column name="carbs_per_100g" valueNumeric="22.70"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000228"/>
+            <column name="name" value="Чернослив тушёный"/>
+            <column name="category" value="FRUIT"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="113.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.23"/>
+            <column name="fats_per_100g" valueNumeric="0.24"/>
+            <column name="carbs_per_100g" valueNumeric="29.70"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000229"/>
+            <column name="name" value="Мёд"/>
+            <column name="category" value="OTHER"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="304.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.30"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="82.40"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="name" value="Соль поваренная"/>
+            <column name="category" value="OTHER"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000231"/>
+            <column name="name" value="Вода питьевая"/>
+            <column name="category" value="OTHER"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="0.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.00"/>
+            <column name="fats_per_100g" valueNumeric="0.00"/>
+            <column name="carbs_per_100g" valueNumeric="0.00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000232"/>
+            <column name="name" value="Бульон говяжий домашний"/>
+            <column name="category" value="MEAT"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="13.00"/>
+            <column name="proteins_per_100g" valueNumeric="1.97"/>
+            <column name="fats_per_100g" valueNumeric="0.09"/>
+            <column name="carbs_per_100g" valueNumeric="1.20"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000233"/>
+            <column name="name" value="Бульон куриный домашний"/>
+            <column name="category" value="POULTRY"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="36.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.52"/>
+            <column name="fats_per_100g" valueNumeric="1.20"/>
+            <column name="carbs_per_100g" valueNumeric="3.53"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000234"/>
+            <column name="name" value="Шашлык из свинины с овощами"/>
+            <column name="category" value="MEAT"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="124.00"/>
+            <column name="proteins_per_100g" valueNumeric="13.90"/>
+            <column name="fats_per_100g" valueNumeric="5.17"/>
+            <column name="carbs_per_100g" valueNumeric="5.06"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000235"/>
+            <column name="name" value="Сухарики пшеничные"/>
+            <column name="category" value="GRAIN"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="465.00"/>
+            <column name="proteins_per_100g" valueNumeric="10.80"/>
+            <column name="fats_per_100g" valueNumeric="18.30"/>
+            <column name="carbs_per_100g" valueNumeric="63.50"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000236"/>
+            <column name="name" value="Соус «Цезарь»"/>
+            <column name="category" value="OTHER"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="542.00"/>
+            <column name="proteins_per_100g" valueNumeric="2.17"/>
+            <column name="fats_per_100g" valueNumeric="57.80"/>
+            <column name="carbs_per_100g" valueNumeric="3.30"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000237"/>
+            <column name="name" value="Пельмени отварные"/>
+            <column name="category" value="MEAT"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="220.00"/>
+            <column name="proteins_per_100g" valueNumeric="10.00"/>
+            <column name="fats_per_100g" valueNumeric="10.00"/>
+            <column name="carbs_per_100g" valueNumeric="22.50"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000238"/>
+            <column name="name" value="Сырники творожные"/>
+            <column name="category" value="DAIRY"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="220.00"/>
+            <column name="proteins_per_100g" valueNumeric="15.00"/>
+            <column name="fats_per_100g" valueNumeric="9.00"/>
+            <column name="carbs_per_100g" valueNumeric="19.80"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000239"/>
+            <column name="name" value="Блинчики без начинки"/>
+            <column name="category" value="GRAIN"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="200.00"/>
+            <column name="proteins_per_100g" valueNumeric="6.50"/>
+            <column name="fats_per_100g" valueNumeric="7.00"/>
+            <column name="carbs_per_100g" valueNumeric="27.50"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000240"/>
+            <column name="name" value="Вареники с картофелем"/>
+            <column name="category" value="GRAIN"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="170.00"/>
+            <column name="proteins_per_100g" valueNumeric="5.00"/>
+            <column name="fats_per_100g" valueNumeric="4.00"/>
+            <column name="carbs_per_100g" valueNumeric="28.50"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000241"/>
+            <column name="name" value="Соус ткемали"/>
+            <column name="category" value="OTHER"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="70.00"/>
+            <column name="proteins_per_100g" valueNumeric="0.80"/>
+            <column name="fats_per_100g" valueNumeric="0.40"/>
+            <column name="carbs_per_100g" valueNumeric="15.50"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="products">
+            <column name="id" value="20000000-0000-0000-0000-000000000242"/>
+            <column name="name" value="Хмели-сунели"/>
+            <column name="category" value="OTHER"/>
+            <column name="description" value="Общая карточка со средними значениями для продуктов этого вида. Для своей марки создайте карточку по этикетке."/>
+            <column name="calories_per_100g" valueNumeric="250.00"/>
+            <column name="proteins_per_100g" valueNumeric="11.00"/>
+            <column name="fats_per_100g" valueNumeric="6.00"/>
+            <column name="carbs_per_100g" valueNumeric="38.00"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="005-general-prices" author="nutritionist">
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000201000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000201"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="44.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000201000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000201"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="38.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000202000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000202"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="66.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000202000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000202"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="57.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000203000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000203"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="44.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000203000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000203"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="38.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000204000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000204"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="286.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000204000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000204"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="247.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000205000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000205"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="715.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000205000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000205"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="617.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000206000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000206"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="660.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000206000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000206"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="570.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000207000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000207"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="495.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000207000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000207"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="427.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000208000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000208"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="770.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000208000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000208"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="665.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000209000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000209"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="418.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000209000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000209"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="361.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000210000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000210"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="363.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000210000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000210"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="313.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000211000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="66.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000211000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000211"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="57.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000212000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000212"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="49.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000212000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000212"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="42.75"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000213000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="60.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000213000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000213"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="52.25"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000214000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000214"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="242.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000214000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000214"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="209.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000215000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000215"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="286.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000215000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000215"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="247.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000216000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000216"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="242.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000216000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000216"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="209.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000217000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000217"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="220.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000217000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000217"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="190.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000218000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000218"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="242.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000218000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000218"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="209.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000219000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000219"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="462.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000219000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000219"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="399.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000220000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000220"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="550.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000220000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000220"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="475.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000221000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000221"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="242.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000221000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000221"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="209.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000222000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000222"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="990.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000222000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000222"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="855.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000223000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000223"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="330.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000223000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000223"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="285.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000224000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000224"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="121.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000224000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000224"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="104.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000225000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000225"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="132.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000225000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000225"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="114.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000226000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000226"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="330.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000226000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000226"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="285.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000227000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000227"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="242.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000227000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000227"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="209.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000228000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000228"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="330.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000228000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000228"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="285.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000229000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000229"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="605.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000229000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000229"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="522.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000230000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="33.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000230000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000230"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="28.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000231000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000231"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="22.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000231000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000231"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="19.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000232000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000232"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="99.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000232000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000232"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="85.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000233000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000233"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="77.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000233000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000233"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="66.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000234000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000234"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="715.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000234000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000234"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="617.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000235000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000235"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="550.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000235000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000235"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="475.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000236000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000236"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="495.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000236000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000236"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="427.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000237000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000237"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="385.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000237000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000237"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="332.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000238000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000238"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="495.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000238000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000238"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="427.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000239000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000239"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="275.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000239000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000239"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="237.50"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000240000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000240"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="242.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000240000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000240"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="209.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000241000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000241"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="440.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000241000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000241"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="380.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000242000001"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000242"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000001"/>
+            <column name="price" valueNumeric="1320.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+        <insert tableName="regional_prices">
+            <column name="id" value="30000000-0000-0000-0000-000242000005"/>
+            <column name="product_id" value="20000000-0000-0000-0000-000000000242"/>
+            <column name="region_id" value="10000000-0000-0000-0000-000000000005"/>
+            <column name="price" valueNumeric="1140.00"/>
+            <column name="currency" value="RUB"/>
+            <column name="unit" value="KG"/>
+            <column name="updated_at" valueDate="2026-12-04T00:00:00"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>
