@@ -71,7 +71,7 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
 
     @Test
     fun `general cards cover everyday food, carry no invented barcodes and are priced in both regions`() {
-        val general = (201..242).map { requireNotNull(seeded(it)) { "General card $it" } }
+        val general = (201..295).map { requireNotNull(seeded(it)) { "General card $it" } }
         assertEquals("Пельмени отварные", general.first { it.name.startsWith("Пельмени") }.name)
         general.forEach { card ->
             assertTrue(card.description.orEmpty().startsWith("Общая карточка"), card.name)
@@ -80,6 +80,13 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
         }
         assertEquals(null, seeded(1)?.barcode)
         assertEquals(null, seeded(112)?.barcode)
+    }
+
+    @Test
+    fun `ready food counted by piece keeps its piece weight`() {
+        assertEquals(BigDecimal("50.00"), seeded(261)?.pieceWeightGrams)
+        assertEquals(BigDecimal("30.00"), seeded(282)?.pieceWeightGrams)
+        assertEquals(null, seeded(273)?.pieceWeightGrams)
     }
 
     private fun seeded(number: Int) =
