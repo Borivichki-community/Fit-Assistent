@@ -42,6 +42,7 @@ data class ProductItemProto(
     val likesCount: Int = 0,
     val copiesCount: Int = 0,
     val originProductId: String = "",
+    val pieceWeightGrams: Double? = null,
 )
 
 data class SearchProductsRequest(
@@ -113,6 +114,7 @@ data class CreateProductRequest(
     val tags: List<String> = emptyList(),
     val productId: String = "",
     val originProductId: String = "",
+    val pieceWeightGrams: Double? = null,
 )
 
 data class CreateProductResponse(
@@ -137,6 +139,7 @@ data class UpdateProductRequest(
     val regionId: String = "",
     /** null оставляет отметки продукта без изменений. */
     val tagSelection: List<String>? = null,
+    val pieceWeightGrams: Double? = null,
 )
 
 data class UpdateProductResponse(

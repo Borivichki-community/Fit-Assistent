@@ -65,7 +65,6 @@ dependencies {
     implementation(libs.koin.androidx.compose)
     implementation(libs.kotlinx.datetime)
     implementation(libs.appauth)
-    implementation(libs.androidx.security.crypto)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
@@ -134,6 +133,10 @@ android {
         }
         release {
             buildConfigField("String", "DEV_BACKEND_HOST", "\"api.fit-assistent.ru\"")
+            // Ссылки на карточки в выпуске — обычные https-адреса сайта.
+            val releaseLinkDomain = cardLinkDomain.ifBlank { "fit-assistent.ru" }
+            buildConfigField("String", "CARD_LINK_DOMAIN", "\"${releaseLinkDomain}\"")
+            manifestPlaceholders["cardLinkHost"] = releaseLinkDomain
             isMinifyEnabled = false
             // Без ключа релизный APK остаётся неподписанным: установить или опубликовать его нельзя.
             signingConfig = signingConfigs.findByName("release")

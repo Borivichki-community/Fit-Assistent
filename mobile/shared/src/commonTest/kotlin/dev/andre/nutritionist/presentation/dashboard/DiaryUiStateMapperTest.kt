@@ -76,7 +76,6 @@ class DiaryUiStateMapperTest {
             compactMacrosLabel = "Б: 4,93г • Ж: 1,25г • У: 13,8г",
             costLabel = "95 ₽",
             dailyBalanceShareLabel = "4% от суточной нормы",
-            durationLabel = "1 мин",
             syncStatus = SyncStatus.SYNCED,
             syncStatusLabel = "Синхронизировано",
             timeLabel = "12:00",

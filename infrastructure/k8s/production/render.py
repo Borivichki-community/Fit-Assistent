@@ -1,6 +1,7 @@
 """Render the k3s deployment from the shared Kubernetes and Compose manifests."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -167,14 +168,30 @@ def infrastructure():
                     SCHEMA_REGISTRY_HEAP_OPTS="-Xms96m -Xmx300m",
                     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60.0")
     yield from workload("schema-registry", registry["image"], 8081, settings, "256Mi", "560Mi")
-    yield resource("ConfigMap", "privacy-page", data={
-        "index.html": (Path(__file__).parent / "index.html").read_text(encoding="utf-8"),
-    })
+    yield from website()
+
+
+def website():
+    """Информационный сайт: политика, удаление аккаунта и страницы ссылок на карточки."""
+    here = Path(__file__).parent
+    pages = {name: (here / name).read_text(encoding="utf-8") for name in ("index.html", "card.html")}
+    # Отпечаток ключа подписи известен только после его создания, поэтому файла может не быть.
+    if (here / "assetlinks.json").exists():
+        pages["assetlinks.json"] = (here / "assetlinks.json").read_text(encoding="utf-8")
+    settings = (here / "site.conf").read_text(encoding="utf-8")
+    yield resource("ConfigMap", "privacy-page", data=pages)
+    yield resource("ConfigMap", "privacy-page-nginx", data={"default.conf": settings})
     site = list(workload("privacy-page", "nginx:alpine", 80, {}, "16Mi", "48Mi"))
-    pod = site[1]["spec"]["template"]["spec"]
-    pod["volumes"] = [{"name": "page", "configMap": {"name": "privacy-page"}}]
+    template = site[1]["spec"]["template"]
+    # Nginx читает настройки только при запуске: их изменение перезапускает под.
+    template["metadata"]["annotations"] = {
+        "fitassistant/site-conf": hashlib.sha256(settings.encode()).hexdigest()[:16]}
+    pod = template["spec"]
+    pod["volumes"] = [{"name": "page", "configMap": {"name": "privacy-page"}},
+                      {"name": "settings", "configMap": {"name": "privacy-page-nginx"}}]
     pod["containers"][0]["volumeMounts"] = [
-        {"name": "page", "mountPath": "/usr/share/nginx/html", "readOnly": True}]
+        {"name": "page", "mountPath": "/usr/share/nginx/html", "readOnly": True},
+        {"name": "settings", "mountPath": "/etc/nginx/conf.d", "readOnly": True}]
     yield from site
 
 

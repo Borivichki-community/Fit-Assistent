@@ -23,4 +23,6 @@ data class Product(
     val imageId: ImageId? = null,
     /** Карточка, копией которой является эта; null у самостоятельной. */
     val originId: ProductId? = null,
+    /** Вес одной штуки (яйца, ломтика, упаковки); null у того, что считают только граммами. */
+    val pieceWeightGrams: Double? = null,
 )

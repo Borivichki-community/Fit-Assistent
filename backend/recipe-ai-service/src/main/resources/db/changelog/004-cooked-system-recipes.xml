@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Системные рецепты считаются по готовым продуктам: вес ингредиента пересчитан на готовый. -->
+
+    <changeSet id="004-cooked-system-ingredients" author="nutritionist">
+        <sql>
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Гречка отварная', weight_grams = 510.00, calories_per_100g = 92.00, proteins_per_100g = 3.38, fats_per_100g = 0.62, carbs_per_100g = 19.94 WHERE id = '10000000-0001-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Куриная грудка отварная', weight_grams = 162.00, calories_per_100g = 151.00, proteins_per_100g = 28.98, fats_per_100g = 3.03, carbs_per_100g = 0.00 WHERE id = '10000000-0001-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Овсяная каша на воде', weight_grams = 397.00, calories_per_100g = 71.00, proteins_per_100g = 2.54, fats_per_100g = 1.52, carbs_per_100g = 12.00 WHERE id = '10000000-0002-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Яйцо куриное С0 вареное', weight_grams = 60.00, calories_per_100g = 155.00, proteins_per_100g = 12.58, fats_per_100g = 10.61, carbs_per_100g = 1.12 WHERE id = '10000000-0003-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Яйцо куриное С0 вареное', weight_grams = 120.00, calories_per_100g = 155.00, proteins_per_100g = 12.58, fats_per_100g = 10.61, carbs_per_100g = 1.12 WHERE id = '10000000-0004-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Рис длиннозерный пропаренный отварной', weight_grams = 342.00, calories_per_100g = 123.00, proteins_per_100g = 2.91, fats_per_100g = 0.37, carbs_per_100g = 26.05 WHERE id = '10000000-0005-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Куриная грудка отварная', weight_grams = 146.00, calories_per_100g = 151.00, proteins_per_100g = 28.98, fats_per_100g = 3.03, carbs_per_100g = 0.00 WHERE id = '10000000-0005-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Минтай отварной', weight_grams = 150.00, calories_per_100g = 111.00, proteins_per_100g = 23.48, fats_per_100g = 1.18, carbs_per_100g = 0.00 WHERE id = '10000000-0006-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Брокколи отварная', weight_grams = 150.00, calories_per_100g = 35.00, proteins_per_100g = 2.38, fats_per_100g = 0.41, carbs_per_100g = 7.18 WHERE id = '10000000-0006-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Картофель отварной', weight_grams = 180.00, calories_per_100g = 86.00, proteins_per_100g = 1.71, fats_per_100g = 0.10, carbs_per_100g = 20.00 WHERE id = '10000000-0006-0000-0000-000000000003';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Макароны перья отварные', weight_grams = 266.00, calories_per_100g = 158.00, proteins_per_100g = 5.80, fats_per_100g = 0.93, carbs_per_100g = 30.86 WHERE id = '10000000-0007-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Говядина (оковалок) отварная', weight_grams = 98.00, calories_per_100g = 216.00, proteins_per_100g = 33.00, fats_per_100g = 8.20, carbs_per_100g = 0.00 WHERE id = '10000000-0007-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Яйцо куриное С0 вареное', weight_grams = 60.00, calories_per_100g = 155.00, proteins_per_100g = 12.58, fats_per_100g = 10.61, carbs_per_100g = 1.12 WHERE id = '10000000-0008-0000-0000-000000000003';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Яйцо куриное С0 вареное', weight_grams = 60.00, calories_per_100g = 155.00, proteins_per_100g = 12.58, fats_per_100g = 10.61, carbs_per_100g = 1.12 WHERE id = '10000000-0009-0000-0000-000000000003';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Манная каша на воде', weight_grams = 124.00, calories_per_100g = 53.00, proteins_per_100g = 1.82, fats_per_100g = 0.34, carbs_per_100g = 10.92 WHERE id = '10000000-0009-0000-0000-000000000004';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Грудка индейки отварная', weight_grams = 150.00, calories_per_100g = 135.00, proteins_per_100g = 30.10, fats_per_100g = 0.74, carbs_per_100g = 0.00 WHERE id = '10000000-0010-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Кабачок отварной', weight_grams = 200.00, calories_per_100g = 15.00, proteins_per_100g = 1.14, fats_per_100g = 0.36, carbs_per_100g = 2.69 WHERE id = '10000000-0010-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Говядина (оковалок) отварная', weight_grams = 92.00, calories_per_100g = 216.00, proteins_per_100g = 33.00, fats_per_100g = 8.20, carbs_per_100g = 0.00 WHERE id = '10000000-0011-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Свекла отварная', weight_grams = 100.00, calories_per_100g = 44.00, proteins_per_100g = 1.68, fats_per_100g = 0.18, carbs_per_100g = 9.96 WHERE id = '10000000-0011-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Картофель отварной', weight_grams = 100.00, calories_per_100g = 86.00, proteins_per_100g = 1.71, fats_per_100g = 0.10, carbs_per_100g = 20.00 WHERE id = '10000000-0011-0000-0000-000000000004';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Фасоль красная отварная', weight_grams = 115.00, calories_per_100g = 127.00, proteins_per_100g = 8.67, fats_per_100g = 0.50, carbs_per_100g = 22.80 WHERE id = '10000000-0011-0000-0000-000000000005';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Куриная грудка отварная', weight_grams = 122.00, calories_per_100g = 151.00, proteins_per_100g = 28.98, fats_per_100g = 3.03, carbs_per_100g = 0.00 WHERE id = '10000000-0012-0000-0000-000000000001';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Спагетти отварные', weight_grams = 111.00, calories_per_100g = 158.00, proteins_per_100g = 5.80, fats_per_100g = 0.93, carbs_per_100g = 30.86 WHERE id = '10000000-0012-0000-0000-000000000002';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Яйцо куриное С0 вареное', weight_grams = 60.00, calories_per_100g = 155.00, proteins_per_100g = 12.58, fats_per_100g = 10.61, carbs_per_100g = 1.12 WHERE id = '10000000-0012-0000-0000-000000000004';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Яйцо куриное С0 вареное', weight_grams = 60.00, calories_per_100g = 155.00, proteins_per_100g = 12.58, fats_per_100g = 10.61, carbs_per_100g = 1.12 WHERE id = '10000000-0013-0000-0000-000000000003';
+            UPDATE recipe_ingredients SET product_name_snapshot = 'Чечевица красная отварная', weight_grams = 329.00, calories_per_100g = 116.00, proteins_per_100g = 9.02, fats_per_100g = 0.38, carbs_per_100g = 20.13 WHERE id = '10000000-0014-0000-0000-000000000001';
+        </sql>
+    </changeSet>
+
+    <changeSet id="004-cooked-system-recipes" author="nutritionist">
+        <sql>
+            UPDATE recipes SET total_weight_g = 687.00, calories_per_100g = 120.24, proteins_per_100g = 9.36, fats_per_100g = 2.98, carbs_per_100g = 14.82, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000001';
+            UPDATE recipes SET total_weight_g = 697.00, calories_per_100g = 62.10, proteins_per_100g = 2.31, fats_per_100g = 1.64, carbs_per_100g = 9.59, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000002';
+            UPDATE recipes SET total_weight_g = 380.00, calories_per_100g = 147.08, proteins_per_100g = 13.60, fats_per_100g = 6.63, carbs_per_100g = 7.91, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000003';
+            UPDATE recipes SET total_weight_g = 290.00, calories_per_100g = 118.07, proteins_per_100g = 8.47, fats_per_100g = 8.07, carbs_per_100g = 2.46, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000004';
+            UPDATE recipes SET total_weight_g = 608.00, calories_per_100g = 127.06, proteins_per_100g = 8.84, fats_per_100g = 2.61, carbs_per_100g = 16.01, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000005';
+            UPDATE recipes SET total_weight_g = 490.00, calories_per_100g = 94.61, proteins_per_100g = 8.54, fats_per_100g = 2.56, carbs_per_100g = 9.54, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000006';
+            UPDATE recipes SET total_weight_g = 504.00, calories_per_100g = 132.61, proteins_per_100g = 9.81, fats_per_100g = 2.14, carbs_per_100g = 17.67, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000007';
+            UPDATE recipes SET total_weight_g = 390.00, calories_per_100g = 49.46, proteins_per_100g = 2.87, fats_per_100g = 2.90, carbs_per_100g = 2.90, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000008';
+            UPDATE recipes SET total_weight_g = 604.00, calories_per_100g = 105.25, proteins_per_100g = 9.87, fats_per_100g = 3.65, carbs_per_100g = 8.17, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000009';
+            UPDATE recipes SET total_weight_g = 430.00, calories_per_100g = 80.65, proteins_per_100g = 11.24, fats_per_100g = 2.76, carbs_per_100g = 2.37, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000010';
+            UPDATE recipes SET total_weight_g = 527.00, calories_per_100g = 96.24, proteins_per_100g = 8.71, fats_per_100g = 1.62, carbs_per_100g = 11.73, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000011';
+            UPDATE recipes SET total_weight_g = 343.00, calories_per_100g = 137.06, proteins_per_100g = 14.57, fats_per_100g = 3.25, carbs_per_100g = 11.19, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000012';
+            UPDATE recipes SET total_weight_g = 190.00, calories_per_100g = 179.89, proteins_per_100g = 7.55, fats_per_100g = 9.87, carbs_per_100g = 14.28, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000013';
+            UPDATE recipes SET total_weight_g = 519.00, calories_per_100g = 98.85, proteins_per_100g = 6.13, fats_per_100g = 2.22, carbs_per_100g = 14.29, version = version + 1, updated_at = NOW() WHERE id = '10000000-0000-0000-0000-000000000014';
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

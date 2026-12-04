@@ -1,6 +1,6 @@
 # infrastructure/k8s/gateway/07-client-traffic-policy.yaml
 # Идентичность пользователя сервисы получают только от шлюза. Эти заголовки, присланные клиентом,
-# удаляются до проверки JWT; x-user-id и x-user-roles шлюз затем заполняет из проверенного токена.
+# удаляются до проверки JWT; затем шлюз заполняет их из проверенного токена.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
@@ -19,4 +19,6 @@ spec:
       remove:
         - x-user-id
         - x-user-roles
+        - x-user-email
+        - x-user-name
         - x-dev-bypass

@@ -34,7 +34,7 @@ import dev.andre.nutritionist.android.auth.KeycloakSessionTerminator
 import dev.andre.nutritionist.android.auth.AuthUiStateMapper
 import dev.andre.nutritionist.android.auth.AuthUpdate
 import dev.andre.nutritionist.android.auth.AuthViewModel
-import dev.andre.nutritionist.android.auth.EncryptedPrefsAuthStorage
+import dev.andre.nutritionist.android.auth.KeystoreAuthStorage
 import dev.andre.nutritionist.android.auth.PendingAuthorization
 import dev.andre.nutritionist.android.auth.AppAuthConnectionBuilder
 import dev.andre.nutritionist.android.auth.TokenExchanger
@@ -75,7 +75,7 @@ val authModule = module {
             .build()
         AuthorizationService(get(), appAuthConfig)
     }
-    single<AuthStorage> { EncryptedPrefsAuthStorage(context = get(), dispatchers = get()) }
+    single<AuthStorage> { KeystoreAuthStorage(context = get<android.content.Context>(), dispatchers = get()) }
     single { PendingAuthorization(get()) }
     single<TokenExchanger> { AppAuthTokenExchanger(authService = get()) }
     single<AuthIntentProvider> {

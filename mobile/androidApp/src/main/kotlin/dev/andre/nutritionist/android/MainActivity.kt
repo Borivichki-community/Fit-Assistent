@@ -42,6 +42,8 @@ import dev.andre.nutritionist.android.links.PendingCardLinks
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.auth.AuthViewModel
+import dev.andre.nutritionist.android.diagnostics.AppTelemetry
+import dev.andre.nutritionist.android.ui.components.TelemetryChoiceDialog
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.navigation.AppNavHost
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
@@ -130,6 +132,10 @@ class MainActivity : ComponentActivity() {
                         )
                         if (settings.showsFestiveDecor()) SnowfallOverlay(festive)
                     }
+
+                    if (AppTelemetry.isConfigured && !settings.telemetryAsked) {
+                        TelemetryChoiceDialog(onChosen = ::chooseTelemetry)
+                    }
                 }
             }
         }
@@ -140,6 +146,12 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         handleAuthRedirect(intent)
         handleNotificationRequest(intent)
+    }
+
+    private fun chooseTelemetry(isAllowed: Boolean) {
+        lifecycleScope.launch {
+            settingsRepository.update { it.copy(telemetryEnabled = isAllowed, telemetryAsked = true) }
+        }
     }
 
     /**

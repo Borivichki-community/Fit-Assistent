@@ -64,6 +64,8 @@ class ProductEntity(
     var shelfLife: String? = null, // mutable by design: JPA managed entity
     @Column(name = "storage_conditions", length = 255)
     var storageConditions: String? = null, // mutable by design: JPA managed entity
+    @Column(name = "piece_weight_grams", precision = 7, scale = 2)
+    var pieceWeightGrams: BigDecimal? = null, // mutable by design: JPA managed entity
     @Column(name = "is_verified", nullable = false)
     var isVerified: Boolean = false, // mutable by design: JPA managed entity
     @Column(name = "created_at", nullable = false)

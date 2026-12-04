@@ -34,17 +34,17 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
         // Verify staple nutrition products exist
         val buckwheat = productRepository.findByBarcode("4607001000011")
         assertNotNull(buckwheat, "Buckwheat must be seeded")
-        assertEquals("Гречневая крупа ядрица", buckwheat?.name)
+        assertEquals("Гречка отварная", buckwheat?.name)
         assertEquals("GRAIN", buckwheat?.category)
-        assertEquals(BigDecimal("313.00"), buckwheat?.caloriesPer100g)
-        assertEquals(BigDecimal("12.60"), buckwheat?.proteinsPer100g)
+        assertEquals(BigDecimal("92.00"), buckwheat?.caloriesPer100g)
+        assertEquals(BigDecimal("3.38"), buckwheat?.proteinsPer100g)
 
         val chicken = productRepository.findByBarcode("4607001000578")
         assertNotNull(chicken, "Chicken breast must be seeded")
-        assertEquals("Куриное филе грудки охл", chicken?.name)
+        assertEquals("Куриная грудка отварная", chicken?.name)
         assertEquals("POULTRY", chicken?.category)
-        assertEquals(BigDecimal("113.00"), chicken?.caloriesPer100g)
-        assertEquals(BigDecimal("23.60"), chicken?.proteinsPer100g)
+        assertEquals(BigDecimal("151.00"), chicken?.caloriesPer100g)
+        assertEquals(BigDecimal("28.98"), chicken?.proteinsPer100g)
 
         val cottageCheese = productRepository.findByBarcode("4607001000318")
         assertNotNull(cottageCheese, "Cottage cheese 5% must be seeded")
@@ -55,9 +55,9 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
 
         val salmon = productRepository.findByBarcode("4607001000707")
         assertNotNull(salmon, "Salmon must be seeded")
-        assertEquals("Лосось атлантический филе", salmon?.name)
+        assertEquals("Лосось приготовленный", salmon?.name)
         assertEquals("FISH", salmon?.category)
-        assertEquals(BigDecimal("208.00"), salmon?.caloriesPer100g)
+        assertEquals(BigDecimal("206.00"), salmon?.caloriesPer100g)
 
         val oliveOil = productRepository.findByBarcode("4607001001049")
         assertNotNull(oliveOil, "Olive oil must be seeded")
@@ -112,10 +112,10 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
         assertEquals(buckwheatId, item.productId)
         assertEquals(6, item.regionCount)
         assertEquals("RUB", item.currency)
-        // Expected avg price: (104.50 + 99.75 + 95.00 + 93.10 + 90.25 + 92.15) / 6 = 95.79
+        // Килограмм готовой гречки выходит из 1/3.40 кг крупы: средняя сухая 95.79 даёт 28.17.
         assertTrue(
-            item.averagePrice in BigDecimal("95.50")..BigDecimal("96.00"),
-            "Expected avg price ~95.79, but got ${item.averagePrice}",
+            item.averagePrice in BigDecimal("28.00")..BigDecimal("28.40"),
+            "Expected avg price ~28.17, but got ${item.averagePrice}",
         )
     }
 
@@ -131,7 +131,20 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
         assertEquals(buckwheatId, item.productId)
         assertEquals(1, item.regionCount)
         assertEquals("RUB", item.currency)
-        assertEquals(BigDecimal("104.50"), item.averagePrice)
+        assertEquals(BigDecimal("30.74"), item.averagePrice)
+    }
+
+    @Test
+    fun `eggs are counted by piece and priced per kilogram instead of per ten`() {
+        val eggs = requireNotNull(productRepository.findByBarcode("4607001000653"))
+        assertEquals("Яйцо куриное С0 вареное", eggs.name)
+        assertEquals(BigDecimal("60.00"), eggs.pieceWeightGrams)
+
+        val moscowId = UUID.fromString("10000000-0000-0000-0000-000000000001")
+        val price = requireNotNull(regionalPriceRepository.findByProductIdAndRegionId(eggs.id, moscowId))
+        assertEquals("KG", price.unit)
+        // 143 рубля за десяток по 600 г съедобной части.
+        assertEquals(0, price.price.compareTo(BigDecimal("238.33")), "got ${price.price}")
     }
 
     @Test
@@ -151,13 +164,13 @@ class CatalogSeedDataIntegrationTest : AbstractPostgresIntegrationTest() {
         assertEquals(6, regionalPrices.size)
         regionalPrices.forEach { price ->
             assertEquals("RUB", price.currency)
-            assertEquals("UNIT", price.unit)
-            assertEquals(0, price.price.compareTo(BigDecimal("95.00")), "Expected 95.00 but got ${price.price}")
+            assertEquals("KG", price.unit)
+            assertEquals(0, price.price.compareTo(BigDecimal("730.77")), "Expected 730.77 but got ${price.price}")
         }
 
         val prices = catalogService.getAveragePrices(listOf(epicaId), regionId = moscowId)
         assertEquals(1, prices.size)
         assertEquals("RUB", prices[0].currency)
-        assertEquals(BigDecimal("95.00"), prices[0].averagePrice)
+        assertEquals(BigDecimal("730.77"), prices[0].averagePrice)
     }
 }

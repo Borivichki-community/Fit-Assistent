@@ -33,6 +33,8 @@ data class AppSettings(
     val festiveEffectsEnabled: Boolean = true,
     /** Анонимная статистика и отчёты о сбоях в Firebase: имена экранов и вызовов, без содержимого записей. */
     val telemetryEnabled: Boolean = true,
+    /** Человек уже решил, отправлять ли статистику; до этого ничего не уходит. */
+    val telemetryAsked: Boolean = false,
 )
 
 /** [isPending] — изменение ещё не отправлено на сервер. */

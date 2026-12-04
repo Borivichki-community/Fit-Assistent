@@ -55,7 +55,21 @@ sudo nginx -t && sudo systemctl reload nginx
 `bash admin.sh` на узле k3s: `status`, `reports`, `trusted`, `backup`, `backups`, `restore`, `keycloak …` (kcadm).
 
 Копии PostgreSQL: ежедневно в 02:15 UTC, семь штук в `/var/backups/fitassistant/postgres`. Они на том же диске:
-потерю сервера не переживут, нужна выгрузка в другое место.
+потерю сервера не переживут. Свежую копию на свой компьютер забирает `16-Download-backup.cmd` (нужны Tailscale и
+SSH); в ней персональные данные пользователей. Постоянная выгрузка в стороннее хранилище не настроена.
+
+## Сайт и ссылки на карточки
+
+`fit-assistent.ru` отдаёт `index.html`, а адреса `/product|recipe|user|plan/<id>` — `card.html` с кнопкой «Открыть
+в приложении» (настройки Nginx в `site.conf`). Чтобы Android открывал такие ссылки сразу в приложении, положите
+рядом `assetlinks.json` и выпустите в `master`. Отпечаток берётся в Play Console → «Целостность приложения» →
+«Подписание приложения» (SHA-256 ключа подписи Google Play):
+
+```json
+[{"relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {"namespace": "android_app", "package_name": "dev.andre.nutritionist.android",
+             "sha256_cert_fingerprints": ["AA:BB:..."]}}]
+```
 
 ## Нельзя
 

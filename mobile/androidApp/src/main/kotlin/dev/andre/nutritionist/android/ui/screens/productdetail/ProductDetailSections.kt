@@ -12,6 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -91,6 +93,86 @@ internal fun ProductBasisCard(
         ) {
             Text(per100gSummaryLabel, style = MaterialTheme.typography.titleSmall)
             if (isEditable) priceEditorContent()
+        }
+    }
+}
+
+/** Сколько съедено: штуками, когда у продукта есть вес штуки, или граммами. */
+@Composable
+internal fun ProductPortionCard(
+    uiState: ProductDetailUiState,
+    onEvent: (ProductDetailEvent.Ui) -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.product_portion_title), style = MaterialTheme.typography.titleSmall)
+            if (uiState.canCountPieces) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = uiState.isPortionInPieces,
+                        onClick = { onEvent(ProductDetailEvent.Ui.PortionUnitSelected(inPieces = true)) },
+                        label = { Text(stringResource(R.string.product_portion_pieces)) },
+                        modifier = Modifier.testTag("product_portion_pieces"),
+                    )
+                    FilterChip(
+                        selected = !uiState.isPortionInPieces,
+                        onClick = { onEvent(ProductDetailEvent.Ui.PortionUnitSelected(inPieces = false)) },
+                        label = { Text(stringResource(R.string.product_portion_grams)) },
+                        modifier = Modifier.testTag("product_portion_grams"),
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = { onEvent(ProductDetailEvent.Ui.PortionStepped(isUp = false)) },
+                    modifier = Modifier.testTag("product_portion_minus"),
+                ) { Text("−") }
+                OutlinedTextField(
+                    value = uiState.portionAmountInput,
+                    onValueChange = { onEvent(ProductDetailEvent.Ui.PortionAmountChanged(it)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (uiState.isPortionInPieces) R.string.product_portion_pieces else R.string.product_portion_grams,
+                            ),
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).testTag("product_portion_input"),
+                )
+                FilledTonalButton(
+                    onClick = { onEvent(ProductDetailEvent.Ui.PortionStepped(isUp = true)) },
+                    modifier = Modifier.testTag("product_portion_plus"),
+                ) { Text("+") }
+            }
+            Text(
+                text = listOfNotNull(
+                    uiState.portionWeightLabel,
+                    uiState.portionCaloriesLabel,
+                    uiState.portionPriceLabel,
+                    uiState.pieceHint,
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("product_portion_summary"),
+            )
+            if (uiState.isEditable) {
+                OutlinedTextField(
+                    value = uiState.pieceWeightInput,
+                    onValueChange = { onEvent(ProductDetailEvent.Ui.PieceWeightChanged(it)) },
+                    label = { Text(stringResource(R.string.product_piece_weight_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("product_piece_weight_input"),
+                )
+            }
         }
     }
 }

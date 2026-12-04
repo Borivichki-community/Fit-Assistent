@@ -45,6 +45,8 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             0.0
         }
 
+        val piece = state.pieceWeightGrams
+        val pieces = piece?.takeIf { state.isPortionInPieces }?.let { state.portionGrams / it }
         val parsedPrice = ProductDetailUpdate.parseDecimal(state.priceInput)
         val portionPrice = if (parsedPrice != null && parsedPrice > 0.0) {
             val money = ProductPriceCalculator.calculatePortionCostFromRubles(
@@ -104,7 +106,17 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             fatsInput = state.fatsInput,
             carbsInput = state.carbsInput,
             priceInput = state.priceInput,
-            portionWeightLabel = NutritionFormatter.formatGram(state.portionGrams),
+            portionWeightLabel = if (pieces != null) {
+                "${NutritionFormatter.formatPieces(pieces)} · ${NutritionFormatter.formatGram(state.portionGrams)}"
+            } else {
+                NutritionFormatter.formatGram(state.portionGrams)
+            },
+            canCountPieces = piece != null,
+            isPortionInPieces = pieces != null,
+            portionAmountInput = state.portionAmountInput
+                ?: NutritionFormatter.formatMacroValue(pieces ?: state.portionGrams).filter { it.isDigit() || it == ',' },
+            pieceHint = piece?.let { "1 шт = ${NutritionFormatter.formatGram(it)}" },
+            pieceWeightInput = state.pieceWeightInput,
             portionGrams = state.portionGrams,
             portionCaloriesLabel = NutritionFormatter.formatCalories(portion.calories),
             portionProteinsLabel = NutritionFormatter.formatGram(portion.proteins),

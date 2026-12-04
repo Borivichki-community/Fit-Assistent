@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.mealplans
 
 import dev.andre.nutritionist.domain.model.isCoachingPlanOf
 import dev.andre.nutritionist.core.kotea.DslUpdate
+import dev.andre.nutritionist.domain.calculator.PieceSteps
 import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.AccessMode
@@ -604,7 +605,12 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
         val plan = ownSelectedPlan() ?: return
         val item = plan.findItem(itemId) ?: return
         val portion = state.itemExtras[itemId]?.portionWeightGrams?.takeIf { it > 0.0 } ?: return
-        val newWeight = item.weightGrams + portion * portionsDelta
+        val newWeight = if (state.itemExtras[itemId]?.isCountedInPieces == true) {
+            PieceSteps.next(item.weightGrams / portion, isUp = portionsDelta > 0) * portion
+        } else {
+            item.weightGrams + portion * portionsDelta
+        }
+        if (newWeight == item.weightGrams) return
         // Меньше половины порции не опускаемся: для удаления есть отдельное действие.
         if (state.isSubmitting || newWeight < portion * MIN_PORTIONS - WEIGHT_TOLERANCE || item.weightGrams <= 0.0) return
         val factor = newWeight / item.weightGrams

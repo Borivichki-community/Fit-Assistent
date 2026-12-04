@@ -50,6 +50,8 @@ import org.springframework.grpc.server.service.GrpcService
 import java.math.BigDecimal
 import java.util.UUID
 
+private const val MAX_PIECE_GRAMS = 5000.0
+
 @GrpcService
 class CatalogGrpcService(
     private val catalogService: CatalogService,
@@ -333,6 +335,7 @@ class CatalogGrpcService(
                         tags = tags,
                         productId = requestedId,
                         originId = originId,
+                        pieceWeightGrams = pieceWeight(request.hasPieceWeightGrams(), request.pieceWeightGrams),
                     )
                 } catch (ex: SecurityException) {
                     throw Status.PERMISSION_DENIED.withDescription(ex.message).asException()
@@ -340,6 +343,18 @@ class CatalogGrpcService(
             catalogCacheService?.evictProduct(product.id)
             CreateProductResponse.newBuilder().setProduct(product.toProto(regionId)).build()
         }
+    }
+
+    /** null — поле не прислано; ноль означает, что продукт больше не считают штуками. */
+    private fun pieceWeight(
+        isSent: Boolean,
+        grams: Double,
+    ): BigDecimal? {
+        if (!isSent) return null
+        require(grams.isFinite() && grams >= 0.0 && grams <= MAX_PIECE_GRAMS) {
+            "pieceWeightGrams must be between 0 and $MAX_PIECE_GRAMS"
+        }
+        return BigDecimal.valueOf(grams)
     }
 
     override suspend fun updateProduct(request: UpdateProductRequest): UpdateProductResponse {
@@ -387,6 +402,7 @@ class CatalogGrpcService(
                         unit = request.unit,
                         regionId = regionId,
                         tags = tags,
+                        pieceWeightGrams = pieceWeight(request.hasPieceWeightGrams(), request.pieceWeightGrams),
                     )
                 } catch (ex: SecurityException) {
                     throw Status.PERMISSION_DENIED.withDescription(ex.message).asException()

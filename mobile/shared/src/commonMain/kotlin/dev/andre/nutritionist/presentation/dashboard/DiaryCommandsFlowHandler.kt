@@ -112,6 +112,7 @@ class DiaryCommandsFlowHandler(
                     is DiaryCommand.ToggleFavorite -> likeChannel.send(command)
                     is DiaryCommand.RestoreRecord,
                     is DiaryCommand.ScaleRecord,
+                    is DiaryCommand.KeepProductCards,
                     is DiaryCommand.MoveRecordToMeal,
                     is DiaryCommand.SetPlanShown,
                     is DiaryCommand.ApplyPlan,
@@ -170,6 +171,7 @@ class DiaryCommandsFlowHandler(
                     when (command) {
                         is DiaryCommand.RestoreRecord -> executeRestore(command)
                         is DiaryCommand.ScaleRecord -> executeScaleRecord(command)
+                        is DiaryCommand.KeepProductCards -> keepProductCards(command)
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
                         is DiaryCommand.SetPlanShown -> setPlanShown(command)
@@ -332,7 +334,10 @@ class DiaryCommandsFlowHandler(
             catalogRepository?.observeFavoriteProducts() ?: flowOf(emptyList()),
         ) { saved, owned, devices, favorites ->
             val recipes = saved + owned
+            val products = favorites + devices
             CardInfo(
+                productIds = products.mapTo(HashSet()) { it.id.raw },
+                pieceWeights = products.mapNotNull { product -> product.pieceWeightGrams?.let { product.id.raw to it } }.toMap(),
                 portionWeights = recipes.associate { recipe ->
                     recipe.id to (recipe.totalWeightGrams / recipe.servingsCount.coerceAtLeast(1))
                 },
@@ -556,6 +561,15 @@ class DiaryCommandsFlowHandler(
         }
     }.flowOn(dispatchers.io)
 
+    /** Карточки продуктов из записей другого устройства: без них не узнать вес штуки и не открыть их без связи. */
+    private fun keepProductCards(command: DiaryCommand.KeepProductCards): Flow<DiaryEvent> = flow<DiaryEvent> {
+        val repository = catalogRepository ?: return@flow
+        command.ids.take(MAX_CARDS_AT_ONCE).forEach { id ->
+            val product = quickLookup { repository.getProduct(ProductId(id)).getOrNull() }
+            if (product != null) repository.keepProductOnDevice(product)
+        }
+    }.catch { error -> if (error is CancellationException) throw error }.flowOn(dispatchers.io)
+
     private fun executeMoveRecordToMeal(command: DiaryCommand.MoveRecordToMeal): Flow<DiaryEvent> = flow {
         val record = diaryRepository.getEntryById(command.recordId) ?: return@flow
         if (record.mealType == command.targetMealType) return@flow
@@ -610,6 +624,14 @@ class DiaryCommandsFlowHandler(
             loggedDatesInWeek = loggedDates,
             showCompleteProfileBanner = showBanner,
             recipePortionWeights = cards.portionWeights,
+            productPieceWeights = cards.pieceWeights,
+            missingProductCards = if (catalogRepository == null) {
+                emptyList()
+            } else {
+                dayRecords.filter { it.sourceType == EntrySourceType.PRODUCT }
+                    .mapNotNull { record -> record.sourceId?.takeIf { it.isNotBlank() && it !in cards.productIds } }
+                    .distinct()
+            },
             cardPhotos = cards.photos,
         )
     }
@@ -618,10 +640,13 @@ class DiaryCommandsFlowHandler(
     private data class CardInfo(
         val portionWeights: Map<RecipeId, Double> = emptyMap(),
         val photos: Map<String, PhotoRef> = emptyMap(),
+        val pieceWeights: Map<String, Double> = emptyMap(),
+        val productIds: Set<String> = emptySet(),
     )
 
     companion object {
         private const val CARD_LOOKUP_MS = 1_500L
+        private const val MAX_CARDS_AT_ONCE = 20
 
         val DEFAULT_GOAL = NutritionGoal(
             targetCalories = 2000,
