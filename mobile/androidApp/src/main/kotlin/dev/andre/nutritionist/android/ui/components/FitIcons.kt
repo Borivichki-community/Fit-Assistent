@@ -350,32 +350,6 @@ object FitIcons {
         }.build()
     }
 
-    /** Иконка Telegram */
-    val Telegram: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "FitTelegram",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).apply {
-            path(fill = SolidColor(Color(0xFF2AABEE))) {
-                moveTo(12f, 2f)
-                arcTo(10f, 10f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12f, 22f)
-                arcTo(10f, 10f, 0f, isMoreThanHalf = true, isPositiveArc = true, 12f, 2f)
-                close()
-            }
-            path(fill = SolidColor(Color.White)) {
-                moveTo(6.5f, 11.5f)
-                lineTo(17f, 7f)
-                lineTo(14.5f, 17.5f)
-                lineTo(10.5f, 13.5f)
-                lineTo(6.5f, 11.5f)
-                close()
-            }
-        }.build()
-    }
-
     /** Иконка Google */
     val Google: ImageVector by lazy {
         ImageVector.Builder(
