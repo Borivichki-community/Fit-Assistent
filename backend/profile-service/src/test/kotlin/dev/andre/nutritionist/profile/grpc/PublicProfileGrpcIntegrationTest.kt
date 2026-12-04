@@ -2,6 +2,7 @@ package dev.andre.nutritionist.profile.grpc
 
 import com.budgetntr.proto.profile.v1.GetAvatarRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
+import com.budgetntr.proto.profile.v1.ListFollowingRequest
 import com.budgetntr.proto.profile.v1.ProfileServiceGrpcKt
 import com.budgetntr.proto.profile.v1.SetAvatarRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
@@ -104,6 +105,35 @@ class PublicProfileGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
 
             val removed = stub.setFollow(request.toBuilder().setFollow(false).build(), user(FOLLOWER))
             assertEquals(0, removed.followersCount)
+        }
+
+    @Test
+    fun `followed authors are listed page by page to their follower only`() =
+        runBlocking {
+            listOf("author-a", "author-b", "author-c").forEach { author ->
+                stub.setFollow(
+                    SetFollowRequest
+                        .newBuilder()
+                        .setAuthorId(author)
+                        .setFollow(true)
+                        .build(),
+                    user(FOLLOWER),
+                )
+            }
+            val page = ListFollowingRequest.newBuilder().setPageSize(2)
+
+            val first = stub.listFollowing(page.build(), user(FOLLOWER))
+            val second = stub.listFollowing(page.setPageToken(first.nextPageToken).build(), user(FOLLOWER))
+
+            assertEquals(2, first.profilesCount)
+            assertEquals(1, second.profilesCount)
+            assertEquals("", second.nextPageToken)
+            assertEquals(
+                setOf("author-a", "author-b", "author-c"),
+                (first.profilesList + second.profilesList).map { it.userId }.toSet(),
+            )
+            assertTrue(first.profilesList.all { it.followedByCaller })
+            assertEquals(0, stub.listFollowing(ListFollowingRequest.getDefaultInstance(), user(AUTHOR)).profilesCount)
         }
 
     @Test

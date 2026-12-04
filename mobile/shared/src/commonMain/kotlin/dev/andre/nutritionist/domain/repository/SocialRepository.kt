@@ -20,6 +20,10 @@ interface SocialRepository {
     /** Люди по началу имени пользователя или по почте целиком, без себя. */
     suspend fun searchPeople(query: String): Result<List<PublicProfile>> = Result.success(emptyList())
 
+    /** Авторы, на которых подписан пользователь, новые подписки первыми, порциями. */
+    suspend fun listFollowing(pageToken: String? = null): Result<PagedResult<PublicProfile>> =
+        Result.success(PagedResult(emptyList()))
+
     /** Открытые профили тренеров по имени, порциями. */
     suspend fun listCoaches(
         pageToken: String? = null,

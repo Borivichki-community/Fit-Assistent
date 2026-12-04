@@ -92,7 +92,7 @@ class ProfileRedesignTest {
 
     @Test
     fun `identity card renders CLIENT badge real email biometrics and edit data trigger`() {
-        var fillSurveyClicked = false
+        var accountClicked = false
 
         composeTestRule.setContent {
             FitAssistantTheme(darkTheme = true) {
@@ -101,7 +101,7 @@ class ProfileRedesignTest {
                         email = "anna@nutrition.dev",
                         userRole = UserRole.CLIENT,
                     ),
-                    onFillSurveyClick = { fillSurveyClicked = true },
+                    onEditAccountClick = { accountClicked = true },
                 )
             }
         }
@@ -113,7 +113,7 @@ class ProfileRedesignTest {
         composeTestRule.onNodeWithText("172 см • Женский").assertIsDisplayed()
 
         composeTestRule.onNodeWithText(context.getString(R.string.profile_edit_data)).performClick()
-        assertTrue(fillSurveyClicked)
+        assertTrue(accountClicked)
     }
 
     @Test

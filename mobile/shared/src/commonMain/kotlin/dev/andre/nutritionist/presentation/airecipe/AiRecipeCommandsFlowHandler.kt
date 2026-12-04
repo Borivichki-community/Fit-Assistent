@@ -1,6 +1,5 @@
 package dev.andre.nutritionist.presentation.airecipe
 
-import dev.andre.nutritionist.domain.model.calorieTarget
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.ProductPriceCalculator
@@ -109,7 +108,6 @@ class AiRecipeCommandsFlowHandler(
                     ?.let { emit(AiRecipeEvent.Internal.DraftLoaded(it)) }
                 // Следующая команда не должна оборвать запись черновика на середине.
                 is AiRecipeCommand.SaveDraft -> withContext(NonCancellable) { storeDraft(command.draft) }
-                AiRecipeCommand.LoadOwnDishes -> emit(AiRecipeEvent.Internal.OwnDishesLoaded(ownDishes()))
                 is AiRecipeCommand.Generate -> flow<AiRecipeEvent> {
                     val prompt = command.prompt
                     val params = generationParams(prompt)
@@ -154,9 +152,12 @@ class AiRecipeCommandsFlowHandler(
                         planPeriod = null,
                         planDates = emptyList(),
                         mealType = command.mealType,
-                        targetCalories = command.mealType.calorieTarget(command.prompt.targetCalories),
+                        targetCalories = command.calories,
                         fitRemaining = false,
                         manualNutrition = emptyMap(),
+                        // Пожелание к этому блюду идёт первым: по нему сервер подбирает и продукты.
+                        query = listOf(command.note.trim(), command.prompt.query).filter(String::isNotBlank).joinToString(". "),
+                        dietaryPreference = command.preference.ifBlank { command.prompt.dietaryPreference },
                     )
                     val generated = generateDay(
                         prompt = single,

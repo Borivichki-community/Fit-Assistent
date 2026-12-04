@@ -4,6 +4,7 @@ import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesResponse
 import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesResponse
+import com.budgetntr.proto.profile.v1.ListFollowingRequest
 import com.budgetntr.proto.profile.v1.PublicProfileProto
 import com.budgetntr.proto.profile.v1.SearchPeopleRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
@@ -21,4 +22,7 @@ interface SocialGrpcServiceClient {
         GetPublicProfilesResponse()
 
     suspend fun listCoaches(request: ListCoachesRequest): ListCoachesResponse = ListCoachesResponse()
+
+    /** Ответ устроен так же, как список тренеров. */
+    suspend fun listFollowing(request: ListFollowingRequest): ListCoachesResponse = ListCoachesResponse()
 }

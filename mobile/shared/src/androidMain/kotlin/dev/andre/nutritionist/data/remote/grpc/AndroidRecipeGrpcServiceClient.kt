@@ -574,6 +574,37 @@ internal object GenerateWeekMenuResponseMarshaller : MethodDescriptor.Marshaller
 }
 
 internal object RecipeItemMarshallerHelper {
+    private fun writeTarget(value: TargetNutritionProto): ByteArray {
+        val baos = ByteArrayOutputStream()
+        val cos = CodedOutputStream.newInstance(baos)
+        if (value.calories != 0.0) cos.writeDouble(1, value.calories)
+        if (value.proteinsGrams != 0.0) cos.writeDouble(2, value.proteinsGrams)
+        if (value.fatsGrams != 0.0) cos.writeDouble(3, value.fatsGrams)
+        if (value.carbsGrams != 0.0) cos.writeDouble(4, value.carbsGrams)
+        cos.flush()
+        return baos.toByteArray()
+    }
+
+    private fun readTarget(bytes: ByteArray): TargetNutritionProto {
+        val cis = CodedInputStream.newInstance(bytes)
+        var calories = 0.0
+        var proteins = 0.0
+        var fats = 0.0
+        var carbs = 0.0
+        while (true) {
+            val tag = cis.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 1 -> calories = cis.readDouble()
+                (2 shl 3) or 1 -> proteins = cis.readDouble()
+                (3 shl 3) or 1 -> fats = cis.readDouble()
+                (4 shl 3) or 1 -> carbs = cis.readDouble()
+                else -> cis.skipField(tag)
+            }
+        }
+        return TargetNutritionProto(calories, proteins, fats, carbs)
+    }
+
     fun mealToByteArray(meal: GeneratedMealProto): ByteArray {
         val baos = ByteArrayOutputStream()
         val cos = CodedOutputStream.newInstance(baos)
@@ -585,18 +616,12 @@ internal object RecipeItemMarshallerHelper {
             if (ing.productId.isNotEmpty()) ingCos.writeString(1, ing.productId)
             if (ing.name.isNotEmpty()) ingCos.writeString(2, ing.name)
             if (ing.grams != 0) ingCos.writeInt32(3, ing.grams)
+            if (ing.nutritionPer100g != TargetNutritionProto()) ingCos.writeByteArray(4, writeTarget(ing.nutritionPer100g))
             ingCos.flush()
             cos.writeByteArray(3, ingBaos.toByteArray())
         }
         // nutrition: 4
-        val nBaos = ByteArrayOutputStream()
-        val nCos = CodedOutputStream.newInstance(nBaos)
-        if (meal.nutrition.calories != 0.0) nCos.writeDouble(1, meal.nutrition.calories)
-        if (meal.nutrition.proteinsGrams != 0.0) nCos.writeDouble(2, meal.nutrition.proteinsGrams)
-        if (meal.nutrition.fatsGrams != 0.0) nCos.writeDouble(3, meal.nutrition.fatsGrams)
-        if (meal.nutrition.carbsGrams != 0.0) nCos.writeDouble(4, meal.nutrition.carbsGrams)
-        nCos.flush()
-        cos.writeByteArray(4, nBaos.toByteArray())
+        cos.writeByteArray(4, writeTarget(meal.nutrition))
 
         if (meal.estimatedCostMinor != 0L) cos.writeInt64(5, meal.estimatedCostMinor)
         if (meal.cookingTimeMinutes != 0) cos.writeInt32(6, meal.cookingTimeMinutes)
@@ -625,6 +650,7 @@ internal object RecipeItemMarshallerHelper {
                     var pId = ""
                     var name = ""
                     var grams = 0
+                    var per100g = TargetNutritionProto()
                     while (true) {
                         val it = ic.readTag()
                         if (it == 0) break
@@ -632,10 +658,11 @@ internal object RecipeItemMarshallerHelper {
                             (1 shl 3) or 2 -> pId = ic.readString()
                             (2 shl 3) or 2 -> name = ic.readString()
                             (3 shl 3) or 0 -> grams = ic.readInt32()
+                            (4 shl 3) or 2 -> per100g = readTarget(ic.readByteArray())
                             else -> ic.skipField(it)
                         }
                     }
-                    ingredients.add(MenuIngredientProto(pId, name, grams))
+                    ingredients.add(MenuIngredientProto(pId, name, grams, per100g))
                 }
                 (4 shl 3) or 2 -> {
                     val nb = cis.readByteArray()

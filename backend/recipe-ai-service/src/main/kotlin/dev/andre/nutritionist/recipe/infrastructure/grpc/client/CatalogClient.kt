@@ -11,6 +11,7 @@ import dev.andre.nutritionist.recipe.domain.model.MealPlanRequest
 import dev.andre.nutritionist.recipe.domain.model.MenuRequest
 import dev.andre.nutritionist.recipe.domain.model.ProductId
 import dev.andre.nutritionist.recipe.domain.model.RequestContext
+import dev.andre.nutritionist.recipe.domain.model.TargetNutrition
 import dev.andre.nutritionist.recipe.domain.model.WEEK_DAYS
 import dev.andre.nutritionist.recipe.domain.service.CatalogCandidate
 import dev.andre.nutritionist.recipe.domain.service.ProductPreselector
@@ -44,6 +45,41 @@ class CatalogClient(
                 .retryOnException { Status.fromThrowable(it).code in transientStatuses }
                 .build(),
         )
+
+    /** КБЖУ карточек на 100 г. Недоступная или удалённая карточка в ответ не попадает. */
+    suspend fun nutritionOf(
+        ids: Collection<ProductId>,
+        context: RequestContext,
+    ): Map<ProductId, TargetNutrition> =
+        coroutineScope {
+            val headers =
+                Metadata().apply {
+                    put(userHeader, context.user.raw)
+                    context.traceparent?.let { put(traceHeader, it) }
+                }
+            ids
+                .distinct()
+                .take(MAX_LOOKUPS)
+                .map { id ->
+                    async {
+                        val lookup = GetProductRequest.newBuilder().setProductId(id.raw).build()
+                        try {
+                            val product = read { getProduct(lookup, headers) }.product
+                            val facts = product.nutrition
+                            id to
+                                TargetNutrition(
+                                    calories = facts.caloriesPer100G,
+                                    proteinsGrams = facts.proteinsPer100G,
+                                    fatsGrams = facts.fatsPer100G,
+                                    carbsGrams = facts.carbsPer100G,
+                                )
+                        } catch (_: StatusException) {
+                            null
+                        }
+                    }
+                }.mapNotNull { it.await() }
+                .toMap()
+        }
 
     suspend fun candidates(
         request: MenuRequest,
@@ -262,6 +298,7 @@ class CatalogClient(
     companion object {
         private const val CATALOG_PAGE_SIZE = 100
         private const val MAX_CATALOG_PAGES = 5
+        private const val MAX_LOOKUPS = 30
         internal val userHeader: Metadata.Key<String> = Metadata.Key.of("x-user-id", Metadata.ASCII_STRING_MARSHALLER)
         internal val traceHeader: Metadata.Key<String> = Metadata.Key.of("traceparent", Metadata.ASCII_STRING_MARSHALLER)
         internal val devBypassHeader: Metadata.Key<String> = Metadata.Key.of("x-dev-bypass", Metadata.ASCII_STRING_MARSHALLER)

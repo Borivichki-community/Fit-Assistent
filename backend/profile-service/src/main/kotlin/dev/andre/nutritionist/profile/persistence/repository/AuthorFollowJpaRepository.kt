@@ -2,6 +2,7 @@ package dev.andre.nutritionist.profile.persistence.repository
 
 import dev.andre.nutritionist.profile.persistence.entity.AuthorFollowEntity
 import dev.andre.nutritionist.profile.persistence.entity.AuthorFollowKey
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
@@ -36,6 +37,18 @@ interface AuthorFollowJpaRepository : JpaRepository<AuthorFollowEntity, AuthorFo
     fun followedAuthors(
         @Param("followerId") followerId: String,
         @Param("authorIds") authorIds: Collection<String>,
+    ): List<String>
+
+    @Query(
+        """
+        SELECT f.key.authorId FROM AuthorFollowEntity f
+        WHERE f.key.followerId = :followerId
+        ORDER BY f.createdAt DESC, f.key.authorId
+        """,
+    )
+    fun following(
+        @Param("followerId") followerId: String,
+        page: Pageable,
     ): List<String>
 
     /** Повторная подписка ничего не меняет. */

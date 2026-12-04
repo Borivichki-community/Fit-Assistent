@@ -67,15 +67,27 @@ class AiMenuPlanTest {
         assertEquals(MealType.entries.toList(), slots.map { it.type })
         assertTrue(slots.single { it.type == MealType.DINNER }.meals.isEmpty())
 
-        val asked = update.update(menu, AiRecipeEvent.Ui.PlanSlotGenerateClicked(0, MealType.LUNCH, 1))
+        // Сначала спрашиваются пожелания: запрос к ИИ уходит только после подтверждения.
+        val opened = update.update(menu, AiRecipeEvent.Ui.PlanSlotGenerateClicked(0, MealType.LUNCH, 1))
+        assertTrue(opened.commands.isEmpty())
+        val wishing = requireNotNull(opened.state).on(AiRecipeEvent.Ui.SlotNoteChanged("рыба без жарки"))
+        val sheet = requireNotNull(assertIs<AiRecipeUiState.Content.PlanSuccess>(mapper.map(wishing).content).slotSheet)
+        assertEquals("Заменить: Обед", sheet.title)
+        assertEquals("Суп", sheet.replaced)
+        val invalid = update.update(wishing.on(AiRecipeEvent.Ui.SlotCaloriesChanged("7")), AiRecipeEvent.Ui.SlotConfirmed)
+        assertTrue(invalid.commands.isEmpty())
+        val asked = update.update(wishing.on(AiRecipeEvent.Ui.SlotCaloriesChanged("600")), AiRecipeEvent.Ui.SlotConfirmed)
         val command = assertIs<AiRecipeCommand.GenerateSlot>(asked.commands.single())
         assertEquals(MealType.LUNCH, command.mealType)
+        assertEquals("рыба без жарки", command.note)
+        assertEquals(600, command.calories)
         val swapped = requireNotNull(asked.state)
             .on(AiRecipeEvent.Internal.SlotGenerated(0, 1, dish("Плов")))
         assertEquals(listOf("Каша", "Плов"), plan(swapped).days.first().map { it.title })
         assertEquals(listOf("Рыба"), plan(swapped).days[1].map { it.title })
 
         val filling = swapped.on(AiRecipeEvent.Ui.PlanSlotGenerateClicked(0, MealType.DINNER, null))
+            .on(AiRecipeEvent.Ui.SlotConfirmed)
         val filled = filling.on(AiRecipeEvent.Internal.SlotGenerated(0, null, dish("Омлет", MealType.DINNER)))
         assertEquals(listOf("Каша", "Плов", "Омлет"), plan(filled).days.first().map { it.title })
     }
@@ -176,37 +188,7 @@ class AiMenuPlanTest {
     }
 
     @Test
-    fun `own dish joins a day and survives replacing it and regenerating all days`() {
-        val own = dish("Мой омлет")
-        val opened = result(listOf(dish("Каша")), listOf(dish("Суп")))
-            .copy(prompt = start.prompt.copy(planDates = listOf(monday, tuesday)))
-            .on(AiRecipeEvent.Ui.OwnDishClicked(1))
-            .on(AiRecipeEvent.Internal.OwnDishesLoaded(listOf(own, dish("Мой салат"))))
-            .on(AiRecipeEvent.Ui.OwnDishQueryChanged("омл"))
-            .on(AiRecipeEvent.Ui.OwnDishMealSelected(MealType.BREAKFAST))
-        val picker = requireNotNull(assertIs<AiRecipeUiState.Content.PlanSuccess>(mapper.map(opened).content).picker)
-        assertEquals(listOf("Мой омлет"), picker.dishes.map { it.title })
-
-        val picked = update.update(opened, AiRecipeEvent.Ui.OwnDishPicked(own.id))
-        val saved = assertIs<AiRecipeCommand.SaveDraft>(picked.commands.single())
-        assertEquals(setOf(own.id), saved.draft?.ownDishIds)
-        val added = requireNotNull(picked.state)
-        assertNull(plan(added).picker)
-        assertEquals(MealType.BREAKFAST, plan(added).days[1].last().mealType)
-
-        val replaced = added.on(AiRecipeEvent.Ui.PlanDayRegenerateClicked(1))
-            .on(AiRecipeEvent.Internal.DayRegenerated(1, listOf(dish("Рагу")), isTemplate = false))
-        assertEquals(listOf("Рагу", "Мой омлет"), plan(replaced).days[1].map { it.title })
-
-        val again = replaced.on(AiRecipeEvent.Ui.RegenerateClicked).on(
-            AiRecipeEvent.Internal.PlanGenerated(listOf(listOf(dish("Плов")), listOf(dish("Уха")))),
-        )
-        assertEquals(listOf(listOf("Плов"), listOf("Уха", "Мой омлет")), plan(again).days.map { day -> day.map { it.title } })
-        assertEquals(setOf(own.id), plan(again).ownDishIds)
-    }
-
-    @Test
-    fun `unfinished menu returns after reopening until a new one is asked`() = runTest {
+    fun `reopening starts with preferences and the unfinished menu is one tap away`() = runTest {
         val drafts = FakeMenuDraftStore()
         val diary = FakeDiaryRepository()
         val dispatchers = TestCoroutineDispatchers()
@@ -230,7 +212,14 @@ class AiMenuPlanTest {
 
         assertEquals(AiRecipeCommand.LoadDraft, update.update(start, AiRecipeEvent.Ui.Opened).commands.single())
         val loaded = run(AiRecipeCommand.LoadDraft).single()
-        val restored = start.on(loaded)
+        val offered = start.on(loaded)
+        assertEquals(AiRecipeState.Content.Configuring, offered.content)
+        val label = assertIs<AiRecipeUiState.Content.Configuring>(mapper.map(offered).content).savedMenuLabel
+        assertEquals("Открыть составленное меню · Пн 30 — Вт 1", label)
+        // Пришли из дневника за вторник: меню открывается на нём.
+        val tuesdayStart = offered.copy(dateEpochMs = Instant.parse("2026-12-01T09:00:00Z").toEpochMilliseconds())
+        assertEquals(1, plan(tuesdayStart.on(AiRecipeEvent.Ui.SavedMenuClicked)).selectedDay)
+        val restored = offered.on(AiRecipeEvent.Ui.SavedMenuClicked)
 
         assertEquals(listOf("Суп", "Рагу"), plan(restored).days.flatten().map { it.title })
         assertEquals(listOf(monday, tuesday), plan(restored).dates)

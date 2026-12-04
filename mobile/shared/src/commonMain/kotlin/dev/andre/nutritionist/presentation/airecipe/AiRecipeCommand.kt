@@ -17,6 +17,10 @@ sealed interface AiRecipeCommand {
         val mealType: MealType,
         val replaceMeal: Int?,
         val excludedTitles: List<String>,
+        /** Чего хочется вместо прежнего блюда. */
+        val note: String = "",
+        val calories: Int,
+        val preference: String = "",
     ) : AiRecipeCommand
     data class AddPlanToDiary(val days: List<PlannedDay>) : AiRecipeCommand
     /** [dayNumbers] — номер дня плана для каждого элемента [days]. */
@@ -29,7 +33,6 @@ sealed interface AiRecipeCommand {
     data object LoadDraft : AiRecipeCommand
     /** null — меню опустело, черновик больше не нужен. */
     data class SaveDraft(val draft: MenuDraft?) : AiRecipeCommand
-    data object LoadOwnDishes : AiRecipeCommand
 }
 
 data class PlannedDay(val date: LocalDate, val meals: List<Recipe>)

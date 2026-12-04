@@ -84,6 +84,8 @@ fun ProfileSuccessContent(
     onOpenCoachModeClick: () -> Unit = {},
     onOpenStudentModeClick: () -> Unit = {},
     onOpenPublicationsClick: () -> Unit = {},
+    onEditAccountClick: () -> Unit = {},
+    onOpenSubscriptionsClick: () -> Unit = {},
     avatar: HeroPhoto = HeroPhoto(),
 ) {
     val scrollState = rememberScrollState()
@@ -164,7 +166,7 @@ fun ProfileSuccessContent(
         // 1. Карточка пользователя
         ProfileIdentityCard(
             profile = profile,
-            onEditDataClick = onFillSurveyClick,
+            onEditDataClick = onEditAccountClick,
             avatar = avatar,
         )
 
@@ -285,6 +287,19 @@ fun ProfileSuccessContent(
                     iconContainerColor = extendedColors.emeraldAccent.copy(alpha = 0.14f),
                     onClick = onOpenPublicationsClick,
                     modifier = Modifier.testTag("profile_publications"),
+                )
+                HorizontalDivider(
+                    color = extendedColors.glassBorderLevel1,
+                    modifier = Modifier.padding(horizontal = Spacing.medium),
+                )
+                SettingsActionRow(
+                    icon = FitIcons.Profile,
+                    title = stringResource(R.string.subscriptions_title),
+                    subtitle = stringResource(R.string.subscriptions_desc),
+                    iconTint = extendedColors.infoAccent,
+                    iconContainerColor = extendedColors.infoAccent.copy(alpha = 0.14f),
+                    onClick = onOpenSubscriptionsClick,
+                    modifier = Modifier.testTag("profile_subscriptions"),
                 )
                 HorizontalDivider(
                     color = extendedColors.glassBorderLevel1,

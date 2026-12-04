@@ -2,6 +2,7 @@ package dev.andre.nutritionist.recipe.domain.service
 
 import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
 import dev.andre.nutritionist.media.SanitizedImage
+import dev.andre.nutritionist.recipe.domain.model.TargetNutrition
 import dev.andre.nutritionist.recipe.infrastructure.redis.RedisMenuStore
 import dev.andre.nutritionist.recipe.infrastructure.security.AuthContext
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeEntity
@@ -93,6 +94,43 @@ class RecipeCatalogService(
         Hibernate.initialize(recipe.tags)
         return recipe
     }
+
+    /** Записывает КБЖУ ингредиентам, сохранённым без них, и пересчитывает рецепт. */
+    @Transactional
+    fun fillIngredientNutrition(
+        recipeId: UUID,
+        known: Map<UUID, TargetNutrition>,
+        authContext: AuthContext,
+    ): RecipeEntity {
+        val recipe =
+            recipeRepository.findWithIngredientsById(recipeId)
+                ?: throw NoSuchElementException("Recipe with id $recipeId not found")
+        checkReadAccess(recipe, authContext)
+        recipe.ingredients.forEach { item ->
+            val facts = item.productId?.let(known::get) ?: return@forEach
+            val values = listOf(item.caloriesPer100g, item.proteinsPer100g, item.fatsPer100g, item.carbsPer100g)
+            if (values.any { it != null && it.signum() > 0 }) return@forEach
+            item.caloriesPer100g = facts.calories.toScaled()
+            item.proteinsPer100g = facts.proteinsGrams.toScaled()
+            item.fatsPer100g = facts.fatsGrams.toScaled()
+            item.carbsPer100g = facts.carbsGrams.toScaled()
+        }
+        val weight = recipe.ingredients.sumOf { it.weightGrams }
+        if (weight.signum() > 0) {
+            fun per100(value: (RecipeIngredientEntity) -> BigDecimal?): BigDecimal =
+                recipe.ingredients
+                    .sumOf { (value(it) ?: BigDecimal.ZERO) * it.weightGrams }
+                    .divide(weight, 2, RoundingMode.HALF_UP)
+            recipe.caloriesPer100g = per100 { it.caloriesPer100g }
+            recipe.proteinsPer100g = per100 { it.proteinsPer100g }
+            recipe.fatsPer100g = per100 { it.fatsPer100g }
+            recipe.carbsPer100g = per100 { it.carbsPer100g }
+            recipe.updatedAt = Instant.now()
+        }
+        return recipeRepository.save(recipe)
+    }
+
+    private fun Double.toScaled(): BigDecimal = BigDecimal.valueOf(this).setScale(2, RoundingMode.HALF_UP)
 
     @Transactional
     fun createRecipe(

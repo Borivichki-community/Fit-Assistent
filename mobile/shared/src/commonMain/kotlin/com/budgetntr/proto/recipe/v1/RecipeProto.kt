@@ -133,6 +133,7 @@ data class MenuIngredientProto(
     val productId: String = "",
     val name: String = "",
     val grams: Int = 0,
+    val nutritionPer100g: TargetNutritionProto = TargetNutritionProto(),
 )
 
 data class GeneratedMealProto(

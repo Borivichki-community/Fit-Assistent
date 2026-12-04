@@ -250,6 +250,8 @@ message MenuIngredient {
   string product_id = 1;
   string name = 2;
   int32 grams = 3;
+  // КБЖУ карточки на 100 г: без них сохранённый рецепт считался бы пустым.
+  TargetNutrition nutrition_per_100g = 4;
 }
 
 // WeekMenuSummary provides overall stats for the weekly menu.
