@@ -1,0 +1,9 @@
+[Unit]
+Description=Remove FitAssistant accounts that did not confirm their e-mail in time
+After=k3s.service
+
+[Service]
+Type=oneshot
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/bin/python3 -B /root/fitassistant-current/infrastructure/k8s/production/cleanup_unverified.py
+TimeoutStartSec=180
