@@ -669,8 +669,6 @@
     <string name="diary_copy_day_title">Plan from this day</string>
     <string name="diary_copy_day_name">Plan name</string>
     <string name="diary_copy_day_save">Save</string>
-    <string name="settings_edit_name">First and last name</string>
-    <string name="settings_edit_name_desc">Username: %1$s (cannot be changed)</string>
     <string name="coach_search_open">Search coaches</string>
     <string name="coach_search_reset">Reset</string>
     <string name="coach_work_city">City</string>
@@ -715,4 +713,17 @@
     <string name="telemetry_choice_text">FitAssistant can send crash reports and usage statistics: names of screens and actions only, without your food, weight or e-mail. You can change this in settings.</string>
     <string name="telemetry_choice_allow">Allow</string>
     <string name="telemetry_choice_decline">Do not send</string>
+    <string name="account_title">Account details</string>
+    <string name="account_first_name">First name</string>
+    <string name="account_last_name">Last name</string>
+    <string name="account_username">Username</string>
+    <string name="account_email">E-mail</string>
+    <string name="account_read_only">Cannot be changed</string>
+    <string name="account_autosave_hint">Changes are saved when you leave the screen.</string>
+    <string name="settings_survey">Survey: body, activity and goal</string>
+    <string name="settings_survey_desc">Fill in height, weight, goal and budget again</string>
+    <string name="subscriptions_title">My subscriptions</string>
+    <string name="subscriptions_desc">Authors you follow and their recipes</string>
+    <string name="subscriptions_unfollow">Unfollow</string>
+    <string name="subscriptions_more">Show more</string>
 </resources>

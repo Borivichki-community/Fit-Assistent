@@ -111,6 +111,8 @@ data class ListCoachesResponse(
     val nextPageToken: String = "",
 )
 
+data class ListFollowingRequest(val pageSize: Int = 0, val pageToken: String = "")
+
 data class SearchPeopleRequest(val query: String = "")
 
 data class GetPublicProfilesRequest(val userIds: List<String> = emptyList())

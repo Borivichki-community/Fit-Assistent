@@ -1,10 +1,10 @@
 package dev.andre.nutritionist.presentation.airecipe
 
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
+import dev.andre.nutritionist.domain.model.MenuDraft
 import kotlinx.datetime.daysUntil
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Recipe
-import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import kotlinx.datetime.DateTimeUnit
@@ -58,6 +58,7 @@ data class AiRecipePrompt(
             nutritionTarget.calories !in 1.0..10_000.0
 
     companion object {
+        val PREFERENCES = listOf("⚡ До 15 мин", "🌾 Без глютена", "💪 Высокий белок", "🥬 Из простых продуктов")
         const val NO_BUDGET_LIMIT = 0
 
         /** Совпадает с ограничением `excluded_titles` в recipe-ai-service. */
@@ -70,13 +71,22 @@ data class AiRecipePrompt(
     }
 }
 
-/** [dishes] равен null, пока свои и избранные рецепты читаются. */
-data class OwnDishPicker(
+/** Пожелания к блюду, которое подбирается в слот меню; [replaceMeal] — номер заменяемого, null — слот пуст. */
+data class SlotRequest(
     val day: Int,
-    val meal: MealType = MealType.LUNCH,
-    val query: String = "",
-    val dishes: List<Recipe>? = null,
-)
+    val mealType: MealType,
+    val replaceMeal: Int?,
+    val calories: String,
+    val note: String = "",
+    val preference: String = "",
+) {
+    val caloriesValue: Int? get() = calories.toIntOrNull()?.takeIf { it in CALORIES }
+
+    companion object {
+        val CALORIES = 50..5_000
+        const val MAX_NOTE = 200
+    }
+}
 
 /** План, дни которого заполняет генератор. */
 data class PlanDaysTarget(
@@ -92,8 +102,8 @@ data class AiRecipeState(
     val excludedTitles: List<String> = emptyList(),
     /** Не null, когда блюдо генерируется для слота плана, а не для дневника. */
     val planTarget: MealPlanPlacement? = null,
-    /** Свои блюда, которые вернутся в меню после перегенерации всех дней. */
-    val keptDishes: Map<LocalDate, List<Recipe>> = emptyMap(),
+    /** Составленное раньше меню, к которому можно вернуться из пожеланий. */
+    val savedMenu: MenuDraft? = null,
     /** Не null, когда меню составляется для дней плана, а не для дат дневника. */
     val planDays: PlanDaysTarget? = null,
 ) {
@@ -132,9 +142,8 @@ data class AiRecipeState(
             val dates: List<LocalDate> = emptyList(),
             val regeneratingDay: Int? = null,
             val isSaving: Boolean = false,
-            val ownDishIds: Set<RecipeId> = emptySet(),
-            /** Не null, пока открыт выбор своего блюда. */
-            val picker: OwnDishPicker? = null,
+            /** Не null, пока спрашиваются пожелания к блюду для слота. */
+            val slotRequest: SlotRequest? = null,
             /** День, открытый на экране. */
             val selectedDay: Int = 0,
         ) : Content {

@@ -35,6 +35,8 @@ import dev.andre.nutritionist.android.auth.AuthUiStateMapper
 import dev.andre.nutritionist.android.auth.AuthUpdate
 import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.auth.KeystoreAuthStorage
+import dev.andre.nutritionist.android.auth.KeycloakAccountRepository
+import dev.andre.nutritionist.domain.repository.AccountRepository
 import dev.andre.nutritionist.android.auth.PendingAuthorization
 import dev.andre.nutritionist.android.auth.AppAuthConnectionBuilder
 import dev.andre.nutritionist.android.auth.TokenExchanger
@@ -102,6 +104,14 @@ val authModule = module {
         )
     } bind AuthRepository::class bind AuthTokenProvider::class
     single<UserIdProvider> { UserIdProvider { get<AuthRepository>().getUserId() } }
+    single<AccountRepository> {
+        KeycloakAccountRepository(
+            authConfig = get(),
+            tokens = get(),
+            connectionBuilder = AppAuthConnectionBuilder,
+            dispatchers = get(),
+        )
+    }
 
     single { AuthUpdate() }
     single { AuthUiStateMapper() }

@@ -1,6 +1,5 @@
 package dev.andre.nutritionist.presentation.airecipe
 
-import dev.andre.nutritionist.domain.model.Recipe
 import dev.andre.nutritionist.domain.model.*
 import dev.andre.nutritionist.presentation.formatters.MoneyFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionFormatter as N
@@ -22,6 +21,8 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
             val dates: List<DateOption> = emptyList(),
             /** Период, с которым совпадают выбранные даты; null, когда даты выбраны вручную. */
             val preset: AiPlanPeriod? = null,
+            /** Не null, когда есть составленное раньше меню. */
+            val savedMenuLabel: String? = null,
         ) : Content
         data class Generating(val phase: String, val progress: Float, val percent: String) : Content
         data class Success(val title: String, val description: String, val badges: String, val macros: List<Pair<String,Float>>, val ingredients: List<String>, val instructions: String, val addLabel: String, val enabled: Boolean, val notice: String? = null) : Content
@@ -31,7 +32,7 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
             val addLabel: String = "",
             val canAdd: Boolean = false,
             val isBusy: Boolean = false,
-            val picker: OwnDishes? = null,
+            val slotSheet: SlotSheet? = null,
             /** Меню смотрят по одному дню. */
             val selectedDay: Int = 0,
         ) : Content
@@ -47,17 +48,13 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
 
     data class PlanMeal(val index: Int, val label: String)
 
-    data class MealOption(val type: MealType, val label: String, val selected: Boolean)
-
-    data class DishOption(val id: RecipeId, val title: String, val details: String)
-
-    /** Выбор своего блюда; [hint] объясняет пустой список. */
-    data class OwnDishes(
+    /** Пожелания к блюду слота; [replaced] — название блюда, которое меняют. */
+    data class SlotSheet(
         val title: String,
-        val query: String,
-        val meals: List<MealOption>,
-        val dishes: List<DishOption>,
-        val hint: String? = null,
+        val replaced: String?,
+        val note: String,
+        val calories: String,
+        val preferences: List<Pair<String, Boolean>>,
     )
 }
 
@@ -89,6 +86,7 @@ class AiRecipeUiStateMapper(
                 AiRecipeUiState.Content.Configuring(
                     prompt = prompt,
                     canFitRemaining = state.planTarget == null,
+                    savedMenuLabel = state.savedMenu?.let(::savedMenuLabel),
                     dates = dateOptions(state),
                     preset = matchingPeriod(state),
                     budgetLabel = if (prompt.targetBudgetRub == AiRecipePrompt.NO_BUDGET_LIMIT) {
@@ -128,7 +126,7 @@ class AiRecipeUiStateMapper(
                     },
                     canAdd = count > 0 && current.dates.size == current.days.size && !current.isBusy,
                     isBusy = current.isBusy,
-                    picker = current.picker?.let { ownDishes(it, labels.getOrNull(it.day).orEmpty()) },
+                    slotSheet = current.slotRequest?.let { slotSheet(it, current) },
                     selectedDay = current.selectedDay.coerceIn(0, (current.days.size - 1).coerceAtLeast(0)),
                 )
             }
@@ -152,28 +150,22 @@ class AiRecipeUiStateMapper(
         return AiRecipeUiState(slot,content)
     }
 
-    private fun ownDishes(picker: OwnDishPicker, day: String): AiRecipeUiState.OwnDishes {
-        val query = picker.query.trim()
-        val found = picker.dishes.orEmpty().filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
-        return AiRecipeUiState.OwnDishes(
-            title = "Своё блюдо · $day",
-            query = picker.query,
-            meals = MealType.entries.map { AiRecipeUiState.MealOption(it, slots.getValue(it), it == picker.meal) },
-            dishes = found.map { AiRecipeUiState.DishOption(it.id, it.title, portionLabel(it)) },
-            hint = when {
-                picker.dishes == null -> "Читаем рецепты…"
-                picker.dishes.isEmpty() -> "Своих и избранных рецептов пока нет"
-                found.isEmpty() -> "Ничего не найдено"
-                else -> null
-            },
-        )
+    private fun savedMenuLabel(draft: MenuDraft): String? {
+        val first = draft.days.firstOrNull() ?: return null
+        val last = draft.days.last()
+        val range = listOf(first.date, last.date).distinct().joinToString(" — ", transform = DateFormatter::formatDayChip)
+        return "Открыть составленное меню · $range"
     }
 
-    private fun portionLabel(recipe: Recipe): String {
-        val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
-        val portionGrams = weight / recipe.servingsCount.coerceAtLeast(1)
-        val portion = recipe.nutrition * (portionGrams / 100)
-        return listOf(N.formatGram(portionGrams), N.formatCalories(portion.calories)).joinToString(" · ")
+    private fun slotSheet(request: SlotRequest, menu: AiRecipeState.Content.PlanSuccess): AiRecipeUiState.SlotSheet {
+        val replaced = request.replaceMeal?.let { menu.days.getOrNull(request.day)?.getOrNull(it)?.title }
+        return AiRecipeUiState.SlotSheet(
+            title = (if (replaced == null) "Подобрать: " else "Заменить: ") + slots.getValue(request.mealType),
+            replaced = replaced,
+            note = request.note,
+            calories = request.calories,
+            preferences = AiRecipePrompt.PREFERENCES.map { it to (it == request.preference) },
+        )
     }
 
     private fun matchingPeriod(state: AiRecipeState): AiPlanPeriod? {

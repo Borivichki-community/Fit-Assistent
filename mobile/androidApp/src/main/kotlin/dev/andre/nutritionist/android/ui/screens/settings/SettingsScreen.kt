@@ -42,8 +42,7 @@ fun SettingsScreen(
     onBackClick: () -> Unit,
     onManageSessionsClick: () -> Unit,
     onLogoutClick: () -> Unit,
-    onEditName: () -> Unit = {},
-    username: String? = null,
+    onEditSurvey: () -> Unit = {},
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -63,8 +62,7 @@ fun SettingsScreen(
                     onEvent = onEvent,
                     onManageSessionsClick = onManageSessionsClick,
                     onLogoutClick = onLogoutClick,
-                    onEditName = onEditName,
-                    username = username,
+                    onEditSurvey = onEditSurvey,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -80,8 +78,7 @@ private fun SettingsSections(
     onEvent: (SettingsEvent.Ui) -> Unit,
     onManageSessionsClick: () -> Unit,
     onLogoutClick: () -> Unit,
-    onEditName: () -> Unit = {},
-    username: String? = null,
+    onEditSurvey: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -142,9 +139,9 @@ private fun SettingsSections(
             )
             SettingsActionRow(
                 icon = FitIcons.Document,
-                title = stringResource(R.string.settings_edit_name),
-                subtitle = stringResource(R.string.settings_edit_name_desc, username ?: "—"),
-                onClick = onEditName,
+                title = stringResource(R.string.settings_survey),
+                subtitle = stringResource(R.string.settings_survey_desc),
+                onClick = onEditSurvey,
             )
             SettingsActionRow(
                 icon = FitIcons.Logout,

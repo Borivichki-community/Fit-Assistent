@@ -718,6 +718,26 @@ val presentationModule: Module = module {
             uiStateMapper = get(),
         )
     }
+    factory { dev.andre.nutritionist.presentation.subscriptions.SubscriptionsUpdate() }
+    factory { dev.andre.nutritionist.presentation.subscriptions.SubscriptionsCommandsFlowHandler(social = get()) }
+    factory { dev.andre.nutritionist.presentation.subscriptions.SubscriptionsUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.subscriptions.SubscriptionsViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.account.AccountUpdate() }
+    factory { dev.andre.nutritionist.presentation.account.AccountCommandsFlowHandler(accounts = get(), social = get()) }
+    factory { dev.andre.nutritionist.presentation.account.AccountUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.account.AccountViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
     factory { dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryUpdate() }
     factory {
         dev.andre.nutritionist.presentation.coachdirectory.CoachDirectoryCommandsFlowHandler(socialRepository = get())

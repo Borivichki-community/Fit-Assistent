@@ -66,7 +66,6 @@ class FileMenuDraftStoreTest {
             ),
             MenuDraftDay(LocalDate(2026, 12, 2), emptyList()),
         ),
-        ownDishIds = setOf(RecipeId("r1")),
         templateDays = listOf(2),
         targetCalories = 2_000,
         budgetRub = 350,

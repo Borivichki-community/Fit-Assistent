@@ -37,6 +37,8 @@ sealed class AppDestination(val route: String) {
     data object Statistics : AppDestination("statistics")
     data object Profile : AppDestination("profile")
     data object Settings : AppDestination("settings")
+    data object Account : AppDestination("account")
+    data object Subscriptions : AppDestination("subscriptions")
     data object Notifications : AppDestination("notifications")
     data object MyPublications : AppDestination("my_publications")
     data class Author(val authorId: UserId) : AppDestination("author/${Uri.encode(authorId.raw)}") {
