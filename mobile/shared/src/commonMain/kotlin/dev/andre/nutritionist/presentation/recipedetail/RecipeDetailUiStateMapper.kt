@@ -152,15 +152,16 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             ownershipNotice = ownershipNotice(state),
             canMakeOwnCopy = !state.isEditable && state.originalRecipe != null &&
                 !state.isOwnedByCurrentUser && state.ownCopyId == null && state.mealRecordId == null,
-            hasOwnCopy = state.ownCopyId != null && !state.isOwnedByCurrentUser,
-            canPublish = !state.isCopiedOnChange,
+            hasOwnCopy = state.ownCopyId != null && (!state.isOwnedByCurrentUser || state.isOwnPublication),
+            // Чужой рецепт публиковать нечего; свою публикацию можно снять.
+            canPublish = !state.isCopiedOnChange || state.isOwnPublication,
             // Свой рецепт можно снабдить фото из любого просмотра, новый — ещё до сохранения.
             // Фото чужого рецепта из дневника, планов и избранного достаётся его копии.
             photoTarget = when {
                 state.recipeId == null ->
                     PhotoTarget.OfRecipe(RecipeId(DRAFT_CARD_ID))
                         .takeIf { state.isEditable && state.mealRecordId == null }
-                state.isCopiedOnChange -> state.copyId?.let { PhotoTarget.OfRecipe(it) }
+                state.isCopiedOnChange || state.isOwnPublication -> state.copyId?.let { PhotoTarget.OfRecipe(it) }
                 state.isOwnedByCurrentUser -> PhotoTarget.OfRecipe(state.recipeId)
                 else -> null
             },
@@ -205,10 +206,11 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
     private fun ownershipNotice(state: RecipeDetailState): String? = when {
         state.content !is RecipeDetailState.Content.Ready || state.recipeId == null -> null
         state.ownCopyId != null && !state.isOwnedByCurrentUser -> "Есть ваша версия этого рецепта"
+        state.ownCopyId != null && state.isOwnPublication -> "Рецепт опубликован. Есть ваша изменённая копия"
+        state.isOwnPublication && state.isEditable ->
+            "Рецепт опубликован: изменения сохранятся в вашу копию, публикация не изменится"
         state.isCopiedOnChange ->
             "Рецепт не ваш: при первом изменении сохранится ваша копия, оригинал не изменится"
-        state.isEditable && state.isOwnedByCurrentUser && state.visibility == ContentVisibility.PUBLIC ->
-            "Рецепт опубликован: после изменения он снимется с публикации"
         else -> null
     }
 

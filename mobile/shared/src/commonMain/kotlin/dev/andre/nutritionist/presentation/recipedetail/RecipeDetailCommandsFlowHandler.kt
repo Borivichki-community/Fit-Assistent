@@ -13,6 +13,7 @@ import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.Price
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.Recipe
+import dev.andre.nutritionist.domain.model.DRAFT_CARD_ID
 import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.repository.CatalogRepository
@@ -101,15 +102,17 @@ class RecipeDetailCommandsFlowHandler(
         val mealRecord = cmd.mealRecordId?.let { diaryRepository.getEntryById(it) }
 
         val requestedId = cmd.recipeId
-        val myCopy = if (requestedId != null && currentUserId != null) {
-            recipeCatalogRepository.observeMyRecipes().firstOrNull()?.firstOrNull {
-                it.authorId == currentUserId && it.originRecipeId == requestedId
-            }
+        val mine = if (requestedId != null && currentUserId != null) {
+            recipeCatalogRepository.observeMyRecipes().firstOrNull().orEmpty().filter { it.authorId == currentUserId }
         } else {
-            null
+            emptyList()
         }
-        // Из планов и избранного открывается своя версия; запись дневника показывает то, что в ней лежит.
-        val personalCopy = myCopy?.takeIf { cmd.isEditable && cmd.mealRecordId == null }
+        val myCopy = mine.firstOrNull { it.originRecipeId == requestedId }
+        // Из планов и избранного открывается своя версия чужого рецепта; запись дневника показывает то, что в
+        // ней лежит, а своя публикация открывается сама: её копия доступна по кнопке.
+        val personalCopy = myCopy?.takeIf {
+            cmd.isEditable && cmd.mealRecordId == null && mine.none { own -> own.id == requestedId }
+        }
         val targetId = personalCopy?.id ?: requestedId
         if (targetId == null) {
             emit(
@@ -296,6 +299,8 @@ class RecipeDetailCommandsFlowHandler(
         if (cmd.isFavorite || isNewCard) {
             recipeRepository.saveRecipe(saved)
         }
+        // С новой карточки сразу уходят в план: выбранное на ней фото переезжает к рецепту здесь.
+        if (isCreated && cmd.isCreateMode && cmd.placement != null) takeDraftPhoto(saved.id)
         // Фото, выбранное до появления рецепта на сервере, уходит сразу после него.
         if (isCreated) photoRepository?.sendNewCardPhotos()
 
@@ -367,6 +372,13 @@ class RecipeDetailCommandsFlowHandler(
         }
     }
 
+    private suspend fun takeDraftPhoto(id: RecipeId) {
+        photoRepository?.movePendingCardPhoto(
+            PhotoTarget.OfRecipe(RecipeId(DRAFT_CARD_ID)),
+            PhotoTarget.OfRecipe(id),
+        )
+    }
+
     private fun executePublish(cmd: RecipeDetailCommand.Publish): Flow<RecipeDetailEvent> = flow {
         val prepared = if (!cmd.isOwnedByUser && cmd.recipe.id.raw.isNotBlank()) {
             val forked = recipeCatalogRepository.forkRecipe(cmd.recipe.id, cmd.recipe.title)
@@ -423,7 +435,7 @@ class RecipeDetailCommandsFlowHandler(
             recipeRepository.saveRecipe(published)
         }
 
-        emit(RecipeDetailEvent.Internal.Published(published))
+        emit(RecipeDetailEvent.Internal.Published(published, nextCopyId = RecipeId.generate()))
     }
 
     private fun executeUnpublish(cmd: RecipeDetailCommand.Unpublish): Flow<RecipeDetailEvent> = flow {
@@ -443,7 +455,11 @@ class RecipeDetailCommandsFlowHandler(
                     emit(RecipeDetailEvent.Internal.ActionFailed(error))
                     return@flow
                 }
-                .also { emit(RecipeDetailEvent.Internal.Saved(recipe = it, updatedMealRecord = null)) }
+                .also {
+                    takeDraftPhoto(it.id)
+                    photoRepository?.sendNewCardPhotos()
+                    emit(RecipeDetailEvent.Internal.Saved(recipe = it, updatedMealRecord = null))
+                }
         } else {
             cmd.recipe
         }

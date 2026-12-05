@@ -117,4 +117,47 @@ class ProductOwnershipTest {
         assertTrue(ui.ownershipNotice.orEmpty().contains("копия"))
         assertTrue(update.update(state, ProductDetailEvent.Ui.PublishClicked).commands.isEmpty())
     }
+
+    private fun publication(): ProductDetailState {
+        val own = original.copy(authorId = UserId("me"), visibility = ContentVisibility.PUBLIC)
+        val loading = ProductDetailState(productId = own.id, isEditable = true)
+        val loaded = ProductDetailEvent.Internal.Loaded(
+            product = own,
+            mealRecord = null,
+            currentUserId = UserId("me"),
+            isFavorite = true,
+            dailyTargetCalories = 2000,
+            copyId = ProductId("copy-1"),
+        )
+        return requireNotNull(update.update(loading, loaded).state)
+    }
+
+    @Test
+    fun `change of own publication is saved into a private copy`() {
+        val renamed = requireNotNull(update.update(publication(), ProductDetailEvent.Ui.NameChanged("Мой йогурт")).state)
+
+        val command = save(renamed)
+
+        assertEquals(original.id, command.copiedFrom)
+        assertNull(command.existingProductId)
+        assertEquals(ProductId("copy-1"), command.product.id)
+        assertEquals(ContentVisibility.PRIVATE, command.product.visibility)
+        assertTrue(ProductDetailUiStateMapper().map(publication()).canPublish)
+    }
+
+    @Test
+    fun `leaving right after publishing creates no copy`() {
+        val draft = publication().copy(visibility = ContentVisibility.PRIVATE, caloriesInput = "70")
+        val published = original.copy(
+            authorId = UserId("me"),
+            visibility = ContentVisibility.PUBLIC,
+            nutritionPer100g = NutritionFacts(70.0, 3.79, 0.96, 10.62),
+        )
+
+        val after = requireNotNull(
+            update.update(draft, ProductDetailEvent.Internal.Published(published, ProductId("copy-2"))).state,
+        )
+
+        assertTrue(update.update(after, ProductDetailEvent.Ui.BackRequested).commands.isEmpty())
+    }
 }

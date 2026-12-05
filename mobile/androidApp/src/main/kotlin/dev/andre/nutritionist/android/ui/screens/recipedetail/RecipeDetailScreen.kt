@@ -86,12 +86,21 @@ fun RecipeDetailScreen(
                 author = author,
                 onAuthorClick = onAuthorClick,
                 onBackClick = onBackClick,
-                onQuickAddClick = if (isDiaryPreview) {
-                    { onEvent(previewAddEvent(planTarget)) }
-                } else {
-                    null
+                // Новую карточку галочка сохраняет и сразу кладёт туда, откуда её создавали.
+                onQuickAddClick = when {
+                    isDiaryPreview || isNewForDiary || (uiState.isCreateMode && planTarget != null) -> {
+                        { onEvent(previewAddEvent(planTarget)) }
+                    }
+                    uiState.isCreateMode -> {
+                        { onEvent(RecipeDetailEvent.Ui.SaveClicked) }
+                    }
+                    else -> null
                 },
-                quickAddDescription = previewAddLabel(planTarget),
+                quickAddDescription = if (uiState.isCreateMode && planTarget == null && !isNewForDiary) {
+                    R.string.common_save
+                } else {
+                    previewAddLabel(planTarget)
+                },
                 onShareClick = {
                     showShare = true
                 },

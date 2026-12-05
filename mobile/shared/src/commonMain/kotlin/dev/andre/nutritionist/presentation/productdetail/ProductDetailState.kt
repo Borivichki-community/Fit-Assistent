@@ -72,9 +72,17 @@ data class ProductDetailState(
     val isOwnedByCurrentUser: Boolean
         get() = productId == null || (currentUserId != null && authorId == currentUserId)
 
-    /** Чужая карточка, открытая из дневника, планов или избранного: изменение создаёт копию. */
+    /** Своя карточка, опубликованная в общем каталоге. */
+    val isOwnPublication: Boolean
+        get() = productId != null && originalProduct != null && isOwnedByCurrentUser &&
+            visibility == ContentVisibility.PUBLIC
+
+    /**
+     * Чужая или опубликованная карточка, открытая на изменение: правка уходит в копию, а оригинал
+     * (и публикация) остаётся прежним.
+     */
     val isCopiedOnChange: Boolean
-        get() = isEditable && originalProduct != null && !isOwnedByCurrentUser
+        get() = isEditable && originalProduct != null && (!isOwnedByCurrentUser || isOwnPublication)
 
     sealed interface Content {
         data object Loading : Content

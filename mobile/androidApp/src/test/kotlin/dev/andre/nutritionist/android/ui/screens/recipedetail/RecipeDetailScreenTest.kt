@@ -71,4 +71,28 @@ class RecipeDetailScreenTest {
         composeTestRule.onNodeWithTag("recipe_save_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("recipe_publish_button").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun `new recipe created from a diary slot has a check instead of share that adds it there`() {
+        val captured = mutableListOf<RecipeDetailEvent.Ui>()
+
+        composeTestRule.setContent {
+            FitAssistantTheme(darkTheme = true) {
+                RecipeDetailScreen(
+                    uiState = RecipeDetailUiState(
+                        isCreateMode = true,
+                        isEditable = true,
+                        content = RecipeDetailUiState.Content.Ready(),
+                    ),
+                    isNewForDiary = true,
+                    onEvent = { captured.add(it) },
+                    onBackClick = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("detail_share").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("detail_quick_add").performClick()
+        assertTrue(captured.contains(RecipeDetailEvent.Ui.AddToDiaryClicked))
+    }
 }

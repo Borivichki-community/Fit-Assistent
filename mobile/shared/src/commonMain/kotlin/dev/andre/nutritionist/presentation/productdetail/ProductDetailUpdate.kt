@@ -166,7 +166,11 @@ class ProductDetailUpdate :
 
             ProductDetailEvent.Ui.AddToDiaryClicked -> {
                 val ready = state.content as? ProductDetailState.Content.Ready ?: return
-                if (ready.isLoggingToDiary || state.name.isBlank()) return
+                if (ready.isLoggingToDiary) return
+                if (state.name.isBlank()) {
+                    news(ProductDetailNews.ShowSnackbar("Введите название продукта"))
+                    return
+                }
                 val product = buildDraftProduct(state) ?: return
                 val mealType = state.targetMealType ?: dev.andre.nutritionist.domain.model.MealType.LUNCH
                 state { copy(content = ready.copy(isLoggingToDiary = true)) }
@@ -229,24 +233,16 @@ class ProductDetailUpdate :
                 val originId = state.productId
                 val ready = state.content as? ProductDetailState.Content.Ready
                 val isNewPhoto = event.imageId != state.imageId
-                if (state.isCopiedOnChange && originId != null && ready != null && isNewPhoto) {
-                    // Фото чужой карточки не меняется: оно достаётся копии, которая тут же сохраняется.
+                val isCopied = state.isCopiedOnChange || state.isOwnPublication
+                if (isCopied && originId != null && ready != null && isNewPhoto) {
+                    // Фото чужой и опубликованной карточки не меняется: оно достаётся копии, которая тут же
+                    // сохраняется.
                     val draft = buildDraftProduct(state)?.copy(imageId = event.imageId) ?: return
                     state { copy(imageId = event.imageId, content = ready.copy(isSaving = true)) }
                     commands(saveCommand(state, copyOf(state, draft, originId), copiedFrom = originId))
                 } else {
-                    // Новое фото своей опубликованной карточки снимает её с публикации, как и на сервере.
-                    val isUnpublished = isNewPhoto && originId != null && state.isOwnedByCurrentUser &&
-                        state.visibility == ContentVisibility.PUBLIC
                     state {
-                        copy(
-                            imageId = event.imageId,
-                            originalProduct = originalProduct?.copy(imageId = event.imageId),
-                            visibility = if (isUnpublished) ContentVisibility.PRIVATE else visibility,
-                        )
-                    }
-                    if (isUnpublished) {
-                        news(ProductDetailNews.ShowSnackbar("Продукт снят с публикации: изменилось фото"))
+                        copy(imageId = event.imageId, originalProduct = originalProduct?.copy(imageId = event.imageId))
                     }
                 }
             }
@@ -465,6 +461,7 @@ class ProductDetailUpdate :
                 val primaryPrice = saved.prices.firstOrNull()?.price
                 val isUnpublished = event.copiedFrom == null && state.productId == saved.id &&
                     state.visibility == ContentVisibility.PUBLIC && saved.visibility != ContentVisibility.PUBLIC
+                val isPublicationCopied = event.copiedFrom != null && state.isOwnPublication
                 state {
                     copy(
                         productId = saved.id,
@@ -485,6 +482,7 @@ class ProductDetailUpdate :
                     )
                 }
                 val message = when {
+                    isPublicationCopied -> "Сохранена копия. Опубликованная карточка не изменилась"
                     event.copiedFrom != null -> "Сохранена ваша копия. Оригинал не изменился"
                     isUnpublished -> "Изменения сохранены. Продукт снят с публикации"
                     event.updatedMealRecord != null -> "Изменения сохранены"
@@ -509,13 +507,36 @@ class ProductDetailUpdate :
             }
 
             is ProductDetailEvent.Internal.Published -> {
-                val published = event.product
+                // Поля показывают опубликованную карточку: иначе уход с неё принял бы расхождение за правку.
+                val draftPrices = buildDraftProduct(state)?.prices.orEmpty()
+                val published = event.product.let { it.copy(prices = it.prices.ifEmpty { draftPrices }) }
+                val price = published.prices.firstOrNull()?.price
                 state {
                     copy(
                         productId = published.id,
                         authorId = published.authorId ?: currentUserId,
                         visibility = published.visibility,
+                        name = published.name,
+                        category = published.category,
+                        barcode = published.barcode.orEmpty(),
+                        description = published.description.orEmpty(),
+                        manufacturer = published.manufacturer.orEmpty(),
+                        country = published.country.orEmpty(),
+                        shelfLife = published.shelfLife.orEmpty(),
+                        storageConditions = published.storageConditions.orEmpty(),
+                        pieceWeightInput = pieceInput(published.pieceWeightGrams),
+                        caloriesInput = NutritionFormatter.formatMacroValue(published.nutritionPer100g.calories),
+                        proteinsInput = NutritionFormatter.formatMacroValue(published.nutritionPer100g.proteins),
+                        fatsInput = NutritionFormatter.formatMacroValue(published.nutritionPer100g.fats),
+                        carbsInput = NutritionFormatter.formatMacroValue(published.nutritionPer100g.carbs),
+                        priceInput = price?.let { formatRublesInput(ProductPriceCalculator.per100gCost(it)) }.orEmpty(),
+                        priceUnit = "100G",
+                        dietTags = published.tags,
+                        extraTags = published.extraTags,
+                        tagInput = "",
                         originalProduct = published,
+                        copyId = event.nextCopyId,
+                        ownCopyId = null,
                         content = ProductDetailState.Content.Ready(),
                     )
                 }
