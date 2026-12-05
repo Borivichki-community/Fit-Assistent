@@ -145,8 +145,9 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
             ownershipNotice = ownershipNotice(state),
             canMakeOwnCopy = !state.isEditable && state.originalProduct != null &&
                 !state.isOwnedByCurrentUser && state.ownCopyId == null && state.mealRecordId == null,
-            hasOwnCopy = state.ownCopyId != null && !state.isOwnedByCurrentUser,
-            canPublish = !state.isCopiedOnChange,
+            hasOwnCopy = state.ownCopyId != null && (!state.isOwnedByCurrentUser || state.isOwnPublication),
+            // Чужую карточку публиковать нечего; свою публикацию можно снять.
+            canPublish = !state.isCopiedOnChange || state.isOwnPublication,
             share = state.name.takeIf { it.isNotBlank() && state.content is ProductDetailState.Content.Ready }?.let {
                 DishShareFormatter.product(
                     name = it,
@@ -169,7 +170,7 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
                 state.productId == null ->
                     PhotoTarget.OfProduct(ProductId(DRAFT_CARD_ID))
                         .takeIf { state.isEditable && state.mealRecordId == null }
-                state.isCopiedOnChange -> state.copyId?.let { PhotoTarget.OfProduct(it) }
+                state.isCopiedOnChange || state.isOwnPublication -> state.copyId?.let { PhotoTarget.OfProduct(it) }
                 state.isOwnedByCurrentUser -> PhotoTarget.OfProduct(state.productId)
                 else -> null
             },
@@ -185,10 +186,11 @@ class ProductDetailUiStateMapper : UiStateMapper<ProductDetailState, ProductDeta
     private fun ownershipNotice(state: ProductDetailState): String? = when {
         state.content !is ProductDetailState.Content.Ready || state.productId == null -> null
         state.ownCopyId != null && !state.isOwnedByCurrentUser -> "Есть ваша версия этой карточки"
+        state.ownCopyId != null && state.isOwnPublication -> "Карточка опубликована. Есть ваша изменённая копия"
+        state.isOwnPublication && state.isEditable ->
+            "Карточка опубликована: изменения сохранятся в вашу копию, публикация не изменится"
         state.isCopiedOnChange ->
             "Карточка не ваша: при первом изменении сохранится ваша копия, оригинал не изменится"
-        state.isEditable && state.isOwnedByCurrentUser && state.visibility == ContentVisibility.PUBLIC ->
-            "Карточка опубликована: после изменения она снимется с публикации"
         else -> null
     }
 }

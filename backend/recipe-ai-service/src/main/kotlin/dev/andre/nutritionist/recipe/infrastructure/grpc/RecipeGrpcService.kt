@@ -321,7 +321,7 @@ class RecipeGrpcService(
                     )
                 SearchRecipesResponse
                     .newBuilder()
-                    .addAllRecipes(result.items.map { it.toProto(includeIngredients = false) })
+                    .addAllRecipes(result.items.map { it.toProto() })
                     .setNextPageToken(result.nextPageToken)
                     .setTotalCount(result.totalCount)
                     .build()

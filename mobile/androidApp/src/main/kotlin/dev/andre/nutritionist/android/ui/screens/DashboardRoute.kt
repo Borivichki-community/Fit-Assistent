@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import dev.andre.nutritionist.android.ui.components.LoadOnce
 import dev.andre.nutritionist.presentation.inbox.InboxBadgeViewModel
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -73,15 +74,13 @@ fun DashboardRoute(
     val currentUserId = authRepository.getUserId() ?: UserId("testuser")
     val hasUnread by badgeViewModel.hasUnread.collectAsStateWithLifecycle()
     LaunchedEffect(currentUserId) { badgeViewModel.watch(currentUserId) }
-    val initialEpochMs = androidx.compose.runtime.saveable.rememberSaveable { Clock.System.now().toEpochMilliseconds() }
+    // Новый ViewModel (в том числе после выгрузки приложения из памяти) открывает сегодняшний день.
+    val initialEpochMs = remember(diaryViewModel) { Clock.System.now().toEpochMilliseconds() }
     val snackbarHostState = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.common_undo)
     var activeMealType by remember { mutableStateOf<MealType?>(null) }
 
-    var initialized by androidx.compose.runtime.saveable.rememberSaveable(currentUserId) { mutableStateOf(false) }
-    LaunchedEffect(currentUserId) {
-        if (initialized) return@LaunchedEffect
-        initialized = true
+    LoadOnce(diaryViewModel, currentUserId) {
         diaryViewModel.dispatch(
             DiaryEvent.Ui.DateSelected(
                 dateEpochMs = initialEpochMs,

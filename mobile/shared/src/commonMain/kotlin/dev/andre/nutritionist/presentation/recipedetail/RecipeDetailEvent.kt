@@ -116,7 +116,8 @@ sealed interface RecipeDetailEvent {
             val copiedFrom: RecipeId? = null,
         ) : Internal
 
-        data class Published(val recipe: Recipe) : Internal
+        /** [nextCopyId] получит копия, если опубликованный рецепт потом изменят. */
+        data class Published(val recipe: Recipe, val nextCopyId: RecipeId? = null) : Internal
         data class Unpublished(val recipe: Recipe) : Internal
         data class Forked(val recipe: Recipe) : Internal
         data class AddedToDiary(val record: MealRecord) : Internal

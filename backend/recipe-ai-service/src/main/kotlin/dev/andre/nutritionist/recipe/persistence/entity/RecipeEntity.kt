@@ -65,6 +65,7 @@ class RecipeEntity(
     val likesCount: Int = 0,
     @Column(name = "copies_count", nullable = false, insertable = false, updatable = false)
     val copiesCount: Int = 0,
+    @org.hibernate.annotations.BatchSize(size = 100)
     @OneToMany(
         mappedBy = "recipe",
         cascade = [CascadeType.ALL],

@@ -16,7 +16,7 @@ Google иногда переносит пункты меню.
 Дважды щёлкнуть `15-Build-play-bundle.cmd`. Готовый файл:
 `mobile\androidApp\build\outputs\bundle\release\androidApp-release.aab`.
 
-При каждой следующей загрузке увеличивать `versionCode` в `mobile/androidApp/build.gradle.kts` (сейчас 1).
+При каждой следующей загрузке увеличивать `versionCode` в `mobile/androidApp/build.gradle.kts` (сейчас 2, версия 1.1).
 
 ## Шаг 3. Аккаунт и приложение
 
@@ -111,6 +111,28 @@ FitAssistant помогает питаться по своей цели и бю�
    принять приглашение и оставаться в тесте **14 дней подряд** (личный аккаунт).
 2. После этого на Dashboard: **Apply for production access**, ответить на вопросы о тесте.
 3. **Production → Create new release**, выбрать страны, отправить на проверку.
+
+## Новая версия (обновление)
+
+1. В `mobile/androidApp/build.gradle.kts` увеличить `versionCode` на 1 (номер не должен повторяться) и при
+   желании `versionName` (его видят пользователи).
+2. `15-Build-play-bundle.cmd` - собрать новый `.aab`.
+3. **Test and release → Testing → Closed testing → Manage track → Create new release** (для внутреннего теста -
+   Internal testing). **Upload** - выбрать `.aab`.
+4. **Release notes** - поле внизу той же страницы, здесь описываются изменения. Текст пишется внутри тегов
+   языка, до 500 знаков на язык:
+
+```
+<ru-RU>
+- Что нового
+</ru-RU>
+```
+
+5. **Next → Save**, затем **Publishing overview → Send changes for review**. После проверки тестировщики
+   получают обновление из Play сами; переустанавливать не нужно.
+
+Новая загрузка в закрытый тест 14 дней не сбрасывает. Пока предыдущий выпуск на проверке, новый встанет в
+очередь вместе с ним.
 
 ## До отправки на проверку
 

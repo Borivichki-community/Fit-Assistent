@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.productdetail
 
+import dev.andre.nutritionist.domain.model.DRAFT_CARD_ID
+import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.calculator.NutritionCalculator
@@ -139,7 +141,7 @@ class ProductDetailCommandsFlowHandler(
 
         if (cmd.isMine && resolvedProduct != null) catalogRepository.keepProductOnDevice(resolvedProduct)
         val ownCopy = resolvedProduct
-            ?.takeIf { it.authorId != currentUserId }
+            ?.takeIf { it.authorId != currentUserId || it.visibility == ContentVisibility.PUBLIC }
             ?.let { catalogRepository.findOwnCopy(it.id) }
 
         emit(
@@ -219,6 +221,8 @@ class ProductDetailCommandsFlowHandler(
         if (cmd.isFavorite || isNewCard) {
             catalogRepository.saveFavoriteProductSnapshot(savedProduct)
         }
+        // С новой карточки сразу уходят в план: выбранное на ней фото переезжает к продукту здесь.
+        if (isCreated && cmd.copiedFrom == null && cmd.placement != null) takeDraftPhoto(savedProduct.id)
         // Фото, выбранное до появления карточки на сервере, уходит сразу после неё.
         if (isCreated) photoRepository?.sendNewCardPhotos()
 
@@ -318,7 +322,7 @@ class ProductDetailCommandsFlowHandler(
                 if (cmd.isFavorite) {
                     catalogRepository.saveFavoriteProductSnapshot(published)
                 }
-                emit(ProductDetailEvent.Internal.Published(published))
+                emit(ProductDetailEvent.Internal.Published(published, nextCopyId = ProductId.generate()))
             }
             .onFailure { err ->
                 if (err is CancellationException) throw err
@@ -356,6 +360,13 @@ class ProductDetailCommandsFlowHandler(
         emit(ProductDetailEvent.Internal.Cloned(created))
     }
 
+    private suspend fun takeDraftPhoto(id: ProductId) {
+        photoRepository?.movePendingCardPhoto(
+            PhotoTarget.OfProduct(ProductId(DRAFT_CARD_ID)),
+            PhotoTarget.OfProduct(id),
+        )
+    }
+
     private fun executeAddToDiary(cmd: ProductDetailCommand.AddToDiary): Flow<ProductDetailEvent> = flow {
         val product = if (cmd.product.id.raw.isBlank()) {
             val region = userIdProvider.getUserId()?.let { profileRepository.observeProfile(it).firstOrNull()?.regionId }
@@ -368,7 +379,11 @@ class ProductDetailCommandsFlowHandler(
                 if (error is CancellationException) throw error
                 emit(ProductDetailEvent.Internal.ActionFailed(error))
                 return@flow
-            }.also { emit(ProductDetailEvent.Internal.Saved(product = it, updatedMealRecord = null)) }
+            }.also {
+                takeDraftPhoto(it.id)
+                photoRepository?.sendNewCardPhotos()
+                emit(ProductDetailEvent.Internal.Saved(product = it, updatedMealRecord = null))
+            }
         } else {
             cmd.product
         }

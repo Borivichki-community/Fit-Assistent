@@ -263,6 +263,11 @@ class DiaryUpdate(
                     state { copy(requestedProductCards = requestedProductCards + unknown) }
                     commands(DiaryCommand.KeepProductCards(unknown))
                 }
+                val unopened = event.missingRecipeCards.filterNot { it in state.requestedRecipeCards }
+                if (unopened.isNotEmpty()) {
+                    state { copy(requestedRecipeCards = requestedRecipeCards + unopened) }
+                    commands(DiaryCommand.KeepRecipeCards(unopened))
+                }
                 val uiItems = event.records.map {
                     it.toUiModel(
                         targetCalories = event.targetCalories,

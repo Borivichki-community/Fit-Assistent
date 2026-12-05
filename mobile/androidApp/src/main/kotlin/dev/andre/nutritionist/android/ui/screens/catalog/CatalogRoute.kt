@@ -1,14 +1,12 @@
 package dev.andre.nutritionist.android.ui.screens.catalog
 
+import dev.andre.nutritionist.android.ui.components.LoadOnce
 import dev.andre.nutritionist.domain.model.UserId
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.navigation.AppDestination
@@ -38,11 +36,7 @@ fun CatalogRoute(
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    var initialized by rememberSaveable(mode.toString(), initialTab) { mutableStateOf(false) }
-
-    LaunchedEffect(mode, initialTab) {
-        if (initialized) return@LaunchedEffect
-        initialized = true
+    LoadOnce(viewModel, mode.toString(), initialTab) {
         viewModel.dispatch(CatalogEvent.Ui.Init(mode = mode, initialTab = initialTab))
     }
 
