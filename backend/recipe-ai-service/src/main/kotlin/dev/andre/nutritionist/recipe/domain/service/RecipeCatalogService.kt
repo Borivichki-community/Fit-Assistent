@@ -76,8 +76,12 @@ class RecipeCatalogService(
                 pageToken = pageToken,
             )
         val result = recipeSearchRepository.searchRecipes(criteria)
-        // Отметки читаются внутри транзакции пакетными запросами (@BatchSize).
-        result.items.forEach { Hibernate.initialize(it.tags) }
+        // Отметки и состав читаются внутри транзакции пакетными запросами (@BatchSize). Состав нужен
+        // приложению, чтобы найденный рецепт открывался и без связи.
+        result.items.forEach {
+            Hibernate.initialize(it.tags)
+            Hibernate.initialize(it.ingredients)
+        }
         return result
     }
 

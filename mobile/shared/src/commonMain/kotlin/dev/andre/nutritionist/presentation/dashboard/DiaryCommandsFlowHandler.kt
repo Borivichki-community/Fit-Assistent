@@ -97,6 +97,8 @@ class DiaryCommandsFlowHandler(
         val favoritesChannel = Channel<Unit>(Channel.CONFLATED)
         val plansChannel = Channel<DiaryCommand.ObservePlans>(Channel.CONFLATED)
         val actionChannel = Channel<DiaryCommand>(Channel.UNLIMITED)
+        // Карточки докачиваются своей очередью: медленная сеть не задерживает действия пользователя.
+        val cardsChannel = Channel<DiaryCommand>(Channel.UNLIMITED)
         // Удаления идут своей очередью: иначе они ждут, пока соседнее действие дождётся ответа сервера.
         val deleteChannel = Channel<DiaryCommand.DeleteRecord>(Channel.UNLIMITED)
         // Избранное хранится на устройстве, поэтому его тоже не задерживают действия, ждущие сервер.
@@ -110,9 +112,10 @@ class DiaryCommandsFlowHandler(
                     is DiaryCommand.ObservePlans -> plansChannel.trySend(command)
                     is DiaryCommand.DeleteRecord -> deleteChannel.send(command)
                     is DiaryCommand.ToggleFavorite -> likeChannel.send(command)
+                    is DiaryCommand.KeepProductCards,
+                    is DiaryCommand.KeepRecipeCards -> cardsChannel.send(command)
                     is DiaryCommand.RestoreRecord,
                     is DiaryCommand.ScaleRecord,
-                    is DiaryCommand.KeepProductCards,
                     is DiaryCommand.MoveRecordToMeal,
                     is DiaryCommand.SetPlanShown,
                     is DiaryCommand.ApplyPlan,
@@ -127,6 +130,7 @@ class DiaryCommandsFlowHandler(
             actionChannel.close()
             deleteChannel.close()
             likeChannel.close()
+            cardsChannel.close()
         }
 
         launch {
@@ -166,18 +170,43 @@ class DiaryCommandsFlowHandler(
         }
 
         launch {
+            cardsChannel.receiveAsFlow()
+                .flatMapConcat { command ->
+                    when (command) {
+                        is DiaryCommand.KeepProductCards -> keepProductCards(command)
+                        is DiaryCommand.KeepRecipeCards -> keepRecipeCards(command)
+                        is DiaryCommand.RestoreRecord,
+                        is DiaryCommand.ScaleRecord,
+                        is DiaryCommand.MoveRecordToMeal,
+                        DiaryCommand.SyncPending,
+                        is DiaryCommand.SetPlanShown,
+                        is DiaryCommand.ApplyPlan,
+                        is DiaryCommand.RemoveApplied,
+                        is DiaryCommand.CopyDayToPlan,
+                        is DiaryCommand.ToggleFavorite,
+                        is DiaryCommand.DeleteRecord,
+                        is DiaryCommand.ObserveDate,
+                        is DiaryCommand.ObservePlans,
+                        DiaryCommand.ObserveFavorites -> flow { }
+                    }
+                }
+                .collect { send(it) }
+        }
+
+        launch {
             actionChannel.receiveAsFlow()
                 .flatMapConcat { command ->
                     when (command) {
                         is DiaryCommand.RestoreRecord -> executeRestore(command)
                         is DiaryCommand.ScaleRecord -> executeScaleRecord(command)
-                        is DiaryCommand.KeepProductCards -> keepProductCards(command)
                         is DiaryCommand.MoveRecordToMeal -> executeMoveRecordToMeal(command)
                         DiaryCommand.SyncPending -> executeSync()
                         is DiaryCommand.SetPlanShown -> setPlanShown(command)
                         is DiaryCommand.ApplyPlan -> flow { emit(applyPlan(command)) }
                         is DiaryCommand.RemoveApplied -> removeApplied(command)
                         is DiaryCommand.CopyDayToPlan -> copyDayToPlan(command)
+                        is DiaryCommand.KeepProductCards,
+                        is DiaryCommand.KeepRecipeCards,
                         is DiaryCommand.ToggleFavorite,
                         is DiaryCommand.DeleteRecord,
                         is DiaryCommand.ObserveDate,
@@ -337,6 +366,7 @@ class DiaryCommandsFlowHandler(
             val products = favorites + devices
             CardInfo(
                 productIds = products.mapTo(HashSet()) { it.id.raw },
+                recipeIdsWithIngredients = recipes.filter { it.ingredients.isNotEmpty() }.mapTo(HashSet()) { it.id.raw },
                 pieceWeights = products.mapNotNull { product -> product.pieceWeightGrams?.let { product.id.raw to it } }.toMap(),
                 portionWeights = recipes.associate { recipe ->
                     recipe.id to (recipe.totalWeightGrams / recipe.servingsCount.coerceAtLeast(1))
@@ -570,6 +600,15 @@ class DiaryCommandsFlowHandler(
         }
     }.catch { error -> if (error is CancellationException) throw error }.flowOn(dispatchers.io)
 
+    /** Состав блюд из записей: полученный один раз, он открывается и без связи. */
+    private fun keepRecipeCards(command: DiaryCommand.KeepRecipeCards): Flow<DiaryEvent> = flow<DiaryEvent> {
+        val repository = recipeCatalogRepository ?: return@flow
+        command.ids.take(MAX_CARDS_AT_ONCE).forEach { id ->
+            // Репозиторий сам сохраняет полученный рецепт на устройстве.
+            quickLookup { repository.getRecipeById(RecipeId(id)).getOrNull() }
+        }
+    }.catch { error -> if (error is CancellationException) throw error }.flowOn(dispatchers.io)
+
     private fun executeMoveRecordToMeal(command: DiaryCommand.MoveRecordToMeal): Flow<DiaryEvent> = flow {
         val record = diaryRepository.getEntryById(command.recordId) ?: return@flow
         if (record.mealType == command.targetMealType) return@flow
@@ -633,6 +672,15 @@ class DiaryCommandsFlowHandler(
                     .distinct()
             },
             cardPhotos = cards.photos,
+            missingRecipeCards = if (recipeCatalogRepository == null) {
+                emptyList()
+            } else {
+                dayRecords.filter { it.sourceType == EntrySourceType.RECIPE }
+                    .mapNotNull { record ->
+                        record.sourceId?.takeIf { it.isNotBlank() && it !in cards.recipeIdsWithIngredients }
+                    }
+                    .distinct()
+            },
         )
     }
 
@@ -642,6 +690,7 @@ class DiaryCommandsFlowHandler(
         val photos: Map<String, PhotoRef> = emptyMap(),
         val pieceWeights: Map<String, Double> = emptyMap(),
         val productIds: Set<String> = emptySet(),
+        val recipeIdsWithIngredients: Set<String> = emptySet(),
     )
 
     companion object {

@@ -22,6 +22,8 @@ data class DiaryState(
     val lastDeletedRecord: MealRecord? = null,
     /** Продукты записей, карточки которых уже запрошены у сервера. */
     val requestedProductCards: Set<String> = emptySet(),
+    /** Блюда записей, состав которых уже запрошен у сервера. */
+    val requestedRecipeCards: Set<String> = emptySet(),
     val showCompleteProfileBanner: Boolean = false,
     /** Планы, отмеченные к показу, и те сохранённые, что ещё можно добавить. */
     val shownPlans: List<MealPlanTemplate> = emptyList(),

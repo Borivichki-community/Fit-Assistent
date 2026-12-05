@@ -233,6 +233,34 @@ class RecipeCatalogRepositoryImplTest {
         assertNull(localDao.getRawById("del-1"))
     }
 
+    @Test
+    fun `a search answer without ingredients keeps the ingredients already on the device`() = runTest(scheduler) {
+        val opened = createRecipe(id = "seen-1", title = "Плов", visibility = ContentVisibility.PUBLIC)
+            .copy(updatedAt = Instant.fromEpochMilliseconds(1_000L))
+        remoteDataSource.recipeByIdMap[opened.id] = opened
+        repository.getRecipeById(opened.id).getOrThrow()
+        remoteDataSource.searchRecipesResult = PagedResult(listOf(opened.copy(ingredients = emptyList())), null, 1)
+
+        repository.searchPublicRecipes(RecipeSearchCriteria(query = "плов")).getOrThrow()
+        remoteDataSource.shouldFail = DomainError.NetworkUnavailable("No connection")
+        val offline = repository.getRecipeById(opened.id).getOrThrow()
+
+        assertEquals(opened.ingredients.map { it.name }, offline.ingredients.map { it.name })
+    }
+
+    @Test
+    fun `a recipe seen only in search opens offline with its ingredients`() = runTest(scheduler) {
+        val found = createRecipe(id = "found-1", title = "Борщ", visibility = ContentVisibility.PUBLIC)
+        remoteDataSource.searchRecipesResult = PagedResult(listOf(found), null, 1)
+
+        repository.searchPublicRecipes(RecipeSearchCriteria(query = "борщ")).getOrThrow()
+        remoteDataSource.shouldFail = DomainError.NetworkUnavailable("No connection")
+        val offline = repository.getRecipeById(found.id).getOrThrow()
+
+        assertTrue(offline.ingredients.isNotEmpty())
+        assertEquals(found.ingredients.size, offline.ingredients.size)
+    }
+
     private fun createRecipe(
         id: String,
         title: String,
