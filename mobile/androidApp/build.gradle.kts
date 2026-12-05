@@ -98,8 +98,8 @@ android {
         applicationId = "dev.andre.nutritionist.android"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["appAuthRedirectScheme"] = "com.budgetntr.fitassistant"
         buildConfigField("String", "AUTH_REDIRECT", "\"com.budgetntr.fitassistant://oauth2redirect\"")

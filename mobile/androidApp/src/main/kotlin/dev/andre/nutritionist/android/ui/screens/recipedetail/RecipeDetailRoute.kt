@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.recipedetail
 
+import dev.andre.nutritionist.android.ui.components.LoadOnce
 import androidx.compose.material3.SnackbarDuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
@@ -7,10 +8,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,11 +55,7 @@ fun RecipeDetailRoute(
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.common_undo)
-    var initialized by rememberSaveable(recipeId?.raw, mealRecordId?.raw, isEditable) { mutableStateOf(false) }
-
-    LaunchedEffect(recipeId, isEditable, mealRecordId, initialWeightGrams, mealType, dateEpochMs) {
-        if (initialized) return@LaunchedEffect
-        initialized = true
+    LoadOnce(viewModel, recipeId?.raw, mealRecordId?.raw, isEditable) {
         viewModel.dispatch(
             RecipeDetailEvent.Ui.Init(
                 recipeId = recipeId,

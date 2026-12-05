@@ -97,7 +97,8 @@ sealed interface ProductDetailEvent {
             val copiedFrom: ProductId? = null,
         ) : Internal
 
-        data class Published(val product: Product) : Internal
+        /** [nextCopyId] получит копия, если опубликованную карточку потом изменят. */
+        data class Published(val product: Product, val nextCopyId: ProductId? = null) : Internal
         data class Unpublished(val product: Product) : Internal
         data class Cloned(val product: Product) : Internal
         data class AddedToDiary(val record: MealRecord) : Internal

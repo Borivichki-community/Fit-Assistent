@@ -68,6 +68,8 @@ sealed interface DiaryEvent {
             val productPieceWeights: Map<String, Double> = emptyMap(),
             /** Продукты записей, карточек которых на устройстве нет: их стоит получить с сервера. */
             val missingProductCards: List<String> = emptyList(),
+            /** Блюда записей, состава которых на устройстве нет: без него их не открыть без связи. */
+            val missingRecipeCards: List<String> = emptyList(),
             /** Фото карточек по ключу [cardPhotoKey]: записи дневника показывают их рядом с названием. */
             val cardPhotos: Map<String, PhotoRef> = emptyMap(),
         ) : Internal

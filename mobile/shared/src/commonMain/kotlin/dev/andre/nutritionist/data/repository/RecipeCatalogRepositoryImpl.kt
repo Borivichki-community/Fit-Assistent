@@ -277,13 +277,20 @@ class RecipeCatalogRepositoryImpl(
             return
         }
         val key = existing?.idempotencyKey ?: IdempotencyKey.generate().raw
+        // Ответ без состава не стирает состав той же редакции, уже лежащий на устройстве.
+        val isSameEdition = existing?.updatedAtEpochMs == recipe.updatedAt?.toEpochMilliseconds()
+        val kept = if (recipe.ingredients.isEmpty() && isSameEdition) {
+            localRecipeDao.getRecipeWithIngredients(recipe.id.raw)?.ingredients
+        } else {
+            null
+        }
         localRecipeDao.upsertRecipeWithIngredients(
             recipe = recipe.toEntity(
                 syncStatus = SyncStatus.SYNCED,
                 idempotencyKey = key,
                 isDeleted = false,
             ),
-            ingredients = recipe.ingredients.map { it.toEntity(recipe.id.raw) },
+            ingredients = kept ?: recipe.ingredients.map { it.toEntity(recipe.id.raw) },
         )
     }
 }

@@ -96,8 +96,10 @@ class PhotoRepositoryImpl(
         }
 
     override suspend fun adoptCardPhoto(from: PhotoTarget, to: PhotoTarget): Result<ImageId?> = guarded {
-        val content = requireNotNull(pendingPhotos?.read(from)) { "No draft photo" }
-        pendingPhotos?.write(from, null)
+        val draft = pendingPhotos?.read(from)
+        // Сохранение карточки могло уже перенести черновое фото: тогда оно ждёт отправки у самой карточки.
+        val content = requireNotNull(draft ?: pendingPhotos?.read(to)) { "No draft photo" }
+        if (draft != null) pendingPhotos?.write(from, null)
         uploadCard(to, content)
     }
 

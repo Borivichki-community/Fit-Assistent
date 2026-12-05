@@ -83,9 +83,17 @@ data class RecipeDetailState(
     val isOwnedByCurrentUser: Boolean
         get() = recipeId == null || (currentUserId != null && authorId == currentUserId)
 
-    /** Чужой рецепт, открытый из дневника, планов или избранного: изменение создаёт копию. */
+    /** Свой рецепт, опубликованный в общем каталоге. */
+    val isOwnPublication: Boolean
+        get() = recipeId != null && originalRecipe != null && isOwnedByCurrentUser &&
+            visibility == ContentVisibility.PUBLIC
+
+    /**
+     * Чужой или опубликованный рецепт, открытый на изменение: правка уходит в копию, а оригинал
+     * (и публикация) остаётся прежним.
+     */
     val isCopiedOnChange: Boolean
-        get() = isEditable && originalRecipe != null && !isOwnedByCurrentUser
+        get() = isEditable && originalRecipe != null && (!isOwnedByCurrentUser || isOwnPublication)
 
     data class RemovedIngredientSnapshot(
         val ingredient: RecipeIngredient,

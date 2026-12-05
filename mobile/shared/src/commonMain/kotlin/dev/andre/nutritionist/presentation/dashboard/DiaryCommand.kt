@@ -25,6 +25,7 @@ sealed interface DiaryCommand {
     data class ToggleFavorite(val id: MealRecordId) : DiaryCommand
     data class ScaleRecord(val recordId: MealRecordId, val delta: Double, val portionWeight: Double?) : DiaryCommand
     data class KeepProductCards(val ids: List<String>) : DiaryCommand
+    data class KeepRecipeCards(val ids: List<String>) : DiaryCommand
     data class MoveRecordToMeal(val recordId: MealRecordId, val targetMealType: MealType) : DiaryCommand
     data object SyncPending : DiaryCommand
 }

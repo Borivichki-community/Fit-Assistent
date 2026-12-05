@@ -170,6 +170,23 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
         }
 
     @Test
+    fun `found recipes come with their ingredients so the phone can open them offline`() =
+        runTest {
+            val response =
+                stubForUser("usr_search_ingredients").searchRecipes(
+                    SearchRecipesRequest
+                        .newBuilder()
+                        .setAuthorType(AuthorType.AUTHOR_TYPE_SYSTEM)
+                        .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PUBLIC)
+                        .setPageSize(30)
+                        .build(),
+                )
+
+            assertTrue(response.recipesCount > 0)
+            assertTrue(response.recipesList.all { it.ingredientsCount > 0 })
+        }
+
+    @Test
     fun `create user recipe calculates nutrition per 100g correctly`() =
         runTest {
             val userId = "usr_create_test"

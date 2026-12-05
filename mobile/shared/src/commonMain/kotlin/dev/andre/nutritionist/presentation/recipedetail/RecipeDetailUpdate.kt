@@ -204,7 +204,11 @@ class RecipeDetailUpdate :
 
             RecipeDetailEvent.Ui.AddToDiaryClicked -> {
                 val ready = state.content as? RecipeDetailState.Content.Ready ?: return
-                if (ready.isLoggingToDiary || state.title.isBlank()) return
+                if (ready.isLoggingToDiary) return
+                if (state.title.isBlank()) {
+                    news(RecipeDetailNews.ShowSnackbar("Введите название рецепта"))
+                    return
+                }
                 val draft = buildDraftRecipe(state)
                 state { copy(content = ready.copy(isLoggingToDiary = true)) }
                 commands(
@@ -267,24 +271,16 @@ class RecipeDetailUpdate :
                 val originId = state.recipeId
                 val ready = state.content as? RecipeDetailState.Content.Ready
                 val isNewPhoto = event.imageId != state.imageId
-                if (state.isCopiedOnChange && originId != null && ready != null && isNewPhoto) {
-                    // Фото чужого рецепта не меняется: оно достаётся копии, которая тут же сохраняется.
+                val isCopied = state.isCopiedOnChange || state.isOwnPublication
+                if (isCopied && originId != null && ready != null && isNewPhoto) {
+                    // Фото чужого и опубликованного рецепта не меняется: оно достаётся копии, которая тут же
+                    // сохраняется.
                     val copy = copyOf(state, buildDraftRecipe(state).copy(imageId = event.imageId), originId)
                     state { copy(imageId = event.imageId, content = ready.copy(isSaving = true)) }
                     commands(saveCommand(state, copy, originId))
                 } else {
-                    // Новое фото своей опубликованной карточки снимает её с публикации, как и на сервере.
-                    val isUnpublished = isNewPhoto && originId != null && state.isOwnedByCurrentUser &&
-                        state.visibility == ContentVisibility.PUBLIC
                     state {
-                        copy(
-                            imageId = event.imageId,
-                            originalRecipe = originalRecipe?.copy(imageId = event.imageId),
-                            visibility = if (isUnpublished) ContentVisibility.PRIVATE else visibility,
-                        )
-                    }
-                    if (isUnpublished) {
-                        news(RecipeDetailNews.ShowSnackbar("Рецепт снят с публикации: изменилось фото"))
+                        copy(imageId = event.imageId, originalRecipe = originalRecipe?.copy(imageId = event.imageId))
                     }
                 }
             }
@@ -535,6 +531,7 @@ class RecipeDetailUpdate :
                 val saved = event.recipe
                 val isUnpublished = event.copiedFrom == null && state.recipeId == saved.id &&
                     state.visibility == ContentVisibility.PUBLIC && saved.visibility != ContentVisibility.PUBLIC
+                val isPublicationCopied = event.copiedFrom != null && state.isOwnPublication
                 state {
                     copy(
                         recipeId = saved.id,
@@ -555,6 +552,8 @@ class RecipeDetailUpdate :
                     ).withLoadedDraft()
                 }
                 val message = when {
+                    isPublicationCopied ->
+                        "Сохранена копия. Опубликованный рецепт не изменился"
                     event.copiedFrom != null -> "Сохранена ваша копия. Оригинал не изменился"
                     isUnpublished -> "Изменения сохранены. Рецепт снят с публикации"
                     event.updatedMealRecord != null -> "Изменения сохранены"
@@ -587,8 +586,10 @@ class RecipeDetailUpdate :
                         visibility = pub.visibility,
                         version = pub.version,
                         originalRecipe = pub,
+                        copyId = event.nextCopyId,
+                        ownCopyId = null,
                         content = RecipeDetailState.Content.Ready(),
-                    )
+                    ).withLoadedDraft()
                 }
                 news(RecipeDetailNews.ShowSnackbar("Рецепт опубликован в общий каталог"))
             }
