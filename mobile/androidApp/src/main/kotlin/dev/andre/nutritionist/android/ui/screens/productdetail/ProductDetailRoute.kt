@@ -1,14 +1,12 @@
 package dev.andre.nutritionist.android.ui.screens.productdetail
 
+import dev.andre.nutritionist.android.ui.components.LoadOnce
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.ui.components.rememberPhotoEditor
@@ -44,11 +42,7 @@ fun ProductDetailRoute(
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    var initialized by rememberSaveable(productId?.raw, mealRecordId?.raw, isEditable) { mutableStateOf(false) }
-
-    LaunchedEffect(productId, isEditable, mealRecordId, initialWeightGrams, mealType, dateEpochMs) {
-        if (initialized) return@LaunchedEffect
-        initialized = true
+    LoadOnce(viewModel, productId?.raw, mealRecordId?.raw, isEditable) {
         viewModel.dispatch(
             ProductDetailEvent.Ui.Init(
                 productId = productId,
