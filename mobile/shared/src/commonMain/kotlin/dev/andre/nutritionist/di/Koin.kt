@@ -278,7 +278,14 @@ val dataModule: Module = module {
         )
     }
     single<dev.andre.nutritionist.domain.repository.ProgressPhotoRepository> {
-        dev.andre.nutritionist.data.repository.ProgressPhotoRepositoryImpl(client = get(), dispatchers = get())
+        dev.andre.nutritionist.data.repository.ProgressPhotoRepositoryImpl(
+            client = get(),
+            dispatchers = get(),
+            queue = getOrNull(),
+            cache = getOrNull(),
+            userIdProvider = getOrNull(),
+            syncScheduler = getOrNull(),
+        )
     }
     single<MealPlanRepository> {
         MealPlanRepositoryImpl(

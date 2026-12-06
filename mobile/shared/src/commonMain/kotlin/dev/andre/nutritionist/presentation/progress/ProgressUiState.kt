@@ -37,6 +37,29 @@ data class ProgressDayUi(
     val comment: String?,
 )
 
+/** День недели в полосе календаря. */
+data class ProgressWeekDayUi(
+    val day: LocalDate,
+    val weekdayLabel: String,
+    val numberLabel: String,
+    val isSelected: Boolean,
+    val isToday: Boolean,
+    /** За день есть замеры. */
+    val hasEntry: Boolean,
+    /** Будущий день отмечать нельзя. */
+    val isFuture: Boolean,
+)
+
+/** Выбранный в календаре день: что отмечено и что с этим можно сделать. */
+data class ProgressSelectedDayUi(
+    val day: LocalDate,
+    val dateLabel: String,
+    val valuesLabel: String,
+    val comment: String?,
+    val actionLabel: String,
+    val canEdit: Boolean,
+)
+
 data class ProgressFieldUi(val metric: ProgressMetric, val label: String, val value: String)
 
 data class ProgressEditorUi(
@@ -57,6 +80,9 @@ data class ProgressUiState(
     val isRefreshing: Boolean = false,
     val canEdit: Boolean = false,
     val editor: ProgressEditorUi? = null,
+    val monthLabel: String = "",
+    val week: List<ProgressWeekDayUi> = emptyList(),
+    val selectedDay: ProgressSelectedDayUi? = null,
 ) {
     sealed interface Content {
         data object Loading : Content
@@ -91,7 +117,48 @@ class ProgressUiStateMapper : UiStateMapper<ProgressState, ProgressUiState> {
         isRefreshing = state.isRefreshing,
         canEdit = state.isOwn,
         editor = state.editor?.let { editor(state, it) },
+        monthLabel = DateFormatter.formatMonthYear(selectedDay(state).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(), TimeZone.UTC),
+        week = week(state),
+        selectedDay = selected(state),
     )
+
+    private fun selectedDay(state: ProgressState): LocalDate = state.selectedDay ?: state.today
+
+    private fun week(state: ProgressState): List<ProgressWeekDayUi> {
+        val chosen = selectedDay(state)
+        val withEntries = state.entries.filter { !it.isEmpty }.map { it.day }.toSet()
+        return DateFormatter.weekDaysForDate(
+            selectedDateEpochMs = chosen.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            nowEpochMs = state.today.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            datesWithMeals = withEntries,
+            timeZone = TimeZone.UTC,
+        ).map { day ->
+            ProgressWeekDayUi(
+                day = day.date,
+                weekdayLabel = day.dayOfWeekName,
+                numberLabel = day.dayOfMonth.trimStart('0').ifEmpty { "0" },
+                isSelected = day.isSelected,
+                isToday = day.isToday,
+                hasEntry = day.hasLoggedMeals,
+                isFuture = day.date > state.today,
+            )
+        }
+    }
+
+    private fun selected(state: ProgressState): ProgressSelectedDayUi {
+        val day = selectedDay(state)
+        val entry = state.entries.firstOrNull { it.day == day }?.takeUnless { it.isEmpty }
+        val summary = entry?.let { day(it, state.today) }
+        return ProgressSelectedDayUi(
+            day = day,
+            dateLabel = if (day == state.today) "Сегодня, ${date(day, state.today)}" else date(day, state.today),
+            valuesLabel = summary?.valuesLabel
+                ?: if (state.isOwn) "За этот день замеров нет" else "Клиент не отмечал замеры за этот день",
+            comment = summary?.comment,
+            actionLabel = if (entry == null) "Отметить замеры" else "Изменить замеры",
+            canEdit = state.isOwn,
+        )
+    }
 
     private fun success(state: ProgressState): ProgressUiState.Content.Success {
         val series = ProgressMetric.entries.associateWith { metric -> series(state.entries, metric) }

@@ -610,6 +610,8 @@
         <item>Вс</item>
     </string-array>
     <string name="progress_tab">Мой прогресс</string>
+    <string name="progress_week_previous">Неделя назад</string>
+    <string name="progress_week_next">Неделя вперёд</string>
     <string name="progress_title">Мой прогресс</string>
     <string name="progress_add">Отметить сегодня</string>
     <string name="progress_history">По дням</string>
