@@ -48,6 +48,18 @@ class PortionFitterTest {
     }
 
     @Test
+    fun `several dishes of one meal share its calories in proportion`() {
+        val request = day(600.0, 100_000, MealTarget(TargetPeriod.LUNCH, 600.0))
+
+        val result = plan(request, meal("lunch", 100), meal("lunch", 200))
+
+        assertEquals(listOf(MealType.MEAL_TYPE_LUNCH, MealType.MEAL_TYPE_LUNCH), result.meals.map { it.type })
+        assertEquals(600.0, result.meals.sumOf { it.nutrition.calories }, 1.0)
+        // Второе блюдо вдвое больше первого, и после подгонки это соотношение сохраняется.
+        assertEquals(2.0, result.meals[1].nutrition.calories / result.meals[0].nutrition.calories, 0.05)
+    }
+
+    @Test
     fun `portions are reduced to the budget and a far too expensive menu is refused`() {
         val result = plan(day(600.0, 2_400), meal("lunch", 300))
 

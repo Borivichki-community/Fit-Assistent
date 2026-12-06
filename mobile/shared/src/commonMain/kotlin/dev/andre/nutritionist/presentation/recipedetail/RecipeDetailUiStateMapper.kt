@@ -16,6 +16,7 @@ import dev.andre.nutritionist.presentation.formatters.PopularityFormatter
 import dev.andre.nutritionist.presentation.formatters.TagFormatter
 import dev.andre.nutritionist.presentation.mappers.DetailNutritionMatrixMapper
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import dev.andre.nutritionist.domain.model.RecipeAuthorType
 import dev.andre.nutritionist.presentation.formatters.DishShareFormatter
 import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
@@ -46,19 +47,29 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             0.0
         }
 
+        // Рецепт открыт для просмотра: состав показан на выбранную порцию, и все продукты меняются пропорционально
+        // ей. Правка самого рецепта показывает его целиком.
+        val scale = if (!state.isEditable && totalWeight > 0.0 && state.portionGrams > 0.0) {
+            state.portionGrams / totalWeight
+        } else {
+            1.0
+        }
+        val isScaled = scale != 1.0
         val ingredientUiModels = draft.ingredients.map { ing ->
-            val factor = ing.weightGrams / 100.0
+            val shownWeight = ing.weightGrams * scale
+            val factor = shownWeight / 100.0
             val kcal = (ing.nutritionPer100g.calories * factor).roundToInt()
             val p = NutritionFormatter.formatMacroValue(ing.nutritionPer100g.proteins * factor)
             val f = NutritionFormatter.formatMacroValue(ing.nutritionPer100g.fats * factor)
             val cb = NutritionFormatter.formatMacroValue(ing.nutritionPer100g.carbs * factor)
-            val cost = ing.cost?.takeIf { it.amountMinor > 0L }?.let { MoneyFormatter.format(it) }
+            val cost = ing.cost?.takeIf { it.amountMinor > 0L }
+                ?.let { MoneyFormatter.format(Money((it.amountMinor * scale).roundToLong())) }
             RecipeIngredientUiModel(
                 id = ing.id,
                 canOpenProduct = ing.productId != null,
                 name = ing.name,
                 weightGrams = ing.weightGrams,
-                weightLabel = NutritionFormatter.formatGram(ing.weightGrams),
+                weightLabel = NutritionFormatter.formatGram(shownWeight),
                 nutritionSummaryLabel = "$kcal ккал · Б: ${p} г · Ж: ${f} г · У: ${cb} г",
                 costLabel = cost,
             )
@@ -198,7 +209,7 @@ class RecipeDetailUiStateMapper : UiStateMapper<RecipeDetailState, RecipeDetailU
             carbsPer100gInput = state.carbsPer100gInput,
             per100gSummaryLabel = "${draft.nutrition.calories.roundToInt()} ккал / 100 г",
             ingredients = ingredientUiModels,
-            ingredientsCountLabel = formatIngredientCount(ingredientUiModels.size),
+            ingredientsCountLabel = formatIngredientCount(ingredientUiModels.size) + if (isScaled) " · на вашу порцию" else "",
             content = uiContent,
         )
     }

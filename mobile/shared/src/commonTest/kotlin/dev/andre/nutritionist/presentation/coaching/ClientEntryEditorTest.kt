@@ -56,6 +56,34 @@ class ClientEntryEditorTest {
     }
 
     @Test
+    fun `AI suggestion needs the client day context and shows the dish like a found one`() {
+        val withoutContext = ClientEntryState().on(ClientEntryEvent.Ui.Open(target))
+        val refused = update.update(withoutContext, ClientEntryEvent.Ui.GenerateClicked)
+        assertEquals(emptyList<ClientEntryCommand>(), refused.commands)
+        assertEquals(true, form(requireNotNull(refused.state)).error?.contains("Нормы клиента"))
+
+        val context = ClientDayContext(
+            goal = NutritionFacts(2000.0, 120.0, 70.0, 220.0),
+            goalType = dev.andre.nutritionist.domain.model.GoalType.MAINTAIN,
+            dailyBudget = null,
+            eaten = emptyList(),
+        )
+        val ready = ClientEntryState().on(ClientEntryEvent.Ui.Open(target.copy(context = context)))
+        val asked = update.update(ready, ClientEntryEvent.Ui.GenerateClicked)
+        assertEquals(
+            listOf<ClientEntryCommand>(ClientEntryCommand.Generate(context, MealType.LUNCH, emptyList())),
+            asked.commands,
+        )
+
+        val dish = FoodOption(EntrySourceType.CUSTOM, null, "Гречка с курицей", NutritionFacts(150.0, 12.0, 4.0, 18.0), 350.0, null)
+        val shown = requireNotNull(asked.state).on(ClientEntryEvent.Internal.Found("", listOf(dish)))
+        assertEquals("Гречка с курицей", form(shown.on(ClientEntryEvent.Ui.OptionPicked(0))).text(EntryField.NAME))
+
+        val failed = requireNotNull(asked.state).on(ClientEntryEvent.Internal.GenerationFailed("Нужна связь"))
+        assertEquals("Нужна связь", form(failed).error)
+    }
+
+    @Test
     fun `saving keeps the record number and changes the retry key only after an edit`() {
         val filled = ClientEntryState()
             .on(ClientEntryEvent.Ui.Open(target))

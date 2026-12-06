@@ -113,6 +113,13 @@ internal fun ClientEntryContent(
         ) {
             Text(stringResource(R.string.client_entry_favorites))
         }
+        OutlinedButton(
+            onClick = { onEvent(ClientEntryEvent.Ui.GenerateClicked) },
+            enabled = !form.isSearching && form.canGenerate,
+            modifier = Modifier.fillMaxWidth().testTag("client_entry_generate"),
+        ) {
+            Text(stringResource(R.string.client_entry_generate))
+        }
         form.searchNotice?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         form.options.forEachIndexed { index, option ->
             Column(
