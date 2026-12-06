@@ -652,8 +652,6 @@
     <string name="crash_report_hint">Новогоднее оформление выключено (его можно включить в настройках). Скопируйте отчёт и пришлите разработчику.</string>
     <string name="crash_report_copy">Скопировать</string>
     <string name="crash_report_continue">Продолжить</string>
-    <string name="settings_telemetry">Статистика и отчёты о сбоях</string>
-    <string name="settings_telemetry_desc">Анонимно: какие экраны и действия, чем заканчиваются вызовы сервера, почему приложение упало. Названия блюд, вес и данные профиля не отправляются</string>
     <string name="settings_journal">Журнал для разработчика</string>
     <string name="settings_journal_desc">Отправить файл с последними действиями и ошибками. В нём могут быть названия блюд и записей; пароли, токены и адреса почты скрываются</string>
     <string name="settings_journal_share">Отправить журнал</string>
@@ -713,10 +711,6 @@
     <string name="product_portion_pieces">Штуки</string>
     <string name="product_portion_grams">Граммы</string>
     <string name="product_piece_weight_label">Вес одной штуки, г (необязательно)</string>
-    <string name="telemetry_choice_title">Помогать улучшать приложение?</string>
-    <string name="telemetry_choice_text">FitAssistant может отправлять отчёты о сбоях и статистику: только названия экранов и действий, без блюд, веса и почты. Выбор можно изменить в настройках.</string>
-    <string name="telemetry_choice_allow">Разрешить</string>
-    <string name="telemetry_choice_decline">Не отправлять</string>
     <string name="account_title">Личные данные</string>
     <string name="account_first_name">Имя</string>
     <string name="account_last_name">Фамилия</string>
@@ -733,9 +727,8 @@
     <string name="legal_adult">Мне исполнилось 12 лет</string>
     <string name="legal_terms">Принимаю пользовательское соглашение и ознакомлен с политикой конфиденциальности</string>
     <string name="legal_consent">Даю согласие на обработку персональных данных, в том числе о росте, весе, замерах и питании</string>
-    <string name="legal_all">Мне исполнилось 12 лет, принимаю условия использования и даю согласие на обработку данных</string>
+    <string name="legal_all">Мне исполнилось 12 лет, принимаю условия использования, даю согласие на обработку данных и на отправку отчётов о сбоях и статистики экранов</string>
     <string name="legal_documents">Документы</string>
-    <string name="legal_analytics">Помогать улучшать приложение (отчёты о сбоях и статистика экранов, необязательно)</string>
     <string name="legal_open_terms">Пользовательское соглашение</string>
     <string name="legal_open_consent">Согласие на обработку данных</string>
     <string name="legal_gate_title">Прежде чем продолжить</string>

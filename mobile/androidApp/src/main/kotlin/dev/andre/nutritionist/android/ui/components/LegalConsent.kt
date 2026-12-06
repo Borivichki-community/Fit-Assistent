@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,8 +48,8 @@ fun LegalChecks(state: LegalUiState, onEvent: (LegalEvent.Ui) -> Unit, modifier:
             onEvent(LegalEvent.Ui.AdultChanged(checked))
             onEvent(LegalEvent.Ui.TermsChanged(checked))
             onEvent(LegalEvent.Ui.ConsentChanged(checked))
-            // Ответ на вопрос о статистике уже дан этим блоком: отдельное окно потом не появится.
-            if (checked) telemetry?.let { it.onChange(it.allowed) }
+            // Отчёты о сбоях и статистика экранов входят в это согласие: отдельного вопроса и переключателя нет.
+            if (checked) telemetry?.onChange?.invoke(true)
         }
         Box {
             TextButton(onClick = { isMenuOpen = true }, modifier = Modifier.testTag("legal_documents")) {
@@ -60,24 +59,6 @@ fun LegalChecks(state: LegalUiState, onEvent: (LegalEvent.Ui) -> Unit, modifier:
                 DocumentItem(R.string.legal_open_terms) { isMenuOpen = false; open(LegalDocuments.TERMS_URL) }
                 DocumentItem(R.string.settings_privacy) { isMenuOpen = false; open(LegalDocuments.PRIVACY_URL) }
                 DocumentItem(R.string.legal_open_consent) { isMenuOpen = false; open(LegalDocuments.CONSENT_URL) }
-            }
-        }
-        if (telemetry != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    stringResource(R.string.legal_analytics),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Switch(
-                    checked = telemetry.allowed,
-                    onCheckedChange = telemetry.onChange,
-                    modifier = Modifier.testTag("legal_analytics"),
-                )
             }
         }
     }
