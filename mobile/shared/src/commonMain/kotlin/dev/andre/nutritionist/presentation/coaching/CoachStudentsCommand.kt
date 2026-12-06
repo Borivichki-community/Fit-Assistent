@@ -13,7 +13,8 @@ sealed interface CoachStudentsCommand {
         val key: IdempotencyKey?,
     ) : CoachStudentsCommand
     data class RespondRequest(val linkId: CoachLinkId, val accept: Boolean) : CoachStudentsCommand
-    data class EndLink(val linkId: CoachLinkId) : CoachStudentsCommand
+    /** [releaseTargetsOf]: клиент действующей связи, которому возвращается автоматический расчёт норм. */
+    data class EndLink(val linkId: CoachLinkId, val releaseTargetsOf: UserId? = null) : CoachStudentsCommand
     data class SearchPeople(val query: String) : CoachStudentsCommand
     data class InviteStudent(
         val coachUserId: UserId,

@@ -46,7 +46,6 @@ data class SettingsUiState(
             val languageLabel: String,
             val themeLabel: String,
             val festiveEffects: Boolean = true,
-            val telemetry: Boolean = true,
         ) : Content
     }
 }

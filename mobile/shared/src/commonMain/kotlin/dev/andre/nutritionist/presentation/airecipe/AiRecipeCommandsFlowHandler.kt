@@ -159,7 +159,7 @@ class AiRecipeCommandsFlowHandler(
                     if (nothingFor.size == days) throw DomainError.ValidationError("allowance", nothingFor.first())
                     if (period == null) {
                         val single = generated.single()
-                        emit(AiRecipeEvent.Internal.RecipeGenerated(single.meals.single(), single.isTemplate))
+                        emit(AiRecipeEvent.Internal.RecipeGenerated(single.meals.single(), single.isTemplate, single.parts))
                     } else {
                         emit(AiRecipeEvent.Internal.PlanGenerated(
                             days = generated.map { it.meals },
@@ -220,7 +220,8 @@ class AiRecipeCommandsFlowHandler(
                 is AiRecipeCommand.AddMenuToPlan -> emit(addMenuToPlan(command))
                 is AiRecipeCommand.AddRecipeToPlan -> {
                     val event = try {
-                        addToPlan(command.recipe, command.placement)
+                        // Каждое блюдо приёма пищи попадает в план отдельной записью.
+                        (command.parts.ifEmpty { listOf(command.recipe) }).forEach { addToPlan(it, command.placement) }
                         AiRecipeEvent.Internal.RecipeAddedToPlan
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -230,16 +231,25 @@ class AiRecipeCommandsFlowHandler(
                     emit(event)
                 }
                 is AiRecipeCommand.AddRecipeToDiary -> {
-                    val recipe = command.recipe
-                    val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
-                    val record = try {
-                        logRecipe(stored(recipe), weight / recipe.servingsCount.coerceAtLeast(1), command.mealType, Instant.fromEpochMilliseconds(command.dateEpochMs)).getOrThrow()
+                    // Несколько блюд приёма пищи записываются в дневник каждое отдельной записью.
+                    val dishes = command.parts.ifEmpty { listOf(command.recipe) }
+                    val records = try {
+                        dishes.map { recipe ->
+                            val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
+                            logRecipe(
+                                stored(recipe),
+                                weight / recipe.servingsCount.coerceAtLeast(1),
+                                command.mealType,
+                                Instant.fromEpochMilliseconds(command.dateEpochMs),
+                            ).getOrThrow()
+                        }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
                         emit(AiRecipeEvent.Internal.SaveFailed(failure))
                         return@flow
                     }
+                    val record = records.last()
                     emit(AiRecipeEvent.Internal.RecipeAddedToDiary(record))
                 }
             }
@@ -422,17 +432,19 @@ class AiRecipeCommandsFlowHandler(
                 checked.any { normalizedTitle(it.title) !in rejected }
             }
         } ?: error("Не удалось подобрать другой вариант")
+        var singleParts: List<Recipe> = emptyList() // mutable by design: отдельные блюда одного приёма пищи
         val meals = if (isSingle) {
             // Приём пищи из нескольких блюд (первое, второе, салат) в карточке слота показывается одним набором.
             val type = plan.meals.first().mealType
             val parts = plan.meals.filter { it.mealType == type }.map { withIngredientPrices(it, params.regionId) }
-            listOf(combineDishes(parts).let { it.copy(instructions = it.instructions ?: plan.cookingInstructions) })
+            listOf(DishCombiner.combine(parts).let { it.copy(instructions = it.instructions ?: plan.cookingInstructions) })
+                .also { singleParts = parts.map(DishCombiner::withCost).takeIf { list -> list.size > 1 }.orEmpty() }
         } else {
             // Блюда приёмов пищи, которые уже набраны, в меню не попадают.
             val asked = params.mealTargets.map { it.mealType }.toSet()
             plan.meals.filter { asked.isEmpty() || it.mealType in asked }
         }
-        return GeneratedDay(meals, isTemplate = plan.source == MenuSource.FALLBACK)
+        return GeneratedDay(meals, isTemplate = plan.source == MenuSource.FALLBACK, parts = singleParts)
     }
 
     /** Каждое блюдо пишется в свой день на полдень: время приёма пищи пользователь не выбирал. */
@@ -461,25 +473,6 @@ class AiRecipeCommandsFlowHandler(
         return repository.saveRecipe(recipe.copy(visibility = ContentVisibility.PRIVATE), create = true).getOrThrow()
     }
 
-    /** Несколько блюд одного приёма пищи в одну карточку: состав складывается, КБЖУ на 100 г пересчитывается. */
-    private fun combineDishes(dishes: List<Recipe>): Recipe {
-        val first = dishes.first()
-        if (dishes.size == 1) return first
-        val ingredients = dishes.flatMap { it.ingredients }
-        val summary = RecipeNutritionCalculator.calculateSummary(ingredients)
-        return first.copy(
-            title = dishes.joinToString(" + ") { it.title }.take(MAX_COMBINED_TITLE),
-            ingredients = ingredients,
-            nutrition = summary.nutritionPer100g,
-            totalWeightGrams = summary.totalWeightGrams,
-            servingsCount = 1,
-            estimatedCost = Money.fromMinor(dishes.sumOf { it.estimatedCost.amountMinor }),
-            cookingTimeMinutes = dishes.maxOf { it.cookingTimeMinutes },
-            instructions = dishes.mapNotNull { dish -> dish.instructions?.takeIf(String::isNotBlank)?.let { "${dish.title}: $it" } }
-                .joinToString(separator = NEW_LINE).ifBlank { null },
-        )
-    }
-
     private fun portionGrams(recipe: Recipe): Double {
         val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
         return weight / recipe.servingsCount.coerceAtLeast(1)
@@ -502,7 +495,7 @@ class AiRecipeCommandsFlowHandler(
         })
     }
 
-    private data class GeneratedDay(val meals: List<Recipe>, val isTemplate: Boolean)
+    private data class GeneratedDay(val meals: List<Recipe>, val isTemplate: Boolean, val parts: List<Recipe> = emptyList())
 
     private companion object {
         const val GENERATION_ATTEMPTS = 3

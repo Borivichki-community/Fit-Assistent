@@ -206,6 +206,8 @@ spec:
           args:
             - "start-dev"
             - "--import-realm"
+            # Смена почты в кабинете проходит через письмо: адрес не меняется, пока человек не подтвердит новый.
+            - "--features=update-email"
             # start-dev отдаёт стили и скрипты страницы входа без кэша: по Tailscale это 1,7 МБ на каждый показ.
             - "--spi-theme-cache-themes=true"
             - "--spi-theme-cache-templates=true"

@@ -26,7 +26,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -106,6 +110,49 @@ class RecipeDetailCommandsFlowHandlerTest {
                 assertEquals(systemRecipe.id, saved.copiedFrom)
                 assertEquals("Моя гречка с маслом", saved.recipe.title)
 
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Test
+    fun `a dish added to another day lands on that day and not on the next one`() {
+        val dispatcher = StandardTestDispatcher()
+        runTest(dispatcher) {
+            val recipe = Recipe(
+                id = RecipeId("r-1"),
+                title = "Омлет",
+                visibility = ContentVisibility.PUBLIC,
+                nutrition = NutritionFacts(150.0, 12.0, 10.0, 2.0),
+            )
+            val diaryRepo = FakeDiaryRepository()
+            val dispatchers = testDispatchers(dispatcher)
+            // Сегодня 7 декабря, поздний вечер; в календаре выбрано 9 декабря, и неделя отдаёт его полдень.
+            val now = LocalDateTime(2026, 12, 7, 23, 30).toInstant(TimeZone.UTC).toEpochMilliseconds()
+            val chosenNoon = LocalDateTime(2026, 12, 9, 12, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
+            val handler = RecipeDetailCommandsFlowHandler(
+                recipeCatalogRepository = FakeRecipeCatalogRepository(),
+                recipeRepository = FakeRecipeRepository(),
+                catalogRepository = FakeCatalogRepository(),
+                diaryRepository = diaryRepo,
+                profileRepository = stubProfileRepo(),
+                logRecipeToDiaryUseCase = LogRecipeToDiaryUseCase(diaryRepo, dispatchers),
+                userIdProvider = UserIdProvider { UserId("user-42") },
+                dispatchers = dispatchers,
+                nowProvider = { now },
+                timeZone = TimeZone.UTC,
+            )
+
+            val commands = MutableSharedFlow<RecipeDetailCommand>()
+            handler.handle(commands).test {
+                runCurrent()
+                commands.emit(RecipeDetailCommand.AddToDiary(recipe, 150.0, MealType.BREAKFAST, chosenNoon))
+                runCurrent()
+                val added = assertIs<RecipeDetailEvent.Internal.AddedToDiary>(awaitItem())
+
+                val day = added.record.recordedAt.toLocalDateTime(TimeZone.UTC)
+                assertEquals(LocalDate(2026, 12, 9), day.date)
+                assertEquals(MealType.BREAKFAST, added.record.mealType)
                 cancelAndIgnoreRemainingEvents()
             }
         }

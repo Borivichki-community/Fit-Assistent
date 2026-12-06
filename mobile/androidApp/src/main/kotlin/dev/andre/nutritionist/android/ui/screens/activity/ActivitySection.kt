@@ -177,6 +177,7 @@ fun ActivitySection(
 private fun HealthBlock(health: HealthUi, onEvent: (ActivityEvent.Ui) -> Unit) {
     when (health) {
         HealthUi.Hidden -> Unit
+        is HealthUi.Note -> Text(health.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         is HealthUi.Connect -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(health.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(

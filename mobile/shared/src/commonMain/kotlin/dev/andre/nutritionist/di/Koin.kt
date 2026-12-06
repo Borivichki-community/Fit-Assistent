@@ -514,6 +514,7 @@ val presentationModule: Module = module {
     factory { DiaryUpdate() }
     factory {
         DiaryCommandsFlowHandler(
+            exerciseRepository = getOrNull(),
             diaryRepository = get(),
             dispatchers = get(),
             profileRepository = getOrNull(),

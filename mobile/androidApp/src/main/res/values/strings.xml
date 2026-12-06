@@ -132,6 +132,7 @@
     <string name="auth_password_hint">•••••••••••••</string>
     <string name="auth_forgot_password">Forgot password</string>
     <string name="auth_login_button">Sign In</string>
+    <string name="auth_after_email_hint">Confirmed your e-mail on another device? Tap "Sign in". If the page offers to abort the sign-in or continue, choose to abort it, not to continue.</string>
     <string name="auth_login_keycloak">Sign in</string>
     <string name="auth_no_account">No account?</string>
     <string name="auth_create_account">Create account</string>
@@ -652,8 +653,6 @@
     <string name="crash_report_hint">New Year decorations are switched off (you can turn them on in Settings). Copy the report and send it to the developer.</string>
     <string name="crash_report_copy">Copy</string>
     <string name="crash_report_continue">Continue</string>
-    <string name="settings_telemetry">Usage statistics and crash reports</string>
-    <string name="settings_telemetry_desc">Anonymous: which screens and actions, how server calls end, why the app crashed. Dish names, weights and profile data are not sent</string>
     <string name="settings_journal">Developer log</string>
     <string name="settings_journal_desc">Send a file with recent actions and errors. It may contain dish and entry names; passwords, tokens and e-mail addresses are hidden</string>
     <string name="settings_journal_share">Send the log</string>
@@ -713,10 +712,6 @@
     <string name="product_portion_pieces">Pieces</string>
     <string name="product_portion_grams">Grams</string>
     <string name="product_piece_weight_label">Weight of one piece, g (optional)</string>
-    <string name="telemetry_choice_title">Help improve the app?</string>
-    <string name="telemetry_choice_text">FitAssistant can send crash reports and usage statistics: names of screens and actions only, without your food, weight or e-mail. You can change this in settings.</string>
-    <string name="telemetry_choice_allow">Allow</string>
-    <string name="telemetry_choice_decline">Do not send</string>
     <string name="account_title">Account details</string>
     <string name="account_first_name">First name</string>
     <string name="account_last_name">Last name</string>
@@ -733,9 +728,8 @@
     <string name="legal_adult">I am at least 12 years old</string>
     <string name="legal_terms">I accept the terms of use and have read the privacy policy</string>
     <string name="legal_consent">I consent to the processing of my personal data, including height, weight, measurements and meals</string>
-    <string name="legal_all">I am at least 12 years old, I accept the terms and consent to data processing</string>
+    <string name="legal_all">I am at least 12 years old, I accept the terms, consent to data processing and to sending crash reports and screen statistics</string>
     <string name="legal_documents">Documents</string>
-    <string name="legal_analytics">Help improve the app (crash reports and screen statistics, optional)</string>
     <string name="legal_open_terms">Terms of use</string>
     <string name="legal_open_consent">Consent to data processing</string>
     <string name="legal_gate_title">Before you continue</string>

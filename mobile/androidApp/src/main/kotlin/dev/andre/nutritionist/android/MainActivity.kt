@@ -49,7 +49,6 @@ import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.diagnostics.AppTelemetry
 import dev.andre.nutritionist.android.ui.components.LocalTelemetryChoice
 import dev.andre.nutritionist.android.ui.components.TelemetryChoice
-import dev.andre.nutritionist.android.ui.components.TelemetryChoiceDialog
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.navigation.AppNavHost
 import dev.andre.nutritionist.android.ui.theme.FitAssistantTheme
@@ -166,8 +165,6 @@ class MainActivity : ComponentActivity() {
                             onEvent = legalViewModel::dispatch,
                             onLogout = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
                         )
-                    } else if (AppTelemetry.isConfigured && !settings.telemetryAsked && !isSigningIn) {
-                        TelemetryChoiceDialog(onChosen = ::chooseTelemetry)
                     }
                 }
             }
@@ -181,6 +178,7 @@ class MainActivity : ComponentActivity() {
         handleNotificationRequest(intent)
     }
 
+    /** Согласие с документами включает отчёты о сбоях и статистику экранов: так хранится и запоминается ответ. */
     private fun chooseTelemetry(isAllowed: Boolean) {
         lifecycleScope.launch {
             settingsRepository.update { it.copy(telemetryEnabled = isAllowed, telemetryAsked = true) }

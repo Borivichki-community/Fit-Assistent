@@ -125,7 +125,14 @@ class CoachStudentsUpdate : DslUpdate<CoachStudentsState, CoachStudentsEvent, Co
                 change(event.linkId, CoachStudentsCommand.RespondRequest(event.linkId, event.accept))
 
             is CoachStudentsEvent.Ui.EndLinkClicked ->
-                change(event.linkId, CoachStudentsCommand.EndLink(event.linkId))
+                change(
+                    event.linkId,
+                    CoachStudentsCommand.EndLink(
+                        event.linkId,
+                        releaseTargetsOf = state.links
+                            .firstOrNull { it.id == event.linkId && it.status == CoachLinkStatus.ACTIVE }?.studentId,
+                    ),
+                )
 
             is CoachStudentsEvent.Internal.LinkChanged -> {
                 val updated = state.links.map { if (it.id == event.link.id) event.link else it }
