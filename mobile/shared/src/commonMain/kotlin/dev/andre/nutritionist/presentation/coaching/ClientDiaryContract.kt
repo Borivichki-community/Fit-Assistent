@@ -25,6 +25,7 @@ data class ClientDiaryState(
     val client: ClientSummary = ClientSummary(),
     val assignSheet: AssignSheet? = null,
     val note: NoteEditor? = null,
+    val targetsEditor: TargetsEditor? = null,
     val isApproving: Boolean = false,
     /** Замечания показанной недели. */
     val dayNotes: Map<LocalDate, CoachDayNote> = emptyMap(),
@@ -61,8 +62,20 @@ data class ClientDiaryState(
         val month: LocalDate,
     )
 
+    /** Нормы, которые тренер назначает клиенту: текст полей и ход отправки. */
+    data class TargetsEditor(
+        val calories: String = "",
+        val proteins: String = "",
+        val fats: String = "",
+        val carbs: String = "",
+        val isSaving: Boolean = false,
+        val error: String? = null,
+    )
+
     data class NoteEditor(val text: String = "", val isSending: Boolean = false, val key: IdempotencyKey? = null)
 }
+
+enum class TargetField { CALORIES, PROTEINS, FATS, CARBS }
 
 /** Сведения о клиенте и связи с ним. */
 data class ClientSummary(
@@ -105,6 +118,11 @@ sealed interface ClientDiaryEvent {
         /** Тренер изменил запись: неделя читается заново. */
         data class EntriesChanged(val message: String) : Ui
         data object OpenPlans : Ui
+        data object OpenTargets : Ui
+        data object CloseTargets : Ui
+        data class TargetChanged(val field: TargetField, val text: String) : Ui
+        data object SaveTargets : Ui
+        data object ResetTargets : Ui
     }
 
     sealed interface Internal : ClientDiaryEvent {
@@ -126,6 +144,8 @@ sealed interface ClientDiaryEvent {
         data class FeedbackSent(val text: String, val isApproval: Boolean, val day: LocalDate? = null) : Internal
         data class FeedbackFailed(val isApproval: Boolean) : Internal
         data class ActionFailed(val message: String) : Internal
+        data class TargetsSaved(val targets: dev.andre.nutritionist.domain.model.ClientTargets, val isReset: Boolean) : Internal
+        data class TargetsFailed(val message: String) : Internal
     }
 }
 
@@ -145,6 +165,14 @@ sealed interface ClientDiaryCommand {
         val dayOffsets: List<Int> = emptyList(),
     ) : ClientDiaryCommand
     data class Cancel(val id: PlanAssignmentId) : ClientDiaryCommand
+    data class SetTargets(
+        val clientId: UserId,
+        val calories: Int,
+        val proteinsGrams: Double,
+        val fatsGrams: Double,
+        val carbsGrams: Double,
+    ) : ClientDiaryCommand
+    data class ResetTargets(val clientId: UserId) : ClientDiaryCommand
     data class SendFeedback(
         val link: dev.andre.nutritionist.domain.model.CoachStudentLink,
         val text: String,

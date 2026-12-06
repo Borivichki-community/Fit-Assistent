@@ -15,6 +15,8 @@ import com.budgetntr.proto.recipe.v1.PlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.PlanAssignmentStatusProto
 import com.budgetntr.proto.recipe.v1.RequestCoachRequest
 import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentRequest
+import com.budgetntr.proto.recipe.v1.SetClientTargetsRequest
+import com.budgetntr.proto.recipe.v1.UpdateCoachLinkProgressRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkRequest
 import com.google.protobuf.CodedInputStream
 import com.google.protobuf.CodedOutputStream
@@ -57,6 +59,12 @@ class AndroidCoachingGrpcServiceClient(
     override suspend fun listCoachingEvents(): ListCoachingEventsResponse =
         CoachingWire.eventsResponse(channel.unaryCall(eventsMethod, ByteArray(0)))
 
+    override suspend fun updateCoachLinkProgress(request: UpdateCoachLinkProgressRequest): CoachLinkResponse =
+        CoachingWire.linkResponse(channel.unaryCall(updateCoachLinkProgressMethod, CoachingWire.encode(request)))
+
+    override suspend fun setClientTargets(request: SetClientTargetsRequest): ClientTargetsDtoProto =
+        CoachingWire.clientTargets(channel.unaryCall(setClientTargetsMethod, CoachingWire.encode(request)))
+
     override suspend fun getClientTargets(clientId: String): ClientTargetsDtoProto =
         CoachingWire.clientTargets(channel.unaryCall(clientTargetsMethod, CoachingWire.clientTargetsRequest(clientId)))
 
@@ -66,6 +74,8 @@ class AndroidCoachingGrpcServiceClient(
 
         val requestCoachMethod = method(RECIPES, "RequestCoach")
         val updateCoachLinkMethod = method(RECIPES, "UpdateCoachLink")
+        val updateCoachLinkProgressMethod = method(RECIPES, "UpdateCoachLinkProgress")
+        val setClientTargetsMethod = method(PROFILES, "SetClientTargets")
         val endCoachLinkMethod = method(RECIPES, "EndCoachLink")
         val assignMethod = method(RECIPES, "AssignMealPlan")
         val respondMethod = method(RECIPES, "RespondMealPlanAssignment")
@@ -102,6 +112,20 @@ internal object CoachingWire {
     fun encode(request: UpdateCoachLinkRequest): ByteArray = write { output ->
         output.writeText(1, request.linkId)
         if (request.canViewDiary) output.writeBool(2, true)
+    }
+
+    fun encode(request: UpdateCoachLinkProgressRequest): ByteArray = write { output ->
+        output.writeText(1, request.linkId)
+        if (request.canViewProgress) output.writeBool(2, true)
+    }
+
+    fun encode(request: SetClientTargetsRequest): ByteArray = write { output ->
+        output.writeText(1, request.clientId)
+        if (request.targetCalories != 0) output.writeInt32(2, request.targetCalories)
+        if (request.targetProteinsGrams != 0.0) output.writeDouble(3, request.targetProteinsGrams)
+        if (request.targetFatsGrams != 0.0) output.writeDouble(4, request.targetFatsGrams)
+        if (request.targetCarbsGrams != 0.0) output.writeDouble(5, request.targetCarbsGrams)
+        if (request.reset) output.writeBool(6, true)
     }
 
     fun encode(request: EndCoachLinkRequest): ByteArray = write { output -> output.writeText(1, request.linkId) }

@@ -6,6 +6,8 @@ import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.EndCoachLinkRequest
 import com.budgetntr.proto.recipe.v1.RequestCoachRequest
 import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentRequest
+import com.budgetntr.proto.recipe.v1.SetClientTargetsRequest
+import com.budgetntr.proto.recipe.v1.UpdateCoachLinkProgressRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkRequest
 import dev.andre.nutritionist.data.mapper.CoachingDtoMapper.toDomain
 import dev.andre.nutritionist.data.mapper.RecipeCatalogDtoMapper.toDomain
@@ -41,6 +43,28 @@ class CoachingGrpcRemoteDataSource(
         canViewDiary: Boolean,
     ): Result<CoachStudentLink> =
         call { client.updateCoachLink(UpdateCoachLinkRequest(linkId.raw, canViewDiary)).link.toDomain() }
+
+    override suspend fun updateProgressAccess(
+        linkId: CoachLinkId,
+        canViewProgress: Boolean,
+    ): Result<CoachStudentLink> =
+        call { client.updateCoachLinkProgress(UpdateCoachLinkProgressRequest(linkId.raw, canViewProgress)).link.toDomain() }
+
+    override suspend fun setClientTargets(
+        clientId: UserId,
+        calories: Int,
+        proteinsGrams: Double,
+        fatsGrams: Double,
+        carbsGrams: Double,
+    ): Result<ClientTargets> =
+        call {
+            client.setClientTargets(
+                SetClientTargetsRequest(clientId.raw, calories, proteinsGrams, fatsGrams, carbsGrams),
+            ).toDomain()
+        }
+
+    override suspend fun resetClientTargets(clientId: UserId): Result<ClientTargets> =
+        call { client.setClientTargets(SetClientTargetsRequest(clientId = clientId.raw, reset = true)).toDomain() }
 
     override suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink> =
         call { client.endCoachLink(EndCoachLinkRequest(linkId.raw)).link.toDomain() }

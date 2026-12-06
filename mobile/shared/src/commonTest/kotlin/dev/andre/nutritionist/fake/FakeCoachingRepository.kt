@@ -87,6 +87,31 @@ class FakeCoachingRepository : CoachingRepository {
     override suspend fun updateDiaryAccess(linkId: CoachLinkId, canViewDiary: Boolean): Result<CoachStudentLink> =
         change(linkId) { it.copy(canViewDiary = canViewDiary) }
 
+    override suspend fun updateProgressAccess(linkId: CoachLinkId, canViewProgress: Boolean): Result<CoachStudentLink> =
+        change(linkId) { it.copy(canViewProgress = canViewProgress) }
+
+    /** Назначенные тренером нормы; null - действует расчёт. */
+    var assignedTargets: ClientTargets? = null
+
+    override suspend fun setClientTargets(
+        clientId: UserId,
+        calories: Int,
+        proteinsGrams: Double,
+        fatsGrams: Double,
+        carbsGrams: Double,
+    ): Result<ClientTargets> {
+        errorToThrow?.let { return Result.failure(it) }
+        val base = targets[clientId] ?: return Result.failure(IllegalStateException("no profile"))
+        return Result.success(
+            base.copy(calories = calories, proteinsGrams = proteinsGrams, fatsGrams = fatsGrams, carbsGrams = carbsGrams),
+        ).also { assignedTargets = it.getOrNull() }
+    }
+
+    override suspend fun resetClientTargets(clientId: UserId): Result<ClientTargets> {
+        assignedTargets = null
+        return targets[clientId]?.let { Result.success(it) } ?: Result.failure(IllegalStateException("no profile"))
+    }
+
     override suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink> =
         change(linkId) { it.copy(status = CoachLinkStatus.REVOKED) }
 

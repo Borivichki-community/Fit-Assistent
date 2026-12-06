@@ -57,6 +57,25 @@ interface CoachingRepository {
         canViewDiary: Boolean,
     ): Result<CoachStudentLink>
 
+    /** Клиент открывает или закрывает тренеру замеры и фото прогресса. */
+    suspend fun updateProgressAccess(
+        linkId: CoachLinkId,
+        canViewProgress: Boolean,
+    ): Result<CoachStudentLink> = Result.failure(UnsupportedOperationException())
+
+    /** Тренер назначает клиенту калории и БЖУ; клиент видит их в своём профиле. */
+    suspend fun setClientTargets(
+        clientId: UserId,
+        calories: Int,
+        proteinsGrams: Double,
+        fatsGrams: Double,
+        carbsGrams: Double,
+    ): Result<ClientTargets> = Result.failure(UnsupportedOperationException())
+
+    /** Возвращает клиенту автоматический расчёт норм. */
+    suspend fun resetClientTargets(clientId: UserId): Result<ClientTargets> =
+        Result.failure(UnsupportedOperationException())
+
     /** Прекращает связь или отзывает заявку. */
     suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink>
 

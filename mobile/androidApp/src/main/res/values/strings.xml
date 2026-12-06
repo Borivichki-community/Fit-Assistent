@@ -295,6 +295,7 @@
     <string name="student_coaching_accept">Accept</string>
     <string name="student_coaching_decline">Decline</string>
     <string name="student_coaching_revoke">Unlink coach</string>
+    <string name="student_coaching_allow_progress_checkbox">Let the coach see my measurements and progress photos</string>
     <string name="student_coaching_allow_diary_checkbox">Let the coach view and edit my diary</string>
     <string name="student_coaching_request_header">Apply to a coach</string>
     <string name="student_coaching_coach_id_label">Username, e-mail or coach ID</string>

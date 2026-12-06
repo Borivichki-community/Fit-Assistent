@@ -115,6 +115,9 @@ service RecipeAiService {
   // UpdateCoachLink changes the client's permission to read the diary.
   rpc UpdateCoachLink(UpdateCoachLinkRequest) returns (UpdateCoachLinkResponse);
 
+  // UpdateCoachLinkProgress changes the client's permission to read body measurements and progress photos.
+  rpc UpdateCoachLinkProgress(UpdateCoachLinkProgressRequest) returns (UpdateCoachLinkResponse);
+
   // EndCoachLink ends a relationship or withdraws a pending one. Either participant may call it.
   rpc EndCoachLink(EndCoachLinkRequest) returns (EndCoachLinkResponse);
 
@@ -526,6 +529,8 @@ message CoachStudentLinkProto {
   string feedback = 8;
   // Who sent the invitation or application; the other side answers it.
   CoachLinkInitiator initiator = 9;
+  // Whether the coach may read the client's measurements and progress photos; separate from the diary.
+  bool can_view_progress = 10;
 }
 
 // PlanAssignmentProto is a coach's plan proposed to a client.
@@ -892,6 +897,12 @@ message RequestCoachRequest {
 // RequestCoachResponse returns the relationship.
 message RequestCoachResponse {
   CoachStudentLinkProto link = 1;
+}
+
+// UpdateCoachLinkProgressRequest changes the progress permission.
+message UpdateCoachLinkProgressRequest {
+  string link_id = 1;
+  bool can_view_progress = 2;
 }
 
 // UpdateCoachLinkRequest changes the diary permission.

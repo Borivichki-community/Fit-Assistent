@@ -106,6 +106,13 @@ internal fun ClientEntryContent(
         ) {
             Text(stringResource(if (form.isSearching) R.string.client_entry_searching else R.string.client_entry_search))
         }
+        OutlinedButton(
+            onClick = { onEvent(ClientEntryEvent.Ui.FavoritesClicked) },
+            enabled = !form.isSearching,
+            modifier = Modifier.fillMaxWidth().testTag("client_entry_favorites"),
+        ) {
+            Text(stringResource(R.string.client_entry_favorites))
+        }
         form.searchNotice?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         form.options.forEachIndexed { index, option ->
             Column(

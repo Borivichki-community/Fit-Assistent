@@ -440,6 +440,7 @@ internal object RecipeCatalogWireCodec {
         writeTimestamp(cos, 7, value.updatedAt)
         if (value.feedback.isNotEmpty()) cos.writeString(8, value.feedback)
         if (value.initiator != 0) cos.writeInt32(9, value.initiator)
+        if (value.canViewProgress) cos.writeBool(10, true)
     }
 
     fun coachLinkFromBytes(bytes: ByteArray): CoachStudentLinkDtoProto {
@@ -454,6 +455,7 @@ internal object RecipeCatalogWireCodec {
         // mutable by design: field populated by the protobuf decoder.
         var feedback = ""
         var initiator = 0
+        var canViewProgress = false
 
         while (true) {
             val tag = cis.readTag()
@@ -468,6 +470,7 @@ internal object RecipeCatalogWireCodec {
                 (7 shl 3) or 2 -> updatedAt = readTimestamp(cis.readByteArray())
                 (8 shl 3) or 2 -> feedback = cis.readStringRequireUtf8()
                 (9 shl 3) or 0 -> initiator = cis.readInt32()
+                (10 shl 3) or 0 -> canViewProgress = cis.readBool()
                 else -> cis.skipField(tag)
             }
         }
@@ -481,6 +484,7 @@ internal object RecipeCatalogWireCodec {
             updatedAt = updatedAt,
             feedback = feedback,
             initiator = initiator,
+            canViewProgress = canViewProgress,
         )
     }
 

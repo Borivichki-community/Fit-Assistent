@@ -64,6 +64,7 @@ class FileCoachLinkCache(
         .put("updatedAt", link.updatedAt?.toString())
         .put("feedback", link.feedback)
         .put("initiator", link.initiator.name)
+        .put("canViewProgress", link.canViewProgress)
 
     private fun read(json: JSONObject): CoachStudentLink = CoachStudentLink(
         id = CoachLinkId(json.getString("id")),
@@ -75,6 +76,7 @@ class FileCoachLinkCache(
         updatedAt = json.text("updatedAt")?.let(Instant::parse),
         feedback = json.text("feedback"),
         initiator = CoachLinkInitiator.valueOf(json.getString("initiator")),
+        canViewProgress = json.optBoolean("canViewProgress", false),
     )
 
     private fun JSONObject.text(key: String): String? = if (has(key) && !isNull(key)) getString(key) else null

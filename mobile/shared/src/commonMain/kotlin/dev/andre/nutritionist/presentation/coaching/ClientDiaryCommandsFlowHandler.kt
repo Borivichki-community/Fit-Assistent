@@ -67,6 +67,28 @@ class ClientDiaryCommandsFlowHandler(
                             },
                         )
 
+                        is ClientDiaryCommand.SetTargets -> coachingRepository.setClientTargets(
+                            command.clientId,
+                            command.calories,
+                            command.proteinsGrams,
+                            command.fatsGrams,
+                            command.carbsGrams,
+                        ).fold(
+                            onSuccess = { ClientDiaryEvent.Internal.TargetsSaved(it, isReset = false) },
+                            onFailure = {
+                                it.rethrowCancellation()
+                                ClientDiaryEvent.Internal.TargetsFailed("Не удалось сохранить нормы. Нужна связь, и клиент должен открывать дневник")
+                            },
+                        )
+
+                        is ClientDiaryCommand.ResetTargets -> coachingRepository.resetClientTargets(command.clientId).fold(
+                            onSuccess = { ClientDiaryEvent.Internal.TargetsSaved(it, isReset = true) },
+                            onFailure = {
+                                it.rethrowCancellation()
+                                ClientDiaryEvent.Internal.TargetsFailed("Не удалось вернуть расчёт. Нужна связь")
+                            },
+                        )
+
                         is ClientDiaryCommand.SendFeedback ->
                             publish(command).fold(
                                 onSuccess = {
