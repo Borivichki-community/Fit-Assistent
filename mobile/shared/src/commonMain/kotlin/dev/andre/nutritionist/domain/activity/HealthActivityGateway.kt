@@ -13,6 +13,9 @@ enum class HealthAvailability {
     /** Человек ещё не разрешил читать шаги, калории и тренировки. */
     NEEDS_PERMISSION,
 
+    /** Health Connect нет, но шаги можно считать датчиком телефона: нужно разрешение на физическую активность. */
+    NEEDS_SENSOR_PERMISSION,
+
     READY,
 }
 
@@ -23,7 +26,11 @@ data class DayActivity(
     val steps: Long,
     val activeCalories: Int,
     val workouts: List<HealthWorkout>,
+    val source: ActivitySource = ActivitySource.HEALTH_CONNECT,
 )
+
+/** Откуда шаги: из Health Connect (туда пишут шагомеры, часы, Samsung Health) или с датчика самого телефона. */
+enum class ActivitySource { HEALTH_CONNECT, PHONE_SENSOR }
 
 /** Чтение активности из Health Connect; на других платформах реализации нет. */
 interface HealthActivityGateway {

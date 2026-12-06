@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.activity
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.core.kotea.UiStateMapper
+import dev.andre.nutritionist.domain.activity.ActivitySource
 import dev.andre.nutritionist.domain.activity.DayActivity
 import dev.andre.nutritionist.domain.activity.HealthActivityGateway
 import dev.andre.nutritionist.domain.activity.HealthAvailability
@@ -91,6 +92,9 @@ sealed interface ActivityNews {
 
     /** Открыть установку или обновление Health Connect. */
     data object OpenHealthInstall : ActivityNews
+
+    /** Спросить разрешение считать шаги датчиком телефона. */
+    data object RequestStepSensorPermission : ActivityNews
 }
 
 class ActivityUpdate(
@@ -155,6 +159,7 @@ class ActivityUpdate(
                 is HealthState.Blocked -> when (health.availability) {
                     HealthAvailability.NEEDS_PERMISSION -> news(ActivityNews.RequestHealthPermission)
                     HealthAvailability.NEEDS_INSTALL -> news(ActivityNews.OpenHealthInstall)
+                    HealthAvailability.NEEDS_SENSOR_PERMISSION -> news(ActivityNews.RequestStepSensorPermission)
                     HealthAvailability.NOT_SUPPORTED, HealthAvailability.READY -> Unit
                 }
                 HealthState.Failed, HealthState.Unknown, is HealthState.Loaded -> state.day?.let { commands(ActivityCommand.ReadHealth(it)) }
@@ -281,12 +286,20 @@ class ActivityUiStateMapper : UiStateMapper<ActivityState, ActivityUiState> {
                     HealthUi.Note("Health Connect на этом телефоне недоступен. Записывайте упражнения вручную кнопкой «+»")
                 HealthAvailability.NEEDS_INSTALL ->
                     HealthUi.Connect("Установите приложение Health Connect от Google. Если Samsung Health или часы не передают в него данные, записывайте упражнения вручную", "Установить")
+                HealthAvailability.NEEDS_SENSOR_PERMISSION ->
+                    HealthUi.Connect("Health Connect нет: шаги можно считать датчиком телефона. Разрешите доступ к физической активности", "Разрешить")
                 HealthAvailability.NEEDS_PERMISSION, HealthAvailability.READY ->
                     HealthUi.Connect("Разрешите читать шаги, активные калории и тренировки из Health Connect", "Подключить")
             }
             is HealthState.Loaded -> HealthUi.Summary(
-                stepsLabel = "Шаги: ${spaced(health.activity.steps)}",
-                caloriesLabel = "Активные калории: ${health.activity.activeCalories} ккал",
+                stepsLabel = when (health.activity.source) {
+                    ActivitySource.HEALTH_CONNECT -> "Шаги: ${spaced(health.activity.steps)}"
+                    ActivitySource.PHONE_SENSOR -> "Шаги (датчик телефона): ${spaced(health.activity.steps)}"
+                },
+                caloriesLabel = when (health.activity.source) {
+                    ActivitySource.HEALTH_CONNECT -> "Активные калории: ${health.activity.activeCalories} ккал"
+                    ActivitySource.PHONE_SENSOR -> "Датчик телефона считает только шаги"
+                },
                 workouts = health.activity.workouts.map {
                     "${it.title} · ${it.minutes} мин" + if (it.caloriesBurned > 0) " · ${it.caloriesBurned} ккал" else ""
                 },
@@ -307,8 +320,8 @@ class ActivityUiStateMapper : UiStateMapper<ActivityState, ActivityUiState> {
         const val GROUP = 3
         const val INSTRUCTION = "1. Нажмите «+» и запишите, что делали: название, минуты и сколько калорий потратили " +
             "(если не знаете, оставьте 0).\n" +
-            "2. Шаги, активные калории и тренировки приложение само берёт из Health Connect: в нём собираются данные " +
-            "Google Fit, Samsung Health и часов. Нажмите «Подключить» и разрешите чтение.\n" +
+            "2. Шаги, активные калории и тренировки приложение берёт из Health Connect: туда пишут шагомеры, часы и " +
+            "Samsung Health. Если Health Connect на телефоне нет, шаги считает датчик самого телефона.\n" +
             "3. Калории из упражнений добавляются к норме дня: при цели «поддержание» и «набор» весь расход, при похудении " +
             "половина, чтобы не съедать дефицит (расход по часам обычно завышен). Данные Health Connect только показываются и в " +
             "норму не входят. Всё хранится на этом телефоне."
