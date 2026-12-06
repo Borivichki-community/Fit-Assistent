@@ -46,7 +46,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
       - name: Run mobile tests
-        run: ./gradlew :mobile:shared:allTests :mobile:androidApp:testDebugUnitTest --no-daemon
+        # Раза два запуск падал без единого упавшего теста (на общем сервере не хватало памяти): один повтор,
+        # настоящий сбой теста упадёт и во второй раз.
+        run: |
+          ./gradlew :mobile:shared:allTests :mobile:androidApp:testDebugUnitTest --no-daemon             || { echo "Mobile tests failed, retrying once"; ./gradlew :mobile:shared:allTests :mobile:androidApp:testDebugUnitTest --no-daemon; }
       # Имена упавших тестов видны на странице запуска без входа в GitHub и скачивания отчётов.
       - name: Name the failed tests
         if: failure()
