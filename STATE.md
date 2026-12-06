@@ -67,8 +67,8 @@
 - Меню «+» у тренера как в дневнике (`CoachAddMenuSheet`): каталог, ИИ, ввод вручную, сохранённое.
 - Тесты добавлены: DishCombinerTest, ExerciseCalorieCreditTest, OnboardingDataFromProfileTest.
 
-Осталось:
-1. Дождаться результата прогона `:mobile:shared:allTests :mobile:androidApp:testDebugUnitTest :backend:recipe-ai-service:test`.
+Прогон 07.12: shared 606+, androidApp 160, recipe-ai 104, без падений; APK собран. Осталось: слить в develop и дождаться CI.
+Было в списке (выполнено): дождаться результата прогона `:mobile:shared:allTests :mobile:androidApp:testDebugUnitTest :backend:recipe-ai-service:test`.
 2. Тест на конец работы тренера и на норму дня с упражнениями в `DiaryCommandsFlowHandler`; Compose-тест меню `CoachAddMenuSheet`.
 3. Собрать APK для рабочего сервера: `assembleRelease -PRELEASE_KEYSTORE= -PRELEASE_SIGN_WITH_DEBUG_KEY=true`, отправить пользователю.
 4. Влить ветку в develop, дождаться CI. На сервер ничего не выкладывать без слова пользователя (ждут волны 65 и 66).
