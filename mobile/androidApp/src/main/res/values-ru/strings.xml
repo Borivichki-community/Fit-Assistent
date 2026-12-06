@@ -132,6 +132,7 @@
     <string name="auth_password_hint">•••••••••••••</string>
     <string name="auth_forgot_password">Забыл пароль</string>
     <string name="auth_login_button">Авторизация</string>
+    <string name="auth_after_email_hint">Подтвердили почту на другом устройстве? Нажмите «Войти». Если страница предложит прервать вход или продолжить, выберите «Прервать вход», а не «Продолжить».</string>
     <string name="auth_login_keycloak">Войти</string>
     <string name="auth_no_account">Нет аккаунта?</string>
     <string name="auth_create_account">Создать аккаунт</string>
