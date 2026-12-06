@@ -3,6 +3,10 @@ package dev.andre.nutritionist.android.ui.screens.account
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import dev.andre.nutritionist.domain.model.UserRole
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -49,6 +53,8 @@ import org.koin.compose.koinInject
 fun AccountRoute(
     onBackClick: () -> Unit,
     onEditSurvey: () -> Unit = {},
+    currentRole: UserRole? = null,
+    onRoleChange: (UserRole) -> Unit = {},
     authConfig: AuthConfig = koinInject(),
     viewModel: AccountViewModel = koinViewModel(),
 ) {
@@ -72,6 +78,8 @@ fun AccountRoute(
         state = state,
         onEvent = viewModel::dispatch,
         onEditSurvey = onEditSurvey,
+        currentRole = currentRole,
+        onRoleChange = onRoleChange,
         onManageSessionsClick = {
             if (!context.openLink(authConfig.securityConsoleUri())) {
                 scope.launch { snackbar.showSnackbar(noBrowserMessage) }
@@ -87,6 +95,8 @@ fun AccountScreen(
     state: AccountUiState,
     onEvent: (AccountEvent.Ui) -> Unit,
     onEditSurvey: () -> Unit = {},
+    currentRole: UserRole? = null,
+    onRoleChange: (UserRole) -> Unit = {},
     onManageSessionsClick: () -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -146,6 +156,23 @@ fun AccountScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // Роль выбирается здесь: в «Моём прогрессе» и в профиле тренера переключателя больше нет.
+                    FitSection(title = stringResource(R.string.account_section_role)) {
+                        listOf(UserRole.CLIENT to R.string.role_badge_client, UserRole.COACH to R.string.role_badge_coach)
+                            .forEach { (role, label) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .selectable(selected = currentRole == role, onClick = { if (currentRole != role) onRoleChange(role) })
+                                        .padding(horizontal = Spacing.medium, vertical = Spacing.small)
+                                        .testTag("account_role_${role.name}"),
+                                ) {
+                                    RadioButton(selected = currentRole == role, onClick = null)
+                                    Text(stringResource(label), modifier = Modifier.padding(start = Spacing.small))
+                                }
+                            }
+                    }
                     FitSection(title = stringResource(R.string.account_section_body)) {
                         SettingsActionRow(
                             icon = FitIcons.Document,

@@ -461,6 +461,8 @@ class RecipeDetailCommandsFlowHandler(
                     photoRepository?.sendNewCardPhotos()
                     emit(RecipeDetailEvent.Internal.Saved(recipe = it, updatedMealRecord = null))
                 }
+                // Сервер цену рецепта не хранит: для записи дневника берём посчитанную на экране.
+                .let { saved -> if (saved.estimatedCost.amountMinor > 0L) saved else saved.copy(estimatedCost = cmd.recipe.estimatedCost) }
         } else {
             cmd.recipe
         }

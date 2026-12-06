@@ -9,6 +9,7 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import dev.andre.nutritionist.domain.activity.ActivitySource
 import dev.andre.nutritionist.domain.activity.DayActivity
 import dev.andre.nutritionist.domain.activity.HealthActivityGateway
 import dev.andre.nutritionist.domain.activity.HealthAvailability
@@ -20,6 +21,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.DateTimeUnit
 import java.time.Duration
 import kotlin.math.roundToInt
@@ -28,9 +30,16 @@ import kotlin.math.roundToInt
 class AndroidHealthConnectGateway(
     private val context: Context,
     private val dispatchers: CoroutineDispatchers,
+    private val phoneSteps: PhoneStepCounter = PhoneStepCounter(context),
 ) : HealthActivityGateway {
 
+    /** Health Connect на телефоне нет или его надо ставить: тогда шаги считает датчик телефона. */
+    private fun isHealthConnectMissing(): Boolean = HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE
+
     override suspend fun availability(): HealthAvailability = withContext(dispatchers.io) {
+        if (isHealthConnectMissing() && phoneSteps.isAvailable) {
+            return@withContext if (phoneSteps.hasPermission()) HealthAvailability.READY else HealthAvailability.NEEDS_SENSOR_PERMISSION
+        }
         when (HealthConnectClient.getSdkStatus(context)) {
             HealthConnectClient.SDK_AVAILABLE -> {
                 val granted = runCatching { client().permissionController.getGrantedPermissions() }
@@ -44,6 +53,12 @@ class AndroidHealthConnectGateway(
     }
 
     override suspend fun readDay(day: LocalDate): Result<DayActivity> = withContext(dispatchers.io) {
+        if (isHealthConnectMissing() && phoneSteps.isAvailable) {
+            return@withContext runCatching {
+                val today = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+                DayActivity(phoneSteps.steps(day, today), 0, emptyList(), ActivitySource.PHONE_SENSOR)
+            }.onFailure { if (it is CancellationException) throw it }
+        }
         runCatching {
             val zone = TimeZone.currentSystemDefault()
             val range = TimeRangeFilter.between(
