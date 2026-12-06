@@ -47,7 +47,8 @@ class AuthCommandsFlowHandler(
                                     val isUserCanceled = error is AuthorizationException &&
                                         error.type == AuthorizationException.TYPE_GENERAL_ERROR &&
                                         error.code == AuthorizationException.GeneralErrors.USER_CANCELED_AUTH_FLOW.code
-                                    if (isUserCanceled) {
+                                    // Ответ от прежней попытки, когда её заменила новая, - не ошибка для человека.
+                                    if (isUserCanceled || error is StaleAuthorizationResponse) {
                                         AuthEvent.Ui.AuthCancelled
                                     } else {
                                         AuthEvent.Internal.AuthFailed(error)

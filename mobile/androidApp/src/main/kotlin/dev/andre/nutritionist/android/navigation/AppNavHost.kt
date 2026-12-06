@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import dev.andre.nutritionist.domain.model.toOnboardingData
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -335,6 +337,14 @@ fun AppNavHost(
             var isSavingProfile by remember { mutableStateOf(false) }
             val currentUserId = authRepository.getUserId() ?: UserId("testuser")
             val userDisplayName = remember(authRepository) { authRepository.getUserDisplayName() }
+            // Уже сохранённые данные подставляются в анкету, чтобы при правке не вводить всё заново.
+            val profileRepository: dev.andre.nutritionist.domain.repository.ProfileRepository = koinInject()
+            val savedProfile by produceState<Pair<Boolean, dev.andre.nutritionist.domain.model.Profile?>>(
+                initialValue = false to null,
+                key1 = currentUserId,
+            ) {
+                value = true to runCatching { profileRepository.getProfile(currentUserId) }.getOrNull()
+            }
 
             LaunchedEffect(profileViewModel) {
                 profileViewModel.news.collect { news ->
@@ -359,13 +369,13 @@ fun AppNavHost(
                 }
             }
 
-            if (isSavingProfile) {
+            if (isSavingProfile || !savedProfile.first) {
                 FullScreenLoading()
             } else {
                 RegistrationWizardRoute(
                     initialData = dev.andre.nutritionist.domain.model.OnboardingData(
                         firstName = userDisplayName ?: "",
-                    ),
+                    ).let { base -> savedProfile.second?.toOnboardingData(base) ?: base },
                     onFinish = { onboardingData ->
                         isSavingProfile = true
                         profileViewModel.dispatch(

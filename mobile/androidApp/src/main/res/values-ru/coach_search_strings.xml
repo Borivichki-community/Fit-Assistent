@@ -23,6 +23,11 @@
     <string name="coach_client_end">Прекратить работу с клиентом</string>
     <string name="coach_client_end_title">Прекратить работу с клиентом?</string>
     <string name="coach_client_end_text">Вы перестанете видеть дневник и замеры клиента. Назначенные вами нормы КБЖУ вернутся к автоматическому расчёту. Клиент сможет снова обратиться к вам.</string>
+    <string name="coach_add_manual">Ввести вручную</string>
+    <string name="coach_add_title_breakfast">Завтрак клиента</string>
+    <string name="coach_add_title_lunch">Обед клиента</string>
+    <string name="coach_add_title_dinner">Ужин клиента</string>
+    <string name="coach_add_title_snack">Перекус клиента</string>
     <string name="coach_feedback_cancel">Отмена</string>
     <string name="coach_feedback_send">Отправить</string>
     <string name="coach_workspace_brand">FITAPP ТРЕНЕР</string>

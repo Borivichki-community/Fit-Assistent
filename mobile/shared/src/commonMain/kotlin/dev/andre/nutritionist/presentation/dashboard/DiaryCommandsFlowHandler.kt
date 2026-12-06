@@ -73,6 +73,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 import dev.andre.nutritionist.domain.usecase.ApplyMealPlanDayToDiaryUseCase
+import dev.andre.nutritionist.domain.usecase.ExerciseCalorieCredit
 import dev.andre.nutritionist.domain.model.scheduleOn
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
@@ -660,7 +661,9 @@ class DiaryCommandsFlowHandler(
     ): DiaryEvent.Internal.RecordsLoaded {
         val baseGoal = profile?.nutritionGoal?.takeIf { it.targetCalories > 0 } ?: DEFAULT_GOAL
         // Сожжённые в упражнениях калории увеличивают норму дня: съеденное сравнивается с нормой плюс расход.
-        val effectiveGoal = baseGoal.copy(targetCalories = baseGoal.targetCalories + burnedCalories)
+        val effectiveGoal = baseGoal.copy(
+            targetCalories = baseGoal.targetCalories + ExerciseCalorieCredit.credited(burnedCalories, profile?.goalType),
+        )
         val consumed = ConsumedNutrition(
             calories = dayRecords.sumOf { it.nutrition.calories }.roundToInt(),
             proteinsGrams = dayRecords.sumOf { it.nutrition.proteins },
