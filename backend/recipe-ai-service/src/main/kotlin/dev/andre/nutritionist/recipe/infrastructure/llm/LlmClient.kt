@@ -45,6 +45,8 @@ class ProviderFailure(
     /** Поставщик отказал из-за своего лимита: до [retryAfter] обращаться к нему незачем. */
     val rateLimited: Boolean = false,
     val retryAfter: Duration? = null,
+    /** Поставщик не принимает наш запрос из-за ключа, адреса или модели: пока это не исправят, он не отвечает. */
+    val isMisconfigured: Boolean = false,
 ) : RuntimeException(message)
 
 class ProviderLimitReached(
