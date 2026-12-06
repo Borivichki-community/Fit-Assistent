@@ -46,6 +46,15 @@ cd /root/fitassistant-current && bash infrastructure/k8s/production/admin.sh ai-
 прежнее. Затем она перезапускает сервис рецептов и печатает строку `LLM providers in order: ...` - в ней должны
 быть названия включённых поставщиков.
 
+## Проверить, что поставщики работают
+
+```bash
+cd /root/fitassistant-current && bash infrastructure/k8s/production/admin.sh ai-check
+```
+
+Каждому включённому поставщику уходит один короткий запрос; ключи не печатаются. Запрос расходует квоту
+поставщика, но не лимит пользователя в приложении.
+
 ## Ollama и свой поставщик
 
 - Ollama: на ПК с видеокартой `ollama pull qwen3:8b`, в переменной среды Windows `OLLAMA_HOST` указать адрес
