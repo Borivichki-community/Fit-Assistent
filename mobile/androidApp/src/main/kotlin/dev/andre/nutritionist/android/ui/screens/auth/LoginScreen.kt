@@ -122,6 +122,15 @@ fun LoginScreen(
                         icon = FitIcons.Key,
                     )
 
+                    // Подтвердили почту на другом устройстве: страница входа может предложить прервать или продолжить.
+                    Text(
+                        text = stringResource(R.string.auth_after_email_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = Spacing.medium),
+                    )
+
                     Spacer(modifier = Modifier.height(Spacing.medium))
 
                     if (showYandex) {
