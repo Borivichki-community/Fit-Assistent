@@ -20,6 +20,9 @@ data class AuthConfig(
     /** Страница аккаунта Keycloak того же realm: пароль и активные сеансы. */
     fun accountConsoleUri(): Uri = Uri.parse(realmUrl() + "/account")
 
+    /** Страница входа и сеансов кабинета: смена пароля и список устройств, без личных данных. */
+    fun securityConsoleUri(): Uri = Uri.parse(realmUrl() + "/account/#/security/signingin")
+
     /** Адрес завершения сеанса того же realm. */
     fun logoutUri(): Uri = Uri.parse(realmUrl() + "/protocol/openid-connect/logout")
 

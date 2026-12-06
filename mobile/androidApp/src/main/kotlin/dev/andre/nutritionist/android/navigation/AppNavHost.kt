@@ -223,9 +223,8 @@ fun AppNavHost(
         composable(AppDestination.RoleSelection.route) {
             RoleSelectionRoute(
                 onNavigateToOnboarding = {
-                    navController.navigate(AppDestination.Registration.route) {
-                        popUpTo(AppDestination.RoleSelection.route) { inclusive = true }
-                    }
+                    // Выбор роли остаётся под анкетой: можно вернуться и выбрать другую роль.
+                    navController.navigate(AppDestination.Registration.route)
                 },
                 onNavigateToDashboard = {
                     navController.navigate(AppDestination.Dashboard.route) {
@@ -342,8 +341,14 @@ fun AppNavHost(
                     when (news) {
                         ProfileNews.ProfileSaved -> {
                             isSavingProfile = false
+                            // После регистрации назад возвращаться некуда: чистим и выбор роли, и анкету.
+                            val hasRoleStep = runCatching {
+                                navController.getBackStackEntry(AppDestination.RoleSelection.route)
+                            }.isSuccess
                             navController.navigate(AppDestination.Dashboard.route) {
-                                popUpTo(AppDestination.Registration.route) { inclusive = true }
+                                popUpTo(
+                                    if (hasRoleStep) AppDestination.RoleSelection.route else AppDestination.Registration.route,
+                                ) { inclusive = true }
                             }
                         }
                         is ProfileNews.ShowSnackbar -> {
@@ -420,7 +425,10 @@ fun AppNavHost(
             )
         }
         composable(AppDestination.Account.route) {
-            AccountRoute(onBackClick = navController.rememberBack())
+            AccountRoute(
+                onBackClick = navController.rememberBack(),
+                onEditSurvey = { navController.navigateOnce(AppDestination.Registration.route) { launchSingleTop = true } },
+            )
         }
         composable(AppDestination.Subscriptions.route) {
             SubscriptionsRoute(onBackClick = navController.rememberBack(), onOpenAuthor = openAuthor)
@@ -430,7 +438,6 @@ fun AppNavHost(
             SettingsRoute(
                 onBackClick = navController.rememberBack(),
                 onLogoutClick = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
-                onEditSurvey = { navController.navigateOnce(AppDestination.Registration.route) { launchSingleTop = true } },
                 onOpenBlocked = { navController.navigateOnce(AppDestination.Blocked.route) { launchSingleTop = true } },
             )
         }

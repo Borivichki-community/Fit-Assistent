@@ -108,7 +108,7 @@ class SignUpScreenTest {
             .performScrollTo()
             .assertIsNotEnabled()
             .performClick()
-        composeTestRule.onNodeWithTag("legal_consent").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("legal_all").performScrollTo().assertIsDisplayed()
 
         assertFalse(registerClicked)
     }

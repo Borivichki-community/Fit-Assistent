@@ -476,7 +476,7 @@ val presentationModule: Module = module {
     factory { AuthorBadgeViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
 
     factory { ProfileUpdate() }
-    factory { ProfileCommandsFlowHandler(profileRepository = get(), dispatchers = get()) }
+    factory { ProfileCommandsFlowHandler(profileRepository = get(), dispatchers = get(), social = get()) }
     factory { ProfileUiStateMapper() }
     factory { ProfileViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
 

@@ -3,9 +3,13 @@ package dev.andre.nutritionist.presentation.account
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.core.kotea.UiStateMapper
+import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.repository.AccountInfo
 import dev.andre.nutritionist.domain.repository.AccountRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
+import dev.andre.nutritionist.presentation.formatters.CountFormatter
+import dev.andre.nutritionist.presentation.settings.VisibilityState
+import dev.andre.nutritionist.presentation.settings.VisibilityUiModel
 import dev.andre.nutritionist.presentation.formatters.ErrorMessageFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +23,9 @@ data class AccountState(
     val isSaving: Boolean = false,
     /** Сохранить не вышло: следующий уход не удерживает пользователя на экране. */
     val saveFailed: Boolean = false,
+    /** Открытость профиля для других людей и число подписчиков. */
+    val visibility: VisibilityState = VisibilityState.Loading,
+    val isVisibilityBusy: Boolean = false,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {
@@ -35,6 +42,8 @@ sealed interface AccountEvent {
         data class LastNameChanged(val value: String) : Ui
         /** Кнопки «сохранить» нет: изменённое имя сохраняется при уходе с экрана. */
         data object BackRequested : Ui
+        data class ProfileOpenChanged(val isOpen: Boolean) : Ui
+        data object RetryVisibility : Ui
     }
 
     sealed interface Internal : AccountEvent {
@@ -42,12 +51,16 @@ sealed interface AccountEvent {
         data class LoadFailed(val error: Throwable) : Internal
         data class Saved(val account: AccountInfo) : Internal
         data class SaveFailed(val error: Throwable) : Internal
+        data class VisibilityLoaded(val profile: PublicProfile) : Internal
+        data class VisibilityFailed(val wasChange: Boolean) : Internal
     }
 }
 
 sealed interface AccountCommand {
     data object Load : AccountCommand
     data class Rename(val firstName: String, val lastName: String) : AccountCommand
+    data class SyncVisibility(val displayName: String?) : AccountCommand
+    data class SetProfileOpen(val isOpen: Boolean) : AccountCommand
 }
 
 sealed interface AccountNews {
@@ -81,6 +94,27 @@ class AccountUpdate : DslUpdate<AccountState, AccountEvent, AccountCommand, Acco
                 state { copy(isSaving = true) }
                 commands(AccountCommand.Rename(state.firstName.trim(), state.lastName.trim()))
             }
+            is AccountEvent.Ui.ProfileOpenChanged -> {
+                val current = state.visibility as? VisibilityState.Loaded ?: return
+                if (state.isVisibilityBusy || current.profile.isOpen == event.isOpen) return
+                state { copy(isVisibilityBusy = true) }
+                commands(AccountCommand.SetProfileOpen(event.isOpen))
+            }
+            AccountEvent.Ui.RetryVisibility -> {
+                state { copy(visibility = VisibilityState.Loading) }
+                commands(AccountCommand.SyncVisibility(ready?.saved?.fullName))
+            }
+            is AccountEvent.Internal.VisibilityLoaded ->
+                state { copy(visibility = VisibilityState.Loaded(event.profile), isVisibilityBusy = false) }
+            is AccountEvent.Internal.VisibilityFailed -> {
+                state {
+                    copy(
+                        visibility = if (event.wasChange) visibility else VisibilityState.Unavailable,
+                        isVisibilityBusy = false,
+                    )
+                }
+                if (event.wasChange) news(AccountNews.ShowMessage("Не удалось изменить видимость профиля. Проверьте связь"))
+            }
             is AccountEvent.Internal.Loaded -> {
                 // Свежий ответ не стирает то, что человек уже начал набирать.
                 val untouched = ready == null || !isChanged(ready.saved)
@@ -91,6 +125,7 @@ class AccountUpdate : DslUpdate<AccountState, AccountEvent, AccountCommand, Acco
                         content = AccountState.Content.Ready(event.account),
                     )
                 }
+                if (ready == null) commands(AccountCommand.SyncVisibility(event.account.fullName.takeIf { it.isNotBlank() }))
             }
             is AccountEvent.Internal.LoadFailed -> if (ready == null) {
                 state { copy(content = AccountState.Content.Error(ErrorMessageFormatter.format(event.error, "Не удалось загрузить данные"))) }
@@ -130,6 +165,22 @@ class AccountCommandsFlowHandler(
                         },
                     )
                 }
+                is AccountCommand.SyncVisibility ->
+                    social.updateMyPublicProfile(displayName = command.displayName).fold(
+                        onSuccess = { emit(AccountEvent.Internal.VisibilityLoaded(it)) },
+                        onFailure = {
+                            if (it is CancellationException) throw it
+                            emit(AccountEvent.Internal.VisibilityFailed(wasChange = false))
+                        },
+                    )
+                is AccountCommand.SetProfileOpen ->
+                    social.updateMyPublicProfile(isOpen = command.isOpen).fold(
+                        onSuccess = { emit(AccountEvent.Internal.VisibilityLoaded(it)) },
+                        onFailure = {
+                            if (it is CancellationException) throw it
+                            emit(AccountEvent.Internal.VisibilityFailed(wasChange = true))
+                        },
+                    )
                 is AccountCommand.Rename -> accounts.rename(command.firstName, command.lastName).fold(
                     onSuccess = { account ->
                         // Другие люди видят имя из публичного профиля; без связи оно обновится при следующем входе.
@@ -155,6 +206,8 @@ data class AccountUiState(
     val isSaving: Boolean = false,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
+    val visibility: VisibilityUiModel = VisibilityUiModel.Loading,
+    val isVisibilityBusy: Boolean = false,
 )
 
 class AccountUiStateMapper : UiStateMapper<AccountState, AccountUiState> {
@@ -168,6 +221,15 @@ class AccountUiStateMapper : UiStateMapper<AccountState, AccountUiState> {
             isSaving = state.isSaving,
             isLoading = state.content == AccountState.Content.Loading,
             errorMessage = (state.content as? AccountState.Content.Error)?.message,
+            visibility = when (val visibility = state.visibility) {
+                VisibilityState.Loading -> VisibilityUiModel.Loading
+                VisibilityState.Unavailable -> VisibilityUiModel.Unavailable
+                is VisibilityState.Loaded -> VisibilityUiModel.Loaded(
+                    isOpen = visibility.profile.isOpen,
+                    followersLabel = CountFormatter.followers(visibility.profile.followersCount),
+                )
+            },
+            isVisibilityBusy = state.isVisibilityBusy,
         )
     }
 }

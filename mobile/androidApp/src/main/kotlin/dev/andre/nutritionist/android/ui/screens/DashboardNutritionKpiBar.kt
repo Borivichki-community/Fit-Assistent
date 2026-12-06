@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -87,23 +90,26 @@ fun DashboardNutritionKpiBar(
                     Text(stringResource(R.string.diary_copy_day), style = MaterialTheme.typography.labelMedium)
                 }
 
-                Surface(
+                // Подписанная кнопка, как «Копировать» рядом: одна иконка без текста терялась.
+                FilledTonalButton(
                     onClick = onAddClick,
-                    shape = CircleShape,
-                    color = extendedColors.emeraldAccent.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, extendedColors.emeraldAccent.copy(alpha = 0.28f)),
-                    modifier = Modifier
-                        .size(28.dp)
-                        .testTag("daily_norm_add_button"),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = extendedColors.emeraldAccent.copy(alpha = 0.16f),
+                        contentColor = extendedColors.emeraldAccent,
+                    ),
+                    modifier = Modifier.height(32.dp).testTag("daily_norm_add_button"),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = FitIcons.Sparkle,
-                            contentDescription = stringResource(R.string.diary_btn_ai_generate),
-                            tint = extendedColors.emeraldAccent,
-                            modifier = Modifier.size(15.dp),
-                        )
-                    }
+                    Icon(
+                        imageVector = FitIcons.Sparkle,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.diary_ai_short),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    )
                 }
             }
 

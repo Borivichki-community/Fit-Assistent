@@ -2,6 +2,7 @@ package dev.andre.nutritionist.fake
 
 import kotlinx.coroutines.awaitCancellation
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
+import dev.andre.nutritionist.domain.error.DomainError
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.UserId
 
@@ -16,6 +17,8 @@ class FakeDiaryRemoteDataSource : DiaryRemoteDataSource {
     /** Сервер принял соединение, но не отвечает. */
     var isSilent: Boolean = false
     var shouldFailDelete: Throwable? = null
+    /** Идентификаторы, занятые на сервере чужой записью: добавление даёт конфликт, правка - «не найдено». */
+    val orphanIds = mutableSetOf<String>()
     var addEntryCallCount: Int = 0
     var getRangeCallCount: Int = 0
     var deleteMealCallCount: Int = 0
@@ -28,6 +31,7 @@ class FakeDiaryRemoteDataSource : DiaryRemoteDataSource {
         addEntryCallCount++
         receivedIdempotencyKeys.add(record.idempotencyKey.raw)
         if (isSilent) awaitCancellation()
+        if (record.id.raw in orphanIds) return Result.failure(DomainError.Conflict("occupied"))
         val error = shouldFail
         if (error != null) {
             return Result.failure(error)
@@ -38,6 +42,7 @@ class FakeDiaryRemoteDataSource : DiaryRemoteDataSource {
 
     override suspend fun updateEntry(record: MealRecord): Result<MealRecord> {
         if (isSilent) awaitCancellation()
+        if (record.id.raw in orphanIds) return Result.failure(DomainError.NotFound("MealRecord", record.id.raw))
         val error = shouldFail
         if (error != null) return Result.failure(error)
         val idx = sentRecords.indexOfFirst { it.id == record.id }

@@ -19,7 +19,8 @@ class LegalFeatureTest {
     private val update = LegalUpdate()
     private val safety = FakeSafetyRepository()
     private val settings = FakeAppSettingsRepository()
-    private val handler = LegalCommandsFlowHandler(safety, settings)
+    private var now = 1_000_000L
+    private val handler = LegalCommandsFlowHandler(safety, settings, nowMillis = { now })
 
     private fun LegalState.on(event: LegalEvent): LegalState = update.update(this, event).state ?: this
 
@@ -58,8 +59,17 @@ class LegalFeatureTest {
     }
 
     @Test
+    fun `signing in right after sign up keeps the consent just given`() = runTest {
+        run(LegalCommand.RememberSignUp)
+        run(LegalCommand.ForgetSignUp)
+
+        assertEquals(listOf<LegalEvent>(LegalEvent.Internal.Checked(user, isRequired = false)), run(LegalCommand.Check(user)))
+    }
+
+    @Test
     fun `signing in asks unless the server already knows the consent`() = runTest {
         run(LegalCommand.RememberSignUp)
+        now += 13 * 60 * 60 * 1000L
         run(LegalCommand.ForgetSignUp)
         assertEquals(listOf<LegalEvent>(LegalEvent.Internal.Checked(user, isRequired = true)), run(LegalCommand.Check(user)))
 

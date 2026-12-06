@@ -250,48 +250,15 @@ fun ProfileIdentityCard(
                     }
                 }
 
-                val biometricsText = when {
-                    profile.heightLabel.isNotBlank() && profile.genderLabel.isNotBlank() ->
-                        stringResource(
-                            R.string.profile_biometrics_format,
-                            profile.heightLabel,
-                            profile.genderLabel,
-                        )
-                    profile.heightLabel.isNotBlank() -> profile.heightLabel
-                    profile.genderLabel.isNotBlank() -> profile.genderLabel
-                    else -> ""
-                }
-
-                if (biometricsText.isNotBlank()) {
+                // Рост и пол редактируются на экране «Редактировать профиль»: здесь только число подписчиков.
+                if (profile.followersLabel.isNotBlank()) {
                     HorizontalDivider(color = extendedColors.glassBorderLevel1)
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = FitIcons.Info,
-                                contentDescription = null,
-                                tint = emeraldAccent,
-                                modifier = Modifier.size(15.dp),
-                            )
-                        }
-                        Text(
-                            text = biometricsText,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = profile.followersLabel,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("profile_followers"),
+                    )
                 }
 
                 profile.share?.let { share ->

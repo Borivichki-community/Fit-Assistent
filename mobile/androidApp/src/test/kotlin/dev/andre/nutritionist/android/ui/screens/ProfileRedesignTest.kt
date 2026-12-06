@@ -110,7 +110,8 @@ class ProfileRedesignTest {
         composeTestRule.onNodeWithText(context.getString(R.string.role_badge_client)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.role_badge_coach)).assertDoesNotExist()
         composeTestRule.onNodeWithText("anna@nutrition.dev").assertIsDisplayed()
-        composeTestRule.onNodeWithText("172 см • Женский").assertIsDisplayed()
+        // Рост и пол редактируются на экране «Редактировать профиль», на карточке их больше нет.
+        composeTestRule.onNodeWithText("172 см • Женский").assertDoesNotExist()
 
         composeTestRule.onNodeWithText(context.getString(R.string.profile_edit_data)).performClick()
         assertTrue(accountClicked)
