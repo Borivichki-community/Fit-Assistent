@@ -69,12 +69,4 @@ class SettingsTest {
         assertTrue(empty.news.single() is SettingsNews.ShowMessage)
     }
 
-    @Test
-    fun statisticsSwitchIsOnByDefaultAndAsksToSaveTheChoice() {
-        assertTrue(AppSettings().telemetryEnabled)
-
-        val off = update.update(ready, SettingsEvent.Ui.TelemetryToggled(false))
-
-        assertEquals(SettingsCommand.SetTelemetry(false), off.commands.single())
-    }
 }

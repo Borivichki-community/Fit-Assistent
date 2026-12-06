@@ -79,8 +79,6 @@ class SettingsCommandsFlowHandler(
 
         is SettingsCommand.SetFestiveEffects -> save { it.copy(festiveEffectsEnabled = command.enabled) }
 
-        is SettingsCommand.SetTelemetry -> save { it.copy(telemetryEnabled = command.enabled, telemetryAsked = true) }
-
         is SettingsCommand.Export -> buildDiaryReport(command.userId, command.period).fold(
             onSuccess = { report ->
                 if (report == null) {
