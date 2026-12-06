@@ -53,5 +53,6 @@ sealed interface ProfileEvent {
     sealed interface Internal : ProfileEvent {
         data class ProfileLoaded(val profile: Profile) : Internal
         data class ProfileLoadFailed(val error: Throwable) : Internal
+        data class FollowersLoaded(val count: Long) : Internal
     }
 }

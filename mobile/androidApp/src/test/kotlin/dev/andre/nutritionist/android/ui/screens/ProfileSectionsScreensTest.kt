@@ -62,20 +62,16 @@ class ProfileSectionsScreensTest {
                 state = state,
                 onEvent = { events.add(it) },
                 onBackClick = {},
-                onManageSessionsClick = {},
-                onLogoutClick = {},
             )
         }
 
-        compose.onNodeWithText("Аккаунт и приватность").assertIsDisplayed()
-        compose.onNodeWithText("Открытый профиль").performClick()
+        compose.onNodeWithText("Правовая информация").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Москва").performScrollTo().performClick()
         compose.onNodeWithText("Тема оформления").performScrollTo().performClick()
         compose.onNodeWithText("Экспорт данных").performScrollTo().performClick()
 
         assertEquals(
             listOf(
-                SettingsEvent.Ui.ProfileOpenChanged(false),
                 SettingsEvent.Ui.DialogRequested(SettingsDialog.REGION),
                 SettingsEvent.Ui.DialogRequested(SettingsDialog.THEME),
                 SettingsEvent.Ui.DialogRequested(SettingsDialog.EXPORT),

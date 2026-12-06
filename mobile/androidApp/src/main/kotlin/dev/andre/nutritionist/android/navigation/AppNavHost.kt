@@ -420,7 +420,10 @@ fun AppNavHost(
             )
         }
         composable(AppDestination.Account.route) {
-            AccountRoute(onBackClick = navController.rememberBack())
+            AccountRoute(
+                onBackClick = navController.rememberBack(),
+                onEditSurvey = { navController.navigateOnce(AppDestination.Registration.route) { launchSingleTop = true } },
+            )
         }
         composable(AppDestination.Subscriptions.route) {
             SubscriptionsRoute(onBackClick = navController.rememberBack(), onOpenAuthor = openAuthor)
@@ -430,7 +433,6 @@ fun AppNavHost(
             SettingsRoute(
                 onBackClick = navController.rememberBack(),
                 onLogoutClick = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
-                onEditSurvey = { navController.navigateOnce(AppDestination.Registration.route) { launchSingleTop = true } },
                 onOpenBlocked = { navController.navigateOnce(AppDestination.Blocked.route) { launchSingleTop = true } },
             )
         }

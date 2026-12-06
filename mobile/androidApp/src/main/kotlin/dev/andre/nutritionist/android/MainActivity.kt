@@ -47,6 +47,8 @@ import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.android.auth.AuthRepository
 import dev.andre.nutritionist.android.auth.AuthViewModel
 import dev.andre.nutritionist.android.diagnostics.AppTelemetry
+import dev.andre.nutritionist.android.ui.components.LocalTelemetryChoice
+import dev.andre.nutritionist.android.ui.components.TelemetryChoice
 import dev.andre.nutritionist.android.ui.components.TelemetryChoiceDialog
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.navigation.AppNavHost
@@ -104,6 +106,8 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalPhotoLoader provides photoLoader,
                     LocalFestive provides festive.takeIf { settings.showsFestiveDecor() },
+                    LocalTelemetryChoice provides
+                        TelemetryChoice(settings.telemetryEnabled, ::chooseTelemetry).takeIf { AppTelemetry.isConfigured },
                 ) {
                     val navController = rememberNavController()
                     // Начальный экран выбирается один раз: новое намерение (ссылка, уведомление)
@@ -162,7 +166,7 @@ class MainActivity : ComponentActivity() {
                             onEvent = legalViewModel::dispatch,
                             onLogout = { authViewModel.dispatch(AuthEvent.Ui.LogoutClicked) },
                         )
-                    } else if (AppTelemetry.isConfigured && !settings.telemetryAsked) {
+                    } else if (AppTelemetry.isConfigured && !settings.telemetryAsked && !isSigningIn) {
                         TelemetryChoiceDialog(onChosen = ::chooseTelemetry)
                     }
                 }

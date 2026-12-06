@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.profile
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.repository.ProfileRepository
+import dev.andre.nutritionist.domain.repository.SocialRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.merge
 class ProfileCommandsFlowHandler(
     private val profileRepository: ProfileRepository,
     private val dispatchers: CoroutineDispatchers,
+    private val social: SocialRepository? = null,
 ) : CommandsFlowHandler<ProfileCommand, ProfileEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -38,7 +40,15 @@ class ProfileCommandsFlowHandler(
                             }
                     }.flowOn(dispatchers.io)
 
-                    merge(observeFlow, refreshFlow)
+                    val followersFlow = flow {
+                        val owner = social ?: return@flow
+                        owner.getPublicProfiles(listOf(command.userId))
+                            .onFailure { if (it is CancellationException) throw it }
+                            .getOrNull()?.firstOrNull()
+                            ?.let { emit(ProfileEvent.Internal.FollowersLoaded(it.followersCount)) }
+                    }.flowOn(dispatchers.io)
+
+                    merge(observeFlow, refreshFlow, followersFlow)
                 }
                 is ProfileCommand.RefreshProfile -> flow {
                     profileRepository.refreshProfile(command.userId)

@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.profile
 import dev.andre.nutritionist.domain.model.CardLink
 import dev.andre.nutritionist.presentation.model.LinkShare
 import dev.andre.nutritionist.core.kotea.UiStateMapper
+import dev.andre.nutritionist.presentation.formatters.CountFormatter
 import dev.andre.nutritionist.domain.model.ActivityLevel
 import dev.andre.nutritionist.domain.model.DefaultRegions
 import dev.andre.nutritionist.domain.model.Gender
@@ -61,6 +62,8 @@ data class ProfileUiModel(
     val editStatus: ProfileEditStatus = ProfileEditStatus.IDLE,
     /** Ссылка на свою страницу, которую видят другие. */
     val share: LinkShare? = null,
+    /** «3 подписчика»; пусто, пока число неизвестно. */
+    val followersLabel: String = "",
 )
 
 data class ProfileUiState(
@@ -112,6 +115,7 @@ class ProfileUiStateMapper : UiStateMapper<ProfileState, ProfileUiState> {
                     ).copy(
                         share = LinkShare(resolvedName, CardLink.OfProfile(content.profile.userId))
                             .takeIf { it.link.isOnServer },
+                        followersLabel = state.followersCount?.let(CountFormatter::followers).orEmpty(),
                     ).let { confirmed ->
                         val draft = state.editDraft ?: return@let confirmed
                         confirmed.copy(

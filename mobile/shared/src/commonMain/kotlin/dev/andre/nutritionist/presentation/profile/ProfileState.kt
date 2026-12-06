@@ -14,6 +14,8 @@ data class ProfileState(
     val age: String? = null,
     val email: String? = null,
     val userRole: UserRole? = null,
+    /** Сколько людей подписано на профиль; `null`, пока сервер не ответил. */
+    val followersCount: Long? = null,
 ) {
     sealed interface Content {
         data object Loading : Content

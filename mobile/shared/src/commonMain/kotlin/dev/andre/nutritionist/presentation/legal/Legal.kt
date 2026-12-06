@@ -136,7 +136,10 @@ data class LegalUiState(
     val acceptsTerms: Boolean = false,
     val givesConsent: Boolean = false,
     val canAccept: Boolean = false,
-)
+) {
+    /** Все три ответа даны: единая отметка в блоке согласия стоит. */
+    val isComplete: Boolean get() = isAdult && acceptsTerms && givesConsent
+}
 
 class LegalUiStateMapper : UiStateMapper<LegalState, LegalUiState> {
     override fun map(state: LegalState): LegalUiState = LegalUiState(
