@@ -580,6 +580,22 @@ fun AppNavHost(
                 onOpenProduct = { productId ->
                     navController.navigateOnce(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
+                onNavigateToAiGenerator = { slot, date, calories ->
+                    navController.navigateOnce(AppDestination.AiRecipe(slot, date, calories).route) { launchSingleTop = true }
+                },
+                onNavigateToCatalog = { tab, mealType, dateEpochMs ->
+                    navController.navigateOnce(
+                        AppDestination.Catalog(
+                            mode = AppDestination.Catalog.MODE_PICK_DIARY,
+                            tab = tab,
+                            mealType = mealType,
+                            dateEpochMs = dateEpochMs,
+                        ).route,
+                    )
+                },
+                onCreateCard = { kind, mealType, dateEpochMs ->
+                    navController.navigateOnce(newCardRoute(kind, mealType, dateEpochMs, planId = null, dayNumber = 1))
+                },
             )
         }
         composable(
@@ -759,7 +775,7 @@ fun AppNavHost(
                 },
                 onBackClick = navController.rememberBack(),
                 onCompletedAndReturn = {
-                    if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
+                    if (diaryPreview) navController.backToDiary()
                     else navController.popBackStack()
                 },
             )
@@ -816,7 +832,7 @@ fun AppNavHost(
                 },
                 onBackClick = navController.rememberBack(),
                 onCompletedAndReturn = {
-                    if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
+                    if (diaryPreview) navController.backToDiary()
                     else navController.popBackStack()
                 },
                 onDiaryRecordDeleted = { deletedRecord -> pendingDeletedMealRecord = deletedRecord },
@@ -918,4 +934,11 @@ private fun planPlacement(args: Bundle, meal: MealType?): MealPlanPlacement? {
         meal = meal ?: return null,
         dayNumber = args.getInt("day", 1),
     )
+}
+
+/** После добавления блюда: в свой дневник, а если блюдо добавлял тренер клиенту - обратно в дневник клиента. */
+private fun NavHostController.backToDiary() {
+    if (popBackStack(AppDestination.Dashboard.route, inclusive = false)) return
+    if (popBackStack(AppDestination.CoachStudentMenu.pattern, inclusive = false)) return
+    popBackStack()
 }

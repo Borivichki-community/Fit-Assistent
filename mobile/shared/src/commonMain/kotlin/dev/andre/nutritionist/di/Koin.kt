@@ -235,13 +235,18 @@ val dataModule: Module = module {
             syncScheduler = getOrNull(),
         )
     }
+    single { dev.andre.nutritionist.domain.coaching.DiaryWriteTarget() }
     single<DiaryRepository> {
-        DiaryRepositoryImpl(
-            dao = get(),
-            remoteDataSource = get(),
-            dispatchers = get(),
-            userIdProvider = get(),
-            syncScheduler = getOrNull(),
+        dev.andre.nutritionist.data.repository.TargetAwareDiaryRepository(
+            own = DiaryRepositoryImpl(
+                dao = get(),
+                remoteDataSource = get(),
+                dispatchers = get(),
+                userIdProvider = get(),
+                syncScheduler = getOrNull(),
+            ),
+            target = get(),
+            clientDiary = getOrNull(),
         )
     }
     single<CatalogRepository> {
@@ -544,6 +549,7 @@ val presentationModule: Module = module {
             drafts = getOrNull(),
             savedRecipes = getOrNull(),
             diary = getOrNull(),
+            writeTarget = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUiStateMapper() }

@@ -63,6 +63,7 @@ class AiRecipeCommandsFlowHandler(
     private val drafts: MenuDraftStore? = null,
     private val savedRecipes: RecipeRepository? = null,
     private val diary: DiaryRepository? = null,
+    private val writeTarget: dev.andre.nutritionist.domain.coaching.DiaryWriteTarget? = null,
 ) : CommandsFlowHandler<AiRecipeCommand, AiRecipeEvent> {
     /** Сначала рецепт сохраняется: на несуществующий блюдо плана ссылаться не может. */
     /** Блюда добавляются по одному: при сбое возвращаются только недобавленные. */
@@ -291,6 +292,10 @@ class AiRecipeCommandsFlowHandler(
     }
 
     private suspend fun dayContext(day: AiGenerationDay?): DayContext {
+        // Тренер подбирает блюдо клиенту: остаток считается по нормам и дню клиента, а не тренера.
+        writeTarget?.current?.value?.takeIf { day?.planId == null }?.let { client ->
+            return DayContext(profile = null, goal = client.goal, dailyBudget = client.dailyBudget, eaten = client.eaten)
+        }
         val userId = userIdProvider?.getUserId()
         val own = userId?.let { profileRepository?.observeProfile(it)?.firstOrNull() }
         val plan = day?.planId?.let { id -> mealPlans?.getCachedMealPlans()?.getOrNull()?.firstOrNull { it.id == id } }
