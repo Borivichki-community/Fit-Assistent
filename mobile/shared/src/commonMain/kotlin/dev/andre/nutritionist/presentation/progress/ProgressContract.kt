@@ -13,6 +13,8 @@ data class ProgressState(
     /** От новых к старым, как они лежат на устройстве. */
     val entries: List<ProgressEntry> = emptyList(),
     val metric: ProgressMetric = ProgressMetric.WEIGHT,
+    /** День, выбранный в календаре; пока не выбран, показывается сегодняшний. */
+    val selectedDay: LocalDate? = null,
     val editor: Editor? = null,
     val notice: String? = null,
     val isRefreshing: Boolean = false,
@@ -42,6 +44,12 @@ sealed interface ProgressEvent {
         data class MetricSelected(val metric: ProgressMetric) : Ui
         data object AddClicked : Ui
         data class DayClicked(val day: LocalDate) : Ui
+
+        /** День, выбранный в календаре сверху. */
+        data class DaySelected(val day: LocalDate) : Ui
+
+        /** Неделя назад (-1) или вперёд (+1) с тем же днём недели. */
+        data class WeekShifted(val delta: Int) : Ui
 
         /** Полночь выбранной даты по UTC, как отдаёт календарь. */
         data class DayPicked(val utcDateMillis: Long) : Ui

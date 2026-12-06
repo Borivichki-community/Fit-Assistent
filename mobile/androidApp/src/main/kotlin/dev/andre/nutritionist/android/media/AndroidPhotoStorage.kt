@@ -22,6 +22,11 @@ import dev.andre.nutritionist.domain.model.PhotoTarget
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.repository.PendingPhotoStore
+import dev.andre.nutritionist.domain.model.ProgressAlbum
+import dev.andre.nutritionist.domain.model.ProgressPhoto
+import dev.andre.nutritionist.domain.model.ProgressPose
+import dev.andre.nutritionist.domain.repository.ProgressPhotoQueue
+import kotlinx.datetime.LocalDate
 
 private const val MAX_SIDE = 1600
 private const val MAX_BYTES = 2 * 1024 * 1024
@@ -185,5 +190,79 @@ class AndroidPhotoProcessor(
             check(quality > MIN_QUALITY) { "Image is too large even after compression" }
             quality -= QUALITY_STEP
         }
+    }
+}
+
+/**
+ * Фото прогресса без связи: на каждое файл `<номер>.jpg` и строка `<день>|<ракурс>` рядом, всё в папке владельца.
+ * Последний список с сервера лежит в `album.txt`: первая строка - открыт ли доступ тренеру, дальше `номер|день|ракурс`.
+ */
+class AndroidProgressPhotoQueue(
+    private val context: Context,
+    private val dispatchers: CoroutineDispatchers,
+) : ProgressPhotoQueue {
+
+    override suspend fun queued(owner: UserId): List<ProgressPhoto> = withContext(dispatchers.io) {
+        folder(owner).listFiles().orEmpty().filter { it.extension == "meta" }.mapNotNull { meta ->
+            val (day, pose) = meta.readText().split('|').takeIf { it.size == 2 } ?: return@mapNotNull null
+            photoOf(meta.nameWithoutExtension, day, pose.toIntOrNull())
+        }.sortedByDescending { it.day }
+    }
+
+    override suspend fun put(owner: UserId, photo: ProgressPhoto, content: ByteArray) {
+        withContext(dispatchers.io) {
+            val dir = folder(owner).apply { mkdirs() }
+            File(dir, "${photo.id.raw}.jpg").writeBytes(content)
+            // Описание пишется последним: фото без него не считается добавленным.
+            File(dir, "${photo.id.raw}.meta").writeText("${photo.day}|${photo.pose.ordinal + 1}")
+        }
+    }
+
+    override suspend fun read(owner: UserId, id: ImageId): ByteArray? = withContext(dispatchers.io) {
+        safe(id)?.let { File(folder(owner), "$it.jpg") }?.takeIf { it.isFile }?.readBytes()
+    }
+
+    override suspend fun remove(owner: UserId, id: ImageId) {
+        withContext(dispatchers.io) {
+            val name = safe(id) ?: return@withContext
+            File(folder(owner), "$name.meta").delete()
+            File(folder(owner), "$name.jpg").delete()
+        }
+    }
+
+    override suspend fun lastAlbum(owner: UserId): ProgressAlbum? = withContext(dispatchers.io) {
+        val lines = File(folder(owner), ALBUM_FILE).takeIf { it.isFile }?.readLines() ?: return@withContext null
+        val photos = lines.drop(1).mapNotNull { line ->
+            val parts = line.split('|')
+            if (parts.size == 3) photoOf(parts[0], parts[1], parts[2].toIntOrNull()) else null
+        }
+        ProgressAlbum(photos, sharedWithCoach = lines.firstOrNull() == "1")
+    }
+
+    override suspend fun saveAlbum(owner: UserId, album: ProgressAlbum) {
+        withContext(dispatchers.io) {
+            val dir = folder(owner).apply { mkdirs() }
+            val lines = listOf(if (album.sharedWithCoach) "1" else "0") +
+                album.photos.map { "${it.id.raw}|${it.day}|${it.pose.ordinal + 1}" }
+            File(dir, ALBUM_FILE).writeText(lines.joinToString("\n"))
+        }
+    }
+
+    private fun photoOf(id: String, day: String, pose: Int?): ProgressPhoto? {
+        val known = pose?.let { ProgressPose.entries.getOrNull(it - 1) } ?: return null
+        val date = runCatching { LocalDate.parse(day) }.getOrNull() ?: return null
+        return safe(ImageId(id))?.let { ProgressPhoto(ImageId(it), date, known) }
+    }
+
+    private fun safe(id: ImageId): String? =
+        id.raw.takeIf { raw -> raw.isNotEmpty() && raw.all { it.isLetterOrDigit() || it == '-' } }
+
+    private fun folder(owner: UserId): File {
+        val name = owner.raw.encodeToByteArray().joinToString("") { "%02x".format(it) }
+        return File(File(context.filesDir, "progress-photos"), name)
+    }
+
+    private companion object {
+        const val ALBUM_FILE = "album.txt"
     }
 }

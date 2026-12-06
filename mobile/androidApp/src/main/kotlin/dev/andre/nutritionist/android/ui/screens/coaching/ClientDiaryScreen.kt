@@ -1,6 +1,9 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -218,8 +221,9 @@ private fun PlanCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = content.planLabel,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = coachAccent,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    // Обычный контрастный цвет: бледная подпись терялась на тёмной карточке.
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(
@@ -291,18 +295,39 @@ private fun MealSlot(
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                     color = if (slot.isFilled) tokens.emeraldAccent else tokens.sunsetAccent,
                 )
+                // Плюс в заголовке, как в дневнике клиента: отдельной кнопки «добавить» под блюдами больше нет.
+                Surface(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.AddEntryClicked(slot.type)) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, tokens.glassBorderLevel1),
+                    modifier = Modifier.size(28.dp).testTag("add_entry_${slot.type.name}"),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = FitIcons.Plus,
+                            contentDescription = stringResource(R.string.client_entry_add),
+                            tint = tokens.emeraldAccent,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
+                }
             }
             slot.entries.forEach { entry ->
-                MealItemRow(
-                    entry = entry,
-                    onClick = { onEvent(ClientDiaryEvent.Ui.EntryClicked(entry.id)) },
-                    readOnly = true,
-                )
-                TextButton(
-                    onClick = { onEvent(ClientDiaryEvent.Ui.EditEntryClicked(entry.id)) },
-                    modifier = Modifier.align(Alignment.End).testTag("edit_entry_${entry.id.raw}"),
-                ) {
-                    Text(stringResource(R.string.client_entry_edit))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        MealItemRow(
+                            entry = entry,
+                            onClick = { onEvent(ClientDiaryEvent.Ui.EntryClicked(entry.id)) },
+                            readOnly = true,
+                        )
+                    }
+                    CircleIconButton(
+                        icon = FitIcons.Edit,
+                        contentDescription = stringResource(R.string.client_entry_edit),
+                        onClick = { onEvent(ClientDiaryEvent.Ui.EditEntryClicked(entry.id)) },
+                        modifier = Modifier.testTag("edit_entry_${entry.id.raw}"),
+                    )
                 }
             }
             if (!slot.isFilled) {
@@ -311,12 +336,6 @@ private fun MealSlot(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-            OutlinedButton(
-                onClick = { onEvent(ClientDiaryEvent.Ui.AddEntryClicked(slot.type)) },
-                modifier = Modifier.fillMaxWidth().testTag("add_entry_${slot.type.name}"),
-            ) {
-                Text(stringResource(R.string.client_entry_add))
             }
         }
     }

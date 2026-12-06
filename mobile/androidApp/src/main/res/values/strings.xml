@@ -610,6 +610,8 @@
         <item>Su</item>
     </string-array>
     <string name="progress_tab">My progress</string>
+    <string name="progress_week_previous">Previous week</string>
+    <string name="progress_week_next">Next week</string>
     <string name="progress_title">My progress</string>
     <string name="progress_add">Log today</string>
     <string name="progress_history">By day</string>

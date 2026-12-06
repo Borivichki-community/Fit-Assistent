@@ -154,6 +154,9 @@ val settingsModule = module {
     single<PhotoCache> { AndroidPhotoCache(context = get(), dispatchers = get()) }
     single<AvatarStore> { AndroidAvatarStore(context = get(), dispatchers = get()) }
     single<PendingPhotoStore> { AndroidPendingPhotoStore(context = get(), dispatchers = get()) }
+    single<dev.andre.nutritionist.domain.repository.ProgressPhotoQueue> {
+        dev.andre.nutritionist.android.media.AndroidProgressPhotoQueue(context = get(), dispatchers = get())
+    }
     single<CardMarkOutbox> { FileCardMarkOutbox(File(get<Context>().filesDir, "card_marks")) }
     single<ErrorReportOutbox> {
         FileErrorReportOutbox(File(get<Context>().filesDir, "error_reports"))

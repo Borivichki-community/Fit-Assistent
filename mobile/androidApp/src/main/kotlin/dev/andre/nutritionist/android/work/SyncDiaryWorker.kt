@@ -55,6 +55,7 @@ class SyncDiaryWorker(
     private val cardMarks: CardMarkRepository by inject()
     private val catalog: CatalogRepository by inject()
     private val progress: ProgressRepository by inject()
+    private val progressPhotos: dev.andre.nutritionist.domain.repository.ProgressPhotoRepository by inject()
 
     override suspend fun doWork(): Result {
         val result = try {
@@ -93,7 +94,7 @@ class SyncDiaryWorker(
         val avatarSent = photoRepository.syncPendingAvatar(userId).isSuccess
         val visibilitySent = socialRepository.syncPendingVisibility().isSuccess
         val reportsSent = errorReports.sendPending().isSuccess
-        val progressSent = progress.syncPending(userId).isSuccess
+        val progressSent = progress.syncPending(userId).isSuccess && progressPhotos.syncPending().isSuccess
         // Отметки не заставляют повторять запуск: без них ничего не теряется до следующей синхронизации.
         cardMarks.syncPending()
         // Сначала рецепты: фото несохранённого на сервере рецепта отправлять некуда.
