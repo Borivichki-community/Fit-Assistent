@@ -210,7 +210,7 @@ class AiMenuPlanTest {
         )
         run(removed.commands.single())
 
-        assertEquals(AiRecipeCommand.LoadDraft, update.update(start, AiRecipeEvent.Ui.Opened).commands.single())
+        assertEquals(AiRecipeCommand.LoadDraft, update.update(start, AiRecipeEvent.Ui.Opened).commands.first())
         val loaded = run(AiRecipeCommand.LoadDraft).single()
         val offered = start.on(loaded)
         assertEquals(AiRecipeState.Content.Configuring, offered.content)

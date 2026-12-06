@@ -35,6 +35,8 @@ data class GenerateBudgetMenuParams(
     val excludedTitles: List<String> = emptyList(),
     /** Цель по весу из профиля: по ней сервер подсказывает модели образец меню. */
     val goal: GoalType? = null,
+    /** Приёмы пищи дня, которым ещё нужны блюда, с оставшимися калориями; пусто — весь период целиком. */
+    val mealTargets: List<MealAllowance> = emptyList(),
 )
 
 class GenerateBudgetMenuUseCase(

@@ -22,7 +22,7 @@ enum class AiNutritionField(val label: String) {
 data class AiRecipePrompt(
     val mealType: MealType,
     val targetCalories: Int,
-    val targetBudgetRub: Int = 350,
+    val targetBudgetRub: Int = AUTO_BUDGET,
     val query: String = "",
     val dietaryPreference: String = "",
     val remainingNutrition: NutritionFacts = NutritionFacts.ZERO,
@@ -31,9 +31,13 @@ data class AiRecipePrompt(
     val planPeriod: AiPlanPeriod? = null,
     /** Даты меню, выбранные в календаре; пусто — подряд по длине периода. */
     val planDates: List<LocalDate> = emptyList(),
+    /** Остаток, посчитанный по норме профиля и уже добавленной еде; null, пока он неизвестен. */
+    val fitted: NutritionFacts? = null,
 ) {
     private val automaticNutrition: NutritionFacts
-        get() = if (fitRemaining && remainingNutrition.calories > 0) {
+        get() = if (fitRemaining && fitted != null) {
+            fitted
+        } else if (fitRemaining && remainingNutrition.calories > 0) {
             // Остаток дня делится на четыре приёма пищи, одно блюдо получает четверть.
             remainingNutrition * REMAINDER_SHARE_PER_SLOT
         } else {
@@ -60,6 +64,10 @@ data class AiRecipePrompt(
     companion object {
         val PREFERENCES = listOf("⚡ До 15 мин", "🌾 Без глютена", "💪 Высокий белок", "🥬 Из простых продуктов")
         const val NO_BUDGET_LIMIT = 0
+
+        /** Бюджет из профиля за вычетом уже добавленного; без бюджета в профиле — [DEFAULT_BUDGET_RUB]. */
+        const val AUTO_BUDGET = -1
+        const val DEFAULT_BUDGET_RUB = 350
 
         /** Совпадает с ограничением `excluded_titles` в recipe-ai-service. */
         const val MAX_EXCLUDED_TITLES = 50
@@ -106,7 +114,24 @@ data class AiRecipeState(
     val savedMenu: MenuDraft? = null,
     /** Не null, когда меню составляется для дней плана, а не для дат дневника. */
     val planDays: PlanDaysTarget? = null,
+    /** Сколько рублей из бюджета профиля достанется генерации; null, когда бюджета в профиле нет. */
+    val autoBudgetRub: Int? = null,
+    /** Почему по остатку подбирать нечего, например норма уже набрана. */
+    val allowanceNote: String? = null,
 ) {
+    /** День дневника или плана, в который пойдёт блюдо за [date]. */
+    fun generationDay(date: LocalDate, timeZone: TimeZone): AiGenerationDay {
+        planTarget?.let { return AiGenerationDay(date, it.plans.first(), it.dayNumber) }
+        planDays?.let { return AiGenerationDay(date, it.planId, dayNumberOf(date, timeZone)) }
+        return AiGenerationDay(date)
+    }
+
+    /** Дни, по которым считается остаток: даты меню или день одного блюда. */
+    fun generationDays(timeZone: TimeZone): List<AiGenerationDay> {
+        val dates = if (prompt.planPeriod == null) listOf(startDate(timeZone)) else planDates(timeZone)
+        return dates.map { generationDay(it, timeZone) }
+    }
+
     fun startDate(timeZone: TimeZone): LocalDate =
         Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
 

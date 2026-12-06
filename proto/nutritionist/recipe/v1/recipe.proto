@@ -186,6 +186,14 @@ message GenerateMealPlanRequest {
   repeated string excluded_titles = 9;
   // The user's weight goal: LOSE_WEIGHT, MAINTAIN or GAIN_WEIGHT; empty when unknown.
   string goal = 10;
+  // Meals that still need dishes with the calories left for each; empty means the whole period.
+  repeated MealCalories meal_targets = 11;
+}
+
+// MealCalories is the calorie target of one meal of a day.
+message MealCalories {
+  MealType type = 1;
+  double calories = 2;
 }
 
 // GenerateMealPlanResponse contains the generated meal plan and cooking guide.

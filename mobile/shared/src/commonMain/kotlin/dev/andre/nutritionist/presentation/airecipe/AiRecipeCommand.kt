@@ -7,10 +7,22 @@ import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import kotlinx.datetime.LocalDate
 
 sealed interface AiRecipeCommand {
-    data class Generate(val prompt: AiRecipePrompt, val excludedTitles: List<String> = emptyList()) : AiRecipeCommand
+    data class Generate(
+        val prompt: AiRecipePrompt,
+        val excludedTitles: List<String> = emptyList(),
+        /** По одному на каждое блюдо или день меню. */
+        val days: List<AiGenerationDay> = emptyList(),
+    ) : AiRecipeCommand
+    /** Посчитать, что осталось дню или приёму пищи, чтобы показать это до генерации. */
+    data class LoadAllowance(val prompt: AiRecipePrompt, val day: AiGenerationDay) : AiRecipeCommand
     data class AddRecipeToDiary(val recipe: Recipe, val mealType: MealType, val dateEpochMs: Long) : AiRecipeCommand
     data class AddRecipeToPlan(val recipe: Recipe, val placement: MealPlanPlacement) : AiRecipeCommand
-    data class RegenerateDay(val prompt: AiRecipePrompt, val day: Int, val excludedTitles: List<String>) : AiRecipeCommand
+    data class RegenerateDay(
+        val prompt: AiRecipePrompt,
+        val day: Int,
+        val excludedTitles: List<String>,
+        val target: AiGenerationDay? = null,
+    ) : AiRecipeCommand
     data class GenerateSlot(
         val prompt: AiRecipePrompt,
         val day: Int,
@@ -21,6 +33,9 @@ sealed interface AiRecipeCommand {
         val note: String = "",
         val calories: Int,
         val preference: String = "",
+        val target: AiGenerationDay? = null,
+        /** Остальные блюда этого дня в составленном меню: они тоже занимают остаток. */
+        val planned: List<Recipe> = emptyList(),
     ) : AiRecipeCommand
     data class AddPlanToDiary(val days: List<PlannedDay>) : AiRecipeCommand
     /** [dayNumbers] — номер дня плана для каждого элемента [days]. */
@@ -36,3 +51,10 @@ sealed interface AiRecipeCommand {
 }
 
 data class PlannedDay(val date: LocalDate, val meals: List<Recipe>)
+
+/** День, в остаток которого вписывается генерация: дневника, а с [planId] — дня плана. */
+data class AiGenerationDay(
+    val date: LocalDate,
+    val planId: dev.andre.nutritionist.domain.model.MealPlanTemplateId? = null,
+    val dayNumber: Int? = null,
+)

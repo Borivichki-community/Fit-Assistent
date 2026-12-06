@@ -40,11 +40,14 @@ data class MealPlanRequest(
     val userNote: String = "",
     val excludedTitles: List<String> = emptyList(),
     val goal: WeightGoal? = null,
+    /** Приёмы пищи дня, которым ещё нужны блюда, с оставшимися калориями; пусто — весь период. */
+    val mealTargets: List<MealTarget> = emptyList(),
 ) {
     init {
         require(maxBudgetMinor in 1..1_000_000_000) { "max_budget_minor must be 1..1000000000" }
         require(targetNutrition.calories in 1.0..10_000.0) { "calories must be 1..10000" }
         require(excludedTitles.size <= MAX_EXCLUDED_TITLES) { "At most $MAX_EXCLUDED_TITLES excluded titles" }
+        require(mealTargets.size <= 4 && mealTargets.map { it.meal }.toSet().size == mealTargets.size) { "One target per meal" }
     }
 
     companion object {
@@ -53,6 +56,17 @@ data class MealPlanRequest(
 }
 
 enum class WeightGoal { LOSE_WEIGHT, MAINTAIN, GAIN_WEIGHT }
+
+/** [meal] — один из приёмов пищи: BREAKFAST, LUNCH, DINNER или SNACK. */
+data class MealTarget(
+    val meal: TargetPeriod,
+    val calories: Double,
+) {
+    init {
+        require(meal != TargetPeriod.DAY && meal != TargetPeriod.UNSPECIFIED) { "A meal target needs a meal" }
+        require(calories in 1.0..10_000.0) { "meal calories must be 1..10000" }
+    }
+}
 
 data class CatalogProduct(
     val id: ProductId,
