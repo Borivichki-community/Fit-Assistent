@@ -38,6 +38,7 @@ import dev.andre.nutritionist.presentation.dashboard.DiaryNews
 import dev.andre.nutritionist.presentation.dashboard.DiaryViewModel
 import dev.andre.nutritionist.presentation.model.MealRecordUiModel
 import kotlin.time.Clock
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
@@ -157,8 +158,15 @@ fun DashboardRoute(
         coachNotesViewModel.dispatch(CoachNotesEvent.Ui.DateSelected(notesDate))
     }
 
+    val activityScope = androidx.compose.runtime.rememberCoroutineScope()
     MainScreen(
         state = uiState,
+        activity = {
+            dev.andre.nutritionist.android.ui.screens.activity.ActivityRoute(
+                dateEpochMs = uiState.selectedDateEpochMs,
+                onMessage = { message -> activityScope.launch { snackbarHostState.showSnackbar(message) } },
+            )
+        },
         coachNotes = {
             CoachNoteCards(
                 coachNotes.notes,

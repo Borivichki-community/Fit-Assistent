@@ -153,6 +153,9 @@ val settingsModule = module {
     }
     single<PhotoCache> { AndroidPhotoCache(context = get(), dispatchers = get()) }
     single<AvatarStore> { AndroidAvatarStore(context = get(), dispatchers = get()) }
+    single<dev.andre.nutritionist.domain.activity.HealthActivityGateway> {
+        dev.andre.nutritionist.android.health.AndroidHealthConnectGateway(context = get(), dispatchers = get())
+    }
     single<PendingPhotoStore> { AndroidPendingPhotoStore(context = get(), dispatchers = get()) }
     single<dev.andre.nutritionist.domain.repository.ProgressPhotoQueue> {
         dev.andre.nutritionist.android.media.AndroidProgressPhotoQueue(context = get(), dispatchers = get())

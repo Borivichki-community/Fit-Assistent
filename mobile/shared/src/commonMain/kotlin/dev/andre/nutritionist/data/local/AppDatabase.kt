@@ -10,6 +10,7 @@ import androidx.room.RoomDatabaseConstructor
 import dev.andre.nutritionist.data.local.dao.AssignedPlanDao
 import dev.andre.nutritionist.data.local.dao.CatalogSearchHistoryDao
 import dev.andre.nutritionist.data.local.dao.DeviceProductDao
+import dev.andre.nutritionist.data.local.dao.ExerciseDao
 import dev.andre.nutritionist.data.local.dao.InboxEventDao
 import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
 import dev.andre.nutritionist.data.local.dao.LocalRecipeDao
@@ -20,6 +21,7 @@ import dev.andre.nutritionist.data.local.entity.AssignedPlanEntity
 import dev.andre.nutritionist.data.local.entity.AssignedPlanItemEntity
 import dev.andre.nutritionist.data.local.entity.CatalogSearchEntryEntity
 import dev.andre.nutritionist.data.local.entity.DeviceProductEntity
+import dev.andre.nutritionist.data.local.entity.ExerciseRecordEntity
 import dev.andre.nutritionist.data.local.entity.FavoriteProductEntity
 import dev.andre.nutritionist.data.local.entity.InboxEventEntity
 import dev.andre.nutritionist.data.local.entity.LocalMealPlanEntity
@@ -47,12 +49,13 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         InboxEventEntity::class,
         DeviceProductEntity::class,
         ProgressEntryEntity::class,
+        ExerciseRecordEntity::class,
     ],
     // Начиная с версии 4 база переносится, а не пересоздаётся: на устройствах лежат несохранённые на сервере
     // данные. При изменении таблиц увеличить номер и добавить переход.
-    version = 6,
+    version = 7,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
+    autoMigrations = [AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -67,6 +70,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun inboxEventDao(): InboxEventDao
     abstract fun deviceProductDao(): DeviceProductDao
     abstract fun progressDao(): ProgressDao
+    abstract fun exerciseDao(): ExerciseDao
 }
 
 @Suppress("KotlinNoActualForExpect")

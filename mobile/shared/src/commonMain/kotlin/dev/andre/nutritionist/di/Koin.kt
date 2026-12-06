@@ -210,6 +210,14 @@ val localDataModule: Module = module {
     single<dev.andre.nutritionist.data.local.dao.DeviceProductDao> { get<AppDatabase>().deviceProductDao() }
     single<SavedRecipeDao> { OwnedSavedRecipeDao(get<AppDatabase>().savedRecipeRoomDao(), sessionUser()) }
     single<dev.andre.nutritionist.data.local.dao.ProgressDao> { get<AppDatabase>().progressDao() }
+    single<dev.andre.nutritionist.data.local.dao.ExerciseDao> { get<AppDatabase>().exerciseDao() }
+    single<dev.andre.nutritionist.domain.repository.ExerciseRepository> {
+        dev.andre.nutritionist.data.repository.ExerciseRepositoryImpl(
+            dao = get(),
+            dispatchers = get(),
+            userIdProvider = getOrNull() ?: UserIdProvider { null },
+        )
+    }
     single<DiaryInitialSeeder> {
         RoomDiaryInitialSeeder(mealRecordDao = get(), dispatchers = get(), userIdProvider = get())
     }
@@ -759,6 +767,18 @@ val presentationModule: Module = module {
     factory { dev.andre.nutritionist.presentation.subscriptions.SubscriptionsUiStateMapper() }
     factory {
         dev.andre.nutritionist.presentation.subscriptions.SubscriptionsViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.activity.ActivityUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.activity.ActivityCommandsFlowHandler(exercises = get(), health = getOrNull())
+    }
+    factory { dev.andre.nutritionist.presentation.activity.ActivityUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.activity.ActivityViewModel(
             update = get(),
             commandsFlowHandler = get(),
             uiStateMapper = get(),
