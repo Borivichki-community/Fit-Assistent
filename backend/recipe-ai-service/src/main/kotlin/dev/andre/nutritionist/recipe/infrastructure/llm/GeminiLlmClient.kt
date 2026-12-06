@@ -64,6 +64,7 @@ class GeminiLlmClient(
                 retryable = status == 408 || status in 500..599,
                 message = "LLM HTTP $status",
                 rateLimited = status == 429,
+                isMisconfigured = status in setOf(401, 403, 404, 410),
             )
         }
 

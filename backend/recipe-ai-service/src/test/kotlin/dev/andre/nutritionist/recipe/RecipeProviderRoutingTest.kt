@@ -131,6 +131,26 @@ class RecipeProviderRoutingTest {
     }
 
     @Test
+    fun `a misconfigured provider is set aside and does not use up the attempts`() {
+        val usage = Usage()
+        val attempts = Attempts()
+        val broken = ProviderFailure(false, "404", isMisconfigured = true)
+        val refused = ProviderFailure(false, "400")
+
+        generate(
+            usage,
+            attempts,
+            "cloudflare" to failing(broken),
+            "gemini" to failing(refused),
+            "groq" to failing(refused),
+            "openrouter" to answering(RecipeLlmTest.menuJson("p1")),
+        )
+
+        assertEquals(Duration.ofHours(1), usage.blocked["cloudflare"])
+        assertEquals(1, attempts.used)
+    }
+
+    @Test
     fun `a provider with a spent daily limit costs the user nothing`() {
         val usage = Usage(spent = setOf("gemini"))
         val attempts = Attempts()
@@ -186,6 +206,25 @@ class RecipeProviderRoutingTest {
 
         assertTrue(text.startsWith("{\"days\""), text.take(40))
         wire.verify(1, postRequestedFor(urlEqualTo("/v1/chat/completions")))
+    }
+
+    @Test
+    fun `a wrong address of an open provider is reported as a setup mistake`() {
+        wire.stubFor(post("/v1/chat/completions").willReturn(aResponse().withStatus(404)))
+
+        val failure = assertThrows(ProviderFailure::class.java) { openAi { client -> client.generate("prompt", null) } }
+
+        assertTrue(failure.isMisconfigured)
+        assertFalse(failure.rateLimited)
+    }
+
+    @Test
+    fun `a withdrawn model of an open provider is reported as a setup mistake`() {
+        wire.stubFor(post("/v1/chat/completions").willReturn(aResponse().withStatus(410)))
+
+        val failure = assertThrows(ProviderFailure::class.java) { openAi { client -> client.generate("prompt", null) } }
+
+        assertTrue(failure.isMisconfigured)
     }
 
     @Test

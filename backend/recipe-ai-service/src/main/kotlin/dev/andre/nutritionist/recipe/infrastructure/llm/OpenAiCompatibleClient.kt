@@ -70,6 +70,7 @@ class OpenAiCompatibleClient(
                 message = "LLM HTTP $status",
                 rateLimited = status == 429 || status == 402,
                 retryAfter = retryAfter,
+                isMisconfigured = status in MISCONFIGURED,
             )
         }
 
@@ -115,6 +116,9 @@ class OpenAiCompatibleClient(
 
     private companion object {
         const val MAX_ERROR_LENGTH = 300
+
+        /** Неверный ключ, адрес или модель (410 — модель снята с поддержки). */
+        val MISCONFIGURED = setOf(401, 403, 404, 410)
         const val MAX_ANSWER_LENGTH = 100_000
     }
 }

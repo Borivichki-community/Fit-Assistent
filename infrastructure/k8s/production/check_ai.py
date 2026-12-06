@@ -39,12 +39,12 @@ def providers(keys):
                {"contents": [{"parts": [{"text": PROMPT}]}]})
     open_ai = []
     if keys.get("groq-api-key"):
-        open_ai.append(("groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b", keys["groq-api-key"]))
+        open_ai.append(("groq", "https://api.groq.com/openai/v1", keys.get("groq-model", "openai/gpt-oss-120b"), keys["groq-api-key"]))
     if keys.get("cloudflare-api-token") and keys.get("cloudflare-account-id"):
         base = f"https://api.cloudflare.com/client/v4/accounts/{keys['cloudflare-account-id']}/ai/v1"
-        open_ai.append(("cloudflare", base, "@cf/qwen/qwen3-30b-a3b-fp8", keys["cloudflare-api-token"]))
+        open_ai.append(("cloudflare", base, keys.get("cloudflare-model", "@cf/google/gemma-4-26b-a4b-it"), keys["cloudflare-api-token"]))
     if keys.get("openrouter-api-key"):
-        open_ai.append(("openrouter", "https://openrouter.ai/api/v1", "openrouter/free", keys["openrouter-api-key"]))
+        open_ai.append(("openrouter", "https://openrouter.ai/api/v1", keys.get("openrouter-model", "openrouter/free"), keys["openrouter-api-key"]))
     if keys.get("ollama-url"):
         open_ai.append(("ollama", keys["ollama-url"], keys.get("ollama-model", "qwen3:8b"), ""))
     if keys.get("custom-url") and keys.get("custom-model"):
