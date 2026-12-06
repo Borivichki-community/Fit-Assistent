@@ -114,6 +114,8 @@ fun MainScreen(
     currentDestination: AppDestination = AppDestination.Dashboard,
     /** Замечания тренера о выбранном дне; у них своё состояние. */
     coachNotes: @Composable () -> Unit = {},
+    /** Раздел «Упражнения» под приёмами пищи; у него своё состояние. */
+    activity: @Composable () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
     val extendedColors = FitThemeTokens.colors
@@ -313,6 +315,8 @@ fun MainScreen(
                     )
                 }
             }
+
+            Box(modifier = Modifier.padding(horizontal = Spacing.medium, vertical = 14.dp)) { activity() }
 
             Spacer(modifier = Modifier.height(Spacing.large))
             }
