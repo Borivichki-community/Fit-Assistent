@@ -418,14 +418,15 @@ class AiRecipeCommandsFlowHandler(
                 }
             result?.takeIf { candidate ->
                 // Одно блюдо должно быть новым; в дневном меню достаточно, чтобы не повторился весь набор.
-                val checked = if (isSingle) candidate.meals.take(1) else candidate.meals
+                val checked = candidate.meals
                 checked.any { normalizedTitle(it.title) !in rejected }
             }
         } ?: error("Не удалось подобрать другой вариант")
         val meals = if (isSingle) {
-            listOf(withIngredientPrices(plan.meals.first(), params.regionId).let {
-                it.copy(instructions = it.instructions ?: plan.cookingInstructions)
-            })
+            // Приём пищи из нескольких блюд (первое, второе, салат) в карточке слота показывается одним набором.
+            val type = plan.meals.first().mealType
+            val parts = plan.meals.filter { it.mealType == type }.map { withIngredientPrices(it, params.regionId) }
+            listOf(combineDishes(parts).let { it.copy(instructions = it.instructions ?: plan.cookingInstructions) })
         } else {
             // Блюда приёмов пищи, которые уже набраны, в меню не попадают.
             val asked = params.mealTargets.map { it.mealType }.toSet()
@@ -460,6 +461,25 @@ class AiRecipeCommandsFlowHandler(
         return repository.saveRecipe(recipe.copy(visibility = ContentVisibility.PRIVATE), create = true).getOrThrow()
     }
 
+    /** Несколько блюд одного приёма пищи в одну карточку: состав складывается, КБЖУ на 100 г пересчитывается. */
+    private fun combineDishes(dishes: List<Recipe>): Recipe {
+        val first = dishes.first()
+        if (dishes.size == 1) return first
+        val ingredients = dishes.flatMap { it.ingredients }
+        val summary = RecipeNutritionCalculator.calculateSummary(ingredients)
+        return first.copy(
+            title = dishes.joinToString(" + ") { it.title }.take(MAX_COMBINED_TITLE),
+            ingredients = ingredients,
+            nutrition = summary.nutritionPer100g,
+            totalWeightGrams = summary.totalWeightGrams,
+            servingsCount = 1,
+            estimatedCost = Money.fromMinor(dishes.sumOf { it.estimatedCost.amountMinor }),
+            cookingTimeMinutes = dishes.maxOf { it.cookingTimeMinutes },
+            instructions = dishes.mapNotNull { dish -> dish.instructions?.takeIf(String::isNotBlank)?.let { "${dish.title}: $it" } }
+                .joinToString(separator = NEW_LINE).ifBlank { null },
+        )
+    }
+
     private fun portionGrams(recipe: Recipe): Double {
         val weight = recipe.totalWeightGrams.takeIf { it > 0 } ?: recipe.ingredients.sumOf { it.weightGrams }
         return weight / recipe.servingsCount.coerceAtLeast(1)
@@ -489,6 +509,8 @@ class AiRecipeCommandsFlowHandler(
         const val NOON_HOUR = 12
         const val DAYS_IN_WEEK = 7.0
         const val MIN_MEAL_CALORIES = 50.0
+        const val MAX_COMBINED_TITLE = 120
+        const val NEW_LINE = "\n"
         const val MIN_BUDGET_MINOR = 100L
     }
 }

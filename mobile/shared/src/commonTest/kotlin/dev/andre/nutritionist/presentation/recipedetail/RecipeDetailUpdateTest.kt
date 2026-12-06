@@ -23,6 +23,30 @@ class RecipeDetailUpdateTest {
     private val mapper = RecipeDetailUiStateMapper()
 
     @Test
+    fun `a viewed recipe shows ingredients for the chosen portion and an edited one shows the whole recipe`() {
+        val editing = requireNotNull(
+            update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(isEditable = true)).state,
+        )
+        val oats = Product(
+            id = ProductId("p-oats"),
+            name = "Овсянка",
+            category = "GRAINS",
+            nutritionPer100g = NutritionFacts(350.0, 12.0, 6.0, 60.0),
+            prices = emptyList(),
+        )
+        val withOats = requireNotNull(update.update(editing, RecipeDetailEvent.Ui.IngredientAdded(oats, 200.0)).state)
+
+        assertEquals("200 г", mapper.map(withOats).ingredients.single().weightLabel)
+
+        // Просмотр: порция в два раза меньше всего рецепта, и продукт показан вдвое меньше.
+        val viewing = withOats.copy(isEditable = false, portionGrams = 100.0)
+        val shown = mapper.map(viewing)
+        assertEquals("100 г", shown.ingredients.single().weightLabel)
+        assertTrue("на вашу порцию" in shown.ingredientsCountLabel)
+        assertEquals(200.0, shown.ingredients.single().weightGrams)
+    }
+
+    @Test
     fun `Adding ingredient recalculates KBJU per 100g and KG cost, and manual KBJU cannot override`() {
         val init = requireNotNull(
             update.update(RecipeDetailState(), RecipeDetailEvent.Ui.Init(isEditable = true)).state,

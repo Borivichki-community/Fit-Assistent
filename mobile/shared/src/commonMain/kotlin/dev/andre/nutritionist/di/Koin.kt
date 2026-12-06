@@ -692,6 +692,7 @@ val presentationModule: Module = module {
             diary = get(),
             products = get(),
             recipes = get(),
+            generateMenu = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.coaching.ClientEntryUiStateMapper() }

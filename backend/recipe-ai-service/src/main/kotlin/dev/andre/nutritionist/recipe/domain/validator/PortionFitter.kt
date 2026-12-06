@@ -24,12 +24,13 @@ class PortionFitter(
         return toBudget(fitted)
     }
 
+    /** Приём пищи может состоять из нескольких блюд: калории слота делятся между ними пропорционально. */
     private fun toTargets(meals: List<GeneratedMeal>): List<GeneratedMeal> =
-        request.mealTargets.map { target ->
-            val meal =
-                meals.firstOrNull { it.type == protoType(target.meal) }
-                    ?: throw InvalidMenu("Meal plan misses a requested meal")
-            scaled(meal, factor(target.calories, meal.nutrition.calories, MEAL_FACTORS))
+        request.mealTargets.flatMap { target ->
+            val ofSlot = meals.filter { it.type == protoType(target.meal) }
+            if (ofSlot.isEmpty()) throw InvalidMenu("Meal plan misses a requested meal")
+            val factor = factor(target.calories, ofSlot.sumOf { it.nutrition.calories }, MEAL_FACTORS)
+            ofSlot.map { scaled(it, factor) }
         }
 
     private fun toTotal(meals: List<GeneratedMeal>): List<GeneratedMeal> {

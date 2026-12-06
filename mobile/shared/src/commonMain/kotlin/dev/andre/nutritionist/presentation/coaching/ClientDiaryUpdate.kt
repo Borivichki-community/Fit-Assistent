@@ -3,6 +3,9 @@ package dev.andre.nutritionist.presentation.coaching
 import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
+import dev.andre.nutritionist.domain.usecase.EatenFood
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
@@ -298,7 +301,7 @@ class ClientDiaryUpdate(
                 if (state.week !is ClientDiaryState.WeekDiary.Loaded) return
                 news(
                     ClientDiaryNews.EditEntry(
-                        ClientEntryTarget(state.studentId, state.selectedDate, event.type, record = null),
+                        ClientEntryTarget(state.studentId, state.selectedDate, event.type, record = null, context = dayContext()),
                     ),
                 )
             }
@@ -307,7 +310,7 @@ class ClientDiaryUpdate(
                 val record = state.dayMeals().firstOrNull { it.record.id == event.id }?.record ?: return
                 news(
                     ClientDiaryNews.EditEntry(
-                        ClientEntryTarget(state.studentId, state.selectedDate, record.mealType, record),
+                        ClientEntryTarget(state.studentId, state.selectedDate, record.mealType, record, dayContext()),
                     ),
                 )
             }
@@ -395,6 +398,18 @@ class ClientDiaryUpdate(
 
             is ClientDiaryEvent.Internal.ActionFailed -> news(ClientDiaryNews.ShowSnackbar(event.message))
         }
+    }
+
+    /** Остаток дня клиента для ИИ: все записи выбранного дня считаются съеденными. */
+    private fun NextBuilder<ClientDiaryState, ClientDiaryCommand, ClientDiaryNews>.dayContext(): ClientDayContext? {
+        val targets = state.client.overview.targets ?: return null
+        if (targets.calories <= 0) return null
+        return ClientDayContext(
+            goal = NutritionFacts(targets.calories.toDouble(), targets.proteinsGrams, targets.fatsGrams, targets.carbsGrams),
+            goalType = targets.goalType,
+            dailyBudget = targets.weeklyBudget.takeIf { it.amountMinor > 0 }?.let { Money(it.amountMinor / DAYS_IN_WEEK) },
+            eaten = state.dayMeals().map { EatenFood(it.record.mealType, it.record.nutrition, it.record.cost) },
+        )
     }
 
     private fun grams(value: Double): String =

@@ -33,7 +33,7 @@ class MealPlanPromptBuilder(
         }
 
     private fun mealsTask(targets: List<MealTarget>): String =
-        "по одной записи на каждый из этих приёмов пищи (в записи несколько частей блюда, как описано ниже): " +
+        "только эти приёмы пищи; на каждый дай 2-3 отдельных блюда (отдельные записи meals с одним и тем же type): " +
             targets.joinToString("; ") { "${typeName(it.meal)} около ${it.calories.roundToInt()} ккал" }
 
     private fun alias(index: Int): String = "p${index + 1}"
@@ -50,7 +50,10 @@ class MealPlanPromptBuilder(
     private val aliasInAnswer = Regex("\"p(\\d{1,3})\"")
 
     private companion object {
-        const val FULL_DAY = "рацион на полный день (завтрак, обед, ужин и перекус): не меньше одного блюда на каждый type"
+        const val FULL_DAY =
+            "рацион на полный день (завтрак, обед, ужин и перекус): на завтрак, обед и ужин по 2-3 отдельных блюда " +
+                "(отдельные записи meals с одним type), например обед - первое, второе и салат, " +
+                "завтрак - каша или омлет, бутерброды и фрукт"
     }
 
     fun buildMealPlanPrompt(

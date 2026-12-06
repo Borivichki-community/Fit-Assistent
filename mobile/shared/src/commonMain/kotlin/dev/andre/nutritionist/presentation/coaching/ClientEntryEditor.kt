@@ -6,6 +6,14 @@ import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.model.ContentVisibility
 import dev.andre.nutritionist.domain.model.EntrySourceType
+import dev.andre.nutritionist.domain.model.GoalType
+import dev.andre.nutritionist.domain.model.MealPlan
+import dev.andre.nutritionist.domain.model.TargetPeriod
+import dev.andre.nutritionist.domain.usecase.EatenFood
+import dev.andre.nutritionist.domain.usecase.GenerateBudgetMenuParams
+import dev.andre.nutritionist.domain.usecase.GenerateBudgetMenuUseCase
+import dev.andre.nutritionist.domain.usecase.GenerationAllowanceCalculator
+import dev.andre.nutritionist.domain.usecase.MenuGenerationProgress
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealRecordId
@@ -41,6 +49,16 @@ data class ClientEntryTarget(
     val date: LocalDate,
     val mealType: MealType,
     val record: MealRecord?,
+    /** Нормы клиента и уже съеденное за день: по ним ИИ подбирает блюдо на остаток. null - ИИ недоступен. */
+    val context: ClientDayContext? = null,
+)
+
+/** Что известно о дне клиента для подбора блюда ИИ. */
+data class ClientDayContext(
+    val goal: NutritionFacts,
+    val goalType: GoalType,
+    val dailyBudget: Money?,
+    val eaten: List<EatenFood>,
 )
 
 enum class EntryField { NAME, WEIGHT, CALORIES, PROTEINS, FATS, CARBS }
@@ -99,6 +117,9 @@ sealed interface ClientEntryEvent {
 
         /** Показать избранные продукты и свои рецепты тренера без поиска. */
         data object FavoritesClicked : Ui
+
+        /** Подобрать блюдо ИИ на остаток нормы клиента в этом приёме пищи. */
+        data object GenerateClicked : Ui
         data class OptionPicked(val index: Int) : Ui
         data object SaveClicked : Ui
         data object DeleteClicked : Ui
@@ -109,6 +130,7 @@ sealed interface ClientEntryEvent {
     sealed interface Internal : ClientEntryEvent {
         data class Found(val query: String, val options: List<FoodOption>) : Internal
         data class SearchFailed(val query: String) : Internal
+        data class GenerationFailed(val message: String) : Internal
         data class Done(val id: MealRecordId, val message: String) : Internal
         data class Failed(val id: MealRecordId, val message: String) : Internal
     }
@@ -117,6 +139,11 @@ sealed interface ClientEntryEvent {
 sealed interface ClientEntryCommand {
     data class Search(val query: String) : ClientEntryCommand
     data object LoadFavorites : ClientEntryCommand
+    data class Generate(
+        val context: ClientDayContext,
+        val mealType: MealType,
+        val shownTitles: List<String>,
+    ) : ClientEntryCommand
     data class Save(val clientId: UserId, val record: MealRecord, val isNew: Boolean) : ClientEntryCommand
     data class Delete(val clientId: UserId, val id: MealRecordId) : ClientEntryCommand
 }
@@ -154,6 +181,26 @@ class ClientEntryUpdate(
                 if (form.isSaving) return
                 state { copy(form = form.copy(query = "", search = ClientEntryForm.Search.Running)) }
                 commands(ClientEntryCommand.LoadFavorites)
+            }
+
+            ClientEntryEvent.Ui.GenerateClicked -> {
+                val form = state.form ?: return
+                if (form.isSaving || form.search == ClientEntryForm.Search.Running) return
+                val context = form.target.context
+                if (context == null) {
+                    state { copy(form = form.copy(error = "Нормы клиента неизвестны: ИИ не может подобрать блюдо")) }
+                    return
+                }
+                val shown = (form.search as? ClientEntryForm.Search.Found)?.options.orEmpty().map { it.title }
+                state { copy(form = form.copy(query = "", search = ClientEntryForm.Search.Running, error = null)) }
+                commands(ClientEntryCommand.Generate(context, form.mealType, shown))
+            }
+
+            is ClientEntryEvent.Internal.GenerationFailed -> {
+                val form = state.form ?: return
+                if (form.search == ClientEntryForm.Search.Running) {
+                    state { copy(form = form.copy(search = ClientEntryForm.Search.Idle, error = event.message)) }
+                }
             }
 
             is ClientEntryEvent.Ui.OptionPicked -> edit { form ->
@@ -369,6 +416,7 @@ class ClientEntryCommandsFlowHandler(
     private val diary: ClientDiaryRepository,
     private val products: CatalogRepository,
     private val recipes: RecipeCatalogRepository,
+    private val generateMenu: GenerateBudgetMenuUseCase? = null,
 ) : CommandsFlowHandler<ClientEntryCommand, ClientEntryEvent> {
 
     override fun handle(commands: Flow<ClientEntryCommand>): Flow<ClientEntryEvent> = channelFlow {
@@ -378,6 +426,7 @@ class ClientEntryCommandsFlowHandler(
                     when (command) {
                         is ClientEntryCommand.Search -> search(command.query)
                         ClientEntryCommand.LoadFavorites -> favorites()
+                        is ClientEntryCommand.Generate -> generate(command)
                         is ClientEntryCommand.Save -> result(
                             command.record.id,
                             diary.save(command.clientId, command.record, command.isNew),
@@ -419,6 +468,52 @@ class ClientEntryCommandsFlowHandler(
         }
     }
 
+    /** Блюдо на остаток нормы клиента в этом приёме пищи: тренер видит его как найденное и сам решает, добавить ли. */
+    private suspend fun generate(command: ClientEntryCommand.Generate): ClientEntryEvent {
+        val useCase = generateMenu ?: return ClientEntryEvent.Internal.GenerationFailed("ИИ недоступен")
+        val context = command.context
+        val allowance = GenerationAllowanceCalculator.forMeal(
+            context.goal,
+            context.dailyBudget,
+            context.eaten,
+            command.mealType,
+        )
+        if (allowance.nutrition.calories < MIN_GENERATED_CALORIES) {
+            return ClientEntryEvent.Internal.GenerationFailed("Норма этого приёма пищи у клиента уже набрана")
+        }
+        val params = GenerateBudgetMenuParams(
+            period = when (command.mealType) {
+                MealType.BREAKFAST -> TargetPeriod.BREAKFAST
+                MealType.LUNCH -> TargetPeriod.LUNCH
+                MealType.DINNER -> TargetPeriod.DINNER
+                MealType.SNACK -> TargetPeriod.SNACK
+            },
+            targetCalories = allowance.nutrition.calories,
+            targetProteinsGrams = allowance.nutrition.proteins,
+            targetFatsGrams = allowance.nutrition.fats,
+            targetCarbsGrams = allowance.nutrition.carbs,
+            maxBudget = allowance.budget ?: Money.fromRubles(DEFAULT_BUDGET_RUB),
+            goal = context.goalType,
+            excludedTitles = command.shownTitles,
+        )
+        val flow = useCase(params).getOrElse {
+            if (it is CancellationException) throw it
+            return ClientEntryEvent.Internal.GenerationFailed("Не удалось подобрать блюдо. Нужна связь")
+        }
+        var plan: MealPlan? = null // mutable by design: последний ответ потока подбора
+        try {
+            flow.collect { progress -> if (progress is MenuGenerationProgress.Completed) plan = progress.plan }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return ClientEntryEvent.Internal.GenerationFailed("Не удалось подобрать блюдо. Нужна связь")
+        }
+        val meal = plan?.meals?.firstOrNull()
+            ?: return ClientEntryEvent.Internal.GenerationFailed("ИИ не предложил блюдо, попробуйте ещё раз")
+        // Блюдо ИИ нет в каталоге: клиент получит запись без карточки.
+        return ClientEntryEvent.Internal.Found("", listOf(meal.toOption().copy(sourceId = null)))
+    }
+
     /** Избранные продукты и собственные рецепты тренера; хранятся на устройстве, связь не нужна. */
     private suspend fun favorites(): ClientEntryEvent {
         val favoriteProducts = runCatching { products.observeFavoriteProducts().first() }
@@ -455,6 +550,8 @@ class ClientEntryCommandsFlowHandler(
 
     private companion object {
         const val PAGE = 10
+        const val MIN_GENERATED_CALORIES = 150.0
+        const val DEFAULT_BUDGET_RUB = 300.0
         const val DEFAULT_WEIGHT = 100.0
     }
 }
@@ -473,6 +570,7 @@ data class ClientEntryFormUi(
     val isSearching: Boolean,
     val canSearch: Boolean,
     val canDelete: Boolean,
+    val canGenerate: Boolean,
     val isSaving: Boolean,
     val error: String?,
     val isDeleteAsked: Boolean,
@@ -506,6 +604,7 @@ class ClientEntryUiStateMapper : UiStateMapper<ClientEntryState, ClientEntryUiSt
             isSearching = form.search == ClientEntryForm.Search.Running,
             canSearch = form.query.trim().length >= 2 && !form.isSaving,
             canDelete = form.target.record != null && !form.isSaving,
+            canGenerate = form.target.context != null && !form.isSaving,
             isSaving = form.isSaving,
             error = form.error,
             isDeleteAsked = form.isDeleteAsked,
