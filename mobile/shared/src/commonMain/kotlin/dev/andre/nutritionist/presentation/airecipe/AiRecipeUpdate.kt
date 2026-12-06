@@ -86,9 +86,9 @@ class AiRecipeUpdate(
                 val planTarget = state.planTarget
                 commands(
                     if (planTarget == null) {
-                        AiRecipeCommand.AddRecipeToDiary(current.recipe, state.prompt.mealType, state.dateEpochMs)
+                        AiRecipeCommand.AddRecipeToDiary(current.recipe, state.prompt.mealType, state.dateEpochMs, current.parts)
                     } else {
-                        AiRecipeCommand.AddRecipeToPlan(current.recipe, planTarget)
+                        AiRecipeCommand.AddRecipeToPlan(current.recipe, planTarget, current.parts)
                     },
                 )
                 state { copy(content = current.copy(isSaving = true)) }
@@ -233,7 +233,7 @@ class AiRecipeUpdate(
                 }
             }
             is Internal.RecipeGenerated -> if (current is Content.Generating) {
-                state { copy(content = Content.Success(event.recipe, isTemplate = event.isTemplate)) }
+                state { copy(content = Content.Success(event.recipe, isTemplate = event.isTemplate, parts = event.parts)) }
             }
             is Internal.GenerationFailed -> if (current is Content.Generating) {
                 state { copy(content = Content.Error(generationMessage(event.error))) }

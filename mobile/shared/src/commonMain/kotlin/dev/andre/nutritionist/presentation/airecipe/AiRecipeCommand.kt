@@ -15,8 +15,17 @@ sealed interface AiRecipeCommand {
     ) : AiRecipeCommand
     /** Посчитать, что осталось дню или приёму пищи, чтобы показать это до генерации. */
     data class LoadAllowance(val prompt: AiRecipePrompt, val day: AiGenerationDay) : AiRecipeCommand
-    data class AddRecipeToDiary(val recipe: Recipe, val mealType: MealType, val dateEpochMs: Long) : AiRecipeCommand
-    data class AddRecipeToPlan(val recipe: Recipe, val placement: MealPlanPlacement) : AiRecipeCommand
+    data class AddRecipeToDiary(
+        val recipe: Recipe,
+        val mealType: MealType,
+        val dateEpochMs: Long,
+        val parts: List<Recipe> = emptyList(),
+    ) : AiRecipeCommand
+    data class AddRecipeToPlan(
+        val recipe: Recipe,
+        val placement: MealPlanPlacement,
+        val parts: List<Recipe> = emptyList(),
+    ) : AiRecipeCommand
     data class RegenerateDay(
         val prompt: AiRecipePrompt,
         val day: Int,

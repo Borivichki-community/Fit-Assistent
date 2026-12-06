@@ -52,7 +52,12 @@ sealed interface AiRecipeEvent {
             val note: String? = null,
         ) : Internal
         data class PlanGenerated(val days: List<List<Recipe>>, val templateDays: List<Int> = emptyList()) : Internal
-        data class RecipeGenerated(val recipe: Recipe, val isTemplate: Boolean = false) : Internal
+        /** [parts]: отдельные блюда приёма пищи, если их было несколько; [recipe] показывает их вместе. */
+        data class RecipeGenerated(
+            val recipe: Recipe,
+            val isTemplate: Boolean = false,
+            val parts: List<Recipe> = emptyList(),
+        ) : Internal
         data class RecipeAddedToDiary(val record: MealRecord) : Internal
         data object RecipeAddedToPlan : Internal
         data class GenerationFailed(val error: Throwable) : Internal

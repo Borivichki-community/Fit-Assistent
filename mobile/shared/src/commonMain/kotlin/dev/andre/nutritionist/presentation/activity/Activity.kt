@@ -250,6 +250,9 @@ data class ExerciseEditorUi(
 sealed interface HealthUi {
     data object Hidden : HealthUi
     data class Connect(val message: String, val buttonLabel: String) : HealthUi
+
+    /** Только пояснение, без кнопки. */
+    data class Note(val message: String) : HealthUi
     data class Summary(val stepsLabel: String, val caloriesLabel: String, val workouts: List<String>) : HealthUi
 }
 
@@ -274,9 +277,10 @@ class ActivityUiStateMapper : UiStateMapper<ActivityState, ActivityUiState> {
             HealthState.Unknown -> HealthUi.Hidden
             HealthState.Failed -> HealthUi.Connect("Не удалось прочитать данные Health Connect", "Повторить")
             is HealthState.Blocked -> when (health.availability) {
-                HealthAvailability.NOT_SUPPORTED -> HealthUi.Hidden
+                HealthAvailability.NOT_SUPPORTED ->
+                    HealthUi.Note("Health Connect на этом телефоне недоступен. Записывайте упражнения вручную кнопкой «+»")
                 HealthAvailability.NEEDS_INSTALL ->
-                    HealthUi.Connect("Установите Health Connect: он собирает шаги и тренировки из Google Fit и Samsung Health", "Установить")
+                    HealthUi.Connect("Установите приложение Health Connect от Google. Если Samsung Health или часы не передают в него данные, записывайте упражнения вручную", "Установить")
                 HealthAvailability.NEEDS_PERMISSION, HealthAvailability.READY ->
                     HealthUi.Connect("Разрешите читать шаги, активные калории и тренировки из Health Connect", "Подключить")
             }
@@ -305,7 +309,8 @@ class ActivityUiStateMapper : UiStateMapper<ActivityState, ActivityUiState> {
             "(если не знаете, оставьте 0).\n" +
             "2. Шаги, активные калории и тренировки приложение само берёт из Health Connect: в нём собираются данные " +
             "Google Fit, Samsung Health и часов. Нажмите «Подключить» и разрешите чтение.\n" +
-            "3. Упражнения и данные Health Connect лежат только на этом телефоне и не меняют вашу норму калорий: " +
-            "они нужны, чтобы видеть, сколько вы двигались за день."
+            "3. Калории из упражнений добавляются к норме дня: при цели «поддержание» и «набор» весь расход, при похудении " +
+            "половина, чтобы не съедать дефицит (расход по часам обычно завышен). Данные Health Connect только показываются и в " +
+            "норму не входят. Всё хранится на этом телефоне."
     }
 }

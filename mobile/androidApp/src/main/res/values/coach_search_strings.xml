@@ -20,6 +20,14 @@
     <string name="coach_targets_reset">Reset to automatic</string>
     <string name="client_entry_favorites">My recipes and favorites</string>
     <string name="client_entry_generate">✦ Suggest a dish with AI for the remaining target</string>
+    <string name="coach_client_end">End work with the client</string>
+    <string name="coach_client_end_title">End work with the client?</string>
+    <string name="coach_client_end_text">You will stop seeing the diary and measurements of the client. Targets you set return to the automatic calculation. The client can ask you again.</string>
+    <string name="coach_add_manual">Enter manually</string>
+    <string name="coach_add_title_breakfast">Client breakfast</string>
+    <string name="coach_add_title_lunch">Client lunch</string>
+    <string name="coach_add_title_dinner">Client dinner</string>
+    <string name="coach_add_title_snack">Client snack</string>
     <string name="coach_feedback_cancel">Cancel</string>
     <string name="coach_feedback_send">Send</string>
     <string name="coach_workspace_brand">FITAPP COACH</string>

@@ -445,7 +445,7 @@ private fun FanButton(
 }
 
 @Composable
-private fun QuickActionTile(
+internal fun QuickActionTile(
     title: String,
     icon: ImageVector,
     containerBrush: Brush,
