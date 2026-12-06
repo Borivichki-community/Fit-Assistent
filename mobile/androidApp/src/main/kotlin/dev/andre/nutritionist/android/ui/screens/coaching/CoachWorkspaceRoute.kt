@@ -271,8 +271,5 @@ internal fun CoachingAccountScreen(
             }
         }
         coachCard()
-        OutlinedButton(onClick = onSwitchRole, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.coaching_switch_role))
-        }
     }
 }

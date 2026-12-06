@@ -735,6 +735,7 @@
     <string name="legal_gate_title">Прежде чем продолжить</string>
     <string name="legal_gate_text">Без этих отметок приложение не может хранить ваши данные. Прочитать документы можно по ссылкам ниже.</string>
     <string name="legal_accept">Принять</string>
+    <string name="account_section_role">Роль</string>
     <string name="account_section_body">Параметры тела и цель</string>
     <string name="account_survey_desc">Рост, пол, вес, цель и бюджет</string>
     <string name="account_section_visibility">Видимость</string>

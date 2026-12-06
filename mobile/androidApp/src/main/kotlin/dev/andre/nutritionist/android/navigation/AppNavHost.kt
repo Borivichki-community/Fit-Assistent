@@ -339,6 +339,7 @@ fun AppNavHost(
             val userDisplayName = remember(authRepository) { authRepository.getUserDisplayName() }
             // Уже сохранённые данные подставляются в анкету, чтобы при правке не вводить всё заново.
             val profileRepository: dev.andre.nutritionist.domain.repository.ProfileRepository = koinInject()
+            val appSettings: dev.andre.nutritionist.domain.settings.AppSettingsRepository = koinInject()
             val savedProfile by produceState<Pair<Boolean, dev.andre.nutritionist.domain.model.Profile?>>(
                 initialValue = false to null,
                 key1 = currentUserId,
@@ -375,9 +376,13 @@ fun AppNavHost(
                 RegistrationWizardRoute(
                     initialData = dev.andre.nutritionist.domain.model.OnboardingData(
                         firstName = userDisplayName ?: "",
+                        age = appSettings.settings.value.ages[currentUserId.raw].orEmpty(),
                     ).let { base -> savedProfile.second?.toOnboardingData(base) ?: base },
                     onFinish = { onboardingData ->
                         isSavingProfile = true
+                        scope.launch {
+                            appSettings.update { it.copy(ages = it.ages + (currentUserId.raw to onboardingData.age)) }
+                        }
                         profileViewModel.dispatch(
                             ProfileEvent.Ui.SaveOnboardingProfile(
                                 data = onboardingData,
@@ -437,6 +442,14 @@ fun AppNavHost(
         composable(AppDestination.Account.route) {
             AccountRoute(
                 onBackClick = navController.rememberBack(),
+                currentRole = remember(authRepository) { authRepository.getUserRole() },
+                onRoleChange = { role ->
+                    scope.launch {
+                        authRepository.setUserRole(role)
+                        // Начальный экран зависит от роли: открываем его заново.
+                        navController.navigate(AppDestination.PostAuth.route) { popUpTo(0) { inclusive = true } }
+                    }
+                },
                 onEditSurvey = { navController.navigateOnce(AppDestination.Registration.route) { launchSingleTop = true } },
             )
         }

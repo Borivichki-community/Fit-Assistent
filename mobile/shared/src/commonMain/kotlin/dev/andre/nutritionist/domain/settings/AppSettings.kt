@@ -37,6 +37,8 @@ data class AppSettings(
     val telemetryAsked: Boolean = false,
     /** Редакция документов, принятая пользователем и записанная на сервере, по идентификатору пользователя. */
     val acceptedLegal: Map<String, String> = emptyMap(),
+    /** Возраст из анкеты по пользователям: в профиле на сервере он не хранится, а анкета должна его подставлять. */
+    val ages: Map<String, String> = emptyMap(),
     /** Принятое на устройстве, но ещё не отправленное. */
     val pendingLegal: Map<String, String> = emptyMap(),
     /** Редакция, принятая на экране регистрации до появления аккаунта. */

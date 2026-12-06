@@ -470,7 +470,10 @@ class AiRecipeCommandsFlowHandler(
     private suspend fun stored(recipe: Recipe): Recipe {
         val repository = recipeCatalog ?: return recipe
         if (ownDishes().any { it.id == recipe.id }) return recipe
-        return repository.saveRecipe(recipe.copy(visibility = ContentVisibility.PRIVATE), create = true).getOrThrow()
+        val priced = DishCombiner.withCost(recipe)
+        val saved = repository.saveRecipe(priced.copy(visibility = ContentVisibility.PRIVATE), create = true).getOrThrow()
+        // Сервер при создании может не вернуть цену: без неё запись дневника и итог дня показывали 0 ₽.
+        return if (saved.estimatedCost.amountMinor > 0L) saved else saved.copy(estimatedCost = priced.estimatedCost)
     }
 
     private fun portionGrams(recipe: Recipe): Double {

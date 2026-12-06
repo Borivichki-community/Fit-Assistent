@@ -226,23 +226,22 @@ private fun PlanCard(
             modifier = Modifier.fillMaxWidth().padding(Spacing.medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = content.planLabel,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    // Обычный контрастный цвет: бледная подпись терялась на тёмной карточке.
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
+            // Подпись на всю ширину, кнопки под ней: в одной строке с кнопками подпись сжималась в столбик из букв.
+            Text(
+                text = content.planLabel,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth().testTag("client_plan_label"),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
                     onClick = { onEvent(ClientDiaryEvent.Ui.OpenPlans) },
-                    modifier = Modifier.testTag("client_plans"),
-                ) {
-                    Text(stringResource(R.string.coach_client_plans))
-                }
-                TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.OpenAssign) }) {
-                    Text(stringResource(R.string.coach_students_assign_menu))
-                }
+                    modifier = Modifier.weight(1f).testTag("client_plans"),
+                ) { Text(stringResource(R.string.coach_client_plans), maxLines = 1) }
+                OutlinedButton(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.OpenAssign) },
+                    modifier = Modifier.weight(1f).testTag("client_assign"),
+                ) { Text(stringResource(R.string.coach_students_assign_menu), maxLines = 1) }
             }
             content.day?.let { PlanVersusFact(title = stringResource(R.string.coach_client_fact_plan), day = it) }
             if (canEditTargets) {

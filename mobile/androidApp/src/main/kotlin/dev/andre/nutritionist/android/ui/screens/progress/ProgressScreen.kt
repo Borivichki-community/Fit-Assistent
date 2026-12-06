@@ -79,11 +79,6 @@ fun ProgressScreen(
                     item { ProgressDynamics(content) { onEvent(ProgressEvent.Ui.MetricSelected(it)) } }
                 }
             }
-            item {
-                OutlinedButton(onClick = onSwitchRole, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.coaching_switch_role))
-                }
-            }
         }
         SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
