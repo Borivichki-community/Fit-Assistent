@@ -2,10 +2,12 @@ package dev.andre.nutritionist.recipe.infrastructure.llm.prompt
 
 import dev.andre.nutritionist.recipe.domain.model.CatalogProduct
 import dev.andre.nutritionist.recipe.domain.model.MealPlanRequest
+import dev.andre.nutritionist.recipe.domain.model.MealTarget
 import dev.andre.nutritionist.recipe.domain.model.MenuRequest
 import dev.andre.nutritionist.recipe.domain.model.TargetPeriod
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
+import kotlin.math.roundToInt
 
 @Component
 class MealPlanPromptBuilder(
@@ -21,7 +23,29 @@ class MealPlanPromptBuilder(
             product?.let { json.writeValueAsString(it.id.raw) } ?: match.value
         }
 
+    private fun periodTask(period: TargetPeriod): String =
+        when (period) {
+            TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> FULL_DAY
+            TargetPeriod.BREAKFAST -> "одно блюдо на завтрак (type: breakfast)"
+            TargetPeriod.LUNCH -> "одно блюдо на обед (type: lunch)"
+            TargetPeriod.DINNER -> "одно блюдо на ужин (type: dinner)"
+            TargetPeriod.SNACK -> "один перекус (type: snack)"
+        }
+
+    private fun mealsTask(targets: List<MealTarget>): String =
+        "блюда только для этих приёмов пищи, по одному на каждый: " +
+            targets.joinToString("; ") { "${typeName(it.meal)} около ${it.calories.roundToInt()} ккал" }
+
     private fun alias(index: Int): String = "p${index + 1}"
+
+    private fun typeName(meal: TargetPeriod): String =
+        when (meal) {
+            TargetPeriod.BREAKFAST -> "завтрак (type: breakfast)"
+            TargetPeriod.LUNCH -> "обед (type: lunch)"
+            TargetPeriod.DINNER -> "ужин (type: dinner)"
+            TargetPeriod.SNACK -> "перекус (type: snack)"
+            TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> "приём пищи"
+        }
 
     private val aliasInAnswer = Regex("\"p(\\d{1,3})\"")
 
@@ -45,14 +69,7 @@ class MealPlanPromptBuilder(
                     "priceMinorPer100g" to p.pricePer100gMinor,
                 )
             }
-        val targetDesc =
-            when (request.period) {
-                TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> FULL_DAY
-                TargetPeriod.BREAKFAST -> "одно блюдо на завтрак (type: breakfast)"
-                TargetPeriod.LUNCH -> "одно блюдо на обед (type: lunch)"
-                TargetPeriod.DINNER -> "одно блюдо на ужин (type: dinner)"
-                TargetPeriod.SNACK -> "один перекус (type: snack)"
-            }
+        val targetDesc = if (request.mealTargets.isEmpty()) periodTask(request.period) else mealsTask(request.mealTargets)
         val prefs =
             if (request.preferredProducts.isNotEmpty()) {
                 "Предпочтения пользователя: ${request.preferredProducts.joinToString(", ")}."

@@ -527,6 +527,7 @@ val presentationModule: Module = module {
             mealPlans = getOrNull(),
             drafts = getOrNull(),
             savedRecipes = getOrNull(),
+            diary = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUiStateMapper() }

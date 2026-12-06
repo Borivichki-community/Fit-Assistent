@@ -23,17 +23,24 @@ class AiRecipeUpdate(
             }
             is Ui.PlanPeriodChanged -> if (current == Content.Configuring && state.prompt.planPeriod != null) {
                 state { copy(prompt = prompt.copy(planPeriod = event.period, planDates = emptyList())) }
+                loadAllowance(state.copy(prompt = state.prompt.copy(planPeriod = event.period, planDates = emptyList())))
             }
             is Ui.PlanDateToggled -> if (current == Content.Configuring && state.prompt.planPeriod != null) {
                 val selected = state.planDates(timeZone)
                 when {
                     // Меню без единой даты составить не из чего.
                     event.date in selected -> if (selected.size > 1) {
-                        state { copy(prompt = prompt.copy(planDates = selected - event.date)) }
+                        val next = state.copy(prompt = state.prompt.copy(planDates = selected - event.date))
+                        state { next }
+                        loadAllowance(next)
                     }
                     selected.size >= AiRecipePrompt.MAX_PLAN_DAYS ->
                         news(AiRecipeNews.ShowSnackbar("За один раз — не больше ${AiRecipePrompt.MAX_PLAN_DAYS} дней"))
-                    else -> state { copy(prompt = prompt.copy(planDates = (selected + event.date).sorted())) }
+                    else -> {
+                        val next = state.copy(prompt = state.prompt.copy(planDates = (selected + event.date).sorted()))
+                        state { next }
+                        loadAllowance(next)
+                    }
                 }
             }
             is Ui.QueryChanged -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(query = event.query)) }
@@ -45,7 +52,11 @@ class AiRecipeUpdate(
                 state { copy(prompt = prompt.copy(fitRemaining = event.enabled)) }
             }
             is Ui.BudgetChanged -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(targetBudgetRub = event.budgetRub)) }
-            is Ui.MealTypeSelected -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(mealType = event.mealType)) }
+            is Ui.MealTypeSelected -> if (current == Content.Configuring) {
+                val next = state.copy(prompt = state.prompt.copy(mealType = event.mealType))
+                state { next }
+                loadAllowance(next)
+            }
             is Ui.DietaryPreferenceSelected -> if (current == Content.Configuring) state { copy(prompt = prompt.copy(dietaryPreference = event.preference.takeUnless { it == prompt.dietaryPreference }.orEmpty())) }
             Ui.GenerateClicked, Ui.RegenerateClicked -> {
                 if (current is Content.Generating || current is Content.Success && current.isSaving) return
@@ -62,7 +73,7 @@ class AiRecipeUpdate(
                 // История копится, иначе вторая перегенерация вернула бы самое первое блюдо.
                 val previous = (state.excludedTitles + shown).distinct().takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
                 val prompt = state.prompt.copy(planDates = state.planDates(timeZone))
-                commands(AiRecipeCommand.Generate(prompt, previous))
+                commands(AiRecipeCommand.Generate(prompt, previous, state.copy(prompt = prompt).generationDays(timeZone)))
                 state {
                     copy(
                         prompt = prompt,
@@ -87,7 +98,8 @@ class AiRecipeUpdate(
             ) {
                 val previous = (state.excludedTitles + current.days.flatten().map { it.title })
                     .distinct().takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
-                commands(AiRecipeCommand.RegenerateDay(state.prompt, event.day, previous))
+                val target = current.dates.getOrNull(event.day)?.let { state.generationDay(it, timeZone) }
+                commands(AiRecipeCommand.RegenerateDay(state.prompt, event.day, previous, target))
                 state { copy(content = current.copy(regeneratingDay = event.day), excludedTitles = previous) }
             }
             is Ui.PlanDayShown -> if (current is Content.PlanSuccess && event.day in current.days.indices) {
@@ -128,6 +140,9 @@ class AiRecipeUpdate(
                         note = request.note,
                         calories = calories,
                         preference = request.preference,
+                        target = current.dates.getOrNull(request.day)?.let { state.generationDay(it, timeZone) },
+                        planned = current.days.getOrNull(request.day).orEmpty()
+                            .filterIndexed { index, _ -> index != request.replaceMeal },
                     ),
                 )
                 state {
@@ -152,11 +167,14 @@ class AiRecipeUpdate(
                 }
                 keep(current.copy(days = days))
             }
-            Ui.Opened -> if (
-                current == Content.Configuring && state.prompt.planPeriod != null && state.planTarget == null &&
-                    state.planDays == null
-            ) {
-                commands(AiRecipeCommand.LoadDraft)
+            Ui.Opened -> if (current == Content.Configuring) {
+                if (state.prompt.planPeriod != null && state.planTarget == null && state.planDays == null) {
+                    commands(AiRecipeCommand.LoadDraft)
+                }
+                loadAllowance(state)
+            }
+            is Internal.AllowanceLoaded -> state {
+                copy(prompt = prompt.copy(fitted = event.fitted), autoBudgetRub = event.budgetRub, allowanceNote = event.note)
             }
             // Окно всегда начинается с пожеланий: прежнее меню открывается кнопкой.
             is Internal.DraftLoaded -> if (current == Content.Configuring) state { copy(savedMenu = event.draft) }
@@ -210,6 +228,9 @@ class AiRecipeUpdate(
             is Internal.PlanGenerated -> if (current is Content.Generating) {
                 val dates = state.prompt.planDates
                 keep(Content.PlanSuccess(event.days, event.templateDays, dates = dates, selectedDay = dayToShow(dates)))
+                if (event.days.any { it.isEmpty() }) {
+                    news(AiRecipeNews.ShowSnackbar("Где норма или бюджет уже набраны, блюда не добавлялись"))
+                }
             }
             is Internal.RecipeGenerated -> if (current is Content.Generating) {
                 state { copy(content = Content.Success(event.recipe, isTemplate = event.isTemplate)) }
@@ -290,6 +311,12 @@ class AiRecipeUpdate(
                 ),
             )
         }
+    }
+
+    /** Предпросмотр считается по первому из дней: его остаток человек видит до генерации. */
+    private fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.loadAllowance(next: AiRecipeState) {
+        val day = next.generationDays(timeZone).firstOrNull() ?: return
+        commands(AiRecipeCommand.LoadAllowance(next.prompt, day))
     }
 
     private fun NextBuilder<AiRecipeState, AiRecipeCommand, AiRecipeNews>.updateSlot(

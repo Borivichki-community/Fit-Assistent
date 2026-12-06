@@ -156,6 +156,12 @@ data class GenerateMealPlanRequest(
     val userNote: String = "",
     val excludedTitles: List<String> = emptyList(),
     val goal: String = "",
+    val mealTargets: List<MealCaloriesProto> = emptyList(),
+)
+
+data class MealCaloriesProto(
+    val type: MealTypeProto = MealTypeProto.MEAL_TYPE_UNSPECIFIED,
+    val calories: Double = 0.0,
 )
 
 data class GenerateMealPlanResponse(

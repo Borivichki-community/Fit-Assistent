@@ -141,6 +141,10 @@ SQL
         k rollout status deployment/recipe-ai-service --timeout=300s
         k logs deployment/recipe-ai-service | grep -o 'LLM providers in order: [a-z, ]*' | tail -1 || true
         ;;
+    ai-check)
+        # По одному запросу каждому поставщику: видно, чей ключ и модель работают.
+        python3 "$(dirname "$0")/check_ai.py"
+        ;;
     backup)
         job="postgres-manual-$(date +%s)"
         k create job --from=cronjob/postgres-backup "$job"
@@ -160,5 +164,5 @@ SQL
         PGSERVICE="$target" psql -X -At -v ON_ERROR_STOP=1 -c "select count(*) from pg_roles where rolname = 'postgres'" | grep -Fxq 0
         gzip -dc "$archive" | PGSERVICE="$target" psql -X -v ON_ERROR_STOP=1
         ;;
-    *) printf 'Usage: %s status|reports [id]|trusted [approve|reject id]|hide recipe|product id|delete-user id|backup|backups|restore file recovery-service|ai-keys\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s status|reports [id]|trusted [approve|reject id]|hide recipe|product id|delete-user id|backup|backups|restore file recovery-service|ai-keys|ai-check\n' "$0" >&2; exit 2 ;;
 esac

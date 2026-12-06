@@ -294,7 +294,7 @@ private fun RecipeSettingsPanel(
                         modifier = Modifier.weight(1f),
                     )
                     BudgetInputPill(
-                        targetBudgetRub = state.prompt.targetBudgetRub,
+                        shownRub = state.budgetInputRub,
                         budgetLabel = state.budgetLabel,
                         onBudgetChanged = { onEvent(Ui.BudgetChanged(it)) },
                     )
@@ -310,6 +310,9 @@ private fun RecipeSettingsPanel(
                             onClick = { onEvent(Ui.BudgetChanged(value)) },
                         )
                     }
+                }
+                if (state.prompt.targetBudgetRub == AiRecipePrompt.AUTO_BUDGET) {
+                    SettingHint("Из профиля, за вычетом уже добавленного")
                 }
             }
 
@@ -353,6 +356,7 @@ private fun RecipeSettingsPanel(
                         }
                     }
                 }
+                state.allowanceNote?.let { SettingHint(it) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -575,15 +579,11 @@ private fun ManualNutritionInput(
 
 @Composable
 private fun BudgetInputPill(
-    targetBudgetRub: Int,
+    shownRub: Int?,
     budgetLabel: String,
     onBudgetChanged: (Int) -> Unit,
 ) {
-    var draftDigits by remember(targetBudgetRub) {
-        mutableStateOf(
-            if (targetBudgetRub == AiRecipePrompt.NO_BUDGET_LIMIT) "" else targetBudgetRub.toString(),
-        )
-    }
+    var draftDigits by remember(shownRub) { mutableStateOf(shownRub?.toString().orEmpty()) }
     Row(
         modifier = Modifier
             .background(BudgetInputSurface, RoundedCornerShape(12.dp))
@@ -592,7 +592,7 @@ private fun BudgetInputPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (targetBudgetRub == AiRecipePrompt.NO_BUDGET_LIMIT) {
+        if (shownRub == null) {
             Text(
                 text = budgetLabel,
                 color = MintAccent,
@@ -634,6 +634,11 @@ private fun BudgetInputPill(
             )
         }
     }
+}
+
+@Composable
+private fun SettingHint(text: String) {
+    Text(text = text, color = MintAccent, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)
 }
 
 @Composable
