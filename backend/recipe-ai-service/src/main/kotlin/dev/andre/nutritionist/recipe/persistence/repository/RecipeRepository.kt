@@ -16,6 +16,12 @@ interface RecipeRepository : JpaRepository<RecipeEntity, UUID> {
 
     fun findByAuthorId(authorId: String): List<RecipeEntity>
 
+    @EntityGraph(attributePaths = ["ingredients"])
+    fun findWithIngredientsByAuthorTypeAndVisibility(
+        authorType: String,
+        visibility: String,
+    ): List<RecipeEntity>
+
     fun findByVisibility(visibility: String): List<RecipeEntity>
 
     fun findByAuthorType(authorType: String): List<RecipeEntity>

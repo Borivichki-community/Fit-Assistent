@@ -75,6 +75,45 @@ recipe:
   model: ${RECIPE_LLM_MODEL:gemini-2.5-flash}
   llm-api-key: ${RECIPE_LLM_API_KEY:}
   warmup-targets: ${RECIPE_WARMUP_TARGETS:}
+  # Запросов к модели в день на человека и на весь сервис.
   daily-attempt-limit: ${RECIPE_DAILY_ATTEMPT_LIMIT:10}
+  llm-daily-limit: ${RECIPE_LLM_DAILY_LIMIT:1000}
+  llm-max-attempts: ${RECIPE_LLM_MAX_ATTEMPTS:3}
+  llm-order: ${RECIPE_LLM_ORDER:ollama,gemini,groq,cloudflare,openrouter,custom}
+  gemini-daily-limit: ${RECIPE_GEMINI_DAILY_LIMIT:450}
+  # Поставщик включается, когда задан его ключ (для Ollama и своего поставщика — адрес).
+  providers:
+    - name: groq
+      base-url: https://api.groq.com/openai/v1
+      model: ${RECIPE_GROQ_MODEL:openai/gpt-oss-120b}
+      api-key: ${RECIPE_GROQ_API_KEY:}
+      daily-limit: ${RECIPE_GROQ_DAILY_LIMIT:28}
+      # Бесплатный тариф ограничивает токены в минуту, поэтому ответ короче, а рассуждения краткие.
+      max-output-tokens: 3000
+      reasoning-effort: low
+      json-mode: true
+    - name: cloudflare
+      base-url: https://api.cloudflare.com/client/v4/accounts/${RECIPE_CLOUDFLARE_ACCOUNT_ID:}/ai/v1
+      model: ${RECIPE_CLOUDFLARE_MODEL:@cf/qwen/qwen3-30b-a3b-fp8}
+      api-key: ${RECIPE_CLOUDFLARE_API_TOKEN:}
+      daily-limit: ${RECIPE_CLOUDFLARE_DAILY_LIMIT:130}
+    - name: openrouter
+      base-url: https://openrouter.ai/api/v1
+      model: ${RECIPE_OPENROUTER_MODEL:openrouter/free}
+      api-key: ${RECIPE_OPENROUTER_API_KEY:}
+      # 50 запросов в день без покупок; после пополнения на 10 $ — 1000 (тогда поставить 950).
+      daily-limit: ${RECIPE_OPENROUTER_DAILY_LIMIT:45}
+    - name: ollama
+      base-url: ${RECIPE_OLLAMA_URL:}
+      model: ${RECIPE_OLLAMA_MODEL:qwen3:8b}
+      requires-key: false
+      daily-limit: ${RECIPE_OLLAMA_DAILY_LIMIT:2000}
+      timeout: 30s
+      json-mode: true
+    - name: custom
+      base-url: ${RECIPE_CUSTOM_LLM_URL:}
+      model: ${RECIPE_CUSTOM_LLM_MODEL:}
+      api-key: ${RECIPE_CUSTOM_LLM_API_KEY:}
+      daily-limit: ${RECIPE_CUSTOM_LLM_DAILY_LIMIT:1000}
   input-usd-per-million: ${RECIPE_LLM_INPUT_USD_PER_MILLION:}
   output-usd-per-million: ${RECIPE_LLM_OUTPUT_USD_PER_MILLION:}

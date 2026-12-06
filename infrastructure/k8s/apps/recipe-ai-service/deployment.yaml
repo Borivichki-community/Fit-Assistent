@@ -59,6 +59,73 @@ spec:
                   name: recipe-llm
                   key: api-key
                   optional: true
+            # Остальные поставщики ИИ: ключи вводятся на сервере командой «admin.sh ai-keys».
+            - name: RECIPE_GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: groq-api-key
+                  optional: true
+            - name: RECIPE_CLOUDFLARE_ACCOUNT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: cloudflare-account-id
+                  optional: true
+            - name: RECIPE_CLOUDFLARE_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: cloudflare-api-token
+                  optional: true
+            - name: RECIPE_OPENROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: openrouter-api-key
+                  optional: true
+            - name: RECIPE_OPENROUTER_DAILY_LIMIT
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: openrouter-daily-limit
+                  optional: true
+            - name: RECIPE_OLLAMA_URL
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: ollama-url
+                  optional: true
+            - name: RECIPE_OLLAMA_MODEL
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: ollama-model
+                  optional: true
+            - name: RECIPE_CUSTOM_LLM_URL
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: custom-url
+                  optional: true
+            - name: RECIPE_CUSTOM_LLM_MODEL
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: custom-model
+                  optional: true
+            - name: RECIPE_CUSTOM_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: custom-api-key
+                  optional: true
+            - name: RECIPE_LLM_DAILY_LIMIT
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: llm-daily-limit
+                  optional: true
           resources:
             requests:
               cpu: 200m

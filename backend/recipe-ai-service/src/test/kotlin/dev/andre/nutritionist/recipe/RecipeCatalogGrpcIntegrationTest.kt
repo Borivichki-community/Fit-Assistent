@@ -23,6 +23,7 @@ import com.budgetntr.proto.recipe.v1.TagSelection
 import com.budgetntr.proto.recipe.v1.UpdateRecipeRequest
 import com.google.protobuf.ByteString
 import dev.andre.nutritionist.recipe.config.RecipeProperties
+import dev.andre.nutritionist.recipe.domain.service.ReadyDishSource
 import dev.andre.nutritionist.recipe.domain.service.RecipeCatalogService
 import dev.andre.nutritionist.recipe.domain.service.RecipeMenuService
 import dev.andre.nutritionist.recipe.domain.service.RecipePublicationRules
@@ -185,6 +186,27 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             assertTrue(response.recipesCount > 0)
             assertTrue(response.recipesList.all { it.ingredientsCount > 0 })
         }
+
+    @Autowired
+    private lateinit var systemDishes: ReadyDishSource
+
+    @Test
+    fun `system recipes serve as ready dishes with their ingredients`() =
+        runTest {
+            val dishes = systemDishes.dishes()
+
+            assertTrue(dishes.size >= 80, "Found ${dishes.size}")
+            assertTrue(dishes.all { dish -> dish.ingredients.isNotEmpty() })
+        }
+
+    @Autowired
+    private lateinit var llmSettings: RecipeProperties
+
+    @Test
+    fun `providers without keys stay switched off`() {
+        assertEquals(setOf("groq", "cloudflare", "openrouter", "ollama", "custom"), llmSettings.providers.map { it.name }.toSet())
+        assertTrue(llmSettings.providers.none { it.isEnabled })
+    }
 
     @Test
     fun `create user recipe calculates nutrition per 100g correctly`() =
