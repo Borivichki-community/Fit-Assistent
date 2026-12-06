@@ -94,9 +94,10 @@ recipe:
       json-mode: true
     - name: cloudflare
       base-url: https://api.cloudflare.com/client/v4/accounts/${RECIPE_CLOUDFLARE_ACCOUNT_ID:}/ai/v1
-      model: ${RECIPE_CLOUDFLARE_MODEL:@cf/qwen/qwen3-30b-a3b-fp8}
+      # Бесплатно 10 000 «нейронов» в день: этой модели хватает примерно на сотню блюд.
+      model: ${RECIPE_CLOUDFLARE_MODEL:@cf/google/gemma-4-26b-a4b-it}
       api-key: ${RECIPE_CLOUDFLARE_API_TOKEN:}
-      daily-limit: ${RECIPE_CLOUDFLARE_DAILY_LIMIT:130}
+      daily-limit: ${RECIPE_CLOUDFLARE_DAILY_LIMIT:100}
     - name: openrouter
       base-url: https://openrouter.ai/api/v1
       model: ${RECIPE_OPENROUTER_MODEL:openrouter/free}

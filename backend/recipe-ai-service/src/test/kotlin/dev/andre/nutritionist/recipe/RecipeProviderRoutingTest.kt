@@ -219,6 +219,15 @@ class RecipeProviderRoutingTest {
     }
 
     @Test
+    fun `a withdrawn model of an open provider is reported as a setup mistake`() {
+        wire.stubFor(post("/v1/chat/completions").willReturn(aResponse().withStatus(410)))
+
+        val failure = assertThrows(ProviderFailure::class.java) { openAi { client -> client.generate("prompt", null) } }
+
+        assertTrue(failure.isMisconfigured)
+    }
+
+    @Test
     fun `a rate limit of an open provider says how long to wait`() {
         wire.stubFor(post("/v1/chat/completions").willReturn(aResponse().withStatus(429).withHeader("retry-after", "120")))
 

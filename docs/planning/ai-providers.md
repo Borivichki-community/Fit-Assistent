@@ -12,7 +12,7 @@
 | Запросов в день на весь сервис | 1000 | ключ `llm-daily-limit` |
 | Gemini | 450 | `RECIPE_GEMINI_DAILY_LIMIT` |
 | Groq | 28 | `RECIPE_GROQ_DAILY_LIMIT` |
-| Cloudflare | 130 | `RECIPE_CLOUDFLARE_DAILY_LIMIT` |
+| Cloudflare | 100 | `RECIPE_CLOUDFLARE_DAILY_LIMIT` |
 | OpenRouter | 45, после пополнения на 10 $ ставить 950 | ключ `openrouter-daily-limit` |
 
 Сутки считаются по UTC (новый день в 03:00 по Москве). Ответ из кэша лимит не расходует. Запрос без ответа

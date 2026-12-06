@@ -126,6 +126,24 @@ spec:
                   name: recipe-llm
                   key: llm-daily-limit
                   optional: true
+            - name: RECIPE_GROQ_MODEL
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: groq-model
+                  optional: true
+            - name: RECIPE_CLOUDFLARE_MODEL
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: cloudflare-model
+                  optional: true
+            - name: RECIPE_OPENROUTER_MODEL
+              valueFrom:
+                secretKeyRef:
+                  name: recipe-llm
+                  key: openrouter-model
+                  optional: true
           resources:
             requests:
               cpu: 200m
