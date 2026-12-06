@@ -68,8 +68,11 @@ class CoachStudentsCommandsFlowHandler(
                         coachingRepository.respondCoachInvite(command.linkId, command.accept),
                     )
 
-                    is CoachStudentsCommand.EndLink ->
+                    is CoachStudentsCommand.EndLink -> {
+                        // Назначенные нормы не должны остаться у клиента после ухода тренера; без связи это не мешает.
+                        command.releaseTargetsOf?.let { coachingRepository.resetClientTargets(it).exceptionOrNull()?.rethrowCancellation() }
                         linkResult(command.linkId, coachingRepository.endLink(command.linkId))
+                    }
                 }
             }
             emit(event)

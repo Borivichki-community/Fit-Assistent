@@ -19,6 +19,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -387,6 +391,9 @@ private fun ClientCard(
                 }
                 CoachClientState.ONLINE -> Unit
             }
+            if (client.state != CoachClientState.REQUEST && client.state != CoachClientState.INVITED) {
+                EndWorkButton(client, onEvent)
+            }
             client.feedbackEditor?.let { FeedbackEditor(it, onEvent) }
         }
     }
@@ -438,5 +445,37 @@ private fun FeedbackEditor(
         Button(onClick = { onEvent(CoachStudentsEvent.Ui.SendFeedback) }, enabled = editor.canSend) {
             Text(stringResource(R.string.coach_feedback_send))
         }
+    }
+}
+
+/** Прекращение работы с клиентом: сначала подтверждение, потом связь расторгается. */
+@Composable
+private fun EndWorkButton(client: CoachStudentLinkUiModel, onEvent: (CoachStudentsEvent.Ui) -> Unit) {
+    var isAsked by remember { mutableStateOf(false) }
+    TextButton(
+        onClick = { isAsked = true },
+        enabled = !client.isBusy,
+        modifier = Modifier.testTag("coach_end_${client.linkId.raw}"),
+    ) {
+        Text(stringResource(R.string.coach_client_end), color = MaterialTheme.colorScheme.error)
+    }
+    if (isAsked) {
+        AlertDialog(
+            onDismissRequest = { isAsked = false },
+            title = { Text(stringResource(R.string.coach_client_end_title)) },
+            text = { Text(stringResource(R.string.coach_client_end_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isAsked = false
+                        onEvent(CoachStudentsEvent.Ui.EndLinkClicked(client.linkId))
+                    },
+                    modifier = Modifier.testTag("coach_end_confirm"),
+                ) { Text(stringResource(R.string.coach_client_end), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { isAsked = false }) { Text(stringResource(R.string.coach_feedback_cancel)) }
+            },
+        )
     }
 }

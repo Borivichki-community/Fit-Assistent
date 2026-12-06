@@ -71,6 +71,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 import dev.andre.nutritionist.domain.usecase.ApplyMealPlanDayToDiaryUseCase
 import dev.andre.nutritionist.domain.model.scheduleOn
 import kotlinx.datetime.LocalTime
@@ -88,6 +89,8 @@ class DiaryCommandsFlowHandler(
     private val recipeCatalogRepository: RecipeCatalogRepository? = null,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val mealPlanRepository: MealPlanRepository? = null,
+    /** Сожжённое в упражнениях добавляется к норме калорий дня. */
+    private val exerciseRepository: dev.andre.nutritionist.domain.repository.ExerciseRepository? = null,
     private val settingsRepository: AppSettingsRepository? = null,
     private val applyPlanDay: ApplyMealPlanDayToDiaryUseCase? = null,
 ) : CommandsFlowHandler<DiaryCommand, DiaryEvent> {
@@ -391,7 +394,16 @@ class DiaryCommandsFlowHandler(
             if (error is CancellationException) throw error
             emit(CardInfo())
         }
-        val recordsWithPortionWeights = combine(weekRecordsFlow, cardInfo, ::Pair)
+        val dayDate = Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
+        val burnedFlow = (exerciseRepository?.observeDay(dayDate) ?: flowOf(emptyList()))
+            .map { exercises -> exercises.sumOf { it.caloriesBurned } }
+            .catch { error ->
+                if (error is CancellationException) throw error
+                emit(0)
+            }
+        val recordsWithPortionWeights = combine(weekRecordsFlow, cardInfo, burnedFlow) { week, cards, burned ->
+            Triple(week, cards, burned)
+        }
 
         val combinedFlow: Flow<DiaryEvent> = if (profileRepository != null && effectiveUserId != null) {
             channelFlow {
@@ -403,7 +415,7 @@ class DiaryCommandsFlowHandler(
                 combine(
                     recordsWithPortionWeights,
                     profileRepository.observeProfile(effectiveUserId),
-                ) { (weekRecords, cards), profile ->
+                ) { (weekRecords, cards, burned), profile ->
                     val dayRecords = weekRecords.filter {
                         it.recordedAt.toEpochMilliseconds() in dayStart..dayEnd
                     }
@@ -412,11 +424,12 @@ class DiaryCommandsFlowHandler(
                         weekRecords = weekRecords,
                         profile = profile,
                         cards = cards,
+                        burnedCalories = burned,
                     )
                 }.collect { send(it) }
             }
         } else {
-            recordsWithPortionWeights.map { (weekRecords, cards) ->
+            recordsWithPortionWeights.map { (weekRecords, cards, burned) ->
                 val dayRecords = weekRecords.filter {
                     it.recordedAt.toEpochMilliseconds() in dayStart..dayEnd
                 }
@@ -425,6 +438,7 @@ class DiaryCommandsFlowHandler(
                     weekRecords = weekRecords,
                     profile = null,
                     cards = cards,
+                    burnedCalories = burned,
                 )
             }
         }
@@ -642,8 +656,11 @@ class DiaryCommandsFlowHandler(
         weekRecords: List<MealRecord>,
         profile: Profile?,
         cards: CardInfo,
+        burnedCalories: Int = 0,
     ): DiaryEvent.Internal.RecordsLoaded {
-        val effectiveGoal = profile?.nutritionGoal?.takeIf { it.targetCalories > 0 } ?: DEFAULT_GOAL
+        val baseGoal = profile?.nutritionGoal?.takeIf { it.targetCalories > 0 } ?: DEFAULT_GOAL
+        // Сожжённые в упражнениях калории увеличивают норму дня: съеденное сравнивается с нормой плюс расход.
+        val effectiveGoal = baseGoal.copy(targetCalories = baseGoal.targetCalories + burnedCalories)
         val consumed = ConsumedNutrition(
             calories = dayRecords.sumOf { it.nutrition.calories }.roundToInt(),
             proteinsGrams = dayRecords.sumOf { it.nutrition.proteins },
