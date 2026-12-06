@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.recipe.infrastructure.grpc.client
 
 import com.budgetntr.proto.catalog.v1.CatalogServiceGrpcKt
+import com.budgetntr.proto.catalog.v1.CatalogSourceFilter
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetProductRequest
 import com.budgetntr.proto.catalog.v1.ProductItem
@@ -25,15 +26,31 @@ import io.grpc.Status
 import io.grpc.StatusException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Component
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 @Component
 class CatalogClient(
     @Qualifier("catalogChannel") channel: ManagedChannel,
     private val settings: RecipeProperties,
+    private val clock: Clock = Clock.systemUTC(),
 ) {
+    /** Общие для всех продукты каталога со средними ценами: читаются из базы не чаще раза в несколько минут. */
+    private class SharedCatalog(
+        val products: List<ProductItem>,
+        val prices: Map<String, Long>,
+        val loadedAt: Instant,
+    )
+
+    private val shared = ConcurrentHashMap<String, SharedCatalog>()
+    private val loading = Mutex()
     private val stub = CatalogServiceGrpcKt.CatalogServiceCoroutineStub(channel)
     private val retry =
         Retry.of(
@@ -193,11 +210,14 @@ class CatalogClient(
                     }
                 }
 
-            val baseProducts = wholeCatalog(request.regionId, headers)
+            val common = sharedCatalog(request.regionId, context)
+            // Свои продукты видит только хозяин, поэтому они не кэшируются.
+            val own =
+                pages(request.regionId, headers, CatalogSourceFilter.CATALOG_SOURCE_FILTER_MINE, 1).products
 
             val preferredFound = preferredQueries.flatMap { it.await() }
             val allProducts =
-                (preferredFound + baseProducts)
+                (preferredFound + own + common.products)
                     .distinctBy { it.id }
                     .filter { it.hasNutrition() && !request.excludedProducts.any { excl -> it.name.contains(excl, ignoreCase = true) } }
 
@@ -205,22 +225,7 @@ class CatalogClient(
                 throw MenuUnavailable("No catalog products available for meal planning")
             }
 
-            val prices =
-                allProducts
-                    .chunked(100)
-                    .flatMap { batch ->
-                        val query =
-                            GetAveragePricesRequest
-                                .newBuilder()
-                                .addAllProductIds(batch.map { it.id })
-                                .apply { request.regionId?.let { setRegionId(it) } }
-                                .build()
-                        try {
-                            read { getAveragePrices(query, headers) }.pricesList
-                        } catch (_: Exception) {
-                            emptyList()
-                        }
-                    }.associate { it.productId to toPricePer100gMinor(it.averagePrice, it.unit) }
+            val prices = common.prices + averagePrices(allProducts.filter { it.id !in common.prices }, request.regionId, headers)
 
             val candidates =
                 allProducts.map { product ->
@@ -251,34 +256,105 @@ class CatalogClient(
                 }
         }
 
-    /** Весь каталог постранично: отбор по пожеланиям имеет смысл только по полному списку. */
-    private suspend fun wholeCatalog(
+    /** Средние цены общего каталога: по ним считается стоимость готовых блюд. */
+    suspend fun knownPrices(
+        regionId: String?,
+        context: RequestContext,
+    ): Map<String, Long> = sharedCatalog(regionId, context).prices
+
+    private suspend fun sharedCatalog(
+        regionId: String?,
+        context: RequestContext,
+    ): SharedCatalog {
+        val key = regionId.orEmpty()
+        fresh(key)?.let { return it }
+        return loading.withLock {
+            fresh(key) ?: loadShared(regionId, context).let { (catalog, isComplete) ->
+                // Неполный ответ годится для этого запроса, но не запоминается.
+                if (isComplete) shared[key] = catalog
+                catalog
+            }
+        }
+    }
+
+    private fun fresh(key: String): SharedCatalog? =
+        shared[key]?.takeIf { Duration.between(it.loadedAt, clock.instant()) < settings.catalogCacheTtl }
+
+    private suspend fun loadShared(
+        regionId: String?,
+        context: RequestContext,
+    ): Pair<SharedCatalog, Boolean> {
+        // Запрос от имени служебного пользователя: ему видны только общие и опубликованные продукты.
+        val headers =
+            Metadata().apply {
+                put(userHeader, SHARED_CATALOG_USER)
+                context.traceparent?.let { put(traceHeader, it) }
+            }
+        val found = pages(regionId, headers, CatalogSourceFilter.CATALOG_SOURCE_FILTER_UNSPECIFIED, MAX_CATALOG_PAGES)
+        var isComplete = found.isComplete
+        val prices =
+            try {
+                averagePrices(found.products, regionId, headers)
+            } catch (_: StatusException) {
+                isComplete = false
+                emptyMap()
+            }
+        return SharedCatalog(found.products, prices, clock.instant()) to (isComplete && found.products.isNotEmpty())
+    }
+
+    private class Pages(
+        val products: List<ProductItem>,
+        val isComplete: Boolean,
+    )
+
+    /** Каталог постранично: отбор по пожеланиям имеет смысл только по полному списку. */
+    private suspend fun pages(
         regionId: String?,
         headers: Metadata,
-    ): List<ProductItem> {
+        source: CatalogSourceFilter,
+        maxPages: Int,
+    ): Pages {
         val found = mutableListOf<ProductItem>()
         // mutable by design: pages are requested one after another by cursor.
         var token = ""
-        for (page in 1..MAX_CATALOG_PAGES) {
+        for (page in 1..maxPages) {
             val search =
                 SearchProductsRequest
                     .newBuilder()
                     .setPageSize(CATALOG_PAGE_SIZE)
                     .setPageToken(token)
+                    .setSource(source)
                     .apply { regionId?.let { setRegionId(it) } }
                     .build()
             val response =
                 try {
                     read { searchProducts(search, headers) }
                 } catch (_: StatusException) {
-                    break
+                    return Pages(found.toList(), false)
                 }
             found.addAll(response.productsList)
             token = response.nextPageToken
             if (token.isBlank()) break
         }
-        return found.toList()
+        return Pages(found.toList(), true)
     }
+
+    private suspend fun averagePrices(
+        products: List<ProductItem>,
+        regionId: String?,
+        headers: Metadata,
+    ): Map<String, Long> =
+        products
+            .chunked(100)
+            .flatMap { batch ->
+                val query =
+                    GetAveragePricesRequest
+                        .newBuilder()
+                        .addAllProductIds(batch.map { it.id })
+                        .apply { regionId?.let { setRegionId(it) } }
+                        .build()
+                read { getAveragePrices(query, headers) }.pricesList
+            }.associate { it.productId to toPricePer100gMinor(it.averagePrice, it.unit) }
 
     private fun toPricePer100gMinor(
         averagePriceRubles: Double,
@@ -298,6 +374,7 @@ class CatalogClient(
     companion object {
         private const val CATALOG_PAGE_SIZE = 100
         private const val MAX_CATALOG_PAGES = 5
+        private const val SHARED_CATALOG_USER = "recipe-ai-catalog"
         private const val MAX_LOOKUPS = 30
         internal val userHeader: Metadata.Key<String> = Metadata.Key.of("x-user-id", Metadata.ASCII_STRING_MARSHALLER)
         internal val traceHeader: Metadata.Key<String> = Metadata.Key.of("traceparent", Metadata.ASCII_STRING_MARSHALLER)

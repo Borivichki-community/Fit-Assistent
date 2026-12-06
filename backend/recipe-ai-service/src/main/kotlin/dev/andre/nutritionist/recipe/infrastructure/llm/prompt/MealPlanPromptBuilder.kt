@@ -11,6 +11,20 @@ import tools.jackson.databind.json.JsonMapper
 class MealPlanPromptBuilder(
     private val json: JsonMapper,
 ) {
+    /** Модель видит короткие номера продуктов вместо длинных идентификаторов; в ответе они меняются обратно. */
+    fun restoreIds(
+        answer: String,
+        products: List<CatalogProduct>,
+    ): String =
+        aliasInAnswer.replace(answer) { match ->
+            val product = match.groupValues[1].toIntOrNull()?.let { products.getOrNull(it - 1) }
+            product?.let { json.writeValueAsString(it.id.raw) } ?: match.value
+        }
+
+    private fun alias(index: Int): String = "p${index + 1}"
+
+    private val aliasInAnswer = Regex("\"p(\\d{1,3})\"")
+
     private companion object {
         const val FULL_DAY = "рацион на полный день (завтрак, обед, ужин и перекус): не меньше одного блюда на каждый type"
     }
@@ -20,9 +34,9 @@ class MealPlanPromptBuilder(
         products: List<CatalogProduct>,
     ): String {
         val candidates =
-            products.map { p ->
+            products.mapIndexed { index, p ->
                 mapOf(
-                    "id" to p.id.raw,
+                    "id" to alias(index),
                     "name" to p.name,
                     "kcalPer100g" to p.caloriesPer100g,
                     "proteinsPer100g" to p.proteinsPer100g,
@@ -89,9 +103,9 @@ class MealPlanPromptBuilder(
         products: List<CatalogProduct>,
     ): String {
         val candidates =
-            products.map { product ->
+            products.mapIndexed { index, product ->
                 mapOf(
-                    "id" to product.id.raw,
+                    "id" to alias(index),
                     "name" to product.name,
                     "kcalPer100g" to product.caloriesPer100g,
                     "priceMinorPer100g" to product.pricePer100gMinor,
@@ -103,7 +117,8 @@ class MealPlanPromptBuilder(
             Дай каждому приёму пищи краткое название на русском. Для каждого из 1–8 продуктов укажи id и целые граммы (1–2000).
             Используй только продукты ниже, без повторов продукта в одном приёме пищи. Отдавай предпочтение preferred.
             Цель на каждый день: ${request.dailyCalories} ккал. Стоимость за 7 дней не выше ${request.weeklyBudgetMinor} копеек.
-            Считай пропорционально граммам по данным на 100 г. Верни JSON по заданной схеме.
+            Считай пропорционально граммам по данным на 100 г. Верни только JSON такого вида:
+            {"days":[{"day":1,"meals":[{"type":"breakfast","name":"...","products":[{"id":"p1","grams":100}]}]}]}
             Каталог продуктов: ${json.writeValueAsString(candidates)}
             """.trimIndent()
     }

@@ -7,6 +7,7 @@ import dev.andre.nutritionist.recipe.domain.model.GeneratedMealPlan
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.model.WEEK_DAYS
 import dev.andre.nutritionist.recipe.domain.model.digest
+import dev.andre.nutritionist.recipe.domain.service.ProviderUsage
 import dev.andre.nutritionist.recipe.infrastructure.llm.MenuUnavailable
 import dev.andre.nutritionist.recipe.infrastructure.llm.QuotaExceeded
 import kotlinx.coroutines.CoroutineDispatcher
@@ -29,7 +30,7 @@ class RedisMenuStore(
     private val clock: Clock,
     private val recipeIoDispatcher: CoroutineDispatcher,
     private val json: JsonMapper,
-) {
+) : ProviderUsage {
     suspend fun read(key: String): WeekMenu? =
         optionalRedis {
             val value = redis.opsForValue().get(key) ?: return@optionalRedis null
@@ -115,7 +116,7 @@ class RedisMenuStore(
             }
         when (allowed) {
             1L -> Unit
-            0L -> throw QuotaExceeded()
+            0L -> throw QuotaExceeded("Лимит ${settings.dailyAttemptLimit} генераций в день исчерпан. Новые будут доступны завтра")
             else -> throw MenuUnavailable("Generation quota storage is unavailable")
         }
     }
@@ -125,6 +126,48 @@ class RedisMenuStore(
         val date = clock.instant().atZone(ZoneOffset.UTC).toLocalDate()
         optionalRedis { redis.execute(release, listOf(quotaKey(date, user))) }
     }
+
+    override suspend fun isBlocked(provider: String): Boolean = optionalRedis { redis.hasKey(blockKey(provider)) } == true
+
+    override suspend fun acquire(
+        provider: String,
+        dailyLimit: Int?,
+    ): Boolean {
+        val total = providerKey("total")
+        if (!count(total, settings.llmDailyLimit)) return false
+        if (dailyLimit == null || count(providerKey(provider), dailyLimit)) return true
+        optionalRedis { redis.execute(release, listOf(total)) }
+        return false
+    }
+
+    override suspend fun block(
+        provider: String,
+        duration: Duration,
+    ) {
+        optionalRedis { redis.opsForValue().set(blockKey(provider), "1", duration.coerceAtMost(Duration.ofDays(1))) }
+    }
+
+    private suspend fun count(
+        key: String,
+        limit: Int,
+    ): Boolean {
+        val now = clock.instant()
+        val nextDay = today().plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
+        val expiry = Duration.between(now, nextDay).seconds + 1
+        val allowed =
+            try {
+                withContext(recipeIoDispatcher) { redis.execute(reserve, listOf(key), limit.toString(), expiry.toString()) }
+            } catch (_: DataAccessException) {
+                throw MenuUnavailable("Generation quota storage is unavailable")
+            }
+        return allowed == 1L
+    }
+
+    private fun today(): LocalDate = clock.instant().atZone(ZoneOffset.UTC).toLocalDate()
+
+    private fun providerKey(provider: String): String = "recipe:llm:${today()}:$provider"
+
+    private fun blockKey(provider: String): String = "recipe:llm:blocked:$provider"
 
     private fun quotaKey(
         date: LocalDate,
