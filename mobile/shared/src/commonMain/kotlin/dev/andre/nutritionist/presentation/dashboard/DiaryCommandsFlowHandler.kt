@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.dashboard
 
+import dev.andre.nutritionist.domain.usecase.MealPlanTitles
 import dev.andre.nutritionist.domain.model.MealPlanDay
 import dev.andre.nutritionist.domain.model.MealPlanItem
 import dev.andre.nutritionist.domain.model.MealPlanItemId
@@ -286,6 +287,11 @@ class DiaryCommandsFlowHandler(
         val user = command.userId ?: userIdProvider()
         if (plans == null || user == null) {
             emit(DiaryEvent.Internal.DayCopyFailed("Войдите в аккаунт, чтобы сохранять планы"))
+            return@flow
+        }
+        val known = plans.getCachedMealPlans().getOrDefault(emptyList())
+        if (MealPlanTitles.isTaken(command.title, user, known)) {
+            emit(DiaryEvent.Internal.DayCopyFailed(MealPlanTitles.TAKEN_MESSAGE))
             return@flow
         }
         val (start, end) = DateFormatter.dayRangeEpochMs(command.dateEpochMs, timeZone)

@@ -232,6 +232,7 @@
     <string name="diary_total_cost_label">Общая стоимость блюд:</string>
     <string name="diary_empty_ai_title">Ничего не запланировано</string>
     <string name="diary_empty_ai_subtitle">Вы можете сгенерировать персональный приём пищи с ИИ или составить меню вручную</string>
+    <string name="diary_ai_short">С ИИ</string>
     <string name="diary_btn_ai_generate">Сгенерировать с ИИ</string>
     <string name="diary_btn_create_manually">Создать вручную</string>
     <string name="diary_quick_presets_label">Быстрый выбор:</string>

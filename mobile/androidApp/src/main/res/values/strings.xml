@@ -232,6 +232,7 @@
     <string name="diary_total_cost_label">Total meal cost:</string>
     <string name="diary_empty_ai_title">Nothing scheduled</string>
     <string name="diary_empty_ai_subtitle">You can generate a personalized meal with AI or build your menu manually</string>
+    <string name="diary_ai_short">With AI</string>
     <string name="diary_btn_ai_generate">Generate with AI</string>
     <string name="diary_btn_create_manually">Create manually</string>
     <string name="diary_quick_presets_label">Quick select:</string>

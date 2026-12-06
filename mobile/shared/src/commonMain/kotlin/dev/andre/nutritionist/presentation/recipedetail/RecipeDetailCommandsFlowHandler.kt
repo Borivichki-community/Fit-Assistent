@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.recipedetail
 
+import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.domain.auth.UserIdProvider
@@ -501,12 +502,10 @@ class RecipeDetailCommandsFlowHandler(
         val targetDate = Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
         val nowDateTime = nowInstant.toLocalDateTime(timeZone)
         if (targetDate == nowDateTime.date) return nowInstant
-        return Instant.fromEpochMilliseconds(dateEpochMs + NOON_OFFSET_MILLIS)
+        return DateFormatter.noonOfDay(dateEpochMs, timeZone)
     }
 
     companion object {
-        private const val NOON_OFFSET_MILLIS: Long = 12L * 3_600_000L
-
         /** Сколько открывающаяся карточка ждёт сервер, если её копия уже есть на устройстве. */
         private const val LOCAL_FIRST_MILLIS: Long = 2_000L
     }
