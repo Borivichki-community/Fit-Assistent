@@ -119,8 +119,8 @@ SQL
         ;;
     ai-keys)
         # Ключи поставщиков ИИ. Ввод не показывается на экране; пустая строка оставляет прежнее значение.
-        names=(api-key groq-api-key cloudflare-account-id cloudflare-api-token openrouter-api-key openrouter-daily-limit ollama-url custom-url custom-model custom-api-key llm-daily-limit)
-        titles=('Gemini API key' 'Groq API key' 'Cloudflare Account ID' 'Cloudflare API token' 'OpenRouter API key' 'OpenRouter daily limit (950 after buying credits)' 'Ollama URL (http://100.x.x.x:11434/v1)' 'Own provider URL' 'Own provider model' 'Own provider API key' 'Daily limit of the whole service')
+        names=(api-key groq-api-key cloudflare-account-id cloudflare-api-token openrouter-api-key openrouter-daily-limit ollama-url custom-url custom-model custom-api-key llm-daily-limit cloudflare-model groq-model openrouter-model)
+        titles=('Gemini API key' 'Groq API key' 'Cloudflare Account ID' 'Cloudflare API token' 'OpenRouter API key' 'OpenRouter daily limit (950 after buying credits)' 'Ollama URL (http://100.x.x.x:11434/v1)' 'Own provider URL' 'Own provider model' 'Own provider API key' 'Daily limit of the whole service' 'Cloudflare model (if the default was withdrawn)' 'Groq model' 'OpenRouter model')
         entries=()
         for i in "${!names[@]}"; do
             read -rsp "${titles[$i]}: " value
