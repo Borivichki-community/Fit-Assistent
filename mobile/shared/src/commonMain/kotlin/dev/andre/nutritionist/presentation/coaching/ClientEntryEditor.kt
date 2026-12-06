@@ -27,6 +27,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -95,6 +96,9 @@ sealed interface ClientEntryEvent {
         data class MealTypeSelected(val type: MealType) : Ui
         data class QueryChanged(val text: String) : Ui
         data object SearchClicked : Ui
+
+        /** Показать избранные продукты и свои рецепты тренера без поиска. */
+        data object FavoritesClicked : Ui
         data class OptionPicked(val index: Int) : Ui
         data object SaveClicked : Ui
         data object DeleteClicked : Ui
@@ -112,6 +116,7 @@ sealed interface ClientEntryEvent {
 
 sealed interface ClientEntryCommand {
     data class Search(val query: String) : ClientEntryCommand
+    data object LoadFavorites : ClientEntryCommand
     data class Save(val clientId: UserId, val record: MealRecord, val isNew: Boolean) : ClientEntryCommand
     data class Delete(val clientId: UserId, val id: MealRecordId) : ClientEntryCommand
 }
@@ -142,6 +147,13 @@ class ClientEntryUpdate(
                 if (query.length < MIN_QUERY || form.isSaving) return
                 state { copy(form = form.copy(query = query, search = ClientEntryForm.Search.Running)) }
                 commands(ClientEntryCommand.Search(query))
+            }
+
+            ClientEntryEvent.Ui.FavoritesClicked -> {
+                val form = state.form ?: return
+                if (form.isSaving) return
+                state { copy(form = form.copy(query = "", search = ClientEntryForm.Search.Running)) }
+                commands(ClientEntryCommand.LoadFavorites)
             }
 
             is ClientEntryEvent.Ui.OptionPicked -> edit { form ->
@@ -365,6 +377,7 @@ class ClientEntryCommandsFlowHandler(
                 send(
                     when (command) {
                         is ClientEntryCommand.Search -> search(command.query)
+                        ClientEntryCommand.LoadFavorites -> favorites()
                         is ClientEntryCommand.Save -> result(
                             command.record.id,
                             diary.save(command.clientId, command.record, command.isNew),
@@ -404,6 +417,17 @@ class ClientEntryCommandsFlowHandler(
                 productResult.getOrNull()?.first.orEmpty().map { it.toOption() }
             ClientEntryEvent.Internal.Found(query, options)
         }
+    }
+
+    /** Избранные продукты и собственные рецепты тренера; хранятся на устройстве, связь не нужна. */
+    private suspend fun favorites(): ClientEntryEvent {
+        val favoriteProducts = runCatching { products.observeFavoriteProducts().first() }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrDefault(emptyList())
+        val ownRecipes = runCatching { recipes.observeMyRecipes().first() }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrDefault(emptyList())
+        return ClientEntryEvent.Internal.Found("", ownRecipes.map { it.toOption() } + favoriteProducts.map { it.toOption() })
     }
 
     private fun Product.toOption() = FoodOption(

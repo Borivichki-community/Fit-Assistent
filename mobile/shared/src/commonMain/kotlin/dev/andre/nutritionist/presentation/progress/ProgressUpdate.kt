@@ -96,7 +96,7 @@ class ProgressUpdate(
 
             is ProgressEvent.Internal.RefreshFailed -> state {
                 val message = if (event.error is DomainError.Forbidden) {
-                    "Клиент закрыл доступ к дневнику: замеры не видны"
+                    "Клиент не открыл замеры и фото прогресса"
                 } else {
                     "Нет связи с сервером: показаны сохранённые замеры"
                 }

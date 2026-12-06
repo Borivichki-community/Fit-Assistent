@@ -61,7 +61,7 @@ class ProgressScreenLogicTest {
 
         assertIs<ProgressUiState.Content.Success>(mapper.map(offline).content)
         assertTrue("сохранённые" in requireNotNull(offline.notice))
-        assertTrue("закрыл доступ" in requireNotNull(closed.notice))
+        assertTrue("не открыл замеры" in requireNotNull(closed.notice))
     }
 
     @Test

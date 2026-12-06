@@ -174,6 +174,7 @@ fun CoachStudentLinkEntity.toProto(feedback: String = ""): CoachStudentLinkProto
             runCatching { CoachLinkStatus.valueOf("COACH_LINK_STATUS_${status.uppercase()}") }
                 .getOrDefault(CoachLinkStatus.COACH_LINK_STATUS_UNSPECIFIED),
         ).setCanViewDiary(canViewDiary)
+        .setCanViewProgress(canViewProgress)
         .setInitiator(
             if (initiator == CoachLinkService.INITIATOR_STUDENT) {
                 CoachLinkInitiator.COACH_LINK_INITIATOR_STUDENT

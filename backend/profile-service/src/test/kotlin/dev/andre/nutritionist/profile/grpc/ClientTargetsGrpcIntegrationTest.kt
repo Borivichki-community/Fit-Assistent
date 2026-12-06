@@ -3,9 +3,11 @@ package dev.andre.nutritionist.profile.grpc
 import com.budgetntr.proto.profile.v1.ActivityLevelProto
 import com.budgetntr.proto.profile.v1.GenderProto
 import com.budgetntr.proto.profile.v1.GetClientTargetsRequest
+import com.budgetntr.proto.profile.v1.GetProfileRequest
 import com.budgetntr.proto.profile.v1.GoalTypeProto
 import com.budgetntr.proto.profile.v1.NutritionGoalProto
 import com.budgetntr.proto.profile.v1.ProfileServiceGrpcKt
+import com.budgetntr.proto.profile.v1.SetClientTargetsRequest
 import com.budgetntr.proto.profile.v1.UpdateProfileRequest
 import dev.andre.nutritionist.profile.AbstractPostgresIntegrationTest
 import dev.andre.nutritionist.profile.client.CoachAccessChecker
@@ -105,6 +107,78 @@ class ClientTargetsGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             }
             val refused = assertThrows<StatusException> { runBlocking { stub.getClientTargets(request, user("other-coach")) } }
             assertEquals(Status.Code.PERMISSION_DENIED, refused.status.code)
+        }
+
+    @Test
+    fun `targets set by an allowed coach replace the calculated ones until they are reset`() =
+        runBlocking {
+            val goal =
+                NutritionGoalProto
+                    .newBuilder()
+                    .setTargetCalories(2100)
+                    .setTargetProteinsGrams(130.0)
+                    .setTargetFatsGrams(70.0)
+                    .setTargetCarbsGrams(230.0)
+            val update =
+                UpdateProfileRequest
+                    .newBuilder()
+                    .setUserId(clientId)
+                    .setHeightCm(172)
+                    .setWeightKg(65.5)
+                    .setGender(GenderProto.GENDER_FEMALE)
+                    .setActivityLevel(ActivityLevelProto.ACTIVITY_LEVEL_MODERATE)
+                    .setGoalType(GoalTypeProto.GOAL_TYPE_MAINTAIN)
+                    .setWeeklyBudget(4500.0)
+                    .setNutritionGoal(goal)
+                    .build()
+            stub.updateProfile(update, user(clientId))
+            val assign =
+                SetClientTargetsRequest
+                    .newBuilder()
+                    .setClientId(clientId)
+                    .setTargetCalories(1800)
+                    .setTargetProteinsGrams(140.0)
+                    .setTargetFatsGrams(50.0)
+                    .setTargetCarbsGrams(160.0)
+                    .build()
+
+            val assigned = stub.setClientTargets(assign, user(ALLOWED_COACH))
+            assertEquals(1800, assigned.targetCalories)
+            assertEquals(140.0, assigned.targetProteinsGrams)
+
+            // Клиент видит назначенные нормы в своём профиле и после собственного пересчёта.
+            val own = stub.getProfile(GetProfileRequest.newBuilder().setUserId(clientId).build(), user(clientId))
+            assertEquals(1800, own.nutritionGoal.targetCalories)
+            val recalculated = stub.updateProfile(update, user(clientId))
+            assertEquals(1800, recalculated.nutritionGoal.targetCalories)
+
+            val reset =
+                stub.setClientTargets(
+                    SetClientTargetsRequest
+                        .newBuilder()
+                        .setClientId(clientId)
+                        .setReset(true)
+                        .build(),
+                    user(ALLOWED_COACH),
+                )
+            assertEquals(2100, reset.targetCalories)
+        }
+
+    @Test
+    fun `only an allowed coach may set targets and the numbers must be sensible`() =
+        runBlocking {
+            val request =
+                SetClientTargetsRequest
+                    .newBuilder()
+                    .setClientId(clientId)
+                    .setTargetCalories(1800)
+                    .build()
+            for (caller in listOf(clientId, "other-coach")) {
+                val refused = assertThrows<StatusException> { runBlocking { stub.setClientTargets(request, user(caller)) } }
+                assertEquals(Status.Code.PERMISSION_DENIED, refused.status.code)
+            }
+            val missing = assertThrows<StatusException> { runBlocking { stub.setClientTargets(request, user(ALLOWED_COACH)) } }
+            assertEquals(Status.Code.NOT_FOUND, missing.status.code)
         }
 
     @Test

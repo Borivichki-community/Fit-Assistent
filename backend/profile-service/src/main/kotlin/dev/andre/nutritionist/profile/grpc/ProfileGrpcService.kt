@@ -22,6 +22,7 @@ import com.budgetntr.proto.profile.v1.ReportClientErrorResponse
 import com.budgetntr.proto.profile.v1.SearchPeopleRequest
 import com.budgetntr.proto.profile.v1.SearchPeopleResponse
 import com.budgetntr.proto.profile.v1.SetAvatarRequest
+import com.budgetntr.proto.profile.v1.SetClientTargetsRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdateProfileRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
@@ -41,6 +42,7 @@ import dev.andre.nutritionist.profile.grpc.validation.ProfileRequestValidator
 import dev.andre.nutritionist.profile.service.ClientError
 import dev.andre.nutritionist.profile.service.ClientErrorService
 import dev.andre.nutritionist.profile.service.ClosedProfileException
+import dev.andre.nutritionist.profile.service.CoachClientTargetsService
 import dev.andre.nutritionist.profile.service.LegalService
 import dev.andre.nutritionist.profile.service.ProfileService
 import dev.andre.nutritionist.profile.service.PublicProfileService
@@ -61,6 +63,7 @@ class ProfileGrpcService(
     private val coachAccess: CoachAccessChecker,
     private val clientErrors: ClientErrorService,
     private val legal: LegalService,
+    private val coachTargets: CoachClientTargetsService,
     private val dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
 ) : ProfileServiceGrpcKt.ProfileServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(ProfileGrpcService::class.java)
@@ -79,7 +82,7 @@ class ProfileGrpcService(
                     ?: throw Status.NOT_FOUND.withDescription("Profile not found").asException()
 
             logger.info("getProfile returning profile: id={}, userId={}", profile.id, profile.userId)
-            profile.toProto()
+            profile.toProto().withCoachTargets()
         }
     }
 
@@ -95,7 +98,7 @@ class ProfileGrpcService(
             val profile = profileService.upsertProfile(command)
 
             logger.info("updateProfile completed successfully: id={}, userId={}", profile.id, profile.userId)
-            profile.toProto()
+            profile.toProto().withCoachTargets()
         }
     }
 
@@ -312,21 +315,77 @@ class ProfileGrpcService(
                     .withDescription("The client has not given you access")
                     .asException()
             }
-            val profile =
-                profileService.getProfileByUserId(UserId(clientId))?.toProto()
-                    ?: throw Status.NOT_FOUND.withDescription("Profile not found").asException()
-            // Только то, что нужно для сравнения плана с фактом: без роста, веса и пола.
-            GetClientTargetsResponse
-                .newBuilder()
-                .setClientId(clientId)
-                .setGoalType(profile.goalType)
-                .setTargetCalories(profile.nutritionGoal.targetCalories)
-                .setTargetProteinsGrams(profile.nutritionGoal.targetProteinsGrams)
-                .setTargetFatsGrams(profile.nutritionGoal.targetFatsGrams)
-                .setTargetCarbsGrams(profile.nutritionGoal.targetCarbsGrams)
-                .setWeeklyBudget(profile.weeklyBudget)
-                .build()
+            clientTargets(clientId)
         }
+    }
+
+    override suspend fun setClientTargets(request: SetClientTargetsRequest): GetClientTargetsResponse {
+        val caller = requireCaller()
+        val clientId = request.clientId.trim()
+        if (clientId.isEmpty() || clientId.length > PublicProfileService.MAX_USER_ID_LENGTH) {
+            throw Status.INVALID_ARGUMENT.withDescription("client_id must identify a user").asException()
+        }
+        val auth = currentAuthContext()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            // Назначать нормы может только тренер с действующей связью и разрешением клиента, не сам клиент.
+            if (caller.raw == clientId || !(auth.isAdmin || coachAccess.canViewClientData(auth, clientId))) {
+                throw Status.PERMISSION_DENIED
+                    .withDescription("The client has not given you access")
+                    .asException()
+            }
+            if (profileService.getProfileByUserId(UserId(clientId)) == null) {
+                throw Status.NOT_FOUND.withDescription("Profile not found").asException()
+            }
+            if (request.reset) {
+                coachTargets.reset(clientId)
+            } else {
+                try {
+                    coachTargets.assign(
+                        clientId = clientId,
+                        coachId = caller.raw,
+                        calories = request.targetCalories,
+                        proteinsGrams = request.targetProteinsGrams,
+                        fatsGrams = request.targetFatsGrams,
+                        carbsGrams = request.targetCarbsGrams,
+                    )
+                } catch (invalid: IllegalArgumentException) {
+                    throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+                }
+            }
+            logger.info("setClientTargets: coach={}, reset={}", caller.raw, request.reset)
+            clientTargets(clientId)
+        }
+    }
+
+    private fun clientTargets(clientId: String): GetClientTargetsResponse {
+        val profile =
+            profileService.getProfileByUserId(UserId(clientId))?.toProto()?.withCoachTargets()
+                ?: throw Status.NOT_FOUND.withDescription("Profile not found").asException()
+        // Только то, что нужно для сравнения плана с фактом: без роста, веса и пола.
+        return GetClientTargetsResponse
+            .newBuilder()
+            .setClientId(clientId)
+            .setGoalType(profile.goalType)
+            .setTargetCalories(profile.nutritionGoal.targetCalories)
+            .setTargetProteinsGrams(profile.nutritionGoal.targetProteinsGrams)
+            .setTargetFatsGrams(profile.nutritionGoal.targetFatsGrams)
+            .setTargetCarbsGrams(profile.nutritionGoal.targetCarbsGrams)
+            .setWeeklyBudget(profile.weeklyBudget)
+            .build()
+    }
+
+    /** Назначенные тренером нормы заменяют расчётные в ответе; вес цели и остальное остаются прежними. */
+    private fun ProfileProto.withCoachTargets(): ProfileProto {
+        val assigned = coachTargets.find(userId) ?: return this
+        return toBuilder()
+            .setNutritionGoal(
+                nutritionGoal
+                    .toBuilder()
+                    .setTargetCalories(assigned.targetCalories)
+                    .setTargetProteinsGrams(assigned.targetProteinsGrams.toDouble())
+                    .setTargetFatsGrams(assigned.targetFatsGrams.toDouble())
+                    .setTargetCarbsGrams(assigned.targetCarbsGrams.toDouble()),
+            ).build()
     }
 
     private fun requireCaller(): UserId {

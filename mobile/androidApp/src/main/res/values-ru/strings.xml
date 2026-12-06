@@ -295,6 +295,7 @@
     <string name="student_coaching_accept">Принять</string>
     <string name="student_coaching_decline">Отклонить</string>
     <string name="student_coaching_revoke">Отвязать тренера</string>
+    <string name="student_coaching_allow_progress_checkbox">Разрешить тренеру видеть замеры и фото прогресса</string>
     <string name="student_coaching_allow_diary_checkbox">Разрешить тренеру видеть и править дневник</string>
     <string name="student_coaching_request_header">Подать заявку тренеру</string>
     <string name="student_coaching_coach_id_label">Имя пользователя, почта или ID тренера</string>

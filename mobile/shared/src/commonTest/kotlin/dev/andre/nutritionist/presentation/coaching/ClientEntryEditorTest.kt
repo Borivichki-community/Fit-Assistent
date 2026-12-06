@@ -42,6 +42,20 @@ class ClientEntryEditorTest {
     }
 
     @Test
+    fun `favorites are listed without a query and can be picked like found dishes`() {
+        val option = FoodOption(EntrySourceType.PRODUCT, "p", "Творог", NutritionFacts(120.0, 18.0, 5.0, 3.0), 100.0, null)
+        val opened = ClientEntryState().on(ClientEntryEvent.Ui.Open(target))
+
+        val asked = update.update(opened, ClientEntryEvent.Ui.FavoritesClicked)
+
+        assertEquals(listOf<ClientEntryCommand>(ClientEntryCommand.LoadFavorites), asked.commands)
+        val shown = requireNotNull(asked.state).on(ClientEntryEvent.Internal.Found("", listOf(option)))
+        val picked = shown.on(ClientEntryEvent.Ui.OptionPicked(0))
+        assertEquals("Творог", form(picked).text(EntryField.NAME))
+        assertEquals("120", form(picked).text(EntryField.CALORIES))
+    }
+
+    @Test
     fun `saving keeps the record number and changes the retry key only after an edit`() {
         val filled = ClientEntryState()
             .on(ClientEntryEvent.Ui.Open(target))

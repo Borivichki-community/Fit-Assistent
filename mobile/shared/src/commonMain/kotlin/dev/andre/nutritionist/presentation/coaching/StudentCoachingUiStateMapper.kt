@@ -46,6 +46,12 @@ class StudentCoachingUiStateMapper : UiStateMapper<StudentCoachingState, Student
             status = status,
             canViewDiary = consent,
             diaryAccessLabel = if (consent) "Тренер видит и правит дневник, видит нормы" else "Дневник тренеру не виден",
+            canViewProgress = canViewProgress,
+            progressAccessLabel = if (canViewProgress) {
+                "Тренер видит замеры и фото прогресса"
+            } else {
+                "Замеры и фото прогресса тренеру не видны"
+            },
             isBusy = id in state.busyLinkIds,
             feedback = feedback.takeIf { status == CoachLinkStatus.ACTIVE },
             dayNotes = state.dayNotes[id].orEmpty().sortedByDescending { it.date }.map { note ->

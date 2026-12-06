@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Нормы, назначенные клиенту тренером. Лежат отдельно от профиля: пересчёт клиента их не затирает. -->
+    <changeSet id="004-coach-client-targets" author="nutritionist">
+        <createTable tableName="coach_client_targets">
+            <column name="client_id" type="VARCHAR(64)">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_coach_client_targets"/>
+            </column>
+            <column name="coach_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target_calories" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target_proteins_grams" type="NUMERIC(7,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target_fats_grams" type="NUMERIC(7,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target_carbs_grams" type="NUMERIC(7,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMPTZ">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

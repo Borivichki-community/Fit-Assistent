@@ -51,6 +51,10 @@ import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.presentation.coaching.ClientAssignmentUi
 import dev.andre.nutritionist.presentation.coaching.ClientDiaryEvent
 import dev.andre.nutritionist.presentation.coaching.ClientDiaryUiState
+import dev.andre.nutritionist.presentation.coaching.TargetField
+import dev.andre.nutritionist.presentation.coaching.TargetsEditorUi
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import dev.andre.nutritionist.presentation.coaching.ClientMealSlotUi
 
 /** Дневник клиента у тренера по макету fitapp_coach. */
@@ -82,11 +86,13 @@ fun ClientDiaryScreen(
                     modifier = Modifier.weight(1f),
                 )
 
-                is ClientDiaryUiState.Content.Success -> DiaryList(content, onEvent, progress, Modifier.weight(1f))
+                is ClientDiaryUiState.Content.Success ->
+                    DiaryList(content, state.canEditTargets, onEvent, progress, Modifier.weight(1f))
             }
         }
     }
     state.assignSheet?.let { AssignPlanSheet(it, onEvent) }
+    state.targetsEditor?.let { TargetsDialog(it, onEvent) }
     state.note?.let { editor ->
         AlertDialog(
             onDismissRequest = { onEvent(ClientDiaryEvent.Ui.CloseNote) },
@@ -156,6 +162,7 @@ private fun ClientHeader(
 @Composable
 private fun DiaryList(
     content: ClientDiaryUiState.Content.Success,
+    canEditTargets: Boolean,
     onEvent: (ClientDiaryEvent.Ui) -> Unit,
     progress: @Composable () -> Unit,
     modifier: Modifier,
@@ -177,7 +184,7 @@ private fun DiaryList(
                 onNextWeekClick = { onEvent(ClientDiaryEvent.Ui.NextWeek) },
             )
         }
-        item { PlanCard(content, onEvent) }
+        item { PlanCard(content, canEditTargets, onEvent) }
         val notice = content.diaryNotice
         if (notice != null) {
             item {
@@ -211,6 +218,7 @@ private fun DiaryList(
 @Composable
 private fun PlanCard(
     content: ClientDiaryUiState.Content.Success,
+    canEditTargets: Boolean,
     onEvent: (ClientDiaryEvent.Ui) -> Unit,
 ) {
     Surface(shape = RoundedCornerShape(24.dp), color = coachCardColor) {
@@ -237,6 +245,12 @@ private fun PlanCard(
                 }
             }
             content.day?.let { PlanVersusFact(title = stringResource(R.string.coach_client_fact_plan), day = it) }
+            if (canEditTargets) {
+                OutlinedButton(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.OpenTargets) },
+                    modifier = Modifier.fillMaxWidth().testTag("client_targets_edit"),
+                ) { Text(stringResource(R.string.coach_targets_edit)) }
+            }
             content.remainingLabel?.let {
                 Text(it, style = MaterialTheme.typography.labelLarge, color = FitThemeTokens.colors.sunsetAccent)
             }
@@ -403,4 +417,67 @@ private fun MealType.icon(): ImageVector = when (this) {
     MealType.LUNCH -> FitIcons.Sun
     MealType.DINNER -> FitIcons.Sunset
     MealType.SNACK -> FitIcons.Bowl
+}
+
+/** Нормы клиента: калории и БЖУ в граммах; «Вернуть расчёт» снимает назначение тренера. */
+@Composable
+private fun TargetsDialog(editor: TargetsEditorUi, onEvent: (ClientDiaryEvent.Ui) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onEvent(ClientDiaryEvent.Ui.CloseTargets) },
+        title = { Text(stringResource(R.string.coach_targets_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                Text(
+                    stringResource(R.string.coach_targets_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TargetField(R.string.coach_targets_calories, editor.calories, editor.canEdit, "client_target_calories") {
+                    onEvent(ClientDiaryEvent.Ui.TargetChanged(TargetField.CALORIES, it))
+                }
+                TargetField(R.string.coach_targets_proteins, editor.proteins, editor.canEdit, "client_target_proteins") {
+                    onEvent(ClientDiaryEvent.Ui.TargetChanged(TargetField.PROTEINS, it))
+                }
+                TargetField(R.string.coach_targets_fats, editor.fats, editor.canEdit, "client_target_fats") {
+                    onEvent(ClientDiaryEvent.Ui.TargetChanged(TargetField.FATS, it))
+                }
+                TargetField(R.string.coach_targets_carbs, editor.carbs, editor.canEdit, "client_target_carbs") {
+                    onEvent(ClientDiaryEvent.Ui.TargetChanged(TargetField.CARBS, it))
+                }
+                editor.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onEvent(ClientDiaryEvent.Ui.SaveTargets) },
+                enabled = editor.canEdit,
+                modifier = Modifier.testTag("client_targets_save"),
+            ) { Text(stringResource(R.string.coach_targets_save)) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(
+                    onClick = { onEvent(ClientDiaryEvent.Ui.ResetTargets) },
+                    enabled = editor.canEdit,
+                    modifier = Modifier.testTag("client_targets_reset"),
+                ) { Text(stringResource(R.string.coach_targets_reset)) }
+                TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.CloseTargets) }, enabled = editor.canEdit) {
+                    Text(stringResource(R.string.coach_feedback_cancel))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun TargetField(label: Int, value: String, enabled: Boolean, tag: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(stringResource(label)) },
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+    )
 }

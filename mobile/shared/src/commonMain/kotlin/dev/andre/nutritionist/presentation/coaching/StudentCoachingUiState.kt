@@ -10,6 +10,8 @@ data class StudentCoachInviteUiModel(
     val status: CoachLinkStatus,
     val canViewDiary: Boolean,
     val diaryAccessLabel: String,
+    val canViewProgress: Boolean = false,
+    val progressAccessLabel: String = "",
     val isBusy: Boolean,
     val feedback: String? = null,
     /** Замечания по дням, новые сверху. */

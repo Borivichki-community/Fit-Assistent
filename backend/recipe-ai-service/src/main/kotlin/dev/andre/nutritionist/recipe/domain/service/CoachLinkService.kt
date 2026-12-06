@@ -108,6 +108,21 @@ class CoachLinkService(
         return save(link)
     }
 
+    /** Замеры и фото прогресса открывает или закрывает только клиент; в журнал событий это не пишется. */
+    @Transactional
+    fun updateProgressPermission(
+        linkId: UUID,
+        canViewProgress: Boolean,
+        auth: AuthContext,
+    ): CoachStudentLinkEntity {
+        val caller = auth.requireUserId()
+        val link = find(linkId)
+        if (link.studentId != caller && !auth.isAdmin) throw SecurityException("Only the client manages progress access")
+        if (link.status == REVOKED) throw CoachingStateException("The relationship has ended")
+        link.canViewProgress = canViewProgress
+        return save(link)
+    }
+
     @Transactional
     fun end(
         linkId: UUID,

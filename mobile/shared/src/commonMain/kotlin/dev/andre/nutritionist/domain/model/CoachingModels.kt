@@ -26,6 +26,8 @@ data class CoachStudentLink(
     val updatedAt: Instant? = null,
     val feedback: String? = null,
     val initiator: CoachLinkInitiator = CoachLinkInitiator.COACH,
+    /** Замеры и фото прогресса открыты тренеру: отдельное разрешение клиента, не связанное с дневником. */
+    val canViewProgress: Boolean = false,
 )
 
 enum class GrantSource {

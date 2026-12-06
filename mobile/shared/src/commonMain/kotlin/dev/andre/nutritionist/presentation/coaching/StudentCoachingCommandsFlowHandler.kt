@@ -59,6 +59,11 @@ class StudentCoachingCommandsFlowHandler(
                         coachingRepository.updateDiaryAccess(command.linkId, command.canViewDiary),
                     )
 
+                    is StudentCoachingCommand.UpdateProgressAccess -> linkResult(
+                        command.linkId,
+                        coachingRepository.updateProgressAccess(command.linkId, command.canViewProgress),
+                    )
+
                     is StudentCoachingCommand.EndLink ->
                         linkResult(command.linkId, coachingRepository.endLink(command.linkId))
                 }

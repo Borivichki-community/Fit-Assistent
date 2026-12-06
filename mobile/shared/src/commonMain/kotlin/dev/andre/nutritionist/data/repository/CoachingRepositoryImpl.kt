@@ -40,6 +40,20 @@ class CoachingRepositoryImpl(
     override suspend fun updateDiaryAccess(linkId: CoachLinkId, canViewDiary: Boolean): Result<CoachStudentLink> =
         coaching.updateDiaryAccess(linkId, canViewDiary)
 
+    override suspend fun updateProgressAccess(linkId: CoachLinkId, canViewProgress: Boolean): Result<CoachStudentLink> =
+        coaching.updateProgressAccess(linkId, canViewProgress)
+
+    override suspend fun setClientTargets(
+        clientId: UserId,
+        calories: Int,
+        proteinsGrams: Double,
+        fatsGrams: Double,
+        carbsGrams: Double,
+    ): Result<ClientTargets> = coaching.setClientTargets(clientId, calories, proteinsGrams, fatsGrams, carbsGrams)
+
+    override suspend fun resetClientTargets(clientId: UserId): Result<ClientTargets> =
+        coaching.resetClientTargets(clientId)
+
     override suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink> = coaching.endLink(linkId)
 
     override suspend fun getEntitlements(): Result<List<Entitlement>> = coaching.listEntitlements()

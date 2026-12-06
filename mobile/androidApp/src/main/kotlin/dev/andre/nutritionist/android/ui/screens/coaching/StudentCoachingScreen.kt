@@ -166,6 +166,7 @@ private fun ActiveCoachRow(
         }
     }
     DiarySwitch(coach, onEvent)
+    ProgressSwitch(coach, onEvent)
     OutlinedButton(
         onClick = { onEvent(StudentCoachingEvent.Ui.RevokeCoachClicked(coach.linkId)) },
         enabled = !coach.isBusy,
@@ -203,6 +204,21 @@ private fun DiarySwitch(
         checked = link.canViewDiary,
         enabled = !link.isBusy,
         onCheckedChange = { onEvent(StudentCoachingEvent.Ui.DiaryConsentChanged(link.linkId, it)) },
+    )
+}
+
+@Composable
+private fun ProgressSwitch(
+    link: StudentCoachInviteUiModel,
+    onEvent: (StudentCoachingEvent.Ui) -> Unit,
+) {
+    FitSwitchRow(
+        title = stringResource(R.string.student_coaching_allow_progress_checkbox),
+        subtitle = link.progressAccessLabel,
+        checked = link.canViewProgress,
+        enabled = !link.isBusy,
+        onCheckedChange = { onEvent(StudentCoachingEvent.Ui.ProgressConsentChanged(link.linkId, it)) },
+        modifier = Modifier.testTag("progress_access_${link.linkId.raw}"),
     )
 }
 

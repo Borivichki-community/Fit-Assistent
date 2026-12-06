@@ -9,6 +9,16 @@
     <string name="coach_feedback_label">Замечание тренера</string>
     <string name="coach_feedback_empty">Замечаний пока нет</string>
     <string name="coach_feedback_retry">Не удалось отправить замечание. Попробуйте ещё раз.</string>
+    <string name="coach_targets_edit">Изменить нормы клиента</string>
+    <string name="coach_targets_title">Нормы клиента</string>
+    <string name="coach_targets_hint">Клиент увидит эти нормы в своём профиле и в дневнике. «Вернуть расчёт» снимает назначение.</string>
+    <string name="coach_targets_calories">Калории, ккал</string>
+    <string name="coach_targets_proteins">Белки, г</string>
+    <string name="coach_targets_fats">Жиры, г</string>
+    <string name="coach_targets_carbs">Углеводы, г</string>
+    <string name="coach_targets_save">Сохранить</string>
+    <string name="coach_targets_reset">Вернуть расчёт</string>
+    <string name="client_entry_favorites">Мои рецепты и избранное</string>
     <string name="coach_feedback_cancel">Отмена</string>
     <string name="coach_feedback_send">Отправить</string>
     <string name="coach_workspace_brand">FITAPP ТРЕНЕР</string>

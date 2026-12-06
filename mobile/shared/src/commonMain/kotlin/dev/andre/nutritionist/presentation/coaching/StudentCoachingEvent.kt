@@ -15,6 +15,7 @@ sealed interface StudentCoachingEvent {
         data object SendRequestClicked : Ui
         data class PersonPicked(val userId: UserId) : Ui
         data class DiaryConsentChanged(val linkId: CoachLinkId, val canViewDiary: Boolean) : Ui
+        data class ProgressConsentChanged(val linkId: CoachLinkId, val canViewProgress: Boolean) : Ui
         data class AcceptInviteClicked(val linkId: CoachLinkId) : Ui
         data class DeclineInviteClicked(val linkId: CoachLinkId) : Ui
 

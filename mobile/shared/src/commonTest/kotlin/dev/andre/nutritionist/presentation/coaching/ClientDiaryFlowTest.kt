@@ -135,4 +135,43 @@ class ClientDiaryFlowTest {
         val late = ClientDiaryEvent.Internal.WeekLoaded(LocalDate(2026, 11, 30), ClientDiaryState.WeekDiary.Loaded(emptyList()))
         assertEquals(null, update.update(requireNotNull(moved.state), late).state)
     }
+
+    @Test
+    fun `the coach edits the client targets, saves them and can return the calculation`() {
+        val opened = requireNotNull(update.update(loaded(), ClientDiaryEvent.Ui.OpenTargets).state)
+        val editor = requireNotNull(opened.targetsEditor)
+        assertEquals("2000", editor.calories)
+        assertEquals("150", editor.proteins)
+        assertTrue(mapper.map(opened).canEditTargets)
+
+        val edited = requireNotNull(
+            update.update(opened, ClientDiaryEvent.Ui.TargetChanged(TargetField.CALORIES, "1800")).state,
+        )
+        val saving = update.update(edited, ClientDiaryEvent.Ui.SaveTargets)
+        assertEquals(
+            listOf<ClientDiaryCommand>(ClientDiaryCommand.SetTargets(link.studentId, 1800, 150.0, 60.0, 200.0)),
+            saving.commands,
+        )
+        assertTrue(requireNotNull(requireNotNull(saving.state).targetsEditor).isSaving)
+
+        val assigned = ClientTargets(link.studentId, GoalType.LOSE_WEIGHT, 1800, 150.0, 60.0, 200.0, Money.fromRubles(4900.0))
+        val saved = requireNotNull(
+            update.update(requireNotNull(saving.state), ClientDiaryEvent.Internal.TargetsSaved(assigned, false)).state,
+        )
+        assertEquals(null, saved.targetsEditor)
+        assertEquals(1800, saved.client.overview.targets?.calories)
+    }
+
+    @Test
+    fun `targets outside sensible limits are not sent`() {
+        val opened = requireNotNull(update.update(loaded(), ClientDiaryEvent.Ui.OpenTargets).state)
+        val tooLow = requireNotNull(
+            update.update(opened, ClientDiaryEvent.Ui.TargetChanged(TargetField.CALORIES, "300")).state,
+        )
+
+        val rejected = update.update(tooLow, ClientDiaryEvent.Ui.SaveTargets)
+
+        assertTrue(rejected.commands.isEmpty())
+        assertTrue("800" in requireNotNull(requireNotNull(rejected.state).targetsEditor?.error))
+    }
 }
