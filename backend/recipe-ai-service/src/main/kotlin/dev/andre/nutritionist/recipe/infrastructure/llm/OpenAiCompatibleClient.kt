@@ -70,6 +70,7 @@ class OpenAiCompatibleClient(
                 message = "LLM HTTP $status",
                 rateLimited = status == 429 || status == 402,
                 retryAfter = retryAfter,
+                isMisconfigured = status == 401 || status == 403 || status == 404,
             )
         }
 

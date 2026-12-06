@@ -104,6 +104,11 @@ class ResilientMenuGenerator(
                 continue
             } catch (refused: ProviderFailure) {
                 failure = refused
+                if (refused.isMisconfigured) {
+                    // Сломанный поставщик не должен отнимать попытки у рабочих: его откладывают на час.
+                    usage.block(route.name, MISCONFIGURED_BLOCK)
+                    continue
+                }
                 if (refused.rateLimited) {
                     usage.block(route.name, refused.retryAfter ?: DEFAULT_BLOCK)
                 } else if (refused.retryable) {
@@ -158,6 +163,7 @@ class ResilientMenuGenerator(
         const val PRIMARY_BREAKER = "llm"
         const val RETRY_PAUSE_MILLIS = 250L
         val DEFAULT_BLOCK: Duration = Duration.ofMinutes(10)
+        val MISCONFIGURED_BLOCK: Duration = Duration.ofHours(1)
 
         /** После этого срока новый поставщик уже не спрашивается: приложение ждёт ответ 65 секунд. */
         val BUDGET: Duration = Duration.ofSeconds(40)
