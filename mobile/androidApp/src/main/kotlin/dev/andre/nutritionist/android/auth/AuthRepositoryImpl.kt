@@ -138,6 +138,8 @@ class AuthRepositoryImpl(
                     }
                     saveSessionLocked(updated)
                 }.onFailure { if (it is CancellationException) throw it }
+                    // Запоздавший ответ прежней попытки не должен пугать ошибкой человека, который уже вошёл.
+                    .recoverCatching { if (it is StaleAuthorizationResponse && currentAuthState.isAuthorized) Unit else throw it }
             }
         }
 

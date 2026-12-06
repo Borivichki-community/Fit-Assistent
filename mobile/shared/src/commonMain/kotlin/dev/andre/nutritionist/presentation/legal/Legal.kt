@@ -8,6 +8,7 @@ import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.SafetyRepository
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.Clock
 import kotlinx.coroutines.flow.flow
 
 /** Отметки согласия: на экране регистрации и в окне после входа, если согласия ещё нет. */
@@ -83,6 +84,7 @@ class LegalUpdate : DslUpdate<LegalState, LegalEvent, LegalCommand, Nothing>() {
 class LegalCommandsFlowHandler(
     private val safety: SafetyRepository,
     private val settings: AppSettingsRepository,
+    private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : CommandsFlowHandler<LegalCommand, LegalEvent> {
 
     override fun handle(commands: Flow<LegalCommand>): Flow<LegalEvent> = flow {
@@ -90,8 +92,12 @@ class LegalCommandsFlowHandler(
             when (command) {
                 is LegalCommand.Check -> emit(LegalEvent.Internal.Checked(command.userId, !isAccepted(command.userId)))
                 is LegalCommand.Accept -> accept(command.userId)
-                LegalCommand.RememberSignUp -> settings.update { it.copy(signUpLegal = LegalDocuments.VERSION) }
-                LegalCommand.ForgetSignUp -> settings.update { it.copy(signUpLegal = null) }
+                LegalCommand.RememberSignUp ->
+                    settings.update { it.copy(signUpLegal = "${LegalDocuments.VERSION}$SIGN_UP_SEPARATOR${nowMillis()}") }
+                // Согласие, данное при регистрации только что, сохраняется: человек подтверждает почту и входит
+                // в тот же час. Старое согласие чужого человека на этом телефоне не переходит к следующему.
+                LegalCommand.ForgetSignUp ->
+                    if (!isSignUpFresh(settings.settings.value.signUpLegal)) settings.update { it.copy(signUpLegal = null) }
             }
         }
     }
@@ -101,7 +107,7 @@ class LegalCommandsFlowHandler(
         val version = LegalDocuments.VERSION
         return when {
             saved.acceptedLegal[userId.raw] == version -> true
-            saved.pendingLegal[userId.raw] == version || saved.signUpLegal == version -> {
+            saved.pendingLegal[userId.raw] == version || isSignUpFresh(saved.signUpLegal) -> {
                 accept(userId)
                 true
             }
@@ -111,6 +117,12 @@ class LegalCommandsFlowHandler(
             }
             else -> false
         }
+    }
+
+    private fun isSignUpFresh(value: String?): Boolean {
+        val parts = value?.split(SIGN_UP_SEPARATOR) ?: return false
+        val givenAt = parts.getOrNull(1)?.toLongOrNull() ?: return false
+        return parts[0] == LegalDocuments.VERSION && nowMillis() - givenAt in 0..SIGN_UP_LIFETIME_MS
     }
 
     private suspend fun accept(userId: UserId) {
@@ -150,3 +162,6 @@ class LegalUiStateMapper : UiStateMapper<LegalState, LegalUiState> {
         canAccept = state.isComplete,
     )
 }
+
+private const val SIGN_UP_SEPARATOR = "@"
+private const val SIGN_UP_LIFETIME_MS = 12 * 60 * 60 * 1000L

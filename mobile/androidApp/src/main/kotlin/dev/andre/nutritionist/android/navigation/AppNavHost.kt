@@ -223,9 +223,8 @@ fun AppNavHost(
         composable(AppDestination.RoleSelection.route) {
             RoleSelectionRoute(
                 onNavigateToOnboarding = {
-                    navController.navigate(AppDestination.Registration.route) {
-                        popUpTo(AppDestination.RoleSelection.route) { inclusive = true }
-                    }
+                    // Выбор роли остаётся под анкетой: можно вернуться и выбрать другую роль.
+                    navController.navigate(AppDestination.Registration.route)
                 },
                 onNavigateToDashboard = {
                     navController.navigate(AppDestination.Dashboard.route) {
@@ -342,8 +341,14 @@ fun AppNavHost(
                     when (news) {
                         ProfileNews.ProfileSaved -> {
                             isSavingProfile = false
+                            // После регистрации назад возвращаться некуда: чистим и выбор роли, и анкету.
+                            val hasRoleStep = runCatching {
+                                navController.getBackStackEntry(AppDestination.RoleSelection.route)
+                            }.isSuccess
                             navController.navigate(AppDestination.Dashboard.route) {
-                                popUpTo(AppDestination.Registration.route) { inclusive = true }
+                                popUpTo(
+                                    if (hasRoleStep) AppDestination.RoleSelection.route else AppDestination.Registration.route,
+                                ) { inclusive = true }
                             }
                         }
                         is ProfileNews.ShowSnackbar -> {

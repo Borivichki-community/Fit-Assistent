@@ -113,8 +113,8 @@
     <string name="onboarding_activity_very_active">Высокая активность</string>
     <string name="onboarding_btn_less">Меньше</string>
     <string name="onboarding_btn_more">Больше</string>
-    <string name="onboarding_label_budget">Ваш бюджет</string>
-    <string name="onboarding_budget_hint">5000</string>
+    <string name="onboarding_label_budget">Ваш бюджет на неделю</string>
+    <string name="onboarding_budget_hint">Например: 5000 ₽ в неделю</string>
     <string name="onboarding_recommendation_title">Рекомендация</string>
     <string name="onboarding_recommendation_text">Минимальный бюджет для сбалансированного питания: 2000 - 2500 руб/неделя</string>
     <string name="onboarding_title_goal">Какова ваша цель?</string>
