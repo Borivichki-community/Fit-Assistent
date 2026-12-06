@@ -92,3 +92,11 @@ value class IdToken(val raw: String)
 
 @JvmInline
 value class CoachingEventId(val raw: String)
+
+@JvmInline
+value class ExerciseRecordId(val raw: String) {
+    companion object {
+        @OptIn(ExperimentalUuidApi::class)
+        fun generate(): ExerciseRecordId = ExerciseRecordId(Uuid.random().toString())
+    }
+}
