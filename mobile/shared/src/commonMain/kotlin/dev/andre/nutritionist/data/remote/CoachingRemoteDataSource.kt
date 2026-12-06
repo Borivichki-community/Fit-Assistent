@@ -24,6 +24,22 @@ interface CoachingRemoteDataSource {
 
     suspend fun endLink(linkId: CoachLinkId): Result<CoachStudentLink>
 
+    suspend fun updateProgressAccess(
+        linkId: CoachLinkId,
+        canViewProgress: Boolean,
+    ): Result<CoachStudentLink> = Result.failure(UnsupportedOperationException())
+
+    suspend fun setClientTargets(
+        clientId: UserId,
+        calories: Int,
+        proteinsGrams: Double,
+        fatsGrams: Double,
+        carbsGrams: Double,
+    ): Result<ClientTargets> = Result.failure(UnsupportedOperationException())
+
+    suspend fun resetClientTargets(clientId: UserId): Result<ClientTargets> =
+        Result.failure(UnsupportedOperationException())
+
     suspend fun assign(
         linkId: CoachLinkId,
         planId: MealPlanTemplateId,

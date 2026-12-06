@@ -28,6 +28,21 @@ case "${1:-status}" in
         shift
         keycloak "$@"
         ;;
+    keycloak-names)
+        # Имя и фамилия становятся обязательными в форме регистрации (почта по-прежнему подтверждается письмом).
+        current=$(keycloak get users/profile -r FitAssistant)
+        updated=$(python3 -c '
+import json, sys
+profile = json.load(sys.stdin)
+for attribute in profile.get("attributes", []):
+    if attribute.get("name") in ("firstName", "lastName"):
+        attribute["required"] = {"roles": ["user"]}
+        attribute.setdefault("permissions", {"view": ["admin", "user"], "edit": ["admin", "user"]})
+json.dump(profile, sys.stdout)
+' <<<"$current")
+        printf "%s" "$updated" | keycloak update users/profile -r FitAssistant -f -
+        echo "First and last name are now required at registration."
+        ;;
     status)
         k3s kubectl get nodes
         k3s kubectl get pods -A

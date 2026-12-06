@@ -44,6 +44,14 @@ class ProgressUpdate(
 
             is ProgressEvent.Ui.DayClicked -> open(event.day)
 
+            is ProgressEvent.Ui.DaySelected -> state { copy(selectedDay = minOf(event.day, today)) }
+
+            is ProgressEvent.Ui.WeekShifted -> {
+                val current = state.selectedDay ?: state.today
+                val shifted = DateFormatter.addDays(current, event.delta * DAYS_IN_WEEK)
+                state { copy(selectedDay = minOf(shifted, today)) }
+            }
+
             is ProgressEvent.Ui.DayPicked -> {
                 val editor = state.editor ?: return
                 val day = Instant.fromEpochMilliseconds(event.utcDateMillis).toLocalDateTime(TimeZone.UTC).date
@@ -88,7 +96,7 @@ class ProgressUpdate(
 
             is ProgressEvent.Internal.RefreshFailed -> state {
                 val message = if (event.error is DomainError.Forbidden) {
-                    "Клиент закрыл доступ к дневнику: замеры не видны"
+                    "Клиент не открыл замеры и фото прогресса"
                 } else {
                     "Нет связи с сервером: показаны сохранённые замеры"
                 }
@@ -171,6 +179,7 @@ class ProgressUpdate(
 
     private companion object {
         const val HISTORY_DAYS = 365
+        const val DAYS_IN_WEEK = 7
         const val TENTHS = 10.0
         const val MAX_INPUT = 6
     }

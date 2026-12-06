@@ -3,6 +3,9 @@ package dev.andre.nutritionist.presentation.coaching
 import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.core.kotea.DslUpdate
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
+import dev.andre.nutritionist.domain.usecase.EatenFood
+import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.IdempotencyKey
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
@@ -204,6 +207,84 @@ class ClientDiaryUpdate(
                 if (state.note?.isSending != true) state { copy(note = null) }
             }
 
+            ClientDiaryEvent.Ui.OpenTargets -> {
+                val targets = state.client.overview.targets
+                if (state.client.link?.status == CoachLinkStatus.ACTIVE && targets != null) {
+                    state {
+                        copy(
+                            targetsEditor = ClientDiaryState.TargetsEditor(
+                                calories = targets.calories.toString(),
+                                proteins = grams(targets.proteinsGrams),
+                                fats = grams(targets.fatsGrams),
+                                carbs = grams(targets.carbsGrams),
+                            ),
+                        )
+                    }
+                }
+            }
+
+            ClientDiaryEvent.Ui.CloseTargets -> if (state.targetsEditor?.isSaving != true) state { copy(targetsEditor = null) }
+
+            is ClientDiaryEvent.Ui.TargetChanged -> {
+                val editor = state.targetsEditor ?: return
+                if (editor.isSaving) return
+                val text = event.text.filter { it.isDigit() || it == '.' || it == ',' }.take(MAX_TARGET_INPUT)
+                state {
+                    copy(
+                        targetsEditor = when (event.field) {
+                            TargetField.CALORIES -> editor.copy(calories = text.filter(Char::isDigit), error = null)
+                            TargetField.PROTEINS -> editor.copy(proteins = text, error = null)
+                            TargetField.FATS -> editor.copy(fats = text, error = null)
+                            TargetField.CARBS -> editor.copy(carbs = text, error = null)
+                        },
+                    )
+                }
+            }
+
+            ClientDiaryEvent.Ui.SaveTargets -> {
+                val editor = state.targetsEditor ?: return
+                if (editor.isSaving) return
+                val calories = editor.calories.toIntOrNull()
+                val proteins = number(editor.proteins)
+                val fats = number(editor.fats)
+                val carbs = number(editor.carbs)
+                if (calories == null || calories !in MIN_TARGET_CALORIES..MAX_TARGET_CALORIES) {
+                    state { copy(targetsEditor = editor.copy(error = "Калории: от $MIN_TARGET_CALORIES до $MAX_TARGET_CALORIES")) }
+                    return
+                }
+                if (proteins == null || fats == null || carbs == null) {
+                    state { copy(targetsEditor = editor.copy(error = "Белки, жиры и углеводы: числа от 0 до 1000 г")) }
+                    return
+                }
+                state { copy(targetsEditor = editor.copy(isSaving = true, error = null)) }
+                commands(ClientDiaryCommand.SetTargets(state.studentId, calories, proteins, fats, carbs))
+            }
+
+            ClientDiaryEvent.Ui.ResetTargets -> {
+                val editor = state.targetsEditor ?: return
+                if (editor.isSaving) return
+                state { copy(targetsEditor = editor.copy(isSaving = true, error = null)) }
+                commands(ClientDiaryCommand.ResetTargets(state.studentId))
+            }
+
+            is ClientDiaryEvent.Internal.TargetsSaved -> {
+                state {
+                    copy(
+                        targetsEditor = null,
+                        client = client.copy(overview = client.overview.copy(targets = event.targets)),
+                    )
+                }
+                news(
+                    ClientDiaryNews.ShowSnackbar(
+                        if (event.isReset) "Нормы клиента пересчитаются автоматически" else "Нормы клиента сохранены",
+                    ),
+                )
+            }
+
+            is ClientDiaryEvent.Internal.TargetsFailed -> {
+                state { copy(targetsEditor = targetsEditor?.copy(isSaving = false, error = event.message)) }
+            }
+
             is ClientDiaryEvent.Ui.EntryClicked -> {
                 val record = state.dayMeals().firstOrNull { it.record.id == event.id }?.record ?: return
                 val sourceId = record.sourceId?.takeIf { it.isNotBlank() } ?: return
@@ -220,7 +301,7 @@ class ClientDiaryUpdate(
                 if (state.week !is ClientDiaryState.WeekDiary.Loaded) return
                 news(
                     ClientDiaryNews.EditEntry(
-                        ClientEntryTarget(state.studentId, state.selectedDate, event.type, record = null),
+                        ClientEntryTarget(state.studentId, state.selectedDate, event.type, record = null, context = dayContext()),
                     ),
                 )
             }
@@ -229,7 +310,7 @@ class ClientDiaryUpdate(
                 val record = state.dayMeals().firstOrNull { it.record.id == event.id }?.record ?: return
                 news(
                     ClientDiaryNews.EditEntry(
-                        ClientEntryTarget(state.studentId, state.selectedDate, record.mealType, record),
+                        ClientEntryTarget(state.studentId, state.selectedDate, record.mealType, record, dayContext()),
                     ),
                 )
             }
@@ -319,6 +400,24 @@ class ClientDiaryUpdate(
         }
     }
 
+    /** Остаток дня клиента для ИИ: все записи выбранного дня считаются съеденными. */
+    private fun NextBuilder<ClientDiaryState, ClientDiaryCommand, ClientDiaryNews>.dayContext(): ClientDayContext? {
+        val targets = state.client.overview.targets ?: return null
+        if (targets.calories <= 0) return null
+        return ClientDayContext(
+            goal = NutritionFacts(targets.calories.toDouble(), targets.proteinsGrams, targets.fatsGrams, targets.carbsGrams),
+            goalType = targets.goalType,
+            dailyBudget = targets.weeklyBudget.takeIf { it.amountMinor > 0 }?.let { Money(it.amountMinor / DAYS_IN_WEEK) },
+            eaten = state.dayMeals().map { EatenFood(it.record.mealType, it.record.nutrition, it.record.cost) },
+        )
+    }
+
+    private fun grams(value: Double): String =
+        if (value % 1.0 == 0.0) value.toInt().toString() else (kotlin.math.round(value * 10) / 10).toString()
+
+    private fun number(text: String): Double? =
+        text.replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..MAX_TARGET_GRAMS }
+
     private fun NextBuilder<ClientDiaryState, ClientDiaryCommand, ClientDiaryNews>.select(date: LocalDate) {
         val sameWeek = DateFormatter.mondayOf(date) == DateFormatter.mondayOf(state.selectedDate)
         state { copy(selectedDate = date, week = if (sameWeek) week else ClientDiaryState.WeekDiary.Loading) }
@@ -343,6 +442,10 @@ class ClientDiaryUpdate(
         const val DAYS_IN_WEEK = 7
         const val MAX_NOTE = 500
         const val MAX_FEEDBACK = 1000
+        const val MAX_TARGET_INPUT = 6
+        const val MIN_TARGET_CALORIES = 800
+        const val MAX_TARGET_CALORIES = 6000
+        const val MAX_TARGET_GRAMS = 1000.0
     }
 }
 

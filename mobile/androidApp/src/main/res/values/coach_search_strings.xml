@@ -9,6 +9,17 @@
     <string name="coach_feedback_label">Coach feedback</string>
     <string name="coach_feedback_empty">No feedback yet</string>
     <string name="coach_feedback_retry">Could not send feedback. Try again.</string>
+    <string name="coach_targets_edit">Change client targets</string>
+    <string name="coach_targets_title">Client targets</string>
+    <string name="coach_targets_hint">The client sees these targets in their profile and diary. Reset returns the automatic calculation.</string>
+    <string name="coach_targets_calories">Calories, kcal</string>
+    <string name="coach_targets_proteins">Protein, g</string>
+    <string name="coach_targets_fats">Fat, g</string>
+    <string name="coach_targets_carbs">Carbs, g</string>
+    <string name="coach_targets_save">Save</string>
+    <string name="coach_targets_reset">Reset to automatic</string>
+    <string name="client_entry_favorites">My recipes and favorites</string>
+    <string name="client_entry_generate">✦ Suggest a dish with AI for the remaining target</string>
     <string name="coach_feedback_cancel">Cancel</string>
     <string name="coach_feedback_send">Send</string>
     <string name="coach_workspace_brand">FITAPP COACH</string>

@@ -26,14 +26,14 @@ class MealPlanPromptBuilder(
     private fun periodTask(period: TargetPeriod): String =
         when (period) {
             TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> FULL_DAY
-            TargetPeriod.BREAKFAST -> "одно блюдо на завтрак (type: breakfast)"
-            TargetPeriod.LUNCH -> "одно блюдо на обед (type: lunch)"
-            TargetPeriod.DINNER -> "одно блюдо на ужин (type: dinner)"
+            TargetPeriod.BREAKFAST -> "завтрак из нескольких частей, например каша или омлет, бутерброды и фрукт (type: breakfast)"
+            TargetPeriod.LUNCH -> "обед из нескольких частей: первое или второе блюдо и овощной салат (type: lunch)"
+            TargetPeriod.DINNER -> "ужин из нескольких частей: белок, гарнир или овощи и что-то лёгкое (type: dinner)"
             TargetPeriod.SNACK -> "один перекус (type: snack)"
         }
 
     private fun mealsTask(targets: List<MealTarget>): String =
-        "блюда только для этих приёмов пищи, по одному на каждый: " +
+        "только эти приёмы пищи; на каждый дай 2-3 отдельных блюда (отдельные записи meals с одним и тем же type): " +
             targets.joinToString("; ") { "${typeName(it.meal)} около ${it.calories.roundToInt()} ккал" }
 
     private fun alias(index: Int): String = "p${index + 1}"
@@ -50,7 +50,10 @@ class MealPlanPromptBuilder(
     private val aliasInAnswer = Regex("\"p(\\d{1,3})\"")
 
     private companion object {
-        const val FULL_DAY = "рацион на полный день (завтрак, обед, ужин и перекус): не меньше одного блюда на каждый type"
+        const val FULL_DAY =
+            "рацион на полный день (завтрак, обед, ужин и перекус): на завтрак, обед и ужин по 2-3 отдельных блюда " +
+                "(отдельные записи meals с одним type), например обед - первое, второе и салат, " +
+                "завтрак - каша или омлет, бутерброды и фрукт"
     }
 
     fun buildMealPlanPrompt(
@@ -109,6 +112,7 @@ class MealPlanPromptBuilder(
             $goalExample
             Для каждого блюда укажи type (breakfast/lunch/dinner/snack), title на русском, время приготовления в минутах cooking_time_minutes и список используемых продуктов (id и целые граммы от 1 до 2000).
             Дай подробные пошаговые инструкции приготовления cooking_instructions на русском языке.
+            Каждый приём пищи собирай как настоящий набор, а не как гору одного продукта: 4-7 ингредиентов из разных групп (крупа или хлеб, белок, овощи или фрукты, молочное или полезные жиры), в title перечисли части через «и» или запятую. Вес одного продукта ограничь разумной порцией: крупа или макароны не больше 250 г готовой, мясо или рыба не больше 250 г, хлеб не больше 120 г, фрукт не больше 250 г; недостающие калории добирай разнообразием, а не граммами одного продукта. В течение дня и по дням чередуй овощи, фрукты и источники белка, чтобы хватало витаминов и минералов.
             Используй ТОЛЬКО продукты из предоставленного каталога, рассчитывая вес пропорционально данным на 100г. Крупы, мясо, рыба и яйца в каталоге уже приготовлены: указывай вес готового продукта.
             Верни JSON: {"cooking_instructions":"...","meals":[{"type":"...","title":"...","cooking_time_minutes":15,"products":[{"id":"...","grams":100}]}]}
             Каталог продуктов: ${json.writeValueAsString(candidates)}

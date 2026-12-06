@@ -31,6 +31,10 @@ service ProfileService {
   // or to an active coach whom the client allowed to read the diary.
   rpc GetClientTargets(GetClientTargetsRequest) returns (GetClientTargetsResponse);
 
+  // SetClientTargets lets an active coach whom the client allowed to read the diary set the client's daily
+  // calories and macros, or return them to the automatic calculation. The client's own profile shows them too.
+  rpc SetClientTargets(SetClientTargetsRequest) returns (GetClientTargetsResponse);
+
   // ReportClientError stores a crash or a problem reported by the user. Repeating a report_id is harmless.
   rpc ReportClientError(ReportClientErrorRequest) returns (ReportClientErrorResponse);
 
@@ -220,6 +224,16 @@ message SetFollowRequest {
 // GetClientTargetsRequest names the client.
 message GetClientTargetsRequest {
   string client_id = 1;
+}
+
+// SetClientTargetsRequest names the client and the coach's targets; reset returns the automatic calculation.
+message SetClientTargetsRequest {
+  string client_id = 1;
+  int32 target_calories = 2;
+  double target_proteins_grams = 3;
+  double target_fats_grams = 4;
+  double target_carbs_grams = 5;
+  bool reset = 6;
 }
 
 // GetClientTargetsResponse carries only what plan-versus-fact needs; no body measurements.

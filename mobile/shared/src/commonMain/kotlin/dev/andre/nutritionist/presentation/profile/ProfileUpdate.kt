@@ -174,6 +174,7 @@ class ProfileUpdate : DslUpdate<ProfileState, ProfileEvent, ProfileCommand, Prof
                     }
                 }
             }
+            is ProfileEvent.Internal.FollowersLoaded -> state { copy(followersCount = event.count) }
             is ProfileEvent.Internal.ProfileLoaded -> {
                 val wasSaving = state.isSaving
                 val currentSuccess = state.content as? ProfileState.Content.Success

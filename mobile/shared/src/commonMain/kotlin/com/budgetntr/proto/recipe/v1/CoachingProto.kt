@@ -16,6 +16,21 @@ data class UpdateCoachLinkRequest(
     val canViewDiary: Boolean = false,
 )
 
+data class UpdateCoachLinkProgressRequest(
+    val linkId: String = "",
+    val canViewProgress: Boolean = false,
+)
+
+/** Нормы, которые тренер назначает клиенту; [reset] возвращает автоматический расчёт. */
+data class SetClientTargetsRequest(
+    val clientId: String = "",
+    val targetCalories: Int = 0,
+    val targetProteinsGrams: Double = 0.0,
+    val targetFatsGrams: Double = 0.0,
+    val targetCarbsGrams: Double = 0.0,
+    val reset: Boolean = false,
+)
+
 data class EndCoachLinkRequest(val linkId: String = "")
 
 /** Ответ RequestCoach, UpdateCoachLink и EndCoachLink: в каждом связь лежит в первом поле. */

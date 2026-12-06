@@ -275,6 +275,24 @@ class DiaryTombstoneSyncTest {
         assertTrue(errorResult.exceptionOrNull() is DomainError.Forbidden)
     }
 
+    @Test
+    fun `record the server neither accepts nor finds is reissued under a new id and key and synced`() = runTest(scheduler) {
+        val record = createRecord(id = "rec-orphan")
+        remoteDataSource.orphanIds.add("rec-orphan")
+        repository.addEntry(record)
+
+        val result = repository.syncPendingRecords()
+
+        assertEquals(1, result.getOrNull())
+        assertNull(dao.getById(OWNER, "rec-orphan"))
+        val sent = remoteDataSource.sentRecords.single()
+        assertTrue(sent.id.raw != "rec-orphan")
+        assertTrue(sent.idempotencyKey != record.idempotencyKey)
+        assertEquals(record.nameSnapshot, sent.nameSnapshot)
+        assertEquals(SyncStatus.SYNCED.name, dao.getById(OWNER, sent.id.raw)?.syncStatus)
+        assertTrue(dao.getPendingRecords(OWNER).isEmpty())
+    }
+
     private fun createRecord(
         id: String,
         key: IdempotencyKey = IdempotencyKey.generate(),

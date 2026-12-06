@@ -146,7 +146,7 @@ class ProgressPhotoService(
         database
             .sql(
                 "SELECT COUNT(*) FROM coach_student_links WHERE coach_id = :coach AND student_id = :student " +
-                    "AND status = 'ACTIVE' AND can_view_diary",
+                    "AND status = 'ACTIVE' AND can_view_progress",
             ).param("coach", coachId)
             .param("student", studentId)
             .query(Long::class.java)

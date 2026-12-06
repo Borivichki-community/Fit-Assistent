@@ -239,9 +239,8 @@ class DiaryRepositoryImpl(
                     // Запись уходит только под своим аккаунтом.
                     if (currentOwner() != owner) return@runCatching syncedCount
                     // Send to remote with the EXACT SAME idempotencyKey
-                    val result = remoteDataSource.pushPendingRecord(entity.toDomain())
+                    val result = remoteDataSource.pushPendingEntity(dao, owner, entity)
                     if (result.isSuccess) {
-                        dao.markSynced(owner, entity.id)
                         syncedCount++
                     } else {
                         val error = result.exceptionOrNull()

@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.presentation.coaching
 
 import dev.andre.nutritionist.core.kotea.UiStateMapper
+import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.PhotoKind
@@ -62,12 +63,24 @@ data class AssignSheetUi(
     val calendar: PlanCalendarUiModel? = null,
 )
 
+data class TargetsEditorUi(
+    val calories: String,
+    val proteins: String,
+    val fats: String,
+    val carbs: String,
+    val canEdit: Boolean,
+    val error: String?,
+)
+
 data class ClientDiaryUiState(
     val title: String = "",
     val avatar: PhotoRef? = null,
     val content: Content = Content.Loading,
     val assignSheet: AssignSheetUi? = null,
     val note: FeedbackEditorUiModel? = null,
+    val targetsEditor: TargetsEditorUi? = null,
+    /** Тренер может менять нормы: связь действует и нормы клиента известны. */
+    val canEditTargets: Boolean = false,
 ) {
     sealed interface Content {
         data object Loading : Content
@@ -110,6 +123,10 @@ class ClientDiaryUiStateMapper(
                 ClientDiaryState.Content.Loaded -> success(state)
             },
             assignSheet = state.assignSheet?.let { sheet(state, it) },
+            canEditTargets = state.client.link?.status == CoachLinkStatus.ACTIVE && overview.targets != null,
+            targetsEditor = state.targetsEditor?.let {
+                TargetsEditorUi(it.calories, it.proteins, it.fats, it.carbs, canEdit = !it.isSaving, error = it.error)
+            },
             note = state.note?.let {
                 FeedbackEditorUiModel(
                     text = it.text,

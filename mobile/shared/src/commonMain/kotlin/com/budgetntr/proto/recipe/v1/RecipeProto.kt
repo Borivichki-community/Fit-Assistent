@@ -300,6 +300,7 @@ data class CoachStudentLinkDtoProto(
     val feedback: String = "",
     /** 2 — заявка клиента, иначе приглашение тренера. */
     val initiator: Int = 0,
+    val canViewProgress: Boolean = false,
 )
 
 data class PublishCoachFeedbackRequest(

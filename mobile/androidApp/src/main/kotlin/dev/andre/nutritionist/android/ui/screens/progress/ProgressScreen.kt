@@ -64,16 +64,10 @@ fun ProgressScreen(
             state.notice?.let { notice ->
                 item { ProgressNotice(notice, state.isRefreshing) { onEvent(ProgressEvent.Ui.Refresh) } }
             }
-            if (state.canEdit) {
-                item {
-                    Button(
-                        onClick = { onEvent(ProgressEvent.Ui.AddClicked) },
-                        modifier = Modifier.fillMaxWidth().height(48.dp).testTag("progress_add"),
-                    ) {
-                        Text(stringResource(R.string.progress_add))
-                    }
-                }
-            }
+            // Календарь сверху: выбор дня, правка замеров, ниже фото и короткая статистика.
+            item { ProgressWeek(state, onEvent) }
+            state.selectedDay?.let { day -> item { ProgressSelectedDay(day, onEvent) } }
+            item { photos() }
             when (val content = state.content) {
                 ProgressUiState.Content.Loading -> item { LoadingContent(Modifier.fillMaxWidth().height(160.dp)) }
 
@@ -83,18 +77,8 @@ fun ProgressScreen(
 
                 is ProgressUiState.Content.Success -> {
                     item { ProgressDynamics(content) { onEvent(ProgressEvent.Ui.MetricSelected(it)) } }
-                    item {
-                        Text(
-                            stringResource(R.string.progress_history),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        )
-                    }
-                    items(content.days, key = { it.day.toString() }) { day ->
-                        ProgressDayCard(day, onClick = { onEvent(ProgressEvent.Ui.DayClicked(day.day)) })
-                    }
                 }
             }
-            item { photos() }
             item {
                 OutlinedButton(onClick = onSwitchRole, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.coaching_switch_role))

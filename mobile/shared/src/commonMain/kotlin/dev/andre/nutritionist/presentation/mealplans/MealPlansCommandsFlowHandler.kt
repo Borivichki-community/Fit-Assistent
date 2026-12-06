@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.mealplans
 
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.usecase.MealPlanTitles
 import dev.andre.nutritionist.domain.model.copyForClient
 import dev.andre.nutritionist.domain.model.isCoachingPlanOf
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
@@ -224,39 +226,48 @@ class MealPlansCommandsFlowHandler(
                 }
 
                 is MealPlansCommand.CreatePlan -> {
-                    val planId = MealPlanTemplateId(Uuid.random().toString())
-                    // Новый план пустой: блюда пользователь добавляет сам.
-                    val plan = MealPlanTemplate(
-                        id = planId,
-                        authorId = command.authorId,
-                        authorType = if (command.isCoach) RecipeAuthorType.COACH else RecipeAuthorType.USER,
-                        title = command.title,
-                        description = command.description.ifBlank { null },
-                        durationDays = command.durationDays,
-                        visibility = command.visibility,
-                        accessMode = command.accessMode,
-                        price = Money.fromMinor(command.priceMinor),
-                        days = emptyList(),
-                        clientId = command.clientId,
-                    )
-                    val result = withContext(dispatchers.io) {
-                        mealPlanRepository.saveMealPlan(plan)
+                    val known = withContext(dispatchers.io) { mealPlanRepository.getCachedMealPlans().getOrDefault(emptyList()) }
+                    if (MealPlanTitles.isTaken(command.title, command.authorId, known)) {
+                        emit(
+                            MealPlansEvent.Internal.ActionFailed(
+                                DomainError.ValidationError("title", MealPlanTitles.TAKEN_MESSAGE),
+                            ),
+                        )
+                    } else {
+                        val planId = MealPlanTemplateId(Uuid.random().toString())
+                        // Новый план пустой: блюда пользователь добавляет сам.
+                        val plan = MealPlanTemplate(
+                            id = planId,
+                            authorId = command.authorId,
+                            authorType = if (command.isCoach) RecipeAuthorType.COACH else RecipeAuthorType.USER,
+                            title = command.title,
+                            description = command.description.ifBlank { null },
+                            durationDays = command.durationDays,
+                            visibility = command.visibility,
+                            accessMode = command.accessMode,
+                            price = Money.fromMinor(command.priceMinor),
+                            days = emptyList(),
+                            clientId = command.clientId,
+                        )
+                        val result = withContext(dispatchers.io) {
+                            mealPlanRepository.saveMealPlan(plan)
+                        }
+                        result.fold(
+                            onSuccess = { saved ->
+                                emit(
+                                    MealPlansEvent.Internal.PlanSaved(
+                                        plan = saved,
+                                        message = "Меню сохранено (${saved.title})",
+                                        extras = extrasLoader.load(saved, regionId),
+                                    ),
+                                )
+                            },
+                            onFailure = { error ->
+                                if (error is CancellationException) throw error
+                                emit(MealPlansEvent.Internal.ActionFailed(error))
+                            },
+                        )
                     }
-                    result.fold(
-                        onSuccess = { saved ->
-                            emit(
-                                MealPlansEvent.Internal.PlanSaved(
-                                    plan = saved,
-                                    message = "Меню сохранено (${saved.title})",
-                                    extras = extrasLoader.load(saved, regionId),
-                                ),
-                            )
-                        },
-                        onFailure = { error ->
-                            if (error is CancellationException) throw error
-                            emit(MealPlansEvent.Internal.ActionFailed(error))
-                        },
-                    )
                 }
 
                 is MealPlansCommand.UpdatePlan -> {

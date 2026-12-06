@@ -95,6 +95,7 @@ import com.budgetntr.proto.recipe.v1.SetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.SetRecipeMarkRequest
 import com.budgetntr.proto.recipe.v1.SetRecipeMarkResponse
 import com.budgetntr.proto.recipe.v1.SetUserBlockedRequest
+import com.budgetntr.proto.recipe.v1.UpdateCoachLinkProgressRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkResponse
 import com.budgetntr.proto.recipe.v1.UpdateMealPlanRequest
@@ -1119,6 +1120,13 @@ class RecipeGrpcService(
     override suspend fun updateCoachLink(request: UpdateCoachLinkRequest): UpdateCoachLinkResponse =
         coachingCall { auth ->
             val link = requireLinks().updateDiaryPermission(uuid(request.linkId, "link_id"), request.canViewDiary, auth)
+            UpdateCoachLinkResponse.newBuilder().setLink(link.toProto()).build()
+        }
+
+    override suspend fun updateCoachLinkProgress(request: UpdateCoachLinkProgressRequest): UpdateCoachLinkResponse =
+        coachingCall { auth ->
+            val link =
+                requireLinks().updateProgressPermission(uuid(request.linkId, "link_id"), request.canViewProgress, auth)
             UpdateCoachLinkResponse.newBuilder().setLink(link.toProto()).build()
         }
 

@@ -1,8 +1,9 @@
 package dev.andre.nutritionist.android.ui.screens.settings
 
-import dev.andre.nutritionist.domain.model.LegalDocuments
 import androidx.compose.material3.Text
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,22 +28,19 @@ import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.FitScreenHeader
 import dev.andre.nutritionist.android.ui.components.FitSection
 import dev.andre.nutritionist.android.ui.components.FitSwitchRow
+import dev.andre.nutritionist.android.ui.components.LegalDocumentsDialog
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.android.ui.screens.SettingsActionRow
 import dev.andre.nutritionist.presentation.settings.SettingsDialog
 import dev.andre.nutritionist.presentation.settings.SettingsEvent
 import dev.andre.nutritionist.presentation.settings.SettingsUiState
-import dev.andre.nutritionist.presentation.settings.VisibilityUiModel
 
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
     onEvent: (SettingsEvent.Ui) -> Unit,
     onBackClick: () -> Unit,
-    onManageSessionsClick: () -> Unit,
-    onLogoutClick: () -> Unit,
-    onEditSurvey: () -> Unit = {},
     modifier: Modifier = Modifier,
     onOpenBlocked: () -> Unit = {},
     onWriteUs: () -> Unit = {},
@@ -62,9 +60,6 @@ fun SettingsScreen(
                     content = content,
                     isBusy = state.isBusy,
                     onEvent = onEvent,
-                    onManageSessionsClick = onManageSessionsClick,
-                    onLogoutClick = onLogoutClick,
-                    onEditSurvey = onEditSurvey,
                     onOpenBlocked = onOpenBlocked,
                     onWriteUs = onWriteUs,
                     modifier = Modifier.weight(1f),
@@ -80,9 +75,6 @@ private fun SettingsSections(
     content: SettingsUiState.Content.Ready,
     isBusy: Boolean,
     onEvent: (SettingsEvent.Ui) -> Unit,
-    onManageSessionsClick: () -> Unit,
-    onLogoutClick: () -> Unit,
-    onEditSurvey: () -> Unit = {},
     onOpenBlocked: () -> Unit = {},
     onWriteUs: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -94,71 +86,6 @@ private fun SettingsSections(
             .padding(horizontal = Spacing.medium),
         verticalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
-        FitSection(title = stringResource(R.string.settings_section_account)) {
-            SettingsActionRow(
-                icon = FitIcons.Profile,
-                title = content.displayName,
-                subtitle = content.email,
-                onClick = {},
-                enabled = false,
-                showChevron = false,
-            )
-            SettingsActionRow(
-                icon = FitIcons.Search,
-                title = stringResource(R.string.settings_username),
-                subtitle = content.username.ifEmpty { stringResource(R.string.settings_username_hint) },
-                onClick = {},
-                enabled = false,
-                showChevron = false,
-            )
-            when (val visibility = content.visibility) {
-                VisibilityUiModel.Loading -> SettingsActionRow(
-                    icon = FitIcons.Info,
-                    title = stringResource(R.string.settings_profile_open),
-                    subtitle = stringResource(R.string.settings_visibility_loading),
-                    onClick = {},
-                    enabled = false,
-                    showChevron = false,
-                )
-                VisibilityUiModel.Unavailable -> SettingsActionRow(
-                    icon = FitIcons.Info,
-                    title = stringResource(R.string.settings_profile_open),
-                    subtitle = stringResource(R.string.settings_visibility_unavailable),
-                    onClick = { onEvent(SettingsEvent.Ui.RetryVisibility) },
-                )
-                is VisibilityUiModel.Loaded -> FitSwitchRow(
-                    title = stringResource(R.string.settings_profile_open),
-                    subtitle = stringResource(
-                        if (visibility.isOpen) R.string.settings_profile_open_on else R.string.settings_profile_open_off,
-                        visibility.followersLabel,
-                    ),
-                    checked = visibility.isOpen,
-                    enabled = !isBusy,
-                    onCheckedChange = { onEvent(SettingsEvent.Ui.ProfileOpenChanged(it)) },
-                )
-            }
-            SettingsActionRow(
-                icon = FitIcons.Key,
-                title = stringResource(R.string.settings_sessions),
-                subtitle = stringResource(R.string.settings_sessions_desc),
-                onClick = onManageSessionsClick,
-            )
-            SettingsActionRow(
-                icon = FitIcons.Document,
-                title = stringResource(R.string.settings_survey),
-                subtitle = stringResource(R.string.settings_survey_desc),
-                onClick = onEditSurvey,
-            )
-            SettingsActionRow(
-                icon = FitIcons.Logout,
-                title = stringResource(R.string.profile_logout_button),
-                onClick = onLogoutClick,
-                iconTint = MaterialTheme.colorScheme.error,
-                textColor = MaterialTheme.colorScheme.error,
-                showChevron = false,
-            )
-        }
-
         FitSection(title = stringResource(R.string.settings_section_calculation)) {
             SettingsActionRow(
                 icon = FitIcons.Wallet,
@@ -231,26 +158,15 @@ private fun SettingsSections(
             )
         }
         FitSection(title = stringResource(R.string.settings_section_legal)) {
-            val uriHandler = LocalUriHandler.current
-            val open: (String) -> Unit = { url -> runCatching { uriHandler.openUri(url) } }
+            var isLegalOpen by remember { mutableStateOf(false) }
+            // Единственное место с документами в приложении; при регистрации они открываются из блока согласия.
             SettingsActionRow(
                 icon = FitIcons.Document,
-                title = stringResource(R.string.settings_privacy),
-                subtitle = stringResource(R.string.settings_privacy_desc),
-                onClick = { open(LegalDocuments.PRIVACY_URL) },
+                title = stringResource(R.string.settings_section_legal),
+                subtitle = stringResource(R.string.settings_legal_desc),
+                onClick = { isLegalOpen = true },
             )
-            SettingsActionRow(
-                icon = FitIcons.Document,
-                title = stringResource(R.string.legal_open_terms),
-                subtitle = stringResource(R.string.settings_terms_desc),
-                onClick = { open(LegalDocuments.TERMS_URL) },
-            )
-            SettingsActionRow(
-                icon = FitIcons.Document,
-                title = stringResource(R.string.legal_open_consent),
-                subtitle = stringResource(R.string.settings_consent_desc),
-                onClick = { open(LegalDocuments.CONSENT_URL) },
-            )
+            if (isLegalOpen) LegalDocumentsDialog(onDismiss = { isLegalOpen = false })
             SettingsActionRow(
                 icon = FitIcons.Profile,
                 title = stringResource(R.string.blocked_title),

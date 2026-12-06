@@ -80,6 +80,10 @@ class StudentCoachingUpdate : DslUpdate<StudentCoachingState, StudentCoachingEve
                 }
             }
 
+            // Замеры и фото открываются отдельно от дневника и сразу, пока связь действует.
+            is StudentCoachingEvent.Ui.ProgressConsentChanged ->
+                change(event.linkId, StudentCoachingCommand.UpdateProgressAccess(event.linkId, event.canViewProgress))
+
             is StudentCoachingEvent.Ui.AcceptInviteClicked -> change(
                 event.linkId,
                 StudentCoachingCommand.RespondInvite(

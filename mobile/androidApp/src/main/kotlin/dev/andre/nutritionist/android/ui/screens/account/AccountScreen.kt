@@ -20,24 +20,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
+import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.FitScreenHeader
+import dev.andre.nutritionist.android.ui.components.FitSection
+import dev.andre.nutritionist.android.ui.components.FitSwitchRow
+import dev.andre.nutritionist.android.ui.screens.SettingsActionRow
+import dev.andre.nutritionist.presentation.settings.VisibilityUiModel
+import dev.andre.nutritionist.android.auth.AuthConfig
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.presentation.account.AccountEvent
 import dev.andre.nutritionist.presentation.account.AccountNews
 import dev.andre.nutritionist.presentation.account.AccountUiState
 import dev.andre.nutritionist.presentation.account.AccountViewModel
 import kotlinx.coroutines.launch
+import dev.andre.nutritionist.android.ui.openLink
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @Composable
-fun AccountRoute(onBackClick: () -> Unit, viewModel: AccountViewModel = koinViewModel()) {
+fun AccountRoute(
+    onBackClick: () -> Unit,
+    onEditSurvey: () -> Unit = {},
+    authConfig: AuthConfig = koinInject(),
+    viewModel: AccountViewModel = koinViewModel(),
+) {
+    val context = LocalContext.current
+    val noBrowserMessage = stringResource(R.string.link_open_failed)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) { viewModel.dispatch(AccountEvent.Ui.Opened) }
     LaunchedEffect(viewModel) {
@@ -50,7 +68,17 @@ fun AccountRoute(onBackClick: () -> Unit, viewModel: AccountViewModel = koinView
         }
     }
     BackHandler { viewModel.dispatch(AccountEvent.Ui.BackRequested) }
-    AccountScreen(state, viewModel::dispatch, snackbar)
+    AccountScreen(
+        state = state,
+        onEvent = viewModel::dispatch,
+        onEditSurvey = onEditSurvey,
+        onManageSessionsClick = {
+            if (!context.openLink(authConfig.securityConsoleUri())) {
+                scope.launch { snackbar.showSnackbar(noBrowserMessage) }
+            }
+        },
+        snackbar = snackbar,
+    )
 }
 
 /** Имя и фамилия редактируются и сохраняются при уходе; имя пользователя и почту поменять нельзя. */
@@ -58,6 +86,8 @@ fun AccountRoute(onBackClick: () -> Unit, viewModel: AccountViewModel = koinView
 fun AccountScreen(
     state: AccountUiState,
     onEvent: (AccountEvent.Ui) -> Unit,
+    onEditSurvey: () -> Unit = {},
+    onManageSessionsClick: () -> Unit = {},
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -116,6 +146,55 @@ fun AccountScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    FitSection(title = stringResource(R.string.account_section_body)) {
+                        SettingsActionRow(
+                            icon = FitIcons.Document,
+                            title = stringResource(R.string.settings_survey),
+                            subtitle = stringResource(R.string.account_survey_desc),
+                            onClick = onEditSurvey,
+                        )
+                    }
+                    FitSection(title = stringResource(R.string.account_section_visibility)) {
+                        when (val visibility = state.visibility) {
+                            VisibilityUiModel.Loading -> SettingsActionRow(
+                                icon = FitIcons.Info,
+                                title = stringResource(R.string.settings_profile_open),
+                                subtitle = stringResource(R.string.settings_visibility_loading),
+                                onClick = {},
+                                enabled = false,
+                                showChevron = false,
+                            )
+                            VisibilityUiModel.Unavailable -> SettingsActionRow(
+                                icon = FitIcons.Info,
+                                title = stringResource(R.string.settings_profile_open),
+                                subtitle = stringResource(R.string.settings_visibility_unavailable),
+                                onClick = { onEvent(AccountEvent.Ui.RetryVisibility) },
+                            )
+                            is VisibilityUiModel.Loaded -> FitSwitchRow(
+                                title = stringResource(R.string.settings_profile_open),
+                                subtitle = stringResource(
+                                    if (visibility.isOpen) {
+                                        R.string.settings_profile_open_on
+                                    } else {
+                                        R.string.settings_profile_open_off
+                                    },
+                                    visibility.followersLabel,
+                                ),
+                                checked = visibility.isOpen,
+                                enabled = !state.isVisibilityBusy,
+                                onCheckedChange = { onEvent(AccountEvent.Ui.ProfileOpenChanged(it)) },
+                                modifier = Modifier.testTag("account_profile_open"),
+                            )
+                        }
+                    }
+                    FitSection(title = stringResource(R.string.account_section_security)) {
+                        SettingsActionRow(
+                            icon = FitIcons.Key,
+                            title = stringResource(R.string.settings_sessions),
+                            subtitle = stringResource(R.string.settings_sessions_desc),
+                            onClick = onManageSessionsClick,
+                        )
+                    }
                 }
             }
         }

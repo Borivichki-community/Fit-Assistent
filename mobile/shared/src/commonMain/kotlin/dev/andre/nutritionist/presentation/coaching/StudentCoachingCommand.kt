@@ -13,5 +13,6 @@ sealed interface StudentCoachingCommand {
         val canViewDiary: Boolean? = null,
     ) : StudentCoachingCommand
     data class UpdateDiaryAccess(val linkId: CoachLinkId, val canViewDiary: Boolean) : StudentCoachingCommand
+    data class UpdateProgressAccess(val linkId: CoachLinkId, val canViewProgress: Boolean) : StudentCoachingCommand
     data class EndLink(val linkId: CoachLinkId) : StudentCoachingCommand
 }

@@ -213,6 +213,24 @@ fun MealSectionCard(
             }
         }
 
+        // Итог слота (ккал, БЖУ, цена) идёт первым: сначала общая картина, потом блюда и продукты.
+        meal.summaryLabel?.let { summary ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
+            ) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .testTag("slot_summary_${meal.type.name}"),
+                )
+            }
+        }
         if (meal.isExpanded && meal.entries.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 meal.entries.forEachIndexed { index, entry ->
@@ -231,23 +249,6 @@ fun MealSectionCard(
                         onDragCancel = onItemDragCancel,
                     )
                 }
-            }
-        }
-        meal.summaryLabel?.let { summary ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
-            ) {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                        .testTag("slot_summary_${meal.type.name}"),
-                )
             }
         }
         if (showEmptyBreakfastCard && meal.isExpanded && meal.type == MealType.BREAKFAST && meal.entries.isEmpty()) {

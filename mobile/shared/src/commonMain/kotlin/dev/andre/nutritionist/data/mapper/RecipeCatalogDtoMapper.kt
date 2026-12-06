@@ -286,6 +286,7 @@ object RecipeCatalogDtoMapper {
         updatedAt = updatedAt?.toInstantOrNull(),
         feedback = feedback.takeIf { it.isNotBlank() },
         initiator = if (initiator == 2) CoachLinkInitiator.STUDENT else CoachLinkInitiator.COACH,
+        canViewProgress = canViewProgress,
     )
 
     fun AccessGrantDtoProto.toDomain(): AccessGrant = AccessGrant(

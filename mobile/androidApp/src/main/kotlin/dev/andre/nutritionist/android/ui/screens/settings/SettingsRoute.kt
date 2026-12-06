@@ -125,13 +125,6 @@ fun SettingsRoute(
         onWriteUs = { reportProblem("feedback: $feedbackSubject") },
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,
-        onManageSessionsClick = {
-            if (!context.openLink(authConfig.accountConsoleUri())) {
-                scope.launch { snackbarHostState.showSnackbar(noBrowserMessage) }
-            }
-        },
-        onLogoutClick = onLogoutClick,
-        onEditSurvey = onEditSurvey,
         snackbarHostState = snackbarHostState,
     )
 }

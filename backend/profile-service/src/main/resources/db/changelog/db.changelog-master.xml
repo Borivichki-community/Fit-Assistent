@@ -8,5 +8,6 @@
     <include file="v1/001-schema.xml" relativeToChangelogFile="true"/>
     <include file="v1/002-coach-work.xml" relativeToChangelogFile="true"/>
     <include file="v1/003-legal-acceptance.xml" relativeToChangelogFile="true"/>
+    <include file="v1/004-coach-client-targets.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

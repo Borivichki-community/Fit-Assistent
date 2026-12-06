@@ -40,8 +40,8 @@ class ProgressIntegrationTest : AbstractPostgresIntegrationTest() {
         assertThrows(SecurityException::class.java) { photos.add(coach, photo, image) }
         database
             .sql(
-                "INSERT INTO coach_student_links (id, coach_id, student_id, status, can_view_diary, created_at, updated_at) " +
-                    "VALUES (:id, :coach, :student, 'ACTIVE', TRUE, now(), now())",
+                "INSERT INTO coach_student_links (id, coach_id, student_id, status, can_view_diary, can_view_progress, " +
+                    "created_at, updated_at) VALUES (:id, :coach, :student, 'ACTIVE', TRUE, TRUE, now(), now())",
             ).param("id", UUID.randomUUID())
             .param("coach", coach)
             .param("student", client)
@@ -76,6 +76,30 @@ class ProgressIntegrationTest : AbstractPostgresIntegrationTest() {
 
         progress.save(user, DayMeasurements(day))
         assertEquals(emptyList<DayMeasurements>(), progress.list(user, user, day, day))
+    }
+
+    @Test
+    fun `a coach reads measurements only after the client opens progress, the diary alone is not enough`() {
+        val client = "measure-${UUID.randomUUID().toString().take(8)}"
+        val coach = "coach-${UUID.randomUUID().toString().take(8)}"
+        val day = LocalDate.of(2026, 11, 30)
+        progress.save(client, DayMeasurements(day, weightKg = BigDecimal("74.50")))
+        database
+            .sql(
+                "INSERT INTO coach_student_links (id, coach_id, student_id, status, can_view_diary, can_view_progress, " +
+                    "created_at, updated_at) VALUES (:id, :coach, :student, 'ACTIVE', TRUE, FALSE, now(), now())",
+            ).param("id", UUID.randomUUID())
+            .param("coach", coach)
+            .param("student", client)
+            .update()
+
+        assertThrows(SecurityException::class.java) { progress.list(coach, client, day, day) }
+
+        database
+            .sql("UPDATE coach_student_links SET can_view_progress = TRUE WHERE coach_id = :coach")
+            .param("coach", coach)
+            .update()
+        assertEquals(1, progress.list(coach, client, day, day).size)
     }
 
     private companion object {

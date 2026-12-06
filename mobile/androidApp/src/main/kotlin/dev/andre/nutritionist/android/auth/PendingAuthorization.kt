@@ -32,12 +32,15 @@ class PendingAuthorization(
         }
         val request = AuthorizationRequest.jsonDeserialize(data.getString("request"))
         val state = uri.getQueryParameters("state").singleOrNull()
-        require(
-            uri.scheme == request.redirectUri.scheme &&
-                uri.encodedAuthority == request.redirectUri.encodedAuthority &&
-                uri.encodedPath.orEmpty() == request.redirectUri.encodedPath.orEmpty() &&
-                !state.isNullOrBlank() && state == request.state,
-        ) { "Ответ не соответствует попытке входа." }
+        if (!(
+                uri.scheme == request.redirectUri.scheme &&
+                    uri.encodedAuthority == request.redirectUri.encodedAuthority &&
+                    uri.encodedPath.orEmpty() == request.redirectUri.encodedPath.orEmpty() &&
+                    !state.isNullOrBlank() && state == request.state
+                )
+        ) {
+            throw StaleAuthorizationResponse()
+        }
         storage.savePendingAuthorization(null)
         if (uri.getQueryParameter("error") != null) throw AuthorizationException.fromOAuthRedirect(uri)
         require(!uri.getQueryParameters("code").singleOrNull().isNullOrBlank()) { "Сервер не вернул код входа." }
@@ -48,3 +51,6 @@ class PendingAuthorization(
         const val REQUEST_LIFETIME_MS = 10 * 60 * 1000L
     }
 }
+
+/** Ответ от более ранней попытки входа (вторая попытка заменила первую или вход уже выполнен). */
+class StaleAuthorizationResponse : IllegalArgumentException("Ответ не соответствует попытке входа.")

@@ -278,7 +278,14 @@ val dataModule: Module = module {
         )
     }
     single<dev.andre.nutritionist.domain.repository.ProgressPhotoRepository> {
-        dev.andre.nutritionist.data.repository.ProgressPhotoRepositoryImpl(client = get(), dispatchers = get())
+        dev.andre.nutritionist.data.repository.ProgressPhotoRepositoryImpl(
+            client = get(),
+            dispatchers = get(),
+            queue = getOrNull(),
+            cache = getOrNull(),
+            userIdProvider = getOrNull(),
+            syncScheduler = getOrNull(),
+        )
     }
     single<MealPlanRepository> {
         MealPlanRepositoryImpl(
@@ -476,7 +483,7 @@ val presentationModule: Module = module {
     factory { AuthorBadgeViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
 
     factory { ProfileUpdate() }
-    factory { ProfileCommandsFlowHandler(profileRepository = get(), dispatchers = get()) }
+    factory { ProfileCommandsFlowHandler(profileRepository = get(), dispatchers = get(), social = get()) }
     factory { ProfileUiStateMapper() }
     factory { ProfileViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
 
@@ -685,6 +692,7 @@ val presentationModule: Module = module {
             diary = get(),
             products = get(),
             recipes = get(),
+            generateMenu = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.coaching.ClientEntryUiStateMapper() }

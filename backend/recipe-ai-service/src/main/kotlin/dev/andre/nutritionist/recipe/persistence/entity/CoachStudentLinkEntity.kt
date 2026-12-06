@@ -27,6 +27,9 @@ class CoachStudentLinkEntity(
     var status: String = "PENDING",
     @Column(name = "can_view_diary", nullable = false)
     var canViewDiary: Boolean = true,
+    /** Замеры и фото прогресса: открываются отдельно от дневника, по умолчанию закрыты. */
+    @Column(name = "can_view_progress", nullable = false)
+    var canViewProgress: Boolean = false,
     /** Кто отправил приглашение или заявку: COACH или STUDENT. Отвечает другая сторона. */
     @Column(name = "initiator", nullable = false, length = 10)
     var initiator: String = "COACH",

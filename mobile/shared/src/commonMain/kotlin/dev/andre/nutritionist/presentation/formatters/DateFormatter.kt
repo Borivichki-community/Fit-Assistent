@@ -55,6 +55,15 @@ object DateFormatter {
         return "$hour:$minute"
     }
 
+    /**
+     * Полдень того календарного дня, на который указывает [dateEpochMs]. Прибавлять 12 часов к «началу дня» нельзя:
+     * выбранный день хранится с временем суток, и вечерний момент уходил на следующий день.
+     */
+    fun noonOfDay(dateEpochMs: Long, timeZone: TimeZone): Instant {
+        val date = Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
+        return LocalDateTime(date.year, date.month, date.day, 12, 0).toInstant(timeZone)
+    }
+
     fun dayRangeEpochMs(
         epochMs: Long,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
