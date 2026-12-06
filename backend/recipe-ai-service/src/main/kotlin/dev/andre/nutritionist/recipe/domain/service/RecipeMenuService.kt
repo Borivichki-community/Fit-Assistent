@@ -208,6 +208,7 @@ class RecipeMenuService(
                 request.excludedProducts.sorted(),
                 request.excludedTitles.sorted(),
                 request.goal?.name,
+                request.mealTargets.map { listOf(it.meal.name, it.calories) },
                 products.map { listOf(it.id.raw, it.name, it.caloriesPer100g, it.pricePer100gMinor) },
             )
         return "recipe:mealplan:${digest(json.writeValueAsString(canonical))}"

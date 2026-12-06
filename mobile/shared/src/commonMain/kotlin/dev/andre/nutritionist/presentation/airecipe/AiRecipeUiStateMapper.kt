@@ -14,6 +14,10 @@ data class AiRecipeUiState(val slot: String, val content: Content) {
         data class Configuring(
             val prompt: AiRecipePrompt,
             val budgetLabel: String,
+            /** Сумма в поле бюджета; null, когда поле показывает только подпись. */
+            val budgetInputRub: Int? = null,
+            /** Почему по остатку подбирать нечего. */
+            val allowanceNote: String? = null,
             val budgets: Map<Int, String>,
             val nutrition: List<Pair<String, String>>,
             val canFitRemaining: Boolean = true,
@@ -78,6 +82,7 @@ class AiRecipeUiStateMapper(
                 val nutrition = prompt.nutritionTarget
                 fun budgetLabel(amount: Int) = MoneyFormatter.format(Money.fromRubles(amount.toDouble()))
                 val budgets = linkedMapOf(
+                    AiRecipePrompt.AUTO_BUDGET to "Мой",
                     200 to "до " + budgetLabel(200),
                     350 to budgetLabel(350),
                     500 to budgetLabel(500),
@@ -85,14 +90,20 @@ class AiRecipeUiStateMapper(
                 )
                 AiRecipeUiState.Content.Configuring(
                     prompt = prompt,
-                    canFitRemaining = state.planTarget == null,
+                    canFitRemaining = true,
+                    budgetInputRub = when (prompt.targetBudgetRub) {
+                        AiRecipePrompt.AUTO_BUDGET -> state.autoBudgetRub
+                        AiRecipePrompt.NO_BUDGET_LIMIT -> null
+                        else -> prompt.targetBudgetRub
+                    },
+                    allowanceNote = state.allowanceNote,
                     savedMenuLabel = state.savedMenu?.let(::savedMenuLabel),
                     dates = dateOptions(state),
                     preset = matchingPeriod(state),
-                    budgetLabel = if (prompt.targetBudgetRub == AiRecipePrompt.NO_BUDGET_LIMIT) {
-                        budgets.getValue(AiRecipePrompt.NO_BUDGET_LIMIT)
-                    } else {
-                        budgetLabel(prompt.targetBudgetRub)
+                    budgetLabel = when (prompt.targetBudgetRub) {
+                        AiRecipePrompt.NO_BUDGET_LIMIT -> budgets.getValue(AiRecipePrompt.NO_BUDGET_LIMIT)
+                        AiRecipePrompt.AUTO_BUDGET -> state.autoBudgetRub?.let(::budgetLabel) ?: "Мой бюджет"
+                        else -> budgetLabel(prompt.targetBudgetRub)
                     },
                     budgets = budgets,
                     nutrition = listOf(

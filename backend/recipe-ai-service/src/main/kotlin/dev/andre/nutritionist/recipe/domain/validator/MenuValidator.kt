@@ -157,19 +157,20 @@ class MenuValidator(
                 )
             }
 
+        val fitted = PortionFitter(request, products).fit(meals)
         val totalNutrition =
             TargetNutrition(
-                calories = meals.sumOf { it.nutrition.calories },
-                proteinsGrams = meals.sumOf { it.nutrition.proteinsGrams },
-                fatsGrams = meals.sumOf { it.nutrition.fatsGrams },
-                carbsGrams = meals.sumOf { it.nutrition.carbsGrams },
+                calories = fitted.sumOf { it.nutrition.calories },
+                proteinsGrams = fitted.sumOf { it.nutrition.proteinsGrams },
+                fatsGrams = fitted.sumOf { it.nutrition.fatsGrams },
+                carbsGrams = fitted.sumOf { it.nutrition.carbsGrams },
             )
-        val totalCost = meals.sumOf { it.estimatedCostMinor }
+        val totalCost = fitted.sumOf { it.estimatedCostMinor }
 
         return GeneratedMealPlan(
             planId = UUID.randomUUID().toString(),
             period = request.period,
-            meals = meals,
+            meals = fitted,
             totalNutrition = totalNutrition,
             estimatedCostMinor = totalCost,
             currency = request.currency,

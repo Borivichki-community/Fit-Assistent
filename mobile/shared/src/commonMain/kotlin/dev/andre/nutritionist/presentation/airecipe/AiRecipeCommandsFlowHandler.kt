@@ -17,13 +17,16 @@ import dev.andre.nutritionist.domain.usecase.LogRecipeToDiaryUseCase
 import dev.andre.nutritionist.domain.usecase.MenuGenerationProgress
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import dev.andre.nutritionist.domain.model.MenuDraft
 import dev.andre.nutritionist.domain.repository.MenuDraftStore
 import dev.andre.nutritionist.domain.repository.RecipeRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -31,6 +34,13 @@ import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.model.NutritionFacts
+import dev.andre.nutritionist.domain.error.DomainError
+import dev.andre.nutritionist.domain.model.Profile
+import dev.andre.nutritionist.domain.repository.DiaryRepository
+import dev.andre.nutritionist.domain.usecase.EatenFood
+import dev.andre.nutritionist.domain.usecase.GenerationAllowance
+import dev.andre.nutritionist.domain.usecase.GenerationAllowanceCalculator
+import dev.andre.nutritionist.presentation.formatters.DateFormatter
 import dev.andre.nutritionist.domain.repository.MealPlanRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
@@ -52,6 +62,7 @@ class AiRecipeCommandsFlowHandler(
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val drafts: MenuDraftStore? = null,
     private val savedRecipes: RecipeRepository? = null,
+    private val diary: DiaryRepository? = null,
 ) : CommandsFlowHandler<AiRecipeCommand, AiRecipeEvent> {
     /** Сначала рецепт сохраняется: на несуществующий блюдо плана ссылаться не может. */
     /** Блюда добавляются по одному: при сбое возвращаются только недобавленные. */
@@ -98,10 +109,24 @@ class AiRecipeCommandsFlowHandler(
         ).getOrThrow()
     }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    override fun handle(commands: Flow<AiRecipeCommand>): Flow<AiRecipeEvent> =
-        commands.transformLatest { command ->
+    /** Новая команда отменяет прежнюю; предпросмотр остатка идёт отдельно и генерацию не прерывает. */
+    override fun handle(commands: Flow<AiRecipeCommand>): Flow<AiRecipeEvent> = channelFlow {
+        var current: Job? = null // mutable by design: the command being executed
+        var preview: Job? = null // mutable by design: the allowance being counted
+        commands.collect { command ->
+            if (command is AiRecipeCommand.LoadAllowance) {
+                preview?.cancel()
+                preview = launch { send(previewAllowance(command)) }
+            } else {
+                current?.cancelAndJoin()
+                current = launch { execute(command).collect { send(it) } }
+            }
+        }
+    }
+
+    private fun execute(command: AiRecipeCommand): Flow<AiRecipeEvent> = flow {
             when (command) {
+                is AiRecipeCommand.LoadAllowance -> Unit
                 AiRecipeCommand.Cancel -> Unit
                 AiRecipeCommand.LoadDraft -> userIdProvider?.getUserId()
                     ?.let { drafts?.load(it) }
@@ -110,10 +135,10 @@ class AiRecipeCommandsFlowHandler(
                 is AiRecipeCommand.SaveDraft -> withContext(NonCancellable) { storeDraft(command.draft) }
                 is AiRecipeCommand.Generate -> flow<AiRecipeEvent> {
                     val prompt = command.prompt
-                    val params = generationParams(prompt)
                     val period = prompt.planPeriod
                     val days = if (period == null) 1 else prompt.planDates.size.takeIf { it > 0 } ?: period.days
                     val rejected = command.excludedTitles.map(::normalizedTitle).toSet()
+                    val nothingFor = mutableListOf<String>() // mutable by design: why some days stay empty
                     val generated = (1..days).fold(emptyList<GeneratedDay>()) { previousDays, day ->
                         emit(AiRecipeEvent.Internal.ProgressUpdated(
                             if (period == null) "Подбираем ингредиенты…" else "Генерируем день $day из $days…",
@@ -122,8 +147,16 @@ class AiRecipeCommandsFlowHandler(
                         val shownTitles = (command.excludedTitles + previousDays.flatMap { it.meals }.map { it.title })
                             .distinct()
                             .takeLast(AiRecipePrompt.MAX_EXCLUDED_TITLES)
-                        previousDays + generateDay(prompt, params, day, days, shownTitles, rejected)
+                        previousDays + when (val request = generationRequest(prompt, command.days.getOrNull(day - 1))) {
+                            is GenerationRequest.Ready ->
+                                generateDay(prompt, request.params, day, days, shownTitles, rejected)
+                            is GenerationRequest.Nothing -> {
+                                nothingFor += request.reason
+                                GeneratedDay(emptyList(), isTemplate = false)
+                            }
+                        }
                     }
+                    if (nothingFor.size == days) throw DomainError.ValidationError("allowance", nothingFor.first())
                     if (period == null) {
                         val single = generated.single()
                         emit(AiRecipeEvent.Internal.RecipeGenerated(single.meals.single(), single.isTemplate))
@@ -138,7 +171,7 @@ class AiRecipeCommandsFlowHandler(
                     val days = command.prompt.planDates.size.coerceAtLeast(command.day + 1)
                     val generated = generateDay(
                         prompt = command.prompt,
-                        params = generationParams(command.prompt),
+                        params = generationRequest(command.prompt, command.target).orThrow(),
                         day = command.day + 1,
                         days = days,
                         shownTitles = command.excludedTitles,
@@ -159,9 +192,16 @@ class AiRecipeCommandsFlowHandler(
                         query = listOf(command.note.trim(), command.prompt.query).filter(String::isNotBlank).joinToString(". "),
                         dietaryPreference = command.preference.ifBlank { command.prompt.dietaryPreference },
                     )
+                    val request = generationRequest(
+                        prompt = single,
+                        day = command.target,
+                        planned = command.planned,
+                        // Калории слота не выходят за то, что в нём ещё не набрано.
+                        capCalories = command.calories.takeIf { command.prompt.fitRemaining },
+                    )
                     val generated = generateDay(
                         prompt = single,
-                        params = generationParams(single),
+                        params = request.orThrow(),
                         day = 1,
                         days = 1,
                         shownTitles = command.excludedTitles,
@@ -198,7 +238,7 @@ class AiRecipeCommandsFlowHandler(
                         throw cancelled
                     } catch (failure: Exception) {
                         emit(AiRecipeEvent.Internal.SaveFailed(failure))
-                        return@transformLatest
+                        return@flow
                     }
                     emit(AiRecipeEvent.Internal.RecipeAddedToDiary(record))
                 }
@@ -220,29 +260,137 @@ class AiRecipeCommandsFlowHandler(
         return (own + saved).distinctBy { it.id }.sortedBy { it.title.lowercase() }
     }
 
-    private suspend fun generationParams(prompt: AiRecipePrompt): GenerateBudgetMenuParams {
-        val nutrition = prompt.nutritionTarget
-        val budget = if (prompt.targetBudgetRub == AiRecipePrompt.NO_BUDGET_LIMIT) {
-            AiRecipePrompt.MAX_SUPPORTED_BUDGET_RUB
-        } else {
-            prompt.targetBudgetRub
+    /** Что уже известно о дне: норма и бюджет из профиля и еда, которая в нём лежит. */
+    private data class DayContext(
+        val profile: Profile?,
+        val goal: NutritionFacts?,
+        val dailyBudget: Money?,
+        val eaten: List<EatenFood>,
+    )
+
+    private sealed interface GenerationRequest {
+        data class Ready(val params: GenerateBudgetMenuParams) : GenerationRequest
+
+        /** Подбирать нечего: норма или бюджет уже набраны. */
+        data class Nothing(val reason: String) : GenerationRequest
+
+        fun orThrow(): GenerateBudgetMenuParams = when (this) {
+            is Ready -> params
+            is Nothing -> throw DomainError.ValidationError("allowance", reason)
         }
-        val profile = userIdProvider?.getUserId()
-            ?.let { profileRepository?.observeProfile(it)?.firstOrNull() }
-        return GenerateBudgetMenuParams(
-            period = if (prompt.planPeriod != null) TargetPeriod.DAY else when (prompt.mealType) {
-                MealType.BREAKFAST -> TargetPeriod.BREAKFAST
-                MealType.LUNCH -> TargetPeriod.LUNCH
-                MealType.DINNER -> TargetPeriod.DINNER
-                MealType.SNACK -> TargetPeriod.SNACK
+    }
+
+    private suspend fun dayContext(day: AiGenerationDay?): DayContext {
+        val userId = userIdProvider?.getUserId()
+        val own = userId?.let { profileRepository?.observeProfile(it)?.firstOrNull() }
+        val plan = day?.planId?.let { id -> mealPlans?.getCachedMealPlans()?.getOrNull()?.firstOrNull { it.id == id } }
+        // Меню для клиента тренера не меряется нормой и бюджетом самого тренера.
+        val isForClient = plan?.clientId != null && plan.clientId != userId
+        val profile = own.takeUnless { isForClient }
+        val goal = profile?.nutritionGoal?.takeIf { it.targetCalories > 0 }?.let {
+            NutritionFacts(it.targetCalories.toDouble(), it.targetProteinsGrams, it.targetFatsGrams, it.targetCarbsGrams)
+        }
+        val dailyBudget = profile?.weeklyBudget?.takeIf { it > 0 }?.let { Money.fromRubles(it / DAYS_IN_WEEK) }
+        val eaten = when {
+            day == null -> emptyList()
+            day.planId != null -> plan?.days?.firstOrNull { it.dayNumber == day.dayNumber }?.items.orEmpty()
+                .map { EatenFood(it.mealSlot, it.nutrition, it.estimatedCost) }
+            else -> {
+                val noon = day.date.atTime(NOON_HOUR, 0).toInstant(timeZone).toEpochMilliseconds()
+                val (start, end) = DateFormatter.dayRangeEpochMs(noon, timeZone)
+                diary?.observeDailyRecords(start, end)?.firstOrNull().orEmpty()
+                    .map { EatenFood(it.mealType, it.nutrition, it.cost) }
+            }
+        }
+        return DayContext(own, goal, dailyBudget, eaten)
+    }
+
+    private fun allowance(prompt: AiRecipePrompt, context: DayContext, eaten: List<EatenFood>): GenerationAllowance {
+        val goal = context.goal ?: NutritionFacts.ZERO
+        return if (prompt.planPeriod != null) {
+            GenerationAllowanceCalculator.forDay(goal, context.dailyBudget, eaten)
+        } else {
+            GenerationAllowanceCalculator.forMeal(goal, context.dailyBudget, eaten, prompt.mealType)
+        }
+    }
+
+    private suspend fun generationRequest(
+        prompt: AiRecipePrompt,
+        day: AiGenerationDay?,
+        planned: List<Recipe> = emptyList(),
+        capCalories: Int? = null,
+    ): GenerationRequest {
+        val context = dayContext(day)
+        val eaten = context.eaten + planned.map(::asEaten)
+        val allowance = allowance(prompt, context, eaten)
+        val isDay = prompt.planPeriod != null
+        val isManual = prompt.manualNutrition.values.any { it.isNotBlank() }
+        val isFitted = context.goal != null && prompt.fitRemaining && !isManual
+        if (isFitted) {
+            if (isDay && allowance.meals.isEmpty()) return GenerationRequest.Nothing("Норма этого дня уже набрана")
+            if (!isDay && allowance.nutrition.calories < MIN_MEAL_CALORIES) {
+                return GenerationRequest.Nothing("Норма этого приёма пищи уже набрана. Задайте калории вручную")
+            }
+        }
+        val capped = capCalories?.takeIf { context.goal != null && allowance.nutrition.calories >= MIN_MEAL_CALORIES }
+        val nutrition = when {
+            capped != null -> allowance.nutrition.copy(calories = minOf(capped.toDouble(), allowance.nutrition.calories))
+            isFitted -> allowance.nutrition
+            else -> prompt.copy(fitted = null).nutritionTarget
+        }
+        val budget = when (prompt.targetBudgetRub) {
+            AiRecipePrompt.NO_BUDGET_LIMIT -> Money.fromRubles(AiRecipePrompt.MAX_SUPPORTED_BUDGET_RUB.toDouble())
+            AiRecipePrompt.AUTO_BUDGET -> allowance.budget
+                ?: Money.fromRubles(AiRecipePrompt.DEFAULT_BUDGET_RUB.toDouble())
+            else -> Money.fromRubles(prompt.targetBudgetRub.toDouble())
+        }
+        if (budget.amountMinor < MIN_BUDGET_MINOR) {
+            return GenerationRequest.Nothing("Бюджет на это уже потрачен. Выберите сумму вручную или «Без лимита»")
+        }
+        return GenerationRequest.Ready(
+            GenerateBudgetMenuParams(
+                period = if (isDay) TargetPeriod.DAY else when (prompt.mealType) {
+                    MealType.BREAKFAST -> TargetPeriod.BREAKFAST
+                    MealType.LUNCH -> TargetPeriod.LUNCH
+                    MealType.DINNER -> TargetPeriod.DINNER
+                    MealType.SNACK -> TargetPeriod.SNACK
+                },
+                targetCalories = nutrition.calories,
+                targetProteinsGrams = nutrition.proteins,
+                targetFatsGrams = nutrition.fats,
+                targetCarbsGrams = nutrition.carbs,
+                maxBudget = budget,
+                regionId = context.profile?.regionId,
+                goal = context.profile?.goalType,
+                mealTargets = if (isDay && isFitted) allowance.meals else emptyList(),
+            ),
+        )
+    }
+
+    private suspend fun previewAllowance(command: AiRecipeCommand.LoadAllowance): AiRecipeEvent {
+        val context = dayContext(command.day)
+        val allowance = allowance(command.prompt, context, context.eaten)
+        val isDay = command.prompt.planPeriod != null
+        val isFull = context.goal != null &&
+            if (isDay) allowance.meals.isEmpty() else allowance.nutrition.calories < MIN_MEAL_CALORIES
+        return AiRecipeEvent.Internal.AllowanceLoaded(
+            fitted = allowance.nutrition.takeIf { context.goal != null && !isFull },
+            budgetRub = allowance.budget?.let { (it.amountMinor / 100).toInt() },
+            note = when {
+                !isFull -> null
+                isDay -> "Норма этого дня уже набрана"
+                else -> "Норма этого приёма пищи уже набрана"
             },
-            targetCalories = nutrition.calories,
-            targetProteinsGrams = nutrition.proteins,
-            targetFatsGrams = nutrition.fats,
-            targetCarbsGrams = nutrition.carbs,
-            maxBudget = Money.fromRubles(budget.toDouble()),
-            regionId = profile?.regionId,
-            goal = profile?.goalType,
+        )
+    }
+
+    /** Блюдо составленного меню занимает остаток одной своей порцией. */
+    private fun asEaten(recipe: Recipe): EatenFood {
+        val servings = recipe.servingsCount.coerceAtLeast(1)
+        return EatenFood(
+            recipe.mealType,
+            recipe.nutrition * (portionGrams(recipe) / 100.0),
+            Money.fromMinor(recipe.estimatedCost.amountMinor / servings),
         )
     }
 
@@ -279,7 +427,9 @@ class AiRecipeCommandsFlowHandler(
                 it.copy(instructions = it.instructions ?: plan.cookingInstructions)
             })
         } else {
-            plan.meals
+            // Блюда приёмов пищи, которые уже набраны, в меню не попадают.
+            val asked = params.mealTargets.map { it.mealType }.toSet()
+            plan.meals.filter { asked.isEmpty() || it.mealType in asked }
         }
         return GeneratedDay(meals, isTemplate = plan.source == MenuSource.FALLBACK)
     }
@@ -337,5 +487,8 @@ class AiRecipeCommandsFlowHandler(
     private companion object {
         const val GENERATION_ATTEMPTS = 3
         const val NOON_HOUR = 12
+        const val DAYS_IN_WEEK = 7.0
+        const val MIN_MEAL_CALORIES = 50.0
+        const val MIN_BUDGET_MINOR = 100L
     }
 }

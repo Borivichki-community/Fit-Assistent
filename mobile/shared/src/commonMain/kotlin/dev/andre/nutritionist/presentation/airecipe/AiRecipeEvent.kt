@@ -46,6 +46,11 @@ sealed interface AiRecipeEvent {
 
     sealed interface Internal : AiRecipeEvent {
         data class ProgressUpdated(val phaseText: String, val progress: Float) : Internal
+        data class AllowanceLoaded(
+            val fitted: dev.andre.nutritionist.domain.model.NutritionFacts?,
+            val budgetRub: Int?,
+            val note: String? = null,
+        ) : Internal
         data class PlanGenerated(val days: List<List<Recipe>>, val templateDays: List<Int> = emptyList()) : Internal
         data class RecipeGenerated(val recipe: Recipe, val isTemplate: Boolean = false) : Internal
         data class RecipeAddedToDiary(val record: MealRecord) : Internal

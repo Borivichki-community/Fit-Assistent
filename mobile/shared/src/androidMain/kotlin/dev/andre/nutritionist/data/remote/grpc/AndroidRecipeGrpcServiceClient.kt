@@ -13,6 +13,7 @@ import com.budgetntr.proto.recipe.v1.DeleteRecipeResponse
 import com.budgetntr.proto.recipe.v1.ForkRecipeRequest
 import com.budgetntr.proto.recipe.v1.ForkRecipeResponse
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanRequest
+import com.budgetntr.proto.recipe.v1.MealCaloriesProto
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.GenerateWeekMenuRequest
 import com.budgetntr.proto.recipe.v1.GenerateWeekMenuResponse
@@ -266,6 +267,14 @@ internal object GenerateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<
         if (value.userNote.isNotEmpty()) cos.writeString(8, value.userNote)
         for (title in value.excludedTitles) cos.writeString(9, title)
         if (value.goal.isNotEmpty()) cos.writeString(10, value.goal)
+        for (meal in value.mealTargets) {
+            val mealBytes = ByteArrayOutputStream()
+            val mealOut = CodedOutputStream.newInstance(mealBytes)
+            mealOut.writeInt32(1, meal.type.value)
+            if (meal.calories != 0.0) mealOut.writeDouble(2, meal.calories)
+            mealOut.flush()
+            cos.writeByteArray(11, mealBytes.toByteArray())
+        }
 
         cos.flush()
         return ByteArrayInputStream(baos.toByteArray())
@@ -283,6 +292,7 @@ internal object GenerateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<
         var userNote = ""
         val excludedTitles = mutableListOf<String>()
         var goal = ""
+        val mealTargets = mutableListOf<MealCaloriesProto>()
 
         while (true) {
             val tag = cis.readTag()
@@ -317,6 +327,7 @@ internal object GenerateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<
                 (8 shl 3) or 2 -> userNote = cis.readString()
                 (9 shl 3) or 2 -> excludedTitles.add(cis.readString())
                 (10 shl 3) or 2 -> goal = cis.readString()
+                (11 shl 3) or 2 -> mealTargets.add(parseMealCalories(cis.readByteArray()))
                 else -> cis.skipField(tag)
             }
         }
@@ -331,7 +342,24 @@ internal object GenerateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<
             userNote = userNote,
             excludedTitles = excludedTitles,
             goal = goal,
+            mealTargets = mealTargets,
         )
+    }
+
+    private fun parseMealCalories(bytes: ByteArray): MealCaloriesProto {
+        val input = CodedInputStream.newInstance(bytes)
+        var type = MealTypeProto.MEAL_TYPE_UNSPECIFIED
+        var calories = 0.0
+        while (true) {
+            val tag = input.readTag()
+            if (tag == 0) break
+            when (tag) {
+                (1 shl 3) or 0 -> type = MealTypeProto.fromValue(input.readInt32())
+                (2 shl 3) or 1 -> calories = input.readDouble()
+                else -> input.skipField(tag)
+            }
+        }
+        return MealCaloriesProto(type, calories)
     }
 }
 

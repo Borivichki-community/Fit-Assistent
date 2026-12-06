@@ -5,11 +5,13 @@ import com.budgetntr.proto.recipe.v1.GenerateMealPlanResponse
 import dev.andre.nutritionist.recipe.domain.model.GeneratedMeal
 import dev.andre.nutritionist.recipe.domain.model.GeneratedMealPlan
 import dev.andre.nutritionist.recipe.domain.model.MealPlanRequest
+import dev.andre.nutritionist.recipe.domain.model.MealTarget
 import dev.andre.nutritionist.recipe.domain.model.MenuIngredient
 import dev.andre.nutritionist.recipe.domain.model.TargetNutrition
 import dev.andre.nutritionist.recipe.domain.model.TargetPeriod
 import dev.andre.nutritionist.recipe.domain.model.WeightGoal
 import com.budgetntr.proto.recipe.v1.GeneratedMeal as ProtoGeneratedMeal
+import com.budgetntr.proto.recipe.v1.MealType as ProtoMealType
 import com.budgetntr.proto.recipe.v1.MenuIngredient as ProtoMenuIngredient
 import com.budgetntr.proto.recipe.v1.TargetNutrition as ProtoTargetNutrition
 import com.budgetntr.proto.recipe.v1.TargetPeriod as ProtoTargetPeriod
@@ -27,6 +29,18 @@ fun GenerateMealPlanRequest.toDomain(): MealPlanRequest =
         excludedTitles = excludedTitlesList.filter { it.isNotBlank() },
         // Незнакомое значение не мешает генерации: образец просто не добавляется.
         goal = WeightGoal.entries.firstOrNull { it.name == goal },
+        mealTargets =
+            mealTargetsList.mapNotNull { target ->
+                val meal =
+                    when (target.type) {
+                        ProtoMealType.MEAL_TYPE_BREAKFAST -> TargetPeriod.BREAKFAST
+                        ProtoMealType.MEAL_TYPE_LUNCH -> TargetPeriod.LUNCH
+                        ProtoMealType.MEAL_TYPE_DINNER -> TargetPeriod.DINNER
+                        ProtoMealType.MEAL_TYPE_SNACK -> TargetPeriod.SNACK
+                        else -> null
+                    }
+                meal?.takeIf { target.calories >= 1.0 }?.let { MealTarget(it, target.calories) }
+            },
     )
 
 fun ProtoTargetPeriod.toDomain(): TargetPeriod =

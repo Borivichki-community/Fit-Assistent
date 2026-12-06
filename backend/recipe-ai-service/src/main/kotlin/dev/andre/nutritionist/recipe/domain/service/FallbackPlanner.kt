@@ -36,8 +36,8 @@ class FallbackPlanner(
     fun plan(): GeneratedMealPlan {
         val shown = request.excludedTitles.map(::titleKey).toMutableList()
         val choices =
-            slots(request.period).map { (mealType, share) ->
-                choose(mealType, share, shown).also { shown.add(titleKey(it.meal.title)) }
+            slots().map { slot ->
+                choose(slot, shown).also { shown.add(titleKey(it.meal.title)) }
             }
         val meals = choices.map { it.meal }
         return GeneratedMealPlan(
@@ -58,13 +58,20 @@ class FallbackPlanner(
         )
     }
 
+    /** Приём пищи, для которого нужно блюдо, с его калориями и частью бюджета. */
+    private class Slot(
+        val mealType: MealType,
+        val calories: Double,
+        val budget: Long,
+    )
+
     private fun choose(
-        mealType: MealType,
-        share: Double,
+        slot: Slot,
         shown: List<String>,
     ): Choice {
-        val calories = request.targetNutrition.calories * share
-        val budget = (request.maxBudgetMinor * share).toLong()
+        val mealType = slot.mealType
+        val calories = slot.calories
+        val budget = slot.budget
         val suitable =
             dishes
                 .filter { titleKey(it.title) !in shown && isAllowed(texts(it)) }
@@ -81,14 +88,14 @@ class FallbackPlanner(
                 ).firstOrNull()
         if (wished != null) return wished.second
 
-        named(shown)?.let { return product(it, mealType, calories) }
+        named(shown)?.let { return product(it, slot) }
 
         suitable
             .filter { (dish, _) -> fits(dish, mealType) }
             .minByOrNull { (_, choice) -> abs(choice.meal.nutrition.calories - calories) }
             ?.let { return it.second }
 
-        return product(proteinProduct(shown) ?: BASE_PRODUCT, mealType, calories)
+        return product(proteinProduct(slot, shown) ?: BASE_PRODUCT, slot)
     }
 
     /** Первый названный в пожелании продукт, которого ещё не показывали. */
@@ -99,25 +106,45 @@ class FallbackPlanner(
             .minByOrNull { it.first }
             ?.second
 
-    /** Сначала белковые продукты, названия которых ещё не видели; когда все показаны, список идёт по кругу. */
-    private fun proteinProduct(shown: List<String>): CatalogProduct? {
+    /**
+     * Сначала белковые продукты, на калории приёма пищи которых хватает бюджета, и ещё не показанные;
+     * когда все показаны, список идёт по кругу.
+     */
+    private fun proteinProduct(
+        slot: Slot,
+        shown: List<String>,
+    ): CatalogProduct? {
         val ordered =
             products
                 .filter { it.caloriesPer100g > 0 && isAllowed(listOf(it.name)) }
-                .sortedByDescending { it.proteinsPer100g >= MIN_PROTEINS }
+                .sortedWith(
+                    compareByDescending<CatalogProduct> { cost(it, gramsFor(it, slot.calories)) <= slot.budget }
+                        .thenByDescending { it.proteinsPer100g >= MIN_PROTEINS },
+                )
         if (ordered.isEmpty()) return null
         return ordered.firstOrNull { titleKey(productTitle(it)) !in shown } ?: ordered[shown.size % ordered.size]
     }
 
+    private fun gramsFor(
+        item: CatalogProduct,
+        calories: Double,
+    ): Int = ((calories / item.caloriesPer100g) * 100).toInt().coerceIn(1, 1000)
+
+    private fun cost(
+        item: CatalogProduct,
+        grams: Int,
+    ): Long = (item.pricePer100gMinor * grams + 50) / 100
+
     private fun product(
         item: CatalogProduct,
-        mealType: MealType,
-        calories: Double,
+        slot: Slot,
     ): Choice {
-        val grams = ((calories / item.caloriesPer100g) * 100).toInt().coerceIn(50, 1000)
+        // Порция не выходит за бюджет приёма пищи, даже если калорий получится меньше.
+        val affordable = (slot.budget * 100 / item.pricePer100gMinor.coerceAtLeast(1L)).coerceIn(1L, 1000L).toInt()
+        val grams = minOf(gramsFor(item, slot.calories), affordable)
         val meal =
             GeneratedMeal(
-                type = mealType,
+                type = slot.mealType,
                 title = productTitle(item),
                 ingredients =
                     listOf(
@@ -135,7 +162,7 @@ class FallbackPlanner(
                         fatsGrams = item.fatsPer100g * grams / 100.0,
                         carbsGrams = item.carbsPer100g * grams / 100.0,
                     ),
-                estimatedCostMinor = (item.pricePer100gMinor * grams + 50) / 100,
+                estimatedCostMinor = cost(item, grams),
                 cookingTimeMinutes = COOKING_MINUTES,
             )
         return Choice(meal, "${item.name} ($grams г): доведите до готовности привычным способом.")
@@ -186,32 +213,28 @@ class FallbackPlanner(
         return slotWords[mealType].orEmpty().any { title.contains(it) }
     }
 
-    private fun slots(period: TargetPeriod): List<Pair<MealType, Double>> =
-        when (period) {
-            TargetPeriod.BREAKFAST -> {
-                listOf(MealType.MEAL_TYPE_BREAKFAST to 1.0)
+    /** Названные приёмы пищи с их калориями, а без них — весь период обычными долями дня. */
+    private fun slots(): List<Slot> {
+        if (request.mealTargets.isNotEmpty()) {
+            val total = request.mealTargets.sumOf { it.calories }
+            return request.mealTargets.map {
+                Slot(mealType(it.meal), it.calories, (request.maxBudgetMinor * (it.calories / total)).toLong())
             }
+        }
+        val isWholeDay = request.period == TargetPeriod.DAY || request.period == TargetPeriod.UNSPECIFIED
+        val shares = if (isWholeDay) DAY_SHARES else listOf(request.period to 1.0)
+        return shares.map { (meal, share) ->
+            Slot(mealType(meal), request.targetNutrition.calories * share, (request.maxBudgetMinor * share).toLong())
+        }
+    }
 
-            TargetPeriod.LUNCH -> {
-                listOf(MealType.MEAL_TYPE_LUNCH to 1.0)
-            }
-
-            TargetPeriod.DINNER -> {
-                listOf(MealType.MEAL_TYPE_DINNER to 1.0)
-            }
-
-            TargetPeriod.SNACK -> {
-                listOf(MealType.MEAL_TYPE_SNACK to 1.0)
-            }
-
-            TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> {
-                listOf(
-                    MealType.MEAL_TYPE_BREAKFAST to 0.25,
-                    MealType.MEAL_TYPE_LUNCH to 0.35,
-                    MealType.MEAL_TYPE_DINNER to 0.30,
-                    MealType.MEAL_TYPE_SNACK to 0.10,
-                )
-            }
+    private fun mealType(meal: TargetPeriod): MealType =
+        when (meal) {
+            TargetPeriod.BREAKFAST -> MealType.MEAL_TYPE_BREAKFAST
+            TargetPeriod.LUNCH -> MealType.MEAL_TYPE_LUNCH
+            TargetPeriod.DINNER -> MealType.MEAL_TYPE_DINNER
+            TargetPeriod.SNACK -> MealType.MEAL_TYPE_SNACK
+            TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> MealType.MEAL_TYPE_UNSPECIFIED
         }
 
     private companion object {
@@ -219,6 +242,14 @@ class FallbackPlanner(
         const val MIN_PORTION = 0.3
         const val MAX_PORTION = 3.0
         const val COOKING_MINUTES = 20
+
+        val DAY_SHARES =
+            listOf(
+                TargetPeriod.BREAKFAST to 0.25,
+                TargetPeriod.LUNCH to 0.35,
+                TargetPeriod.DINNER to 0.30,
+                TargetPeriod.SNACK to 0.10,
+            )
 
         val BASE_PRODUCT = CatalogProduct(ProductId("fallback"), "Базовый продукт", 150.0, 10.0, 3.0, 20.0, 100L)
 

@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.data.mapper
 
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanRequest
+import com.budgetntr.proto.recipe.v1.MealCaloriesProto
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.GeneratedMealProto
 import com.budgetntr.proto.recipe.v1.MealTypeProto
@@ -46,6 +47,17 @@ object RecipeDtoMapper {
         userNote = userNote,
         excludedTitles = excludedTitles,
         goal = goal?.takeIf { it != GoalType.UNKNOWN }?.name.orEmpty(),
+        mealTargets = mealTargets.map { meal ->
+            MealCaloriesProto(
+                type = when (meal.mealType) {
+                    MealType.BREAKFAST -> MealTypeProto.MEAL_TYPE_BREAKFAST
+                    MealType.LUNCH -> MealTypeProto.MEAL_TYPE_LUNCH
+                    MealType.DINNER -> MealTypeProto.MEAL_TYPE_DINNER
+                    MealType.SNACK -> MealTypeProto.MEAL_TYPE_SNACK
+                },
+                calories = meal.nutrition.calories,
+            )
+        },
     )
 
     fun GenerateMealPlanResponse.toDomain(): MealPlan = MealPlan(
