@@ -4,7 +4,6 @@ import dev.andre.nutritionist.recipe.config.RecipeProperties
 import io.micrometer.core.instrument.MeterRegistry
 import kotlinx.coroutines.future.await
 import org.slf4j.LoggerFactory
-import org.springframework.stereotype.Component
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
@@ -14,7 +13,6 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
-@Component
 class GeminiLlmClient(
     private val http: HttpClient,
     private val json: JsonMapper,
@@ -62,7 +60,11 @@ class GeminiLlmClient(
         val status = response.statusCode()
         if (status != 200) {
             logger.warn("Gemini returned HTTP {} for model {}: {}", status, settings.model, describeError(response.body()))
-            throw ProviderFailure(status == 408 || status == 429 || status in 500..599, "LLM HTTP $status")
+            throw ProviderFailure(
+                retryable = status == 408 || status in 500..599,
+                message = "LLM HTTP $status",
+                rateLimited = status == 429,
+            )
         }
 
         val body =

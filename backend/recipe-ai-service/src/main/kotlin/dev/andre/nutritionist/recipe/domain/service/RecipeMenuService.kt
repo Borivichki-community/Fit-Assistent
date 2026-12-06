@@ -1,20 +1,15 @@
 package dev.andre.nutritionist.recipe.domain.service
 
-import com.budgetntr.proto.recipe.v1.MealType
 import com.budgetntr.proto.recipe.v1.MenuSource
 import com.budgetntr.proto.recipe.v1.WeekMenu
 import dev.andre.nutritionist.recipe.config.RecipeProperties
 import dev.andre.nutritionist.recipe.domain.model.CURRENCY
 import dev.andre.nutritionist.recipe.domain.model.CatalogProduct
-import dev.andre.nutritionist.recipe.domain.model.GeneratedMeal
 import dev.andre.nutritionist.recipe.domain.model.GeneratedMealPlan
 import dev.andre.nutritionist.recipe.domain.model.MENU_VERSION
 import dev.andre.nutritionist.recipe.domain.model.MealPlanRequest
-import dev.andre.nutritionist.recipe.domain.model.MenuIngredient
 import dev.andre.nutritionist.recipe.domain.model.MenuRequest
 import dev.andre.nutritionist.recipe.domain.model.RequestContext
-import dev.andre.nutritionist.recipe.domain.model.TargetNutrition
-import dev.andre.nutritionist.recipe.domain.model.TargetPeriod
 import dev.andre.nutritionist.recipe.domain.model.UserId
 import dev.andre.nutritionist.recipe.domain.model.digest
 import dev.andre.nutritionist.recipe.domain.validator.MenuValidator
@@ -27,10 +22,10 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException
 import io.grpc.StatusException
 import io.grpc.StatusRuntimeException
 import io.micrometer.core.instrument.MeterRegistry
+import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import tools.jackson.databind.json.JsonMapper
-import java.util.UUID
 import java.util.concurrent.TimeoutException
 
 @Service
@@ -42,6 +37,7 @@ class RecipeMenuService(
     private val settings: RecipeProperties,
     private val json: JsonMapper,
     private val meters: MeterRegistry,
+    private val readyDishes: ReadyDishSource = ReadyDishSource.NONE,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -74,7 +70,7 @@ class RecipeMenuService(
             return cached.copy(source = MenuSource.MENU_SOURCE_CACHE)
         }
         return try {
-            if (settings.llmApiKey.isBlank()) throw MenuUnavailable("LLM API key is unavailable")
+            if (!settings.hasLlm) throw MenuUnavailable("LLM API key is unavailable")
             val generated =
                 generator.generateMealPlan(
                     request,
@@ -89,138 +85,33 @@ class RecipeMenuService(
         } catch (failure: Exception) {
             if (!isDependencyFailure(failure)) throw failure
             logFallback("meal plan", failure)
-            createFallbackMealPlan(request, products)
+            fallbackMealPlan(request, products, context)
         }.also { meters.counter("recipe.mealplan.responses", "source", it.source.name).increment() }
     }
 
-    /** Запасное меню без ИИ: на день — все четыре приёма пищи, иначе одно блюдо запрошенного приёма. */
-    private fun createFallbackMealPlan(
+    /** Запасное меню без ИИ. Недоступные готовые блюда или цены лишь делают его проще. */
+    private suspend fun fallbackMealPlan(
         request: MealPlanRequest,
         products: List<CatalogProduct>,
+        context: RequestContext,
     ): GeneratedMealPlan {
-        val shown = request.excludedTitles.toMutableList()
-        val meals =
-            fallbackSlots(request.period).map { (mealType, share) ->
-                val candidate = selectFallbackProduct(products, shown) ?: baseProduct()
-                shown += fallbackTitle(candidate)
-                fallbackMeal(mealType, candidate, request.targetNutrition.calories * share)
-            }
-        return GeneratedMealPlan(
-            planId = UUID.randomUUID().toString(),
-            period = request.period,
-            meals = meals,
-            totalNutrition =
-                TargetNutrition(
-                    calories = meals.sumOf { it.nutrition.calories },
-                    proteinsGrams = meals.sumOf { it.nutrition.proteinsGrams },
-                    fatsGrams = meals.sumOf { it.nutrition.fatsGrams },
-                    carbsGrams = meals.sumOf { it.nutrition.carbsGrams },
-                ),
-            estimatedCostMinor = meals.sumOf { it.estimatedCostMinor },
-            currency = request.currency,
-            cookingInstructions =
-                meals.joinToString("\n") { meal ->
-                    val product = meal.ingredients.single()
-                    "${product.name} (${product.grams} г): доведите до готовности привычным способом."
-                },
-            source = MenuSource.MENU_SOURCE_FALLBACK,
-        )
+        val dishes = optional("ready dishes") { readyDishes.dishes() }.orEmpty()
+        val prices = optional("catalog prices") { catalog.knownPrices(request.regionId, context) }.orEmpty()
+        return FallbackPlanner(request, products, prices + products.associate { it.id.raw to it.pricePer100gMinor }, dishes).plan()
     }
 
-    private fun fallbackSlots(period: TargetPeriod): List<Pair<MealType, Double>> =
-        when (period) {
-            TargetPeriod.BREAKFAST -> {
-                listOf(MealType.MEAL_TYPE_BREAKFAST to 1.0)
-            }
-
-            TargetPeriod.LUNCH -> {
-                listOf(MealType.MEAL_TYPE_LUNCH to 1.0)
-            }
-
-            TargetPeriod.DINNER -> {
-                listOf(MealType.MEAL_TYPE_DINNER to 1.0)
-            }
-
-            TargetPeriod.SNACK -> {
-                listOf(MealType.MEAL_TYPE_SNACK to 1.0)
-            }
-
-            TargetPeriod.DAY, TargetPeriod.UNSPECIFIED -> {
-                listOf(
-                    MealType.MEAL_TYPE_BREAKFAST to BREAKFAST_SHARE,
-                    MealType.MEAL_TYPE_LUNCH to LUNCH_SHARE,
-                    MealType.MEAL_TYPE_DINNER to DINNER_SHARE,
-                    MealType.MEAL_TYPE_SNACK to SNACK_SHARE,
-                )
-            }
+    private suspend fun <T> optional(
+        what: String,
+        load: suspend () -> T,
+    ): T? =
+        try {
+            load()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            logger.warn("Fallback menu goes without {}: {}", what, failure.javaClass.simpleName)
+            null
         }
-
-    private fun baseProduct(): CatalogProduct =
-        CatalogProduct(
-            dev.andre.nutritionist.recipe.domain.model
-                .ProductId("fallback"),
-            "Базовый продукт",
-            150.0,
-            10.0,
-            3.0,
-            20.0,
-            100L,
-        )
-
-    private fun fallbackMeal(
-        mealType: MealType,
-        candidate: CatalogProduct,
-        calories: Double,
-    ): GeneratedMeal {
-        val grams = ((calories / candidate.caloriesPer100g) * 100).toInt().coerceIn(50, 1000)
-        return GeneratedMeal(
-            type = mealType,
-            title = fallbackTitle(candidate),
-            ingredients =
-                listOf(
-                    MenuIngredient(
-                        candidate.id.raw,
-                        candidate.name,
-                        grams,
-                        TargetNutrition(
-                            calories = candidate.caloriesPer100g,
-                            proteinsGrams = candidate.proteinsPer100g,
-                            fatsGrams = candidate.fatsPer100g,
-                            carbsGrams = candidate.carbsPer100g,
-                        ),
-                    ),
-                ),
-            nutrition =
-                TargetNutrition(
-                    calories = candidate.caloriesPer100g * grams / 100.0,
-                    proteinsGrams = candidate.proteinsPer100g * grams / 100.0,
-                    fatsGrams = candidate.fatsPer100g * grams / 100.0,
-                    carbsGrams = candidate.carbsPer100g * grams / 100.0,
-                ),
-            estimatedCostMinor = (candidate.pricePer100gMinor * grams + 50) / 100,
-            cookingTimeMinutes = 20,
-        )
-    }
-
-    /**
-     * Резервное блюдо должно меняться при перегенерации: сначала берутся белковые продукты,
-     * названия которых пользователь ещё не видел. Когда все показаны, список проходится по кругу.
-     */
-    private fun selectFallbackProduct(
-        products: List<CatalogProduct>,
-        excludedTitles: List<String>,
-    ): CatalogProduct? {
-        val ordered =
-            products
-                .filter { it.caloriesPer100g > 0 }
-                .sortedByDescending { it.proteinsPer100g >= FALLBACK_MIN_PROTEINS }
-        if (ordered.isEmpty()) return null
-        val seen = excludedTitles.map { it.trim().lowercase() }.toSet()
-        return ordered.firstOrNull { fallbackTitle(it).lowercase() !in seen }
-            ?: ordered[excludedTitles.size % ordered.size]
-    }
-
-    private fun fallbackTitle(product: CatalogProduct): String = "Сбалансированное блюдо: ${product.name}"
 
     suspend fun warmup(request: MenuRequest) {
         require(request.isTypical)
@@ -237,7 +128,7 @@ class RecipeMenuService(
         context: RequestContext,
         products: List<CatalogProduct>,
     ): WeekMenu {
-        if (settings.llmApiKey.isBlank()) throw MenuUnavailable("LLM API key is unavailable")
+        if (!settings.hasLlm) throw MenuUnavailable("LLM API key is unavailable")
         return generator.generate(
             request,
             products,

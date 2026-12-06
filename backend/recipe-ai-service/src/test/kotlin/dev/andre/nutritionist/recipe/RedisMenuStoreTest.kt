@@ -69,6 +69,18 @@ class RedisMenuStoreTest {
                 store.releaseAttempt(user)
                 store.reserveAttempt(user)
                 assertThrows(QuotaExceeded::class.java) { runBlocking { store.reserveAttempt(user) } }
+
+                // Лимиты поставщиков: свой у каждого и общий на сервис.
+                val limited =
+                    RedisMenuStore(template, RecipeProperties(llmDailyLimit = 3), Clock.systemUTC(), config.recipeIoDispatcher(), json)
+                assertTrue(limited.acquire("groq", 1))
+                assertFalse(limited.acquire("groq", 1))
+                assertTrue(limited.acquire("gemini", null))
+                assertTrue(limited.acquire("cloudflare", 5))
+                assertFalse(limited.acquire("openrouter", 5))
+                assertFalse(limited.isBlocked("groq"))
+                limited.block("groq", Duration.ofMinutes(1))
+                assertTrue(limited.isBlocked("groq"))
             }
         } finally {
             connection.destroy()

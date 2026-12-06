@@ -2,6 +2,7 @@ package dev.andre.nutritionist.recipe
 
 import com.budgetntr.proto.catalog.v1.AveragePriceItem
 import com.budgetntr.proto.catalog.v1.CatalogServiceGrpcKt
+import com.budgetntr.proto.catalog.v1.CatalogSourceFilter
 import com.budgetntr.proto.catalog.v1.GetAveragePricesRequest
 import com.budgetntr.proto.catalog.v1.GetAveragePricesResponse
 import com.budgetntr.proto.catalog.v1.NutritionFacts
@@ -17,6 +18,7 @@ import com.budgetntr.proto.recipe.v1.TargetPeriod
 import dev.andre.nutritionist.recipe.config.RecipeConfiguration
 import dev.andre.nutritionist.recipe.config.RecipeProperties
 import dev.andre.nutritionist.recipe.domain.model.CatalogProduct
+import dev.andre.nutritionist.recipe.domain.model.MealPlanRequest
 import dev.andre.nutritionist.recipe.domain.model.MenuRequest
 import dev.andre.nutritionist.recipe.domain.model.ProductId
 import dev.andre.nutritionist.recipe.domain.model.RequestContext
@@ -49,7 +51,10 @@ import org.mockito.Mockito.anyString
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import tools.jackson.databind.json.JsonMapper
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
+import dev.andre.nutritionist.recipe.domain.model.TargetNutrition as DomainNutrition
+import dev.andre.nutritionist.recipe.domain.model.TargetPeriod as DomainPeriod
 
 class RecipeFlowTest {
     @Test
@@ -251,6 +256,36 @@ class RecipeFlowTest {
     }
 
     @Test
+    fun `the shared catalog is read once for requests that follow each other`() {
+        val settings = RecipeProperties()
+        val catalog = TestCatalog()
+        val catalogName = InProcessServerBuilder.generateName()
+        val catalogServer =
+            InProcessServerBuilder
+                .forName(catalogName)
+                .directExecutor()
+                .addService(catalog)
+                .build()
+                .start()
+        val catalogChannel = InProcessChannelBuilder.forName(catalogName).directExecutor().build()
+        try {
+            val client = CatalogClient(catalogChannel, settings)
+            val request = MealPlanRequest(DomainPeriod.DINNER, DomainNutrition(300.0, 20.0, 10.0, 30.0), 25_000)
+            runBlocking {
+                client.candidatesForMealPlan(request, RequestContext(UserId("first")))
+                client.candidatesForMealPlan(request, RequestContext(UserId("second")))
+            }
+            // Общий список читается один раз, свои продукты - у каждого запроса.
+            assertEquals(listOf("MINE", "MINE", "SHARED"), catalog.searches.sorted())
+            // Первый запрос цен в этой заглушке всегда падает и повторяется.
+            assertEquals(2, catalog.priceRequests.get())
+        } finally {
+            catalogChannel.shutdownNow()
+            catalogServer.shutdownNow()
+        }
+    }
+
+    @Test
     fun `fallback meal changes when the previous title is excluded`() {
         val settings = RecipeProperties(llmApiKey = "")
         val configuration = RecipeConfiguration()
@@ -362,9 +397,11 @@ class RecipeFlowTest {
 
     private class TestCatalog : CatalogServiceGrpcKt.CatalogServiceCoroutineImplBase() {
         val priceRequests = AtomicInteger()
+        val searches = ConcurrentLinkedQueue<String>()
 
-        override suspend fun searchProducts(request: SearchProductsRequest): SearchProductsResponse =
-            SearchProductsResponse
+        override suspend fun searchProducts(request: SearchProductsRequest): SearchProductsResponse {
+            searches.add(if (request.source == CatalogSourceFilter.CATALOG_SOURCE_FILTER_MINE) "MINE" else "SHARED")
+            return SearchProductsResponse
                 .newBuilder()
                 .addProducts(
                     ProductItem
@@ -373,6 +410,7 @@ class RecipeFlowTest {
                         .setName("Рис")
                         .setNutrition(NutritionFacts.newBuilder().setCaloriesPer100G(200.0)),
                 ).build()
+        }
 
         override suspend fun getAveragePrices(request: GetAveragePricesRequest): GetAveragePricesResponse {
             if (priceRequests.incrementAndGet() == 1) throw Status.UNAVAILABLE.asException()

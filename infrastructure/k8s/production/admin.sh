@@ -117,6 +117,30 @@ SQL
         keycloak delete "users/$user" -r FitAssistant
         printf 'Account deleted\n'
         ;;
+    ai-keys)
+        # Ключи поставщиков ИИ. Ввод не показывается на экране; пустая строка оставляет прежнее значение.
+        names=(api-key groq-api-key cloudflare-account-id cloudflare-api-token openrouter-api-key openrouter-daily-limit ollama-url custom-url custom-model custom-api-key llm-daily-limit)
+        titles=('Gemini API key' 'Groq API key' 'Cloudflare Account ID' 'Cloudflare API token' 'OpenRouter API key' 'OpenRouter daily limit (950 after buying credits)' 'Ollama URL (http://100.x.x.x:11434/v1)' 'Own provider URL' 'Own provider model' 'Own provider API key' 'Daily limit of the whole service')
+        entries=()
+        for i in "${!names[@]}"; do
+            read -rsp "${titles[$i]}: " value
+            echo
+            value=${value//[[:space:]]/}
+            [[ -z "$value" ]] || entries+=("${names[$i]}=$value")
+        done
+        if [[ ${#entries[@]} == 0 ]]; then
+            echo 'Nothing entered, nothing changed'
+            exit 0
+        fi
+        k get secret recipe-llm >/dev/null 2>&1 || k create secret generic recipe-llm >/dev/null
+        # Значения передаются через stdin, а не в аргументах команды.
+        printf '%s\n' "${entries[@]}" |
+            python3 -c 'import json, sys; print(json.dumps({"stringData": dict(l.split("=", 1) for l in sys.stdin.read().splitlines())}))' |
+            k patch secret recipe-llm --type merge --patch-file /dev/stdin >/dev/null
+        k rollout restart deployment/recipe-ai-service
+        k rollout status deployment/recipe-ai-service --timeout=300s
+        k logs deployment/recipe-ai-service | grep -o 'LLM providers in order: [a-z, ]*' | tail -1 || true
+        ;;
     backup)
         job="postgres-manual-$(date +%s)"
         k create job --from=cronjob/postgres-backup "$job"
@@ -136,5 +160,5 @@ SQL
         PGSERVICE="$target" psql -X -At -v ON_ERROR_STOP=1 -c "select count(*) from pg_roles where rolname = 'postgres'" | grep -Fxq 0
         gzip -dc "$archive" | PGSERVICE="$target" psql -X -v ON_ERROR_STOP=1
         ;;
-    *) printf 'Usage: %s status|reports [id]|trusted [approve|reject id]|hide recipe|product id|delete-user id|backup|backups|restore file recovery-service\n' "$0" >&2; exit 2 ;;
+    *) printf 'Usage: %s status|reports [id]|trusted [approve|reject id]|hide recipe|product id|delete-user id|backup|backups|restore file recovery-service|ai-keys\n' "$0" >&2; exit 2 ;;
 esac
