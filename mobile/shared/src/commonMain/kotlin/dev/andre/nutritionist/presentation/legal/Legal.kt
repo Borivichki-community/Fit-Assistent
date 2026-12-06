@@ -8,7 +8,7 @@ import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.repository.SafetyRepository
 import dev.andre.nutritionist.domain.settings.AppSettingsRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.flow
 
 /** Отметки согласия: на экране регистрации и в окне после входа, если согласия ещё нет. */

@@ -17,7 +17,7 @@ object MealPlanTitles {
         return existing.any { it.authorId == authorId && it.id != exceptId && normalize(it.title) == wanted }
     }
 
-    private fun normalize(title: String): String = title.trim().replace(Regex("\s+"), " ").lowercase()
+    private fun normalize(title: String): String = title.trim().split(' ').filter { it.isNotEmpty() }.joinToString(" ").lowercase()
 
     const val TAKEN_MESSAGE: String = "План с таким названием уже есть. Выберите другое название"
 }

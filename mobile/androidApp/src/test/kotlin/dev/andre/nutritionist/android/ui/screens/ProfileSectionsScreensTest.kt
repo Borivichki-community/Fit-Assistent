@@ -65,7 +65,7 @@ class ProfileSectionsScreensTest {
             )
         }
 
-        compose.onNodeWithText("Правовая информация").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Условия, политика конфиденциальности, согласие").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Москва").performScrollTo().performClick()
         compose.onNodeWithText("Тема оформления").performScrollTo().performClick()
         compose.onNodeWithText("Экспорт данных").performScrollTo().performClick()
