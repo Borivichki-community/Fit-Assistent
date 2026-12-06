@@ -11,10 +11,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import dev.andre.nutritionist.data.local.dao.MealRecordDao
 import dev.andre.nutritionist.data.local.entity.MealRecordEntity
-import dev.andre.nutritionist.data.mapper.MealRecordEntityMapper.toDomain
 import dev.andre.nutritionist.data.remote.DiaryRemoteDataSource
 import dev.andre.nutritionist.data.repository.deletePendingRecord
-import dev.andre.nutritionist.data.repository.pushPendingRecord
+import dev.andre.nutritionist.data.repository.pushPendingEntity
 import dev.andre.nutritionist.domain.auth.UserIdProvider
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.SyncStatus
@@ -155,10 +154,8 @@ class SyncDiaryWorker(
 
                     for (entity in additions) {
                         if (userIdProvider.getUserId()?.raw != owner) return@withContext Result.success()
-                        val remoteResult = diaryRemoteDataSource.pushPendingRecord(entity.toDomain())
-                        if (remoteResult.isSuccess) {
-                            mealRecordDao.markSynced(owner, entity.id)
-                        } else {
+                        val remoteResult = diaryRemoteDataSource.pushPendingEntity(mealRecordDao, owner, entity)
+                        if (!remoteResult.isSuccess) {
                             val error = remoteResult.exceptionOrNull()
                             if (error is CancellationException) throw error
                             failedAdditions.add(entity)
