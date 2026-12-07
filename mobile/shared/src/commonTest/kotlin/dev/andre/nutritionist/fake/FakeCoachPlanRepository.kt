@@ -38,6 +38,7 @@ class FakeCoachPlanRepository : CoachPlanRepository {
         note: String,
         suggestedStartDate: LocalDate?,
         dayOffsets: List<Int>,
+        placeOnDate: Boolean,
     ): Result<PlanAssignment> {
         errorToReturn?.let { return Result.failure(it) }
         val created = planAssignment(

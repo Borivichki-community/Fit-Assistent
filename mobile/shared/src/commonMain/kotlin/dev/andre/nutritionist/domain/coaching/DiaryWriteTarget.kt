@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.domain.coaching
 
+import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.Money
 import dev.andre.nutritionist.domain.model.NutritionFacts
 import dev.andre.nutritionist.domain.model.UserId
@@ -19,6 +20,8 @@ class DiaryWriteTarget {
         val goal: NutritionFacts? = null,
         val dailyBudget: Money? = null,
         val eaten: List<EatenFood> = emptyList(),
+        /** Запись клиента, которую тренер правит экраном блюда или продукта; null — тренер добавляет новую. */
+        val editing: MealRecord? = null,
     )
 
     private val state = MutableStateFlow<Client?>(null)

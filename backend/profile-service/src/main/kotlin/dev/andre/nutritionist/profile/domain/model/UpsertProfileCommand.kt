@@ -12,7 +12,6 @@ data class UpsertProfileCommand(
     val nutritionGoal: NutritionGoal?,
     val weeklyBudget: BigDecimal,
     val regionId: String? = null,
-    /** null - возраст не передан. */
     val ageYears: Int? = null,
     val email: String? = null,
 )

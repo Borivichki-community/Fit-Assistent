@@ -49,6 +49,8 @@ data class ClientDiaryState(
         val note: String = "",
         /** null — доступ без срока. */
         val accessDays: Int? = null,
+        /** true — план сразу ставится с даты старта; false — уходит клиенту на согласование. */
+        val placeOnDate: Boolean = false,
         val isSending: Boolean = false,
         /** Выбранные в календаре даты дней плана; пусто — дни идут подряд от старта. */
         val dates: List<LocalDate> = emptyList(),
@@ -105,6 +107,7 @@ sealed interface ClientDiaryEvent {
         data object CloseAssignCalendar : Ui
         data class AssignNoteChanged(val text: String) : Ui
         data class AssignAccessSelected(val days: Int?) : Ui
+        data class AssignModeSelected(val placeOnDate: Boolean) : Ui
         data object SendAssignment : Ui
         data class CancelAssignment(val id: PlanAssignmentId) : Ui
         data object ApproveDay : Ui
@@ -137,7 +140,11 @@ sealed interface ClientDiaryEvent {
             val week: ClientDiaryState.WeekDiary,
             val dayNotes: List<CoachDayNote> = emptyList(),
         ) : Internal
-        data class Assigned(val assignment: PlanAssignment, val accessTermFailed: Boolean) : Internal
+        data class Assigned(
+            val assignment: PlanAssignment,
+            val accessTermFailed: Boolean,
+            val placedOnDate: Boolean = false,
+        ) : Internal
         /** @param copy копия общего плана, оставшаяся у клиента: повтор назначает уже её. */
         data class AssignFailed(val message: String, val copy: MealPlanTemplate? = null) : Internal
         data class Cancelled(val assignment: PlanAssignment) : Internal
@@ -163,6 +170,7 @@ sealed interface ClientDiaryCommand {
         val isShared: Boolean = false,
         /** Сдвиги дней плана от даты старта; пусто — дни подряд. */
         val dayOffsets: List<Int> = emptyList(),
+        val placeOnDate: Boolean = false,
     ) : ClientDiaryCommand
     data class Cancel(val id: PlanAssignmentId) : ClientDiaryCommand
     data class SetTargets(

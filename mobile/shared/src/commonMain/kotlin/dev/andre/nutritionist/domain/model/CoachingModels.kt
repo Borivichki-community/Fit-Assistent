@@ -133,6 +133,8 @@ enum class CoachingEventType {
     PLAN_DECLINED,
     PLAN_CANCELLED,
     FEEDBACK_PUBLISHED,
+    /** Тренер сам поставил план на дату, без согласия клиента. */
+    PLAN_SCHEDULED,
 }
 
 data class CoachingEvent(

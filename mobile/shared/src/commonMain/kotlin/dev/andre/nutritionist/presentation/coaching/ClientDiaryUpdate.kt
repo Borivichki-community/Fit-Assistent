@@ -126,6 +126,7 @@ class ClientDiaryUpdate(
             is ClientDiaryEvent.Ui.AssignNoteChanged -> editSheet { it.copy(note = event.text.take(MAX_NOTE)) }
 
             is ClientDiaryEvent.Ui.AssignAccessSelected -> editSheet { it.copy(accessDays = event.days) }
+            is ClientDiaryEvent.Ui.AssignModeSelected -> editSheet { it.copy(placeOnDate = event.placeOnDate) }
 
             ClientDiaryEvent.Ui.SendAssignment -> {
                 val sheet = state.assignSheet ?: return
@@ -147,6 +148,7 @@ class ClientDiaryUpdate(
                         sheet.accessDays,
                         isShared,
                         sheet.dates.map { sheet.startDate.daysUntil(it) },
+                        sheet.placeOnDate,
                     ),
                 )
             }
@@ -344,10 +346,10 @@ class ClientDiaryUpdate(
                 state { copy(assignSheet = null, client = client.with(event.assignment)) }
                 news(
                     ClientDiaryNews.ShowSnackbar(
-                        if (event.accessTermFailed) {
-                            "План отправлен, но срок доступа задать не удалось"
-                        } else {
-                            "План отправлен клиенту"
+                        when {
+                            event.accessTermFailed -> "План назначен, но срок доступа задать не удалось"
+                            event.placedOnDate -> "План поставлен клиенту с выбранной даты"
+                            else -> "План отправлен клиенту на согласование"
                         },
                     ),
                 )

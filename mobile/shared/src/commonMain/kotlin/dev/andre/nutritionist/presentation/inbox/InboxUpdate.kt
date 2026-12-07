@@ -78,6 +78,7 @@ class InboxUpdate : DslUpdate<InboxState, InboxEvent, InboxCommand, InboxNews>()
             CoachingEventType.PLAN_ACCEPTED,
             CoachingEventType.PLAN_DECLINED,
             CoachingEventType.PLAN_CANCELLED,
+            CoachingEventType.PLAN_SCHEDULED,
             -> InboxTarget.CLIENT_PLANS
             CoachingEventType.UNSPECIFIED,
             CoachingEventType.LINK_REQUESTED,

@@ -106,6 +106,7 @@ class CoachLinksOfflineTest {
             note: String,
             suggestedStartDate: LocalDate?,
             dayOffsets: List<Int>,
+            placeOnDate: Boolean,
         ): Result<PlanAssignment> = unused()
         override suspend fun respond(
             assignmentId: PlanAssignmentId,

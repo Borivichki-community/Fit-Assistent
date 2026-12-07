@@ -99,6 +99,22 @@ internal fun AssignPlanSheet(
                     }
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                sheet.modes.forEach { mode ->
+                    FitChoiceChip(
+                        label = mode.label,
+                        selected = mode.isSelected,
+                        onClick = { onEvent(ClientDiaryEvent.Ui.AssignModeSelected(mode.placeOnDate)) },
+                    )
+                }
+            }
+            sheet.modes.firstOrNull { it.isSelected }?.let { mode ->
+                Text(
+                    text = mode.hint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sheet.startDateLabel, modifier = Modifier.weight(1f))
                 TextButton(onClick = { isPickingDate = true }) {
@@ -134,7 +150,7 @@ internal fun AssignPlanSheet(
                 enabled = sheet.canSend,
                 modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.medium),
             ) {
-                Text(stringResource(R.string.coach_assign_send))
+                Text(sheet.sendLabel.ifBlank { stringResource(R.string.coach_assign_send) })
             }
         }
     }

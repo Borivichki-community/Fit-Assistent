@@ -61,6 +61,8 @@ class RecipeDetailCommandsFlowHandler(
     private val placeFoodInMealPlans: PlaceFoodInMealPlansUseCase? = null,
     private val replaceWithOwnCopy: ReplaceWithOwnCopyUseCase? = null,
     private val photoRepository: PhotoRepository? = null,
+    /** Тренер правит запись клиента: меняется только запись, карточка рецепта тренеру не создаётся. */
+    private val writeTarget: dev.andre.nutritionist.domain.coaching.DiaryWriteTarget? = null,
 ) : CommandsFlowHandler<RecipeDetailCommand, RecipeDetailEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -265,7 +267,22 @@ class RecipeDetailCommandsFlowHandler(
         return replaceWithOwnCopy?.recipe(originId, copy, user)?.exceptionOrNull()
     }
 
-    private fun executeSave(cmd: RecipeDetailCommand.Save): Flow<RecipeDetailEvent> = flow {
+    private fun executeSave(command: RecipeDetailCommand.Save): Flow<RecipeDetailEvent> = flow {
+        val clientRecord = writeTarget?.current?.value?.editing
+            ?.takeIf { it.id == command.originalMealRecord?.id }
+        val cmd = if (clientRecord == null) {
+            command
+        } else {
+            val sourceId = clientRecord.sourceId?.takeIf { it.isNotBlank() }
+            command.copy(
+                isCreateMode = false,
+                recipe = sourceId?.let { command.recipe.copy(id = RecipeId(it)) } ?: command.recipe,
+                persistDraft = false,
+                copiedFrom = null,
+                isFavorite = false,
+                placement = null,
+            )
+        }
         val isCreated = cmd.persistDraft && (cmd.isCreateMode || cmd.copiedFrom != null)
         val targetToSave: Recipe = if (cmd.isCreateMode) {
             cmd.recipe.copy(id = RecipeId(""), version = 0L, visibility = ContentVisibility.PRIVATE)

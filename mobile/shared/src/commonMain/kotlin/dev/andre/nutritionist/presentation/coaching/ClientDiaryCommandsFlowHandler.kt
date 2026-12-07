@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.coaching
 
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.copyForClient
@@ -207,7 +208,7 @@ class ClientDiaryCommandsFlowHandler(
             )
         }
         val assignment = coachPlans
-            .assign(command.link.id, planId, command.note, command.startDate, command.dayOffsets)
+            .assign(command.link.id, planId, command.note, command.startDate, command.dayOffsets, command.placeOnDate)
             .getOrElse {
                 it.rethrowCancellation()
                 return ClientDiaryEvent.Internal.AssignFailed(
@@ -231,7 +232,7 @@ class ClientDiaryCommandsFlowHandler(
             granted.exceptionOrNull()?.rethrowCancellation()
             granted.isFailure
         } ?: false
-        return ClientDiaryEvent.Internal.Assigned(assignment, termFailed)
+        return ClientDiaryEvent.Internal.Assigned(assignment, termFailed, command.placeOnDate)
     }
 
     private suspend fun isWaiting(planId: MealPlanTemplateId): Boolean =
@@ -240,12 +241,22 @@ class ClientDiaryCommandsFlowHandler(
 
     /** Сохранённая копия с блюдами берётся сразу; без блюд план читается целиком. */
     private suspend fun copyForClient(planId: MealPlanTemplateId, client: UserId): MealPlanTemplate? {
-        val saved = mealPlanRepository.getCachedMealPlans().valueOrNull().orEmpty()
-            .firstOrNull { plan -> plan.id == planId && plan.days.any { it.items.isNotEmpty() } }
+        val cached = mealPlanRepository.getCachedMealPlans().valueOrNull().orEmpty()
+        val saved = cached.firstOrNull { plan -> plan.id == planId && plan.days.any { it.items.isNotEmpty() } }
         val source = saved ?: mealPlanRepository.getMealPlanById(planId).valueOrNull()
         if (source == null || source.days.all { it.items.isEmpty() }) return null
+        // План уже клиентский или такая копия у клиента уже есть: повторное назначение не плодит копии.
+        if (source.clientId == client) return source
+        cached.firstOrNull { plan -> plan.clientId == client && plan.hasSameMenuAs(source) }?.let { return it }
         return mealPlanRepository.saveMealPlan(source.copyForClient(client)).valueOrNull()
     }
+
+    private fun MealPlanTemplate.hasSameMenuAs(other: MealPlanTemplate): Boolean =
+        title == other.title && menu() == other.menu()
+
+    private fun MealPlanTemplate.menu(): List<Triple<Int, MealType, Pair<String, Double>>> =
+        days.flatMap { day -> day.items.map { Triple(day.dayNumber, it.mealSlot, it.itemId to it.weightGrams) } }
+            .sortedWith(compareBy({ it.first }, { it.second }, { it.third.first }, { it.third.second }))
 
     private fun Throwable.rethrowCancellation(): Throwable {
         if (this is CancellationException) throw this

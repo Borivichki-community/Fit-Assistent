@@ -33,11 +33,16 @@ class TargetAwareDiaryRepositoryTest {
 
     private class Clients : ClientDiaryRepository {
         val saved = mutableListOf<Pair<UserId, MealRecord>>()
+        val updated = mutableListOf<MealRecord>()
+        val deleted = mutableListOf<MealRecordId>()
         override suspend fun save(client: UserId, record: MealRecord, isNew: Boolean): Result<Unit> {
-            saved += client to record
+            if (isNew) saved += client to record else updated += record
             return Result.success(Unit)
         }
-        override suspend fun delete(client: UserId, id: MealRecordId): Result<Unit> = Result.success(Unit)
+        override suspend fun delete(client: UserId, id: MealRecordId): Result<Unit> {
+            deleted += id
+            return Result.success(Unit)
+        }
     }
 
     @Test
@@ -56,5 +61,24 @@ class TargetAwareDiaryRepositoryTest {
         repository.addEntry(record)
         assertEquals(1, own.addEntryCallCount)
         assertEquals(1, clients.saved.size)
+    }
+
+    @Test
+    fun `a client record opened by the coach is read, changed and deleted in the client diary`() = runTest {
+        val own = FakeDiaryRepository()
+        val clients = Clients()
+        val target = DiaryWriteTarget()
+        val repository = TargetAwareDiaryRepository(own, target, clients)
+        target.writeForClient(DiaryWriteTarget.Client(UserId("client"), editing = record))
+
+        assertEquals(record, repository.getEntryById(record.id))
+        val bigger = record.copy(weightGrams = 450.0)
+        repository.updateEntry(bigger)
+        repository.deleteEntry(record.id)
+
+        assertEquals(listOf(bigger), clients.updated)
+        assertEquals(listOf(record.id), clients.deleted)
+        assertEquals(bigger, target.current.value?.editing)
+        assertEquals(null, own.getEntryById(record.id))
     }
 }

@@ -26,6 +26,8 @@ interface CoachPlanRepository {
         suggestedStartDate: LocalDate?,
         /** Дни рациона, выбранные в календаре: сдвиги от даты старта; пусто — дни подряд. */
         dayOffsets: List<Int> = emptyList(),
+        /** true — план сразу ставится с даты старта, без согласия клиента. */
+        placeOnDate: Boolean = false,
     ): Result<PlanAssignment>
 
     /** [startDate] обязателен для принятия. */

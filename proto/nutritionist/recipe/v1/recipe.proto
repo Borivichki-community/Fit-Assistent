@@ -935,6 +935,8 @@ message AssignMealPlanRequest {
   string suggested_start_date = 4;
   // Optional: one entry per plan day, counted from suggested_start_date, starting with 0 and increasing.
   repeated int32 day_offsets = 5;
+  // true: the plan is placed from suggested_start_date at once, without the client's approval.
+  bool place_on_date = 6;
 }
 
 // AssignMealPlanResponse returns the proposal.
@@ -1012,6 +1014,7 @@ enum CoachingEventType {
   COACHING_EVENT_TYPE_PLAN_DECLINED = 11;
   COACHING_EVENT_TYPE_PLAN_CANCELLED = 12;
   COACHING_EVENT_TYPE_FEEDBACK_PUBLISHED = 13;
+  COACHING_EVENT_TYPE_PLAN_SCHEDULED = 14;
 }
 
 // CoachingEventProto is one entry of the feed. Both participants of the relationship see it.

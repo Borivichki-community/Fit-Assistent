@@ -71,6 +71,7 @@ data class AssignMealPlanRequest(
     val note: String = "",
     val suggestedStartDate: String = "",
     val dayOffsets: List<Int> = emptyList(),
+    val placeOnDate: Boolean = false,
 )
 
 data class RespondMealPlanAssignmentRequest(
