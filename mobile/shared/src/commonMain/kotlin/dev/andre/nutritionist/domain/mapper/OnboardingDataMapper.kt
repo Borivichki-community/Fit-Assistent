@@ -42,6 +42,7 @@ object OnboardingDataMapper {
             weeklyBudget = budget,
             updatedAt = updatedAt,
             regionId = data.regionId,
+            ageYears = data.age.trim().toIntOrNull(),
         )
     }
 }

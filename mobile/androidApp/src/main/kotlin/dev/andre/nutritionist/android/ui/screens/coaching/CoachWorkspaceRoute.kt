@@ -41,6 +41,7 @@ import dev.andre.nutritionist.domain.model.RecipeId
 import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.domain.usecase.MealPlanPlacement
 import dev.andre.nutritionist.presentation.catalog.CatalogTab
+import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.presentation.coaching.CoachStudentsViewModel
 import dev.andre.nutritionist.presentation.mealplans.MealPlansNews
 import org.koin.androidx.compose.koinViewModel
@@ -65,6 +66,9 @@ internal fun CoachWorkspaceRoute(
     onAddWithAi: (MealPlanPlacement, Int) -> Unit,
     onCreateCard: (MealPlanPlacement, NewCardKind) -> Unit,
     onGenerateDays: (MealPlansNews.NavigateToPlanGenerator) -> Unit,
+    onDiaryAi: (MealType, Long, Int) -> Unit,
+    onDiaryCatalog: (CatalogTab, MealType, Long) -> Unit,
+    onDiaryNewCard: (NewCardKind, MealType, Long) -> Unit,
     studentsViewModel: CoachStudentsViewModel = koinViewModel(),
 ) {
     var page by rememberSaveable { mutableStateOf(CoachingPage.CLIENTS) }
@@ -133,6 +137,9 @@ internal fun CoachWorkspaceRoute(
                         openAssign = assignOnOpen,
                         onOpenRecipe = onOpenRecipe,
                         onOpenProduct = onOpenProduct,
+                        onNavigateToAiGenerator = onDiaryAi,
+                        onNavigateToCatalog = onDiaryCatalog,
+                        onCreateCard = onDiaryNewCard,
                     )
                 }
             }

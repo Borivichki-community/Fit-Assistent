@@ -287,7 +287,7 @@ class ActivityUiStateMapper : UiStateMapper<ActivityState, ActivityUiState> {
                 HealthAvailability.NEEDS_INSTALL ->
                     HealthUi.Connect("Установите приложение Health Connect от Google. Если Samsung Health или часы не передают в него данные, записывайте упражнения вручную", "Установить")
                 HealthAvailability.NEEDS_SENSOR_PERMISSION ->
-                    HealthUi.Connect("Health Connect нет: шаги можно считать датчиком телефона. Разрешите доступ к физической активности", "Разрешить")
+                    HealthUi.Connect("Шаги можно считать датчиком телефона, если шагомер или Samsung Health не передают их в Health Connect. Разрешите доступ к физической активности", "Разрешить")
                 HealthAvailability.NEEDS_PERMISSION, HealthAvailability.READY ->
                     HealthUi.Connect("Разрешите читать шаги, активные калории и тренировки из Health Connect", "Подключить")
             }
@@ -321,7 +321,9 @@ class ActivityUiStateMapper : UiStateMapper<ActivityState, ActivityUiState> {
         const val INSTRUCTION = "1. Нажмите «+» и запишите, что делали: название, минуты и сколько калорий потратили " +
             "(если не знаете, оставьте 0).\n" +
             "2. Шаги, активные калории и тренировки приложение берёт из Health Connect: туда пишут шагомеры, часы и " +
-            "Samsung Health. Если Health Connect на телефоне нет, шаги считает датчик самого телефона.\n" +
+            "Samsung Health. В Samsung Health включите это в настройках: «Health Connect» → разрешить запись шагов " +
+            "и упражнений. Если шагов в Health Connect нет, их считает датчик самого телефона: с включения телефона " +
+            "или с первого открытия приложения за день.\n" +
             "3. Калории из упражнений добавляются к норме дня: при цели «поддержание» и «набор» весь расход, при похудении " +
             "половина, чтобы не съедать дефицит (расход по часам обычно завышен). Данные Health Connect только показываются и в " +
             "норму не входят. Всё хранится на этом телефоне."

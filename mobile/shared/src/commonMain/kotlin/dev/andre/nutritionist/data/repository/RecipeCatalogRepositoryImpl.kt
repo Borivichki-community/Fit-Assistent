@@ -33,7 +33,10 @@ class RecipeCatalogRepositoryImpl(
     private val dispatchers: CoroutineDispatchers,
     private val syncScheduler: SyncScheduler? = null,
     private val userIdProvider: UserIdProvider? = null,
+    private val pricer: RecipePricer? = null,
 ) : RecipeCatalogRepository {
+
+    private suspend fun priced(recipe: Recipe): Recipe = pricer?.price(recipe) ?: recipe
 
     /** Кэш рецептов на устройстве общий; чужие личные рецепты другому аккаунту не показываются. */
     private fun Recipe.isVisibleToSession(): Boolean {
@@ -56,6 +59,7 @@ class RecipeCatalogRepositoryImpl(
     override suspend fun searchPublicRecipes(criteria: RecipeSearchCriteria): Result<PagedResult<Recipe>> =
         withContext(dispatchers.io) {
             remoteDataSource.searchRecipes(criteria)
+                .map { page -> pricer?.let { page.copy(items = it.price(page.items)) } ?: page }
                 .onSuccess { page ->
                     page.items.forEach { recipe ->
                         cacheSyncedRecipePreservingPending(recipe)
@@ -70,7 +74,7 @@ class RecipeCatalogRepositoryImpl(
         withContext(dispatchers.io) {
             val local = localRecipeDao.getRecipeWithIngredients(id.raw)
             if (local != null && local.recipe.syncStatus == SyncStatus.PENDING.name) {
-                return@withContext Result.success(local.toDomain())
+                return@withContext Result.success(priced(local.toDomain()))
             }
 
             // Рецепт, уже лежащий на устройстве, не ждёт молчащий сервер дольше пары секунд.
@@ -80,13 +84,14 @@ class RecipeCatalogRepositoryImpl(
                 remoteDataSource.getRecipe(id)
             }
             remoteRecipe
+                .map { remote -> priced(remote) }
                 .onSuccess { remote ->
                     cacheSyncedRecipePreservingPending(remote)
                 }
                 .recoverCatching { error ->
                     if (error is CancellationException) throw error
                     if (local != null) {
-                        local.toDomain()
+                        priced(local.toDomain())
                     } else {
                         throw error
                     }

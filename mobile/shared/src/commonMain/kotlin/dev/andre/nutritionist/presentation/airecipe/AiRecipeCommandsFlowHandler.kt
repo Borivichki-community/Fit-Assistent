@@ -389,7 +389,12 @@ class AiRecipeCommandsFlowHandler(
         val isFull = context.goal != null &&
             if (isDay) allowance.meals.isEmpty() else allowance.nutrition.calories < MIN_MEAL_CALORIES
         return AiRecipeEvent.Internal.AllowanceLoaded(
-            fitted = allowance.nutrition.takeIf { context.goal != null && !isFull },
+            // Набранный приём пищи показывает нулевой остаток, а не полную норму слота.
+            fitted = when {
+                context.goal == null -> null
+                isFull -> NutritionFacts.ZERO
+                else -> allowance.nutrition
+            },
             budgetRub = allowance.budget?.let { (it.amountMinor / 100).toInt() },
             note = when {
                 !isFull -> null

@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.domain.model
 
+import dev.andre.nutritionist.domain.mapper.toProfile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,5 +42,13 @@ class OnboardingDataFromProfileTest {
         assertEquals("180", data.heightCm)
         assertEquals("5000", data.weeklyBudget)
         assertEquals(GoalType.LOSE_WEIGHT, data.goalType)
+    }
+
+    @Test
+    fun `the age saved in the profile fills the survey and goes back to the server`() {
+        val data = profile.copy(ageYears = 41).toOnboardingData(OnboardingData())
+
+        assertEquals("41", data.age)
+        assertEquals(41, data.toProfile(profile.userId).ageYears)
     }
 }

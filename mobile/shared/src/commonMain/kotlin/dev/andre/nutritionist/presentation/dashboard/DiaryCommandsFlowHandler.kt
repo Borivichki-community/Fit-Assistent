@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.dashboard
 
+import dev.andre.nutritionist.domain.calculator.RecipeNutritionCalculator
 import dev.andre.nutritionist.domain.usecase.MealPlanTitles
 import dev.andre.nutritionist.domain.model.MealPlanDay
 import dev.andre.nutritionist.domain.model.MealPlanItem
@@ -118,7 +119,8 @@ class DiaryCommandsFlowHandler(
                     is DiaryCommand.DeleteRecord -> deleteChannel.send(command)
                     is DiaryCommand.ToggleFavorite -> likeChannel.send(command)
                     is DiaryCommand.KeepProductCards,
-                    is DiaryCommand.KeepRecipeCards -> cardsChannel.send(command)
+                    is DiaryCommand.KeepRecipeCards,
+                    is DiaryCommand.PriceRecords -> cardsChannel.send(command)
                     is DiaryCommand.RestoreRecord,
                     is DiaryCommand.ScaleRecord,
                     is DiaryCommand.MoveRecordToMeal,
@@ -180,6 +182,7 @@ class DiaryCommandsFlowHandler(
                     when (command) {
                         is DiaryCommand.KeepProductCards -> keepProductCards(command)
                         is DiaryCommand.KeepRecipeCards -> keepRecipeCards(command)
+                        is DiaryCommand.PriceRecords -> priceRecords(command)
                         is DiaryCommand.RestoreRecord,
                         is DiaryCommand.ScaleRecord,
                         is DiaryCommand.MoveRecordToMeal,
@@ -212,6 +215,7 @@ class DiaryCommandsFlowHandler(
                         is DiaryCommand.CopyDayToPlan -> copyDayToPlan(command)
                         is DiaryCommand.KeepProductCards,
                         is DiaryCommand.KeepRecipeCards,
+                        is DiaryCommand.PriceRecords,
                         is DiaryCommand.ToggleFavorite,
                         is DiaryCommand.DeleteRecord,
                         is DiaryCommand.ObserveDate,
@@ -630,6 +634,25 @@ class DiaryCommandsFlowHandler(
         }
     }.catch { error -> if (error is CancellationException) throw error }.flowOn(dispatchers.io)
 
+    /** Блюдо записали без цены (сервер её не хранит): она досчитывается по ценам ингредиентов рецепта. */
+    private fun priceRecords(command: DiaryCommand.PriceRecords): Flow<DiaryEvent> = flow<DiaryEvent> {
+        val repository = recipeCatalogRepository ?: return@flow
+        command.ids.take(MAX_CARDS_AT_ONCE).forEach { id ->
+            val record = diaryRepository.getEntryById(id) ?: return@forEach
+            if ((record.cost?.amountMinor ?: 0L) > 0L || record.weightGrams <= 0.0) return@forEach
+            val recipeId = record.sourceId?.takeIf { it.isNotBlank() } ?: return@forEach
+            // Фоновый досчёт: рецепт и цены его ингредиентов могут идти дольше, чем ждёт показ карточки.
+            val recipe = withTimeoutOrNull(PRICE_LOOKUP_MS) { repository.getRecipeById(RecipeId(recipeId)).getOrNull() }
+                ?: return@forEach
+            val totalWeight = recipe.totalWeightGrams.takeIf { it > 0.0 }
+                ?: RecipeNutritionCalculator.calculateSummary(recipe.ingredients).totalWeightGrams
+            val cost = RecipeNutritionCalculator.calculatePortionCost(recipe.estimatedCost, totalWeight, record.weightGrams)
+                ?.takeIf { it.amountMinor > 0L } ?: return@forEach
+            diaryRepository.updateEntry(record.copy(cost = cost))
+                .onFailure { if (it is CancellationException) throw it }
+        }
+    }.catch { error -> if (error is CancellationException) throw error }.flowOn(dispatchers.io)
+
     private fun executeMoveRecordToMeal(command: DiaryCommand.MoveRecordToMeal): Flow<DiaryEvent> = flow {
         val record = diaryRepository.getEntryById(command.recordId) ?: return@flow
         if (record.mealType == command.targetMealType) return@flow
@@ -698,6 +721,14 @@ class DiaryCommandsFlowHandler(
                     .distinct()
             },
             cardPhotos = cards.photos,
+            unpricedRecords = if (recipeCatalogRepository == null) {
+                emptyList()
+            } else {
+                dayRecords.filter { record ->
+                    record.sourceType == EntrySourceType.RECIPE && (record.cost?.amountMinor ?: 0L) <= 0L &&
+                        !record.sourceId.isNullOrBlank()
+                }.map { it.id }
+            },
             missingRecipeCards = if (recipeCatalogRepository == null) {
                 emptyList()
             } else {
@@ -721,6 +752,7 @@ class DiaryCommandsFlowHandler(
 
     companion object {
         private const val CARD_LOOKUP_MS = 1_500L
+        private const val PRICE_LOOKUP_MS = 8_000L
         private const val MAX_CARDS_AT_ONCE = 20
 
         val DEFAULT_GOAL = NutritionGoal(

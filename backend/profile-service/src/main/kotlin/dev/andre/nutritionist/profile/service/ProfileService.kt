@@ -36,7 +36,8 @@ class ProfileService(
         val wasIncomplete = existing == null || (existing.heightCm <= 0 || existing.weightKg <= BigDecimal.ZERO)
         val isNewProfile = isFilledCommand && wasIncomplete
 
-        val finalGoal = resolveNutritionGoal(command)
+        // Правки профиля без анкеты (бюджет, вес) возраст не передают: норма считается по сохранённому.
+        val finalGoal = resolveNutritionGoal(command.copy(ageYears = command.ageYears ?: existing?.ageYears))
         val entity = existing?.updateFrom(command, finalGoal) ?: command.toNewEntity(finalGoal)
         val saved = profileRepository.save(entity)
 
@@ -91,6 +92,7 @@ class ProfileService(
             gender = command.gender,
             activityLevel = command.activityLevel,
             goalType = command.goalType,
+            ageYears = command.ageYears ?: NutritionGoalCalculator.DEFAULT_AGE_YEARS,
             targetWeightKg = explicitGoal?.targetWeightKg?.takeIf { it > BigDecimal.ZERO },
         )
     }

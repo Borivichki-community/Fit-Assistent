@@ -14,7 +14,7 @@ import kotlinx.datetime.LocalDate
 import kotlin.coroutines.resume
 
 /**
- * Шаги с аппаратного шагомера телефона, если Health Connect нет. Датчик отдаёт число шагов с последней перезагрузки,
+ * Шаги с аппаратного шагомера телефона: если Health Connect нет или в него никто не пишет шаги. Датчик отдаёт число шагов с последней перезагрузки,
  * поэтому за день считается разница с первым замером этого дня (или с последним замером вчера). Итоги дней хранятся
  * на телефоне: прошлые дни показываются из них.
  */
@@ -30,6 +30,13 @@ class PhoneStepCounter(private val context: Context) {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
             context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
 
+    /** Разрешение на датчик уже спрашивали: повторно экран о нём не напоминает. */
+    fun wasAsked(): Boolean = preferences.getBoolean(ASKED, false)
+
+    fun markAsked() {
+        preferences.edit().putBoolean(ASKED, true).apply()
+    }
+
     /** Шаги за [day]: за сегодня - с датчика, за прошлые дни - сохранённый итог. */
     suspend fun steps(day: LocalDate, today: LocalDate): Long {
         if (day != today) return preferences.getLong(totalKey(day), 0L)
@@ -38,6 +45,8 @@ class PhoneStepCounter(private val context: Context) {
         // Начало дня: последний вчерашний замер, иначе первый сегодняшний. Перезагрузка обнуляет датчик.
         val baseline = preferences.getLong(baselineKey, -1L).takeIf { it in 0..counter }
             ?: preferences.getLong(LAST_COUNTER, -1L).takeIf { it in 0..counter && preferences.getString(LAST_DAY, null) != day.toString() }
+            // Телефон включали сегодня: датчик считает с нуля, и все его шаги относятся к этому дню.
+            ?: 0L.takeIf { bootedToday() }
             ?: counter
         val steps = counter - baseline
         preferences.edit()
@@ -69,6 +78,13 @@ class PhoneStepCounter(private val context: Context) {
         }
     }
 
+    private fun bootedToday(): Boolean {
+        val now = java.util.Calendar.getInstance()
+        val sinceMidnightMs = ((now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)) * 60 +
+            now.get(java.util.Calendar.SECOND)) * 1000L
+        return android.os.SystemClock.elapsedRealtime() < sinceMidnightMs
+    }
+
     private fun totalKey(day: LocalDate) = "total_$day"
 
     private fun baselineKey(day: LocalDate) = "baseline_$day"
@@ -76,6 +92,7 @@ class PhoneStepCounter(private val context: Context) {
     private companion object {
         const val LAST_COUNTER = "last_counter"
         const val LAST_DAY = "last_day"
+        const val ASKED = "permission_asked"
         const val READ_TIMEOUT_MS = 3_000L
     }
 }
