@@ -525,6 +525,7 @@ fun AppNavHost(
                 onDiaryAi = navController::openDiaryAi,
                 onDiaryCatalog = navController::openDiaryCatalog,
                 onDiaryNewCard = navController::openDiaryNewCard,
+                onDiaryEditRecord = navController::openRecordEditor,
             )
         }
         composable(AppDestination.StudentCoaching.route) {
@@ -586,6 +587,7 @@ fun AppNavHost(
                 onNavigateToAiGenerator = navController::openDiaryAi,
                 onNavigateToCatalog = navController::openDiaryCatalog,
                 onCreateCard = navController::openDiaryNewCard,
+                onEditRecord = navController::openRecordEditor,
             )
         }
         composable(
@@ -756,7 +758,7 @@ fun AppNavHost(
                 dateEpochMs = date,
                 isDiaryPreview = diaryPreview,
                 planTarget = planPlacement(args, mealType),
-                onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
+                onAddedToPlan = navController::backToPlan,
                 onNavigateToAuthor = openAuthor,
                 onOpenProduct = { productId ->
                     navController.navigateOnce(
@@ -801,7 +803,7 @@ fun AppNavHost(
                 dateEpochMs = date,
                 isDiaryPreview = diaryPreview,
                 planTarget = planPlacement(args, mealType),
-                onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
+                onAddedToPlan = navController::backToPlan,
                 onOpenRecipe = { recipeId ->
                     navController.navigateOnce(
                         AppDestination.RecipeDetail(recipeId = recipeId.raw, isEditable = true).route,
@@ -926,6 +928,16 @@ private fun planPlacement(args: Bundle, meal: MealType?): MealPlanPlacement? {
     )
 }
 
+/**
+ * После добавления блюда в план — обратно к плану. Общие планы тренера открыты в его кабинете, а не на
+ * экране «Мои планы»: тогда закрываются каталог и карточка, и тренер оказывается там, откуда их открыл.
+ */
+private fun NavHostController.backToPlan() {
+    if (popBackStack(AppDestination.Catalog.pattern, inclusive = true)) return
+    if (popBackStack(AppDestination.MealPlans.pattern, inclusive = false)) return
+    popBackStack()
+}
+
 /** После добавления блюда: в свой дневник, а если блюдо добавлял тренер клиенту - обратно в дневник клиента. */
 private fun NavHostController.backToDiary() {
     if (popBackStack(AppDestination.Dashboard.route, inclusive = false)) return
@@ -947,6 +959,32 @@ private fun NavHostController.openDiaryCatalog(tab: CatalogTab, mealType: MealTy
             dateEpochMs = dateEpochMs,
         ).route,
     )
+}
+
+/** Запись дневника клиента правится тем же экраном блюда или продукта, что запись своего дневника. */
+private fun NavHostController.openRecordEditor(record: MealRecord, dateEpochMs: Long) {
+    val dest = when (record.sourceType) {
+        EntrySourceType.RECIPE -> AppDestination.RecipeDetail(
+            recipeId = record.sourceId,
+            isEditable = true,
+            mealRecordId = record.id.raw,
+            weightGrams = record.weightGrams,
+            mealType = record.mealType,
+            dateEpochMs = dateEpochMs,
+        )
+        EntrySourceType.PRODUCT,
+        EntrySourceType.CUSTOM,
+        EntrySourceType.UNSPECIFIED,
+        -> AppDestination.ProductDetail(
+            productId = record.sourceId,
+            isEditable = true,
+            mealRecordId = record.id.raw,
+            weightGrams = record.weightGrams,
+            mealType = record.mealType,
+            dateEpochMs = dateEpochMs,
+        )
+    }
+    navigateOnce(dest.route)
 }
 
 private fun NavHostController.openDiaryNewCard(kind: NewCardKind, mealType: MealType, dateEpochMs: Long) {

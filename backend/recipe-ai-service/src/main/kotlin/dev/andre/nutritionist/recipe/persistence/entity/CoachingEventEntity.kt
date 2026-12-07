@@ -23,6 +23,7 @@ enum class CoachingEventType {
     PLAN_DECLINED,
     PLAN_CANCELLED,
     FEEDBACK_PUBLISHED,
+    PLAN_SCHEDULED,
 }
 
 /** Неизменяемая запись о шаге связи «тренер — клиент»; видна обоим участникам. */

@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.ui.screens.AddMealBottomSheet
 import dev.andre.nutritionist.android.ui.screens.progress.ClientProgressRoute
 import dev.andre.nutritionist.domain.coaching.DiaryWriteTarget
+import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.ProductId
 import dev.andre.nutritionist.domain.model.RecipeId
@@ -25,10 +26,7 @@ import dev.andre.nutritionist.presentation.catalog.CatalogTab
 import dev.andre.nutritionist.presentation.coaching.ClientDiaryEvent
 import dev.andre.nutritionist.presentation.coaching.ClientDiaryNews
 import dev.andre.nutritionist.presentation.coaching.ClientDiaryViewModel
-import dev.andre.nutritionist.presentation.coaching.ClientEntryEvent
-import dev.andre.nutritionist.presentation.coaching.ClientEntryNews
 import dev.andre.nutritionist.presentation.coaching.ClientEntryTarget
-import dev.andre.nutritionist.presentation.coaching.ClientEntryViewModel
 import dev.andre.nutritionist.presentation.addmeal.NewCardKind
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -50,16 +48,16 @@ fun ClientDiaryRoute(
     onNavigateToAiGenerator: (MealType, Long, Int) -> Unit,
     onNavigateToCatalog: (CatalogTab, MealType, Long) -> Unit,
     onCreateCard: (NewCardKind, MealType, Long) -> Unit,
+    /** Запись клиента открывается тем же экраном блюда или продукта, что запись своего дневника. */
+    onEditRecord: (MealRecord, Long) -> Unit,
     modifier: Modifier = Modifier,
     openAssign: Boolean = false,
     onOpenRecipe: (RecipeId) -> Unit = {},
     onOpenProduct: (ProductId) -> Unit = {},
     viewModel: ClientDiaryViewModel = koinViewModel(key = studentId.raw),
-    entryViewModel: ClientEntryViewModel = koinViewModel(key = "entry_${studentId.raw}"),
     addMealViewModel: AddMealViewModel = koinViewModel(key = "coach_add_${studentId.raw}"),
     writeTarget: DiaryWriteTarget = koinInject(),
 ) {
-    val entry by entryViewModel.state.collectAsStateWithLifecycle()
     var addingFor by remember { mutableStateOf<ClientEntryTarget?>(null) }
     // Тренер ушёл на экран каталога, ИИ или новой карточки: по возвращении дневник клиента перечитывается.
     var isAwayAdding by rememberSaveable { mutableStateOf(false) }
@@ -73,13 +71,6 @@ fun ClientDiaryRoute(
         onPauseOrDispose { }
     }
 
-    LaunchedEffect(entryViewModel) {
-        entryViewModel.news.collect { news ->
-            when (news) {
-                is ClientEntryNews.Done -> viewModel.dispatch(ClientDiaryEvent.Ui.EntriesChanged(news.message))
-            }
-        }
-    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -125,18 +116,32 @@ fun ClientDiaryRoute(
                 is ClientDiaryNews.OpenRecipe -> onOpenRecipe(news.id)
                 is ClientDiaryNews.OpenProduct -> onOpenProduct(news.id)
                 ClientDiaryNews.OpenPlans -> onNavigateToMealPlans()
-                // Новая запись - меню дневника; правка записи открывает форму сразу.
-                is ClientDiaryNews.EditEntry -> if (news.target.record == null) {
-                    addingFor = news.target
-                    addMealViewModel.dispatch(
-                        AddMealEvent.Ui.Open(
-                            mealType = news.target.mealType,
-                            dateEpochMs = noonOf(news.target),
-                            dailyTargetCalories = news.target.context?.goal?.calories?.toInt() ?: 0,
-                        ),
-                    )
-                } else {
-                    entryViewModel.dispatch(ClientEntryEvent.Ui.Open(news.target))
+                // Новая запись - меню дневника; запись открывается экраном блюда или продукта, как в своём дневнике.
+                is ClientDiaryNews.EditEntry -> when (val record = news.target.record) {
+                    null -> {
+                        addingFor = news.target
+                        addMealViewModel.dispatch(
+                            AddMealEvent.Ui.Open(
+                                mealType = news.target.mealType,
+                                dateEpochMs = noonOf(news.target),
+                                dailyTargetCalories = news.target.context?.goal?.calories?.toInt() ?: 0,
+                            ),
+                        )
+                    }
+                    else -> {
+                        val context = news.target.context
+                        writeTarget.writeForClient(
+                            DiaryWriteTarget.Client(
+                                clientId = news.target.clientId,
+                                goal = context?.goal,
+                                dailyBudget = context?.dailyBudget,
+                                eaten = context?.eaten.orEmpty(),
+                                editing = record,
+                            ),
+                        )
+                        isAwayAdding = true
+                        onEditRecord(record, noonOf(news.target))
+                    }
                 }
             }
         }
@@ -154,7 +159,6 @@ fun ClientDiaryRoute(
         val addMealUiState by addMealViewModel.state.collectAsStateWithLifecycle()
         AddMealBottomSheet(uiState = addMealUiState, onEvent = addMealViewModel::dispatch)
     }
-    entry.form?.let { ClientEntrySheet(it, entryViewModel::dispatch) }
 }
 
 /** Полдень выбранного дня клиента: так запись точно попадает в этот день. */

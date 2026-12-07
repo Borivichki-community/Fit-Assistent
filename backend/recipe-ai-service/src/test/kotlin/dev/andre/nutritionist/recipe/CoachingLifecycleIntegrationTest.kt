@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.recipe
 
+import java.math.BigDecimal
+import dev.andre.nutritionist.recipe.persistence.entity.RecipeIngredientEntity
 import com.budgetntr.proto.recipe.v1.AccessMode
 import com.budgetntr.proto.recipe.v1.ActivatePurchaseRequest
 import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
@@ -126,7 +128,23 @@ class CoachingLifecycleIntegrationTest : AbstractPostgresIntegrationTest() {
     @Test
     fun `blocking ends coaching, refuses new requests and hides the recipes until unblocked`() =
         runTest {
-            recipes.save(RecipeEntity(authorType = "USER", authorId = coachId, title = "Блюдо $run", visibility = "PUBLIC"))
+            recipes.save(
+                RecipeEntity(authorType = "USER", authorId = coachId, title = "Блюдо $run", visibility = "PUBLIC").apply {
+                    // В каталоге ищутся только рецепты с составом.
+                    addIngredient(
+                        RecipeIngredientEntity(
+                            id = UUID.randomUUID(),
+                            productId = null,
+                            productNameSnapshot = "Овсянка",
+                            weightGrams = BigDecimal("100.00"),
+                            caloriesPer100g = BigDecimal("360.00"),
+                            proteinsPer100g = BigDecimal("12.00"),
+                            fatsPer100g = BigDecimal("6.00"),
+                            carbsPer100g = BigDecimal("60.00"),
+                        ),
+                    )
+                },
+            )
             val search = SearchRecipesRequest.newBuilder().setQuery(run).build()
             client.requestCoach(RequestCoachRequest.newBuilder().setCoachId(coachId).build())
             assertEquals(1, client.searchRecipes(search).recipesCount)

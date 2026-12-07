@@ -611,6 +611,7 @@ val presentationModule: Module = module {
             placeFoodInMealPlans = get(),
             replaceWithOwnCopy = get(),
             photoRepository = getOrNull(),
+            writeTarget = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.productdetail.ProductDetailUiStateMapper() }
@@ -636,6 +637,7 @@ val presentationModule: Module = module {
             placeFoodInMealPlans = get(),
             replaceWithOwnCopy = get(),
             photoRepository = getOrNull(),
+            writeTarget = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.recipedetail.RecipeDetailUiStateMapper() }
@@ -709,23 +711,6 @@ val presentationModule: Module = module {
             diaryRepository = get(),
             socialRepository = get(),
             dispatchers = get(),
-        )
-    }
-    factory { dev.andre.nutritionist.presentation.coaching.ClientEntryUpdate() }
-    factory {
-        dev.andre.nutritionist.presentation.coaching.ClientEntryCommandsFlowHandler(
-            diary = get(),
-            products = get(),
-            recipes = get(),
-            generateMenu = getOrNull(),
-        )
-    }
-    factory { dev.andre.nutritionist.presentation.coaching.ClientEntryUiStateMapper() }
-    factory {
-        dev.andre.nutritionist.presentation.coaching.ClientEntryViewModel(
-            update = get(),
-            commandsFlowHandler = get(),
-            uiStateMapper = get(),
         )
     }
     factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUiStateMapper() }

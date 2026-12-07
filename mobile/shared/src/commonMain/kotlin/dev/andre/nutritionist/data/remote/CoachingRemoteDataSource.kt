@@ -46,6 +46,8 @@ interface CoachingRemoteDataSource {
         note: String,
         suggestedStartDate: LocalDate?,
         dayOffsets: List<Int> = emptyList(),
+        /** true — план сразу ставится с даты старта, без согласия клиента. */
+        placeOnDate: Boolean = false,
     ): Result<PlanAssignment>
 
     suspend fun respond(
