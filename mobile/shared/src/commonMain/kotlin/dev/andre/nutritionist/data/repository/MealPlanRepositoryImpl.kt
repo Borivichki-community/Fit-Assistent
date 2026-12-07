@@ -15,6 +15,7 @@ import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.PagedResult
 import dev.andre.nutritionist.domain.model.SyncStatus
 import dev.andre.nutritionist.domain.repository.MealPlanRepository
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -133,8 +134,14 @@ class MealPlanRepositoryImpl(
         return saved
     }
 
+    /** Отправка очереди идёт по одной: фоновая синхронизация и экран не шлют один план дважды. */
+    private val syncLock = kotlinx.coroutines.sync.Mutex()
+
     override suspend fun syncPendingMealPlans(userId: UserId): Result<Unit> =
-        withContext(dispatchers.io) {
+        withContext(dispatchers.io) { syncLock.withLock { sendQueue(userId) } }
+
+    private suspend fun sendQueue(userId: UserId): Result<Unit> =
+        run {
             val sent = mutableSetOf<Pair<String, String?>>() // mutable by design: что уже отправлялось
             // Пока идёт отправка, планы меняют снова: очередь перечитывается, пока в ней появляется новое.
             while (true) {
@@ -144,7 +151,7 @@ class MealPlanRepositoryImpl(
                 for (cached in queued) {
                     val isNew = cached.plan.syncStatus == PLAN_NOT_ON_SERVER
                     val failure = if (isNew) sendCreation(cached) else sendUpdate(cached)
-                    if (failure != null) return@withContext Result.failure(failure)
+                    if (failure != null) return@run Result.failure(failure)
                 }
             }
             for (id in localMealPlanDao.getPendingDeletedIds(userId.raw)) {
@@ -153,7 +160,7 @@ class MealPlanRepositoryImpl(
                     .exceptionOrNull()
                 if (error is CancellationException) throw error
                 when (error) {
-                    is DomainError.NetworkUnavailable -> return@withContext Result.failure(error)
+                    is DomainError.NetworkUnavailable -> return@run Result.failure(error)
                     null, is DomainError.NotFound -> localMealPlanDao.deleteById(id)
                     // Сервер не дал удалить: план снова виден, и пользователь может разобраться.
                     else -> localMealPlanDao.updateSyncStatus(id, SyncStatus.FAILED.name)

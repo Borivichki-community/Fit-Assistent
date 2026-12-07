@@ -57,6 +57,8 @@ import dev.andre.nutritionist.data.repository.DiaryRepositoryImpl
 import dev.andre.nutritionist.data.repository.MealPlanRepositoryImpl
 import dev.andre.nutritionist.data.repository.ProfileRepositoryImpl
 import dev.andre.nutritionist.data.repository.RecipeCatalogRepositoryImpl
+import dev.andre.nutritionist.data.repository.RecipePricer
+import kotlinx.coroutines.flow.firstOrNull
 import dev.andre.nutritionist.data.repository.RecipeRepositoryImpl
 import dev.andre.nutritionist.data.repository.SocialRepositoryImpl
 import dev.andre.nutritionist.data.repository.SafetyRepositoryImpl
@@ -235,13 +237,18 @@ val dataModule: Module = module {
             syncScheduler = getOrNull(),
         )
     }
+    single { dev.andre.nutritionist.domain.coaching.DiaryWriteTarget() }
     single<DiaryRepository> {
-        DiaryRepositoryImpl(
-            dao = get(),
-            remoteDataSource = get(),
-            dispatchers = get(),
-            userIdProvider = get(),
-            syncScheduler = getOrNull(),
+        dev.andre.nutritionist.data.repository.TargetAwareDiaryRepository(
+            own = DiaryRepositoryImpl(
+                dao = get(),
+                remoteDataSource = get(),
+                dispatchers = get(),
+                userIdProvider = get(),
+                syncScheduler = getOrNull(),
+            ),
+            target = get(),
+            clientDiary = getOrNull(),
         )
     }
     single<CatalogRepository> {
@@ -271,6 +278,14 @@ val dataModule: Module = module {
             dispatchers = get(),
             syncScheduler = getOrNull(),
             userIdProvider = sessionUser(),
+            pricer = RecipePricer(
+                prices = { ids, region -> get<CatalogRepository>().getAveragePriceItems(ids, region) },
+                region = {
+                    sessionUser().getUserId()
+                        ?.let { get<ProfileRepository>().observeProfile(it).firstOrNull() }
+                        ?.regionId
+                },
+            ),
         )
     }
     // Появляется там, где платформа даёт очередь и клиента отметок.
@@ -544,6 +559,7 @@ val presentationModule: Module = module {
             drafts = getOrNull(),
             savedRecipes = getOrNull(),
             diary = getOrNull(),
+            writeTarget = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.airecipe.AiRecipeUiStateMapper() }
@@ -595,6 +611,7 @@ val presentationModule: Module = module {
             placeFoodInMealPlans = get(),
             replaceWithOwnCopy = get(),
             photoRepository = getOrNull(),
+            writeTarget = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.productdetail.ProductDetailUiStateMapper() }
@@ -620,6 +637,7 @@ val presentationModule: Module = module {
             placeFoodInMealPlans = get(),
             replaceWithOwnCopy = get(),
             photoRepository = getOrNull(),
+            writeTarget = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.recipedetail.RecipeDetailUiStateMapper() }
@@ -693,23 +711,6 @@ val presentationModule: Module = module {
             diaryRepository = get(),
             socialRepository = get(),
             dispatchers = get(),
-        )
-    }
-    factory { dev.andre.nutritionist.presentation.coaching.ClientEntryUpdate() }
-    factory {
-        dev.andre.nutritionist.presentation.coaching.ClientEntryCommandsFlowHandler(
-            diary = get(),
-            products = get(),
-            recipes = get(),
-            generateMenu = getOrNull(),
-        )
-    }
-    factory { dev.andre.nutritionist.presentation.coaching.ClientEntryUiStateMapper() }
-    factory {
-        dev.andre.nutritionist.presentation.coaching.ClientEntryViewModel(
-            update = get(),
-            commandsFlowHandler = get(),
-            uiStateMapper = get(),
         )
     }
     factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUiStateMapper() }

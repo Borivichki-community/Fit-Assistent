@@ -115,6 +115,21 @@ class ActivityFeatureTest {
         assertEquals(1, repository.items.value.size)
     }
 
+    @Test
+    fun `without Health Connect the phone sensor asks for permission and shows only steps`() {
+        val blocked = opened().on(ActivityEvent.Internal.HealthChecked(day, HealthState.Blocked(HealthAvailability.NEEDS_SENSOR_PERMISSION)))
+        assertEquals(listOf(ActivityNews.RequestStepSensorPermission), update.update(blocked, ActivityEvent.Ui.ConnectHealthClicked).news)
+
+        val counted = opened().on(
+            ActivityEvent.Internal.HealthChecked(
+                day,
+                HealthState.Loaded(DayActivity(4200, 0, emptyList(), dev.andre.nutritionist.domain.activity.ActivitySource.PHONE_SENSOR)),
+            ),
+        )
+        val summary = assertIs<HealthUi.Summary>(mapper.map(counted).health)
+        assertEquals("Шаги (датчик телефона): 4 200", summary.stepsLabel)
+    }
+
     private class FakeExerciseRepository : ExerciseRepository {
         val items = MutableStateFlow<List<ExerciseRecord>>(emptyList())
         override fun observeDay(day: LocalDate): Flow<List<ExerciseRecord>> = items.map { all -> all.filter { it.day == day } }

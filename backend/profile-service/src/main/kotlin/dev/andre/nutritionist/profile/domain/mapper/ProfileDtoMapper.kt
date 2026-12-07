@@ -64,6 +64,7 @@ fun ProfileEntity.toProto(): ProfileProto =
         .setNutritionGoal(nutritionGoal.toDomain().toProto())
         .setWeeklyBudget(weeklyBudget.toDouble())
         .setRegionId(regionId.orEmpty())
+        .setAgeYears(ageYears ?: 0)
         .setUpdatedAt(
             Timestamp
                 .newBuilder()
@@ -90,6 +91,7 @@ fun UpdateProfileRequest.toCommand(): UpsertProfileCommand {
         nutritionGoal = domainGoal,
         weeklyBudget = BigDecimal.valueOf(weeklyBudget).setScale(2, RoundingMode.HALF_UP),
         regionId = regionId.takeIf { it.isNotBlank() },
+        ageYears = ageYears.takeIf { it in AGE_RANGE },
     )
 }
 
@@ -105,6 +107,7 @@ fun ProfileEntity.updateFrom(
     nutritionGoal = finalGoal.toEmbeddable()
     weeklyBudget = command.weeklyBudget
     regionId = command.regionId
+    command.ageYears?.let { ageYears = it }
     updatedAt = Instant.now()
     return this
 }
@@ -122,7 +125,11 @@ fun UpsertProfileCommand.toNewEntity(finalGoal: NutritionGoal): ProfileEntity {
         nutritionGoal = finalGoal.toEmbeddable(),
         weeklyBudget = weeklyBudget,
         regionId = regionId,
+        ageYears = ageYears,
         createdAt = now,
         updatedAt = now,
     )
 }
+
+/** Возраст, который принимает анкета; остальное считается непереданным. */
+private val AGE_RANGE = 10..120

@@ -57,6 +57,8 @@ class ProductDetailCommandsFlowHandler(
     private val placeFoodInMealPlans: PlaceFoodInMealPlansUseCase? = null,
     private val replaceWithOwnCopy: ReplaceWithOwnCopyUseCase? = null,
     private val photoRepository: PhotoRepository? = null,
+    /** Тренер правит запись клиента: меняется только запись, карточка продукта тренеру не создаётся. */
+    private val writeTarget: dev.andre.nutritionist.domain.coaching.DiaryWriteTarget? = null,
 ) : CommandsFlowHandler<ProductDetailCommand, ProductDetailEvent> {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -168,7 +170,21 @@ class ProductDetailCommandsFlowHandler(
             }
     }
 
-    private fun executeSave(cmd: ProductDetailCommand.Save): Flow<ProductDetailEvent> = flow {
+    private fun executeSave(command: ProductDetailCommand.Save): Flow<ProductDetailEvent> = flow {
+        val clientRecord = writeTarget?.current?.value?.editing
+            ?.takeIf { it.id == command.originalMealRecord?.id }
+        val cmd = if (clientRecord == null) {
+            command
+        } else {
+            val sourceId = clientRecord.sourceId?.takeIf { it.isNotBlank() }
+            command.copy(
+                product = sourceId?.let { command.product.copy(id = ProductId(it)) } ?: command.product,
+                persistDraft = false,
+                copiedFrom = null,
+                isFavorite = false,
+                placement = null,
+            )
+        }
         val regionId = userIdProvider.getUserId()
             ?.let { profileRepository.observeProfile(it).firstOrNull() }
             ?.regionId

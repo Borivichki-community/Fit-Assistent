@@ -40,6 +40,7 @@ object InboxTextFormatter {
             CoachingEventType.PLAN_ACCEPTED -> if (own) "Вы приняли план" else "Клиент принял план"
             CoachingEventType.PLAN_DECLINED -> if (own) "Вы отклонили план" else "Клиент отклонил план"
             CoachingEventType.PLAN_CANCELLED -> if (own) "Вы отозвали план" else "Тренер отозвал план"
+            CoachingEventType.PLAN_SCHEDULED -> if (own) "План поставлен клиенту" else "Тренер поставил вам план"
             CoachingEventType.FEEDBACK_PUBLISHED -> if (own) "Замечание отправлено" else "Замечание тренера"
             CoachingEventType.UNSPECIFIED -> "Уведомление"
         }
@@ -66,6 +67,7 @@ object InboxTextFormatter {
             CoachingEventType.PLAN_ACCEPTED,
             CoachingEventType.PLAN_DECLINED,
             CoachingEventType.PLAN_CANCELLED,
+            CoachingEventType.PLAN_SCHEDULED,
             -> listOfNotNull(plan, other).joinToString(" · ")
             CoachingEventType.FEEDBACK_PUBLISHED -> "$other: ${entry.event.note}"
         }

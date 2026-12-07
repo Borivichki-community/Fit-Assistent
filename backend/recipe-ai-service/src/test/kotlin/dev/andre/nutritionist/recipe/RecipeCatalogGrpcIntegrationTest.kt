@@ -656,6 +656,7 @@ class RecipeCatalogGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
                     .setTitle("Боул с отметками")
                     .setVisibility(ContentVisibility.CONTENT_VISIBILITY_PRIVATE)
                     .setServingsCount(1)
+                    .addIngredients(oats())
                     .addAllTags(tags.toList())
                     .build()
             val rejected = assertThrows<StatusException> { author.createRecipe(draft("SUPERFOOD")) }

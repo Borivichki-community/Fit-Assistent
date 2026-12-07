@@ -21,5 +21,6 @@ data class ProfileEntity(
     val weeklyBudget: Double,
     val updatedAtEpochMs: Long,
     val regionId: String? = null,
+    val ageYears: Int? = null,
     @ColumnInfo(defaultValue = "0") val pendingSync: Boolean = false,
 )

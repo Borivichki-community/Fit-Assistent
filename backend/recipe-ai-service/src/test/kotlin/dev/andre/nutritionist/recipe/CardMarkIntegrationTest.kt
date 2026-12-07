@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.recipe
 
+import dev.andre.nutritionist.recipe.persistence.entity.RecipeIngredientEntity
 import dev.andre.nutritionist.recipe.domain.service.CardMark
 import dev.andre.nutritionist.recipe.domain.service.CardMarkCounts
 import dev.andre.nutritionist.recipe.domain.service.CardMarkService
@@ -46,7 +47,21 @@ class CardMarkIntegrationTest : AbstractPostgresIntegrationTest() {
                 proteinsPer100g = BigDecimal("10.00"),
                 fatsPer100g = BigDecimal("5.00"),
                 carbsPer100g = BigDecimal("10.00"),
-            ),
+            ).apply {
+                // В каталоге ищутся только рецепты с составом.
+                addIngredient(
+                    RecipeIngredientEntity(
+                        id = UUID.randomUUID(),
+                        productId = null,
+                        productNameSnapshot = "Овсянка",
+                        weightGrams = BigDecimal("100.00"),
+                        caloriesPer100g = BigDecimal("360.00"),
+                        proteinsPer100g = BigDecimal("12.00"),
+                        fatsPer100g = BigDecimal("6.00"),
+                        carbsPer100g = BigDecimal("60.00"),
+                    ),
+                )
+            },
         )
 
     @Test

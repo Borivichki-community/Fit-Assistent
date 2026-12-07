@@ -1159,6 +1159,7 @@ class RecipeGrpcService(
                     suggestedStartDate = request.suggestedStartDate,
                     auth = auth,
                     dayOffsets = request.dayOffsetsList,
+                    placeOnDate = request.placeOnDate,
                 )
             AssignMealPlanResponse.newBuilder().setAssignment(view.toProto()).build()
         }

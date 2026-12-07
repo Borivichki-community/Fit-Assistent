@@ -45,6 +45,7 @@ object ProfileDtoMapper {
             weeklyBudget = weeklyBudget,
             updatedAt = instant,
             regionId = regionId.takeIf { it.isNotBlank() }?.let(::RegionId),
+            ageYears = ageYears.takeIf { it > 0 },
         )
     }
 
@@ -67,6 +68,7 @@ object ProfileDtoMapper {
             nutritionGoal = goalProto,
             weeklyBudget = weeklyBudget,
             regionId = regionId?.raw.orEmpty(),
+            ageYears = ageYears ?: 0,
         )
     }
 

@@ -26,6 +26,8 @@ sealed interface DiaryCommand {
     data class ScaleRecord(val recordId: MealRecordId, val delta: Double, val portionWeight: Double?) : DiaryCommand
     data class KeepProductCards(val ids: List<String>) : DiaryCommand
     data class KeepRecipeCards(val ids: List<String>) : DiaryCommand
+    /** Записи блюд без цены: цена досчитывается по рецепту. */
+    data class PriceRecords(val ids: List<MealRecordId>) : DiaryCommand
     data class MoveRecordToMeal(val recordId: MealRecordId, val targetMealType: MealType) : DiaryCommand
     data object SyncPending : DiaryCommand
 }

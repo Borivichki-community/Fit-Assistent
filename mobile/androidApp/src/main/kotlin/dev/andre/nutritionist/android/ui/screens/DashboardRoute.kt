@@ -71,7 +71,10 @@ fun DashboardRoute(
     authRepository: AuthRepository = koinInject(),
     badgeViewModel: InboxBadgeViewModel = koinViewModel(),
     coachNotesViewModel: CoachNotesViewModel = koinViewModel(),
+    writeTarget: dev.andre.nutritionist.domain.coaching.DiaryWriteTarget = koinInject(),
 ) {
+    // Свой дневник: записи меню «+» снова идут себе, даже если тренер не вернулся в дневник клиента.
+    LaunchedEffect(writeTarget) { writeTarget.writeOwn() }
     val currentUserId = authRepository.getUserId() ?: UserId("testuser")
     val hasUnread by badgeViewModel.hasUnread.collectAsStateWithLifecycle()
     LaunchedEffect(currentUserId) { badgeViewModel.watch(currentUserId) }

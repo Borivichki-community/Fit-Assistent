@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens.activity
 
+import android.Manifest
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
@@ -37,6 +39,7 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.health.AndroidHealthConnectGateway
+import dev.andre.nutritionist.android.health.PhoneStepCounter
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
@@ -64,12 +67,17 @@ fun ActivityRoute(
     val permissionLauncher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
         viewModel.dispatch(ActivityEvent.Ui.HealthPermissionAnswered)
     }
+    val sensorPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        PhoneStepCounter(context).markAsked()
+        viewModel.dispatch(ActivityEvent.Ui.HealthPermissionAnswered)
+    }
     LaunchedEffect(dateEpochMs) { viewModel.dispatch(ActivityEvent.Ui.DayChanged(dateEpochMs)) }
     LaunchedEffect(viewModel) {
         viewModel.news.collect { news ->
             when (news) {
                 is ActivityNews.ShowMessage -> onMessage(news.message)
                 ActivityNews.RequestHealthPermission -> permissionLauncher.launch(AndroidHealthConnectGateway.PERMISSIONS)
+                ActivityNews.RequestStepSensorPermission -> sensorPermissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
                 ActivityNews.OpenHealthInstall -> {
                     val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$HEALTH_CONNECT_PACKAGE"))
                     runCatching { context.startActivity(market.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

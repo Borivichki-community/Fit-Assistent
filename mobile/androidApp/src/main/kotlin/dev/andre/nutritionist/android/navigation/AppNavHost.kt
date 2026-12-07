@@ -339,6 +339,7 @@ fun AppNavHost(
             val userDisplayName = remember(authRepository) { authRepository.getUserDisplayName() }
             // Уже сохранённые данные подставляются в анкету, чтобы при правке не вводить всё заново.
             val profileRepository: dev.andre.nutritionist.domain.repository.ProfileRepository = koinInject()
+            val appSettings: dev.andre.nutritionist.domain.settings.AppSettingsRepository = koinInject()
             val savedProfile by produceState<Pair<Boolean, dev.andre.nutritionist.domain.model.Profile?>>(
                 initialValue = false to null,
                 key1 = currentUserId,
@@ -375,9 +376,13 @@ fun AppNavHost(
                 RegistrationWizardRoute(
                     initialData = dev.andre.nutritionist.domain.model.OnboardingData(
                         firstName = userDisplayName ?: "",
+                        age = appSettings.settings.value.ages[currentUserId.raw].orEmpty(),
                     ).let { base -> savedProfile.second?.toOnboardingData(base) ?: base },
                     onFinish = { onboardingData ->
                         isSavingProfile = true
+                        scope.launch {
+                            appSettings.update { it.copy(ages = it.ages + (currentUserId.raw to onboardingData.age)) }
+                        }
                         profileViewModel.dispatch(
                             ProfileEvent.Ui.SaveOnboardingProfile(
                                 data = onboardingData,
@@ -437,6 +442,14 @@ fun AppNavHost(
         composable(AppDestination.Account.route) {
             AccountRoute(
                 onBackClick = navController.rememberBack(),
+                currentRole = remember(authRepository) { authRepository.getUserRole() },
+                onRoleChange = { role ->
+                    scope.launch {
+                        authRepository.setUserRole(role)
+                        // Начальный экран зависит от роли: открываем его заново.
+                        navController.navigate(AppDestination.PostAuth.route) { popUpTo(0) { inclusive = true } }
+                    }
+                },
                 onEditSurvey = { navController.navigateOnce(AppDestination.Registration.route) { launchSingleTop = true } },
             )
         }
@@ -509,6 +522,10 @@ fun AppNavHost(
                         newCardRoute(kind, placement.meal, dateEpochMs = 0L, placement.plans.first(), placement.dayNumber),
                     )
                 },
+                onDiaryAi = navController::openDiaryAi,
+                onDiaryCatalog = navController::openDiaryCatalog,
+                onDiaryNewCard = navController::openDiaryNewCard,
+                onDiaryEditRecord = navController::openRecordEditor,
             )
         }
         composable(AppDestination.StudentCoaching.route) {
@@ -567,6 +584,10 @@ fun AppNavHost(
                 onOpenProduct = { productId ->
                     navController.navigateOnce(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
+                onNavigateToAiGenerator = navController::openDiaryAi,
+                onNavigateToCatalog = navController::openDiaryCatalog,
+                onCreateCard = navController::openDiaryNewCard,
+                onEditRecord = navController::openRecordEditor,
             )
         }
         composable(
@@ -737,7 +758,7 @@ fun AppNavHost(
                 dateEpochMs = date,
                 isDiaryPreview = diaryPreview,
                 planTarget = planPlacement(args, mealType),
-                onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
+                onAddedToPlan = navController::backToPlan,
                 onNavigateToAuthor = openAuthor,
                 onOpenProduct = { productId ->
                     navController.navigateOnce(
@@ -746,7 +767,7 @@ fun AppNavHost(
                 },
                 onBackClick = navController.rememberBack(),
                 onCompletedAndReturn = {
-                    if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
+                    if (diaryPreview) navController.backToDiary()
                     else navController.popBackStack()
                 },
             )
@@ -782,7 +803,7 @@ fun AppNavHost(
                 dateEpochMs = date,
                 isDiaryPreview = diaryPreview,
                 planTarget = planPlacement(args, mealType),
-                onAddedToPlan = { navController.popBackStack(AppDestination.MealPlans.pattern, inclusive = false) },
+                onAddedToPlan = navController::backToPlan,
                 onOpenRecipe = { recipeId ->
                     navController.navigateOnce(
                         AppDestination.RecipeDetail(recipeId = recipeId.raw, isEditable = true).route,
@@ -803,7 +824,7 @@ fun AppNavHost(
                 },
                 onBackClick = navController.rememberBack(),
                 onCompletedAndReturn = {
-                    if (diaryPreview) navController.popBackStack(AppDestination.Dashboard.route, inclusive = false)
+                    if (diaryPreview) navController.backToDiary()
                     else navController.popBackStack()
                 },
                 onDiaryRecordDeleted = { deletedRecord -> pendingDeletedMealRecord = deletedRecord },
@@ -905,4 +926,67 @@ private fun planPlacement(args: Bundle, meal: MealType?): MealPlanPlacement? {
         meal = meal ?: return null,
         dayNumber = args.getInt("day", 1),
     )
+}
+
+/**
+ * После добавления блюда в план — обратно к плану. Общие планы тренера открыты в его кабинете, а не на
+ * экране «Мои планы»: тогда закрываются каталог и карточка, и тренер оказывается там, откуда их открыл.
+ */
+private fun NavHostController.backToPlan() {
+    if (popBackStack(AppDestination.Catalog.pattern, inclusive = true)) return
+    if (popBackStack(AppDestination.MealPlans.pattern, inclusive = false)) return
+    popBackStack()
+}
+
+/** После добавления блюда: в свой дневник, а если блюдо добавлял тренер клиенту - обратно в дневник клиента. */
+private fun NavHostController.backToDiary() {
+    if (popBackStack(AppDestination.Dashboard.route, inclusive = false)) return
+    if (popBackStack(AppDestination.CoachStudentMenu.pattern, inclusive = false)) return
+    popBackStack()
+}
+
+/** Меню «+» дневника клиента у тренера ведёт туда же, куда меню своего дневника. */
+private fun NavHostController.openDiaryAi(slot: MealType, date: Long, calories: Int) {
+    navigateOnce(AppDestination.AiRecipe(slot, date, calories).route) { launchSingleTop = true }
+}
+
+private fun NavHostController.openDiaryCatalog(tab: CatalogTab, mealType: MealType, dateEpochMs: Long) {
+    navigateOnce(
+        AppDestination.Catalog(
+            mode = AppDestination.Catalog.MODE_PICK_DIARY,
+            tab = tab,
+            mealType = mealType,
+            dateEpochMs = dateEpochMs,
+        ).route,
+    )
+}
+
+/** Запись дневника клиента правится тем же экраном блюда или продукта, что запись своего дневника. */
+private fun NavHostController.openRecordEditor(record: MealRecord, dateEpochMs: Long) {
+    val dest = when (record.sourceType) {
+        EntrySourceType.RECIPE -> AppDestination.RecipeDetail(
+            recipeId = record.sourceId,
+            isEditable = true,
+            mealRecordId = record.id.raw,
+            weightGrams = record.weightGrams,
+            mealType = record.mealType,
+            dateEpochMs = dateEpochMs,
+        )
+        EntrySourceType.PRODUCT,
+        EntrySourceType.CUSTOM,
+        EntrySourceType.UNSPECIFIED,
+        -> AppDestination.ProductDetail(
+            productId = record.sourceId,
+            isEditable = true,
+            mealRecordId = record.id.raw,
+            weightGrams = record.weightGrams,
+            mealType = record.mealType,
+            dateEpochMs = dateEpochMs,
+        )
+    }
+    navigateOnce(dest.route)
+}
+
+private fun NavHostController.openDiaryNewCard(kind: NewCardKind, mealType: MealType, dateEpochMs: Long) {
+    navigateOnce(newCardRoute(kind, mealType, dateEpochMs, planId = null, dayNumber = 1))
 }

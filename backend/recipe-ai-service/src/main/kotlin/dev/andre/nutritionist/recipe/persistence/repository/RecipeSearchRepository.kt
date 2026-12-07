@@ -1,6 +1,7 @@
 package dev.andre.nutritionist.recipe.persistence.repository
 
 import dev.andre.nutritionist.recipe.persistence.entity.RecipeEntity
+import dev.andre.nutritionist.recipe.persistence.entity.RecipeIngredientEntity
 import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.CriteriaBuilder
 import jakarta.persistence.criteria.Expression
@@ -59,6 +60,8 @@ class RecipeSearchRepositoryImpl(
         criteria.currentUserId?.let { access.add(cb.equal(author, it)) }
         if (criteria.allowedRecipeIds.isNotEmpty()) access.add(root.get<UUID>("id").`in`(criteria.allowedRecipeIds))
         predicates.add(cb.or(*access.toTypedArray()))
+        // Рецепт без состава не открыть и не посчитать: в каталоге его нет, чей бы он ни был.
+        predicates.add(cb.isNotEmpty(root.get<MutableList<RecipeIngredientEntity>>("ingredients")))
         criteria.visibility?.takeIf { it.isNotBlank() }?.let {
             predicates.add(cb.equal(root.get<String>("visibility"), it))
         }

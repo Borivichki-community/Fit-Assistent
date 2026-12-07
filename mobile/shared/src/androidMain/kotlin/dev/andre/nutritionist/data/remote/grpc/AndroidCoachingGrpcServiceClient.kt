@@ -136,6 +136,7 @@ internal object CoachingWire {
         output.writeText(3, request.note)
         output.writeText(4, request.suggestedStartDate)
         request.dayOffsets.forEach { output.writeInt32(5, it) }
+        if (request.placeOnDate) output.writeBool(6, true)
     }
 
     fun encode(request: RespondMealPlanAssignmentRequest): ByteArray = write { output ->

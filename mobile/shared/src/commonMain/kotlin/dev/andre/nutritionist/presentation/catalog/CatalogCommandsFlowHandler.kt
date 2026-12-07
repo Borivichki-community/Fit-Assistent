@@ -117,7 +117,10 @@ class CatalogCommandsFlowHandler(
                     combine(
                         catalogRepository.observeDeviceProducts(),
                         recipeCatalogRepository.observeCachedRecipes(),
-                    ) { products, recipes -> CatalogEvent.Internal.DeviceItemsUpdated(products, recipes) }
+                    ) { products, recipes ->
+                        // Рецепт без состава в каталоге не показывается, как и на сервере.
+                        CatalogEvent.Internal.DeviceItemsUpdated(products, recipes.filter { it.ingredients.isNotEmpty() })
+                    }
                 }
                 // Пустое хранилище сообщать незачем: список на экране и так пуст.
                 .dropWhile { it.products.isEmpty() && it.recipes.isEmpty() }

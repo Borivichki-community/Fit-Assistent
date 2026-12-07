@@ -268,6 +268,11 @@ class DiaryUpdate(
                     state { copy(requestedRecipeCards = requestedRecipeCards + unopened) }
                     commands(DiaryCommand.KeepRecipeCards(unopened))
                 }
+                val unpriced = event.unpricedRecords.filterNot { it in state.requestedPrices }
+                if (unpriced.isNotEmpty()) {
+                    state { copy(requestedPrices = requestedPrices + unpriced) }
+                    commands(DiaryCommand.PriceRecords(unpriced))
+                }
                 val uiItems = event.records.map {
                     it.toUiModel(
                         targetCalories = event.targetCalories,

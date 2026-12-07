@@ -44,6 +44,7 @@ class PlanAssignmentService(
         suggestedStartDate: String,
         auth: AuthContext,
         dayOffsets: List<Int> = emptyList(),
+        placeOnDate: Boolean = false,
     ): AssignmentView {
         val coachId = auth.requireUserId()
         val link = links.findById(linkId).orElseThrow { NoSuchElementException("Coach link with id $linkId not found") }
@@ -57,6 +58,7 @@ class PlanAssignmentService(
         require(note.length <= MAX_NOTE_LENGTH) { "note is longer than $MAX_NOTE_LENGTH characters" }
         val startDate = suggestedStartDate.takeIf { it.isNotBlank() }?.let(::parseDate)
         requireValidDays(dayOffsets, plan.durationDays, startDate)
+        require(!placeOnDate || startDate != null) { "A plan placed on a date needs the start date" }
 
         val open =
             assignments
@@ -85,8 +87,14 @@ class PlanAssignmentService(
             )
             assignment.createdGrant = true
         }
-        // Повторная отправка того же предложения меняет только пожелания: нового уведомления нет.
-        if (open == null) record(CoachingEventType.PLAN_PROPOSED, assignment, plan.title, coachId)
+        if (placeOnDate) {
+            // Тренер ставит план сам: клиенту не нужно соглашаться, план действует с выбранной даты.
+            assignment.status = AssignmentStatus.ACCEPTED
+            record(CoachingEventType.PLAN_SCHEDULED, assignment, plan.title, coachId)
+        } else if (open == null) {
+            // Повторная отправка того же предложения меняет только пожелания: нового уведомления нет.
+            record(CoachingEventType.PLAN_PROPOSED, assignment, plan.title, coachId)
+        }
         return view(assignments.save(assignment), plan, coachId)
     }
 

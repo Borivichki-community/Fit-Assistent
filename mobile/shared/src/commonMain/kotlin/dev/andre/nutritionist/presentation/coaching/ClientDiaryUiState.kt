@@ -51,6 +51,8 @@ data class AssignPlanOptionUi(
 
 data class AccessTermUi(val days: Int?, val label: String, val isSelected: Boolean)
 
+data class AssignModeUi(val placeOnDate: Boolean, val label: String, val hint: String, val isSelected: Boolean)
+
 data class AssignSheetUi(
     val plans: List<AssignPlanOptionUi>,
     val startDateLabel: String,
@@ -58,6 +60,9 @@ data class AssignSheetUi(
     val note: String,
     val accessTerms: List<AccessTermUi>,
     val canSend: Boolean,
+    /** Как назначить: поставить на дату сразу или отправить клиенту на согласование. */
+    val modes: List<AssignModeUi> = emptyList(),
+    val sendLabel: String = "",
     /** Для плана на несколько дней даты можно выбрать по отдельности. */
     val canPickDates: Boolean = false,
     val calendar: PlanCalendarUiModel? = null,
@@ -258,6 +263,21 @@ class ClientDiaryUiStateMapper(
             AccessTermUi(days, days?.let { "$it дней" } ?: "Без срока", days == sheet.accessDays)
         },
         canSend = sheet.selectedPlanId != null && !sheet.isSending,
+        modes = listOf(
+            AssignModeUi(
+                placeOnDate = false,
+                label = "На согласование",
+                hint = "Клиент получит предложение и сам примет план",
+                isSelected = !sheet.placeOnDate,
+            ),
+            AssignModeUi(
+                placeOnDate = true,
+                label = "Поставить на дату",
+                hint = "План сразу появится у клиента с выбранной даты",
+                isSelected = sheet.placeOnDate,
+            ),
+        ),
+        sendLabel = if (sheet.placeOnDate) "Поставить план" else "Отправить на согласование",
         canPickDates = state.planDays(sheet.selectedPlanId) > 1,
         calendar = sheet.calendar?.let { calendar(state, sheet.selectedPlanId, it) },
     )

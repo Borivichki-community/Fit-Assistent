@@ -63,6 +63,7 @@ class AiRecipeCommandsFlowHandler(
     private val drafts: MenuDraftStore? = null,
     private val savedRecipes: RecipeRepository? = null,
     private val diary: DiaryRepository? = null,
+    private val writeTarget: dev.andre.nutritionist.domain.coaching.DiaryWriteTarget? = null,
 ) : CommandsFlowHandler<AiRecipeCommand, AiRecipeEvent> {
     /** Сначала рецепт сохраняется: на несуществующий блюдо плана ссылаться не может. */
     /** Блюда добавляются по одному: при сбое возвращаются только недобавленные. */
@@ -291,6 +292,10 @@ class AiRecipeCommandsFlowHandler(
     }
 
     private suspend fun dayContext(day: AiGenerationDay?): DayContext {
+        // Тренер подбирает блюдо клиенту: остаток считается по нормам и дню клиента, а не тренера.
+        writeTarget?.current?.value?.takeIf { day?.planId == null }?.let { client ->
+            return DayContext(profile = null, goal = client.goal, dailyBudget = client.dailyBudget, eaten = client.eaten)
+        }
         val userId = userIdProvider?.getUserId()
         val own = userId?.let { profileRepository?.observeProfile(it)?.firstOrNull() }
         val plan = day?.planId?.let { id -> mealPlans?.getCachedMealPlans()?.getOrNull()?.firstOrNull { it.id == id } }
@@ -384,7 +389,12 @@ class AiRecipeCommandsFlowHandler(
         val isFull = context.goal != null &&
             if (isDay) allowance.meals.isEmpty() else allowance.nutrition.calories < MIN_MEAL_CALORIES
         return AiRecipeEvent.Internal.AllowanceLoaded(
-            fitted = allowance.nutrition.takeIf { context.goal != null && !isFull },
+            // Набранный приём пищи показывает нулевой остаток, а не полную норму слота.
+            fitted = when {
+                context.goal == null -> null
+                isFull -> NutritionFacts.ZERO
+                else -> allowance.nutrition
+            },
             budgetRub = allowance.budget?.let { (it.amountMinor / 100).toInt() },
             note = when {
                 !isFull -> null
@@ -470,7 +480,10 @@ class AiRecipeCommandsFlowHandler(
     private suspend fun stored(recipe: Recipe): Recipe {
         val repository = recipeCatalog ?: return recipe
         if (ownDishes().any { it.id == recipe.id }) return recipe
-        return repository.saveRecipe(recipe.copy(visibility = ContentVisibility.PRIVATE), create = true).getOrThrow()
+        val priced = DishCombiner.withCost(recipe)
+        val saved = repository.saveRecipe(priced.copy(visibility = ContentVisibility.PRIVATE), create = true).getOrThrow()
+        // Сервер при создании может не вернуть цену: без неё запись дневника и итог дня показывали 0 ₽.
+        return if (saved.estimatedCost.amountMinor > 0L) saved else saved.copy(estimatedCost = priced.estimatedCost)
     }
 
     private fun portionGrams(recipe: Recipe): Double {

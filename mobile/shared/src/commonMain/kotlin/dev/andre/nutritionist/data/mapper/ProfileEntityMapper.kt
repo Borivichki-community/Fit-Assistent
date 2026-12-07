@@ -34,6 +34,7 @@ object ProfileEntityMapper {
             weeklyBudget = weeklyBudget,
             updatedAt = Instant.fromEpochMilliseconds(updatedAtEpochMs),
             regionId = regionId?.takeIf { it.isNotBlank() }?.let(::RegionId),
+            ageYears = ageYears,
             isPendingSync = pendingSync,
         )
     }
@@ -70,6 +71,7 @@ object ProfileEntityMapper {
             weeklyBudget = weeklyBudget,
             updatedAtEpochMs = updatedAt.toEpochMilliseconds(),
             regionId = regionId?.raw?.takeIf { it.isNotBlank() },
+            ageYears = ageYears,
             pendingSync = isPendingSync,
         )
     }

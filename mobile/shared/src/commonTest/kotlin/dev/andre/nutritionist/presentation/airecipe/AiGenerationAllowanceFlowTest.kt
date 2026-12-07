@@ -138,4 +138,18 @@ class AiGenerationAllowanceFlowTest {
         assertEquals(500.0, preview.fitted?.calories)
         assertEquals(70, preview.budgetRub)
     }
+
+    @Test
+    fun `an overfilled slot shows nothing left instead of the whole slot norm`() = runTest {
+        val handler = handler(diaryWith(MealType.BREAKFAST, 900.0, 30.0), TestCoroutineDispatchers())
+        val prompt = AiRecipePrompt(MealType.BREAKFAST, 500)
+
+        val event = handler.handle(flowOf<AiRecipeCommand>(AiRecipeCommand.LoadAllowance(prompt, AiGenerationDay(day))))
+            .toList().single()
+
+        val preview = assertIs<AiRecipeEvent.Internal.AllowanceLoaded>(event)
+        assertEquals(0.0, preview.fitted?.calories)
+        assertEquals(0.0, prompt.copy(fitted = preview.fitted).nutritionTarget.calories)
+        assertEquals("Норма этого приёма пищи уже набрана", preview.note)
+    }
 }
