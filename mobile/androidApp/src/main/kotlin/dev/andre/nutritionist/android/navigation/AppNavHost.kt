@@ -522,6 +522,9 @@ fun AppNavHost(
                         newCardRoute(kind, placement.meal, dateEpochMs = 0L, placement.plans.first(), placement.dayNumber),
                     )
                 },
+                onDiaryAi = navController::openDiaryAi,
+                onDiaryCatalog = navController::openDiaryCatalog,
+                onDiaryNewCard = navController::openDiaryNewCard,
             )
         }
         composable(AppDestination.StudentCoaching.route) {
@@ -580,22 +583,9 @@ fun AppNavHost(
                 onOpenProduct = { productId ->
                     navController.navigateOnce(AppDestination.ProductDetail(productId = productId.raw).route)
                 },
-                onNavigateToAiGenerator = { slot, date, calories ->
-                    navController.navigateOnce(AppDestination.AiRecipe(slot, date, calories).route) { launchSingleTop = true }
-                },
-                onNavigateToCatalog = { tab, mealType, dateEpochMs ->
-                    navController.navigateOnce(
-                        AppDestination.Catalog(
-                            mode = AppDestination.Catalog.MODE_PICK_DIARY,
-                            tab = tab,
-                            mealType = mealType,
-                            dateEpochMs = dateEpochMs,
-                        ).route,
-                    )
-                },
-                onCreateCard = { kind, mealType, dateEpochMs ->
-                    navController.navigateOnce(newCardRoute(kind, mealType, dateEpochMs, planId = null, dayNumber = 1))
-                },
+                onNavigateToAiGenerator = navController::openDiaryAi,
+                onNavigateToCatalog = navController::openDiaryCatalog,
+                onCreateCard = navController::openDiaryNewCard,
             )
         }
         composable(
@@ -941,4 +931,24 @@ private fun NavHostController.backToDiary() {
     if (popBackStack(AppDestination.Dashboard.route, inclusive = false)) return
     if (popBackStack(AppDestination.CoachStudentMenu.pattern, inclusive = false)) return
     popBackStack()
+}
+
+/** Меню «+» дневника клиента у тренера ведёт туда же, куда меню своего дневника. */
+private fun NavHostController.openDiaryAi(slot: MealType, date: Long, calories: Int) {
+    navigateOnce(AppDestination.AiRecipe(slot, date, calories).route) { launchSingleTop = true }
+}
+
+private fun NavHostController.openDiaryCatalog(tab: CatalogTab, mealType: MealType, dateEpochMs: Long) {
+    navigateOnce(
+        AppDestination.Catalog(
+            mode = AppDestination.Catalog.MODE_PICK_DIARY,
+            tab = tab,
+            mealType = mealType,
+            dateEpochMs = dateEpochMs,
+        ).route,
+    )
+}
+
+private fun NavHostController.openDiaryNewCard(kind: NewCardKind, mealType: MealType, dateEpochMs: Long) {
+    navigateOnce(newCardRoute(kind, mealType, dateEpochMs, planId = null, dayNumber = 1))
 }

@@ -45,7 +45,13 @@ class AndroidHealthConnectGateway(
                 val granted = runCatching { client().permissionController.getGrantedPermissions() }
                     .onFailure { if (it is CancellationException) throw it }
                     .getOrDefault(emptySet())
-                if (granted.containsAll(PERMISSIONS)) HealthAvailability.READY else HealthAvailability.NEEDS_PERMISSION
+                when {
+                    !granted.containsAll(PERMISSIONS) -> HealthAvailability.NEEDS_PERMISSION
+                    // Samsung Health и шагомеры часто не пишут шаги в Health Connect: датчик телефона их досчитает.
+                    phoneSteps.isAvailable && !phoneSteps.hasPermission() && !phoneSteps.wasAsked() ->
+                        HealthAvailability.NEEDS_SENSOR_PERMISSION
+                    else -> HealthAvailability.READY
+                }
             }
             HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthAvailability.NEEDS_INSTALL
             else -> HealthAvailability.NOT_SUPPORTED
@@ -73,9 +79,16 @@ class AndroidHealthConnectGateway(
                 ),
             )
             val sessions = health.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, range)).records
+            val healthSteps = totals[StepsRecord.COUNT_TOTAL] ?: 0L
+            val today = kotlin.time.Clock.System.now().toLocalDateTime(zone).date
+            val sensorSteps = if (phoneSteps.isAvailable && phoneSteps.hasPermission()) phoneSteps.steps(day, today) else 0L
+            val activeCalories = totals[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.roundToInt() ?: 0
+            // В Health Connect ничего нет, а датчик насчитал шаги: показываем его как источник.
+            val onlySensor = healthSteps == 0L && activeCalories == 0 && sessions.isEmpty() && sensorSteps > 0L
             DayActivity(
-                steps = totals[StepsRecord.COUNT_TOTAL] ?: 0L,
-                activeCalories = totals[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories?.roundToInt() ?: 0,
+                steps = maxOf(healthSteps, sensorSteps),
+                source = if (onlySensor) ActivitySource.PHONE_SENSOR else ActivitySource.HEALTH_CONNECT,
+                activeCalories = activeCalories,
                 workouts = sessions.map { session ->
                     val burned = health.aggregate(
                         AggregateRequest(

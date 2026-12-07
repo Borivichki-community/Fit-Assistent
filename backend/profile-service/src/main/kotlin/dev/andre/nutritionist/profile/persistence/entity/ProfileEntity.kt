@@ -43,6 +43,8 @@ class ProfileEntity(
     var weeklyBudget: BigDecimal, // mutable by design: JPA managed entity
     @Column(name = "region_id", length = 64)
     var regionId: String? = null, // mutable by design: JPA managed entity
+    @Column(name = "age_years")
+    var ageYears: Int? = null, // mutable by design: JPA managed entity
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)

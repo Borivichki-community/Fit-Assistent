@@ -18,7 +18,7 @@ data class OnboardingData(
 
 /**
  * Анкета, заполненная уже сохранённым профилем: при правке данные не вводятся заново.
- * Возраст в профиле не хранится, поэтому остаётся тем, что уже было в [base].
+ * Возраст берётся из профиля; у профиля, сохранённого до появления возраста, остаётся тем, что было в [base].
  */
 fun Profile.toOnboardingData(base: OnboardingData = OnboardingData()): OnboardingData = base.copy(
     heightCm = heightCm.takeIf { it > 0 }?.toString() ?: base.heightCm,
@@ -28,6 +28,7 @@ fun Profile.toOnboardingData(base: OnboardingData = OnboardingData()): Onboardin
     weeklyBudget = weeklyBudget.takeIf { it > 0.0 }?.let(::plainNumber) ?: base.weeklyBudget,
     goalType = goalType.takeIf { it != GoalType.UNKNOWN } ?: base.goalType,
     regionId = regionId ?: base.regionId,
+    age = ageYears?.toString() ?: base.age,
 )
 
 /** 70.0 -> «70», 70.5 -> «70.5»: без экспоненты и лишнего нуля. */

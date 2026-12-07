@@ -39,6 +39,7 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.health.AndroidHealthConnectGateway
+import dev.andre.nutritionist.android.health.PhoneStepCounter
 import dev.andre.nutritionist.android.ui.components.FitIcons
 import dev.andre.nutritionist.android.ui.components.Spacing
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
@@ -67,6 +68,7 @@ fun ActivityRoute(
         viewModel.dispatch(ActivityEvent.Ui.HealthPermissionAnswered)
     }
     val sensorPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        PhoneStepCounter(context).markAsked()
         viewModel.dispatch(ActivityEvent.Ui.HealthPermissionAnswered)
     }
     LaunchedEffect(dateEpochMs) { viewModel.dispatch(ActivityEvent.Ui.DayChanged(dateEpochMs)) }

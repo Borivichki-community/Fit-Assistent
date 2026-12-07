@@ -57,6 +57,8 @@ import dev.andre.nutritionist.data.repository.DiaryRepositoryImpl
 import dev.andre.nutritionist.data.repository.MealPlanRepositoryImpl
 import dev.andre.nutritionist.data.repository.ProfileRepositoryImpl
 import dev.andre.nutritionist.data.repository.RecipeCatalogRepositoryImpl
+import dev.andre.nutritionist.data.repository.RecipePricer
+import kotlinx.coroutines.flow.firstOrNull
 import dev.andre.nutritionist.data.repository.RecipeRepositoryImpl
 import dev.andre.nutritionist.data.repository.SocialRepositoryImpl
 import dev.andre.nutritionist.data.repository.SafetyRepositoryImpl
@@ -276,6 +278,14 @@ val dataModule: Module = module {
             dispatchers = get(),
             syncScheduler = getOrNull(),
             userIdProvider = sessionUser(),
+            pricer = RecipePricer(
+                prices = { ids, region -> get<CatalogRepository>().getAveragePriceItems(ids, region) },
+                region = {
+                    sessionUser().getUserId()
+                        ?.let { get<ProfileRepository>().observeProfile(it).firstOrNull() }
+                        ?.regionId
+                },
+            ),
         )
     }
     // Появляется там, где платформа даёт очередь и клиента отметок.

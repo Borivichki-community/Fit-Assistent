@@ -95,6 +95,8 @@ message ProfileProto {
   google.protobuf.Timestamp updated_at = 9;
   double weekly_budget = 10;
   string region_id = 11;
+  // Возраст из анкеты; 0 - не указан.
+  int32 age_years = 12;
 }
 
 message GetProfileRequest {
@@ -111,6 +113,8 @@ message UpdateProfileRequest {
   NutritionGoalProto nutrition_goal = 7;
   double weekly_budget = 8;
   string region_id = 9;
+  // 0 - возраст не передан: сохранённый не меняется.
+  int32 age_years = 10;
 }
 
 // PublicProfileProto is what other users may see about an author.

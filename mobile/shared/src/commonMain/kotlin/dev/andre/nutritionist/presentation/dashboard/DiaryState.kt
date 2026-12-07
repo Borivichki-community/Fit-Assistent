@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.dashboard
 
+import dev.andre.nutritionist.domain.model.MealRecordId
+
 import dev.andre.nutritionist.domain.model.MealPlanTemplate
 import dev.andre.nutritionist.domain.model.MealRecord
 import dev.andre.nutritionist.domain.model.MealType
@@ -24,6 +26,8 @@ data class DiaryState(
     val requestedProductCards: Set<String> = emptySet(),
     /** Блюда записей, состав которых уже запрошен у сервера. */
     val requestedRecipeCards: Set<String> = emptySet(),
+    /** Записи, цену которых уже пробовали досчитать. */
+    val requestedPrices: Set<MealRecordId> = emptySet(),
     val showCompleteProfileBanner: Boolean = false,
     /** Планы, отмеченные к показу, и те сохранённые, что ещё можно добавить. */
     val shownPlans: List<MealPlanTemplate> = emptyList(),

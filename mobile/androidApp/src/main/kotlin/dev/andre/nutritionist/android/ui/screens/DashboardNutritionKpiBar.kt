@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -83,11 +84,19 @@ fun DashboardNutritionKpiBar(
                         letterSpacing = 0.8.sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // Кнопки справа не сжимаются: при крупном шрифте сокращается заголовок, а не их подписи.
+                    modifier = Modifier.weight(1f),
                 )
 
-                Spacer(modifier = Modifier.weight(1f))
                 TextButton(onClick = onCopyClick, modifier = Modifier.testTag("daily_norm_copy_button")) {
-                    Text(stringResource(R.string.diary_copy_day), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        stringResource(R.string.diary_copy_day),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
 
                 // Подписанная кнопка, как «Копировать» рядом: одна иконка без текста терялась.
@@ -109,6 +118,8 @@ fun DashboardNutritionKpiBar(
                     Text(
                         text = stringResource(R.string.diary_ai_short),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
