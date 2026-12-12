@@ -1,6 +1,9 @@
 package dev.andre.nutritionist.presentation.coachdirectory
 
 import dev.andre.nutritionist.domain.model.CoachWork
+import dev.andre.nutritionist.domain.model.CoverGradient
+import dev.andre.nutritionist.presentation.coachcard.CoachCoverUi
+import dev.andre.nutritionist.presentation.coachcard.toUi
 import dev.andre.nutritionist.presentation.formatters.CoachWorkFormatter
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
 import dev.andre.nutritionist.core.kotea.DslUpdate
@@ -24,7 +27,10 @@ data class CoachDirectoryState(
     val isLoading: Boolean = false,
     val hasFailed: Boolean = false,
     val isLoaded: Boolean = false,
-    val isSearchOpen: Boolean = false,
+    // Фильтры по городу и залу видны сразу: поиск тренера начинается с них.
+    val isSearchOpen: Boolean = true,
+    /** Имя тренера: отбирает уже загруженный список. */
+    val query: String = "",
     /** Что набрано в поиске. */
     val draft: CoachWork = CoachWork(),
     /** По чему отобран показанный список. */
@@ -36,6 +42,7 @@ sealed interface CoachDirectoryEvent {
         data object Load : Ui
         data object LoadMore : Ui
         data object SearchToggled : Ui
+        data class QueryChanged(val query: String) : Ui
         data class DraftChanged(val draft: CoachWork) : Ui
         data object SearchClicked : Ui
         data object SearchCleared : Ui
@@ -73,6 +80,7 @@ class CoachDirectoryUpdate :
             }
 
             CoachDirectoryEvent.Ui.SearchToggled -> state { copy(isSearchOpen = !isSearchOpen) }
+            is CoachDirectoryEvent.Ui.QueryChanged -> state { copy(query = event.query.take(MAX_QUERY)) }
 
             is CoachDirectoryEvent.Ui.DraftChanged -> state { copy(draft = event.draft.limited()) }
 
@@ -160,6 +168,8 @@ data class CoachListItemUi(
     val about: String?,
     val avatar: PhotoRef?,
     val workLabel: String? = null,
+    /** Фон шапки, выбранный тренером. */
+    val cover: CoachCoverUi = CoachCoverUi.Gradient(CoverGradient.EMERALD),
 )
 
 data class CoachDirectoryUiState(
@@ -170,6 +180,7 @@ data class CoachDirectoryUiState(
     val canRetry: Boolean = false,
     val canLoadMore: Boolean = false,
     val isSearchOpen: Boolean = false,
+    val query: String = "",
     val draft: CoachWork = CoachWork(),
     /** По чему отобран список; null — показаны все. */
     val filterLabel: String? = null,
@@ -177,7 +188,12 @@ data class CoachDirectoryUiState(
 
 class CoachDirectoryUiStateMapper : UiStateMapper<CoachDirectoryState, CoachDirectoryUiState> {
     override fun map(state: CoachDirectoryState): CoachDirectoryUiState = CoachDirectoryUiState(
-        coaches = state.coaches.map { coach ->
+        query = state.query,
+        coaches = state.coaches.filter { coach ->
+            val query = state.query.trim()
+            query.isEmpty() || coach.displayName.orEmpty().contains(query, ignoreCase = true) ||
+                coach.coachingAbout.contains(query, ignoreCase = true)
+        }.map { coach ->
             CoachListItemUi(
                 id = coach.userId,
                 name = AuthorNameFormatter.format(coach.userId, coach.displayName),
@@ -185,6 +201,7 @@ class CoachDirectoryUiStateMapper : UiStateMapper<CoachDirectoryState, CoachDire
                 about = coach.coachingAbout.takeIf { it.isNotBlank() },
                 avatar = coach.avatarImageId?.let { PhotoRef(PhotoKind.AVATAR, it) },
                 workLabel = CoachWorkFormatter.format(coach.work),
+                cover = coach.coachCover.toUi(),
             )
         },
         isLoading = state.isLoading,
@@ -202,3 +219,5 @@ class CoachDirectoryUiStateMapper : UiStateMapper<CoachDirectoryState, CoachDire
         filterLabel = CoachWorkFormatter.format(state.filter),
     )
 }
+
+private const val MAX_QUERY = 60

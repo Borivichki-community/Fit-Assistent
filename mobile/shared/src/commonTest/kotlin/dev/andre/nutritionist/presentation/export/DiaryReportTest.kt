@@ -84,6 +84,60 @@ class DiaryReportTest {
         assertNull(chart.targetFraction)
     }
 
+    @Test
+    fun `workouts and measurements alone make a report with their own tables`() = runTest {
+        val workouts = object : dev.andre.nutritionist.domain.repository.ExerciseRepository {
+            val all = listOf(
+                dev.andre.nutritionist.domain.model.ExerciseRecord(
+                    id = dev.andre.nutritionist.domain.model.ExerciseRecordId("w1"),
+                    day = LocalDate(2026, 11, 29),
+                    name = "Жим лёжа",
+                    minutes = 10,
+                    caloriesBurned = 60,
+                    sets = listOf(dev.andre.nutritionist.domain.model.ExerciseSet(8, 60.0)),
+                ),
+            )
+            override fun observeDay(day: LocalDate) = flowOf(all.filter { it.day == day })
+            override fun observeRange(from: LocalDate, to: LocalDate) = flowOf(all.filter { it.day in from..to })
+            override suspend fun save(record: dev.andre.nutritionist.domain.model.ExerciseRecord) = Result.success(Unit)
+            override suspend fun delete(id: dev.andre.nutritionist.domain.model.ExerciseRecordId) = Result.success(Unit)
+        }
+        val measurements = object : dev.andre.nutritionist.domain.repository.ProgressRepository {
+            override fun observe(userId: UserId) = flowOf(
+                listOf(
+                    dev.andre.nutritionist.domain.model.ProgressEntry(LocalDate(2026, 11, 30), weightKg = 71.5),
+                    dev.andre.nutritionist.domain.model.ProgressEntry(LocalDate(2026, 11, 25), weightKg = 72.0),
+                    dev.andre.nutritionist.domain.model.ProgressEntry(LocalDate(2026, 10, 1), weightKg = 75.0),
+                ),
+            )
+            override suspend fun save(userId: UserId, entry: dev.andre.nutritionist.domain.model.ProgressEntry) = Result.success(Unit)
+            override suspend fun refresh(userId: UserId, from: LocalDate, to: LocalDate) = Result.success(Unit)
+            override suspend fun syncPending(userId: UserId) = Result.success(Unit)
+        }
+        val full = BuildDiaryReportUseCase(
+            diaryRepository = diary,
+            profileRepository = NoProfile(),
+            dispatchers = TestCoroutineDispatchers(),
+            exercises = workouts,
+            progress = measurements,
+            clock = object : Clock {
+                override fun now() = Instant.parse("2026-11-30T18:00:00Z")
+            },
+            timeZoneProvider = { TimeZone.UTC },
+        )
+
+        val report = assertNotNull(full(me, ReportPeriod.WEEK).getOrThrow())
+        assertEquals(1, report.exercises.size)
+        assertEquals(listOf(LocalDate(2026, 11, 25), LocalDate(2026, 11, 30)), report.progress.map { it.day })
+
+        val document = DiaryReportFormatter { TimeZone.UTC }.format(report, userName = null)
+        val exercises = document.tables.single { it.title == "Упражнения" }
+        assertEquals("Жим лёжа", exercises.rows.single()[1])
+        assertEquals("8×60 кг", exercises.rows.single()[2])
+        val progress = document.tables.single { it.title == "Мой прогресс" }
+        assertEquals("вес 72 → 71,5 кг", progress.summary)
+    }
+
     private suspend fun add(id: String, at: String, name: String, meal: MealType, price: Double?) {
         diary.addEntry(
             MealRecord(

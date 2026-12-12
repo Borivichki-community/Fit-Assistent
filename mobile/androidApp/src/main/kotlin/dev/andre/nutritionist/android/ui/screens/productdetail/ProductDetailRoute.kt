@@ -92,7 +92,6 @@ fun ProductDetailRoute(
         onAuthorClick = authorBadge.open,
         isPhotoBusy = photoEditor.isBusy,
         onPickPhoto = photoEditor.pick,
-        onRemovePhoto = photoEditor.remove,
         isDiaryPreview = isDiaryPreview,
         planTarget = planTarget,
         isNewForDiary = productId == null && mealRecordId == null && mealType != null && planTarget == null,

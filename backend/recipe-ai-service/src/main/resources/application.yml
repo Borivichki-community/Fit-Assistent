@@ -68,6 +68,13 @@ logging:
         service: recipe-ai-service
 
 recipe:
+  # Продажа планов и подписка на тренера. Пока провайдер не выбран, оплата выключена;
+  # заглушка шлюза (оплата без денег) включается только на сервере разработки.
+  payments:
+    enabled: ${RECIPE_PAYMENTS_ENABLED:false}
+    stub-enabled: ${RECIPE_PAYMENTS_STUB_ENABLED:false}
+    commission-percent: ${RECIPE_PAYMENTS_COMMISSION_PERCENT:15}
+    coach-subscription-price-minor: ${RECIPE_COACH_SUBSCRIPTION_PRICE_MINOR:9900}
   catalog-target: ${RECIPE_CATALOG_TARGET:localhost:9192}
   catalog-plaintext: ${RECIPE_CATALOG_PLAINTEXT:false}
   profile-target: ${RECIPE_PROFILE_TARGET:localhost:9090}

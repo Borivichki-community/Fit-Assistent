@@ -14,6 +14,11 @@ service DiaryService {
   rpc GetDailyEntries(GetDailyEntriesRequest) returns (GetDailyEntriesResponse);
   rpc DeleteMeal(DeleteMealRequest) returns (DeleteMealResponse);
   rpc GetRange(GetRangeRequest) returns (GetRangeResponse);
+  // Workouts of a day (exercises with sets). The phone keeps them first and sends them here so that the coach
+  // with diary access can see and change them; target_user_id works as for meals.
+  rpc SaveWorkout(SaveWorkoutRequest) returns (WorkoutEntryProto);
+  rpc DeleteWorkout(DeleteWorkoutRequest) returns (DeleteWorkoutResponse);
+  rpc ListWorkouts(ListWorkoutsRequest) returns (ListWorkoutsResponse);
 }
 
 enum EntrySourceType {
@@ -151,4 +156,45 @@ message GetRangeRequest {
 
 message GetRangeResponse {
   repeated DiaryEntryItem entries = 1;
+}
+
+message WorkoutSetProto {
+  int32 reps = 1;
+  double weight_kg = 2;
+}
+
+// WorkoutEntryProto is one exercise of a day. The id comes from the phone, so repeating a save changes nothing.
+message WorkoutEntryProto {
+  string id = 1;
+  // ISO date of the workout day.
+  string day = 2;
+  string name = 3;
+  int32 minutes = 4;
+  int32 calories_burned = 5;
+  string card_id = 6;
+  repeated WorkoutSetProto sets = 7;
+  string source = 8;
+  int64 updated_at_ms = 9;
+}
+
+message SaveWorkoutRequest {
+  WorkoutEntryProto entry = 1;
+  optional string target_user_id = 10;
+}
+
+message DeleteWorkoutRequest {
+  string entry_id = 1;
+  optional string target_user_id = 10;
+}
+
+message DeleteWorkoutResponse {}
+
+message ListWorkoutsRequest {
+  string start_date = 1;
+  string end_date = 2;
+  optional string target_user_id = 10;
+}
+
+message ListWorkoutsResponse {
+  repeated WorkoutEntryProto entries = 1;
 }

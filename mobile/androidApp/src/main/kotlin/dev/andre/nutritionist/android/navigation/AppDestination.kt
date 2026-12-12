@@ -47,6 +47,44 @@ sealed class AppDestination(val route: String) {
             const val pattern = "author/{authorId}"
         }
     }
+    /** Карточка упражнения; без id — новая. [quickAdd] — открыта из каталога дня: галочка записывает её в этот день. */
+    data class ExerciseDetail(val exerciseId: String? = null, val recordId: String? = null, val quickAdd: Boolean = false) :
+        AppDestination(
+            "exercise?id=${exerciseId?.let(Uri::encode).orEmpty()}&record=${recordId?.let(Uri::encode).orEmpty()}&add=$quickAdd",
+        ) {
+        companion object {
+            const val pattern = "exercise?id={id}&record={record}&add={add}"
+        }
+    }
+
+    /** Выбор упражнения в день плана: выбранное встаёт в раздел «Тренировка». */
+    data class ExercisePickForPlan(val planId: String, val dayNumber: Int) :
+        AppDestination("exercise_pick/${Uri.encode(planId)}/$dayNumber") {
+        companion object {
+            const val pattern = "exercise_pick/{plan}/{day}"
+        }
+    }
+
+    /** Каталог упражнений отдельно: из дневника и экрана «Сегодня». */
+    data object ExerciseCatalog : AppDestination("exercise_catalog")
+
+    /** Аналитика клиента за всё время работы с тренером. */
+    data class ClientAnalytics(val studentId: String) : AppDestination("client_analytics/${Uri.encode(studentId)}") {
+        companion object {
+            const val pattern = "client_analytics/{studentId}"
+        }
+    }
+
+    /** Анкета тренера для каталога тренеров: отдельная страница из профиля. */
+    data object CoachSurvey : AppDestination("coach_survey")
+
+    /** Активность сегодня: кольцо нагрузки, шаги и тренировка дня. */
+    data class TodayActivity(val dayEpochMs: Long? = null) : AppDestination("today_activity?day=${dayEpochMs ?: -1L}") {
+        companion object {
+            const val pattern = "today_activity?day={day}"
+        }
+    }
+
     data object CoachStudents : AppDestination("coach_students")
     data object StudentCoaching : AppDestination("student_coaching")
 

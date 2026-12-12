@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Карточки упражнений устроены как рецепты: автор, публикация, отметки, копии и фото. -->
+    <changeSet id="010-exercise-cards" author="nutritionist">
+        <createTable tableName="exercises">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="pk_exercises" nullable="false"/>
+            </column>
+            <column name="author_type" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="author_id" type="VARCHAR(64)"/>
+            <column name="origin_exercise_id" type="UUID"/>
+            <column name="title" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="TEXT"/>
+            <column name="instructions" type="TEXT"/>
+            <column name="kind" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="muscle_group" type="VARCHAR(64)"/>
+            <column name="met" type="NUMERIC(5,2)" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="default_sets" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="default_reps" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="default_minutes" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="visibility" type="VARCHAR(16)" defaultValue="PRIVATE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="likes_count" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="copies_count" type="INT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="image_id" type="UUID"/>
+            <column name="version" type="BIGINT" defaultValueNumeric="1">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="exercises" indexName="idx_exercises_author">
+            <column name="author_id"/>
+        </createIndex>
+        <createIndex tableName="exercises" indexName="idx_exercises_visibility_kind">
+            <column name="visibility"/>
+            <column name="kind"/>
+        </createIndex>
+        <createTable tableName="exercise_marks">
+            <column name="exercise_id" type="UUID">
+                <constraints nullable="false" foreignKeyName="fk_exercise_marks_exercise_id"
+                             references="exercises(id)" deleteCascade="true"/>
+            </column>
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="kind" type="VARCHAR(8)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="exercise_marks" columnNames="exercise_id, user_id, kind"
+                       constraintName="pk_exercise_marks"/>
+        <createTable tableName="exercise_images">
+            <column name="exercise_id" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="pk_exercise_images" nullable="false"
+                             foreignKeyName="fk_exercise_images_exercise_id" references="exercises(id)" deleteCascade="true"/>
+            </column>
+            <column name="content" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="now()">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="010-system-exercises" author="nutritionist">
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000001"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Приседания со штангой"/>
+            <column name="description" value="Базовое упражнение на ноги и ягодицы."/>
+            <column name="instructions" value="1. Штанга на верх спины, стопы на ширине плеч.&#10;2. Опуститесь до параллели бедра с полом, спина прямая.&#10;3. Встаньте, выталкивая пол пятками."/>
+            <column name="kind" value="STRENGTH"/>
+            <column name="muscle_group" value="Ноги"/>
+            <column name="met" valueNumeric="5.0"/>
+            <column name="default_sets" valueNumeric="4"/>
+            <column name="default_reps" valueNumeric="8"/>
+            <column name="default_minutes" valueNumeric="0"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000002"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Жим штанги лёжа"/>
+            <column name="description" value="Базовое упражнение на грудь, плечи и трицепс."/>
+            <column name="instructions" value="1. Лягте на скамью, лопатки сведены.&#10;2. Опустите штангу к низу груди.&#10;3. Выжмите вверх до прямых рук."/>
+            <column name="kind" value="STRENGTH"/>
+            <column name="muscle_group" value="Грудь"/>
+            <column name="met" valueNumeric="5.0"/>
+            <column name="default_sets" valueNumeric="4"/>
+            <column name="default_reps" valueNumeric="8"/>
+            <column name="default_minutes" valueNumeric="0"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000003"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Становая тяга"/>
+            <column name="description" value="Тяга штанги с пола: спина, ягодицы, задняя поверхность бедра."/>
+            <column name="instructions" value="1. Штанга над серединой стопы, хват чуть шире ног.&#10;2. Спина прямая, поднимите штангу, разгибая ноги и таз.&#10;3. Опустите тем же путём."/>
+            <column name="kind" value="STRENGTH"/>
+            <column name="muscle_group" value="Спина"/>
+            <column name="met" valueNumeric="6.0"/>
+            <column name="default_sets" valueNumeric="3"/>
+            <column name="default_reps" valueNumeric="5"/>
+            <column name="default_minutes" valueNumeric="0"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000004"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Подтягивания"/>
+            <column name="description" value="Упражнение с весом тела на широчайшие и бицепс."/>
+            <column name="instructions" value="1. Хват чуть шире плеч.&#10;2. Подтянитесь до подбородка над перекладиной.&#10;3. Опуститесь медленно."/>
+            <column name="kind" value="STRENGTH"/>
+            <column name="muscle_group" value="Спина"/>
+            <column name="met" valueNumeric="8.0"/>
+            <column name="default_sets" valueNumeric="4"/>
+            <column name="default_reps" valueNumeric="8"/>
+            <column name="default_minutes" valueNumeric="0"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000005"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Отжимания"/>
+            <column name="description" value="Упражнение с весом тела на грудь и трицепс."/>
+            <column name="instructions" value="1. Упор лёжа, корпус прямой.&#10;2. Опуститесь грудью к полу.&#10;3. Выжмите себя вверх."/>
+            <column name="kind" value="STRENGTH"/>
+            <column name="muscle_group" value="Грудь"/>
+            <column name="met" valueNumeric="3.8"/>
+            <column name="default_sets" valueNumeric="3"/>
+            <column name="default_reps" valueNumeric="15"/>
+            <column name="default_minutes" valueNumeric="0"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000006"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Жим гантелей сидя"/>
+            <column name="description" value="Упражнение на дельтовидные мышцы."/>
+            <column name="instructions" value="1. Сядьте, гантели у плеч.&#10;2. Выжмите вверх.&#10;3. Опустите под контролем."/>
+            <column name="kind" value="STRENGTH"/>
+            <column name="muscle_group" value="Плечи"/>
+            <column name="met" valueNumeric="5.0"/>
+            <column name="default_sets" valueNumeric="3"/>
+            <column name="default_reps" valueNumeric="10"/>
+            <column name="default_minutes" valueNumeric="0"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000007"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Выпады с гантелями"/>
+            <column name="description" value="Упражнение на ноги и баланс."/>
+            <column name="instructions" value="1. Шаг вперёд, оба колена под прямым углом.&#10;2. Вернитесь в стойку.&#10;3. Чередуйте ноги."/>
+            <column name="kind" value="STRENGTH"/>
+            <column name="muscle_group" value="Ноги"/>
+            <column name="met" valueNumeric="5.0"/>
+            <column name="default_sets" valueNumeric="3"/>
+            <column name="default_reps" valueNumeric="10"/>
+            <column name="default_minutes" valueNumeric="0"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000008"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Планка"/>
+            <column name="description" value="Статическое упражнение на мышцы кора."/>
+            <column name="instructions" value="1. Упор на предплечья, корпус прямой.&#10;2. Держите положение, не прогибаясь в пояснице."/>
+            <column name="kind" value="MOBILITY"/>
+            <column name="muscle_group" value="Пресс"/>
+            <column name="met" valueNumeric="3.8"/>
+            <column name="default_sets" valueNumeric="3"/>
+            <column name="default_reps" valueNumeric="0"/>
+            <column name="default_minutes" valueNumeric="1"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000009"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Бег"/>
+            <column name="description" value="Кардио в среднем темпе."/>
+            <column name="instructions" value="Бегите в темпе, при котором можно говорить короткими фразами."/>
+            <column name="kind" value="CARDIO"/>
+            <column name="muscle_group" value="Всё тело"/>
+            <column name="met" valueNumeric="9.8"/>
+            <column name="default_sets" valueNumeric="0"/>
+            <column name="default_reps" valueNumeric="0"/>
+            <column name="default_minutes" valueNumeric="30"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000010"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Ходьба быстрым шагом"/>
+            <column name="description" value="Лёгкое кардио на каждый день."/>
+            <column name="instructions" value="Идите быстро, руки работают в такт шагам."/>
+            <column name="kind" value="CARDIO"/>
+            <column name="muscle_group" value="Всё тело"/>
+            <column name="met" valueNumeric="4.3"/>
+            <column name="default_sets" valueNumeric="0"/>
+            <column name="default_reps" valueNumeric="0"/>
+            <column name="default_minutes" valueNumeric="40"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000011"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Велотренажёр"/>
+            <column name="description" value="Кардио без нагрузки на суставы."/>
+            <column name="instructions" value="Средний темп, сопротивление такое, чтобы дыхание было учащённым."/>
+            <column name="kind" value="CARDIO"/>
+            <column name="muscle_group" value="Ноги"/>
+            <column name="met" valueNumeric="7.0"/>
+            <column name="default_sets" valueNumeric="0"/>
+            <column name="default_reps" valueNumeric="0"/>
+            <column name="default_minutes" valueNumeric="30"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+        <insert tableName="exercises">
+            <column name="id" value="40000000-0000-0000-0000-000000000012"/>
+            <column name="author_type" value="SYSTEM"/>
+            <column name="title" value="Растяжка всего тела"/>
+            <column name="description" value="Растяжка после тренировки."/>
+            <column name="instructions" value="Каждую позу держите 20-30 секунд, без рывков."/>
+            <column name="kind" value="MOBILITY"/>
+            <column name="muscle_group" value="Всё тело"/>
+            <column name="met" valueNumeric="2.3"/>
+            <column name="default_sets" valueNumeric="0"/>
+            <column name="default_reps" valueNumeric="0"/>
+            <column name="default_minutes" valueNumeric="15"/>
+            <column name="visibility" value="PUBLIC"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

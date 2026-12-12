@@ -38,8 +38,8 @@ fun ProfileScreen(
     onNotificationsClick: () -> Unit = {},
     onInboxClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
-    onOpenCoachModeClick: () -> Unit = {},
-    onOpenStudentModeClick: () -> Unit = {},
+    /** Анкета тренера — отдельная страница; кнопка показывается только тренеру. */
+    onCoachSurveyClick: (() -> Unit)? = null,
     onSettingsClick: () -> Unit = {},
     onOpenPublicationsClick: () -> Unit = {},
     hasNotifications: Boolean = false,
@@ -109,8 +109,7 @@ fun ProfileScreen(
                             onEvent = onEvent,
                             onNotificationsClick = onNotificationsClick,
                             onHelpClick = onHelpClick,
-                            onOpenCoachModeClick = onOpenCoachModeClick,
-                            onOpenStudentModeClick = onOpenStudentModeClick,
+                            onCoachSurveyClick = onCoachSurveyClick,
                         )
                     }
                     is ProfileUiState.Content.Form -> {

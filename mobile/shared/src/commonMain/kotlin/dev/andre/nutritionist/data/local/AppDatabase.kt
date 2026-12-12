@@ -32,6 +32,10 @@ import dev.andre.nutritionist.data.local.entity.MealRecordEntity
 import dev.andre.nutritionist.data.local.entity.ProfileEntity
 import dev.andre.nutritionist.data.local.entity.ProgressEntryEntity
 import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
+import dev.andre.nutritionist.data.local.entity.ExerciseCardEntity
+import dev.andre.nutritionist.data.local.dao.ExerciseCardDao
+import dev.andre.nutritionist.data.local.dao.CoachCoverDao
+import dev.andre.nutritionist.data.local.entity.CoachCoverEntity
 
 @Database(
     entities = [
@@ -50,12 +54,14 @@ import dev.andre.nutritionist.data.local.entity.SavedRecipeEntity
         DeviceProductEntity::class,
         ProgressEntryEntity::class,
         ExerciseRecordEntity::class,
+        ExerciseCardEntity::class,
+        CoachCoverEntity::class,
     ],
     // Начиная с версии 4 база переносится, а не пересоздаётся: на устройствах лежат несохранённые на сервере
     // данные. При изменении таблиц увеличить номер и добавить переход.
-    version = 8,
+    version = 12,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8)],
+    autoMigrations = [AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12)],
 )
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -71,6 +77,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun deviceProductDao(): DeviceProductDao
     abstract fun progressDao(): ProgressDao
     abstract fun exerciseDao(): ExerciseDao
+    abstract fun exerciseCardDao(): ExerciseCardDao
+    abstract fun coachCoverDao(): CoachCoverDao
 }
 
 @Suppress("KotlinNoActualForExpect")

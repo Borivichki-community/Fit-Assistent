@@ -32,6 +32,7 @@ fun CatalogRoute(
     onIngredientPicked: (Product) -> Unit = {},
     onNavigateToAuthor: (UserId) -> Unit = {},
     modifier: Modifier = Modifier,
+    onExercisesClick: (() -> Unit)? = null,
     viewModel: CatalogViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
@@ -55,6 +56,7 @@ fun CatalogRoute(
     }
 
     CatalogScreen(
+        onExercisesClick = onExercisesClick,
         uiState = uiState,
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,

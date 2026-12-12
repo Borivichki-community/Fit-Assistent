@@ -36,7 +36,7 @@ class FitBottomNavigationBarTest {
         }
 
         val tabs = listOf(
-            "recipes" to AppDestination.Recipes,
+            "coaching" to AppDestination.StudentCoaching,
             "meal_plans" to AppDestination.MealPlans(),
             "dashboard" to AppDestination.Dashboard,
             "statistics" to AppDestination.Statistics,

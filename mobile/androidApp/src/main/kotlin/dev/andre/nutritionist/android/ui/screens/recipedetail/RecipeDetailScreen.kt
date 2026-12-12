@@ -63,7 +63,6 @@ fun RecipeDetailScreen(
     onBackClick: () -> Unit,
     isPhotoBusy: Boolean = false,
     onPickPhoto: () -> Unit = {},
-    onRemovePhoto: () -> Unit = {},
     author: AuthorBadgeUiState.Badge? = null,
     onAuthorClick: () -> Unit = {},
     onReportClick: () -> Unit = {},
@@ -161,7 +160,6 @@ fun RecipeDetailScreen(
                             ref = uiState.photo,
                             isBusy = isPhotoBusy,
                             onPick = onPickPhoto.takeIf { uiState.photoTarget != null },
-                            onRemove = onRemovePhoto.takeIf { uiState.photoTarget != null },
                             showSaveFirstHint = uiState.isPhotoAvailableAfterSave,
                         ),
                     )

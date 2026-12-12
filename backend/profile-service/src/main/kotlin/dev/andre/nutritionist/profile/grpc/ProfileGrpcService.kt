@@ -136,14 +136,19 @@ class ProfileGrpcService(
                 homeVisits = if (request.hasHomeVisits()) request.homeVisits else null,
                 privateTrainer = if (request.hasPrivateTrainer()) request.privateTrainer else null,
             )
+        val cover = if (request.hasCoachCover()) request.coachCover else null
         // Имя и адрес берутся только из проверенного токена: их выдаёт Keycloak.
         val username = currentAuthContext().username
         val email = currentAuthContext().email
         return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
             logger.info("updatePublicProfile called: visibilityChange={}", isOpen)
-            publicProfileService
-                .update(caller, displayName, isOpen, username, email, offersCoaching, about, work)
-                .toProto()
+            try {
+                publicProfileService
+                    .update(caller, displayName, isOpen, username, email, offersCoaching, about, work, cover)
+                    .toProto()
+            } catch (invalid: IllegalArgumentException) {
+                throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+            }
         }
     }
 
@@ -234,6 +239,22 @@ class ProfileGrpcService(
                     }
                 }
             publicProfileService.setAvatar(caller, image).toProto()
+        }
+    }
+
+    override suspend fun setCoachCover(request: SetAvatarRequest): PublicProfileProto {
+        val caller = requireCaller()
+        val content = request.content.toByteArray()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to caller.raw))) {
+            logger.info("setCoachCover called: bytes={}", content.size)
+            val image =
+                try {
+                    require(content.isNotEmpty()) { "content must not be empty" }
+                    ImageSanitizer.sanitize(content)
+                } catch (invalid: IllegalArgumentException) {
+                    throw Status.INVALID_ARGUMENT.withDescription(invalid.message).asException()
+                }
+            publicProfileService.setCoachCoverImage(caller, image).toProto()
         }
     }
 
@@ -416,6 +437,7 @@ class ProfileGrpcService(
             .setPlansOnly(work.plansOnly)
             .setHomeVisits(work.homeVisits)
             .setPrivateTrainer(work.privateTrainer)
+            .setCoachCover(coachCover)
             .build()
 
     /**

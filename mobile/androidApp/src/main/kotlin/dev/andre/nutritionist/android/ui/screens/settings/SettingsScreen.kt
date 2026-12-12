@@ -129,13 +129,6 @@ private fun SettingsSections(
                 onClick = { onEvent(SettingsEvent.Ui.ShareJournalClicked) },
             )
             SettingsActionRow(
-                icon = FitIcons.Share,
-                title = stringResource(R.string.settings_export),
-                subtitle = stringResource(R.string.settings_export_desc),
-                onClick = { onEvent(SettingsEvent.Ui.DialogRequested(SettingsDialog.EXPORT)) },
-                enabled = !isBusy,
-            )
-            SettingsActionRow(
                 icon = FitIcons.Trash,
                 title = stringResource(R.string.settings_delete_account),
                 subtitle = stringResource(R.string.settings_delete_account_desc),

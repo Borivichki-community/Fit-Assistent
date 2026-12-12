@@ -21,15 +21,15 @@ import dev.andre.nutritionist.presentation.formatters.NutritionWarningFormatter
 class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
 
     override fun map(state: CatalogState): CatalogUiState {
-        val isLocal = state.activeTab == CatalogTab.FAVORITES || state.showsDeviceItems
+        val isLocal = state.isLocalTab || state.showsDeviceItems
         val rawProducts = when {
             state.showsDeviceItems -> state.offlineProducts
-            state.activeTab == CatalogTab.FAVORITES -> state.favoriteProducts
+            state.isLocalTab -> state.localProducts()
             else -> state.onlineProducts
         }
         val rawRecipes = when {
             state.showsDeviceItems -> state.offlineRecipes
-            state.activeTab == CatalogTab.FAVORITES -> state.favoriteRecipes
+            state.isLocalTab -> state.localRecipes()
             else -> state.onlineRecipes
         }
         // Поиск по сохранённому идёт на устройстве, найденное сервером уже отобрано им.
@@ -90,7 +90,17 @@ class CatalogUiStateMapper : UiStateMapper<CatalogState, CatalogUiState> {
                 state.showsDeviceItems && cards.isNotEmpty()
             },
             isEmptyWithDietTags = uiContent == CatalogUiState.Content.Empty && state.nutritionFilter.tags.isNotEmpty(),
+            filterSummaryLabel = filterSummary(state),
         )
+    }
+
+    /** Сколько условий выбрано в открытых фильтрах: вид, источники, отметки и заполненные границы КБЖУ. */
+    private fun filterSummary(state: CatalogState): String? {
+        val editing = state.filterSheet as? CatalogFilterSheet.Editing ?: return null
+        val types = if (state.mode == CatalogLaunchMode.PickIngredient) 0 else state.selectedTypes.size
+        val count = types + state.sources.size + editing.tags.size +
+            editing.values.values.count { it.isNotBlank() }
+        return if (count > 0) "Выбрано: $count" else null
     }
 
     private fun Recipe.toCardUiModel(state: CatalogState): CatalogCardUiModel {

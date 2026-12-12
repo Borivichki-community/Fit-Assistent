@@ -140,6 +140,8 @@ val domainModule: Module = module {
             diaryRepository = get(),
             profileRepository = get(),
             dispatchers = get(),
+            exercises = getOrNull(),
+            progress = getOrNull(),
         )
     }
     factory {
@@ -162,7 +164,7 @@ val domainModule: Module = module {
         )
     }
     factory { LogRecipeToDiaryUseCase(diaryRepository = get(), dispatchers = get()) }
-    factory { ApplyMealPlanDayToDiaryUseCase(diaryRepository = get(), dispatchers = get()) }
+    factory { ApplyMealPlanDayToDiaryUseCase(diaryRepository = get(), dispatchers = get(), exercises = getOrNull()) }
     factory {
         GenerateBudgetMenuUseCase(
             recipeRepository = get(),
@@ -213,11 +215,29 @@ val localDataModule: Module = module {
     single<SavedRecipeDao> { OwnedSavedRecipeDao(get<AppDatabase>().savedRecipeRoomDao(), sessionUser()) }
     single<dev.andre.nutritionist.data.local.dao.ProgressDao> { get<AppDatabase>().progressDao() }
     single<dev.andre.nutritionist.data.local.dao.ExerciseDao> { get<AppDatabase>().exerciseDao() }
-    single<dev.andre.nutritionist.domain.repository.ExerciseRepository> {
-        dev.andre.nutritionist.data.repository.ExerciseRepositoryImpl(
+    single<dev.andre.nutritionist.data.local.dao.ExerciseCardDao> { get<AppDatabase>().exerciseCardDao() }
+    single<dev.andre.nutritionist.data.local.dao.CoachCoverDao> { get<AppDatabase>().coachCoverDao() }
+    single<dev.andre.nutritionist.domain.repository.ExerciseCardRepository> {
+        dev.andre.nutritionist.data.repository.ExerciseCardRepositoryImpl(
             dao = get(),
+            remote = get(),
             dispatchers = get(),
-            userIdProvider = getOrNull() ?: UserIdProvider { null },
+            userIdProvider = sessionUser(),
+            syncScheduler = getOrNull(),
+        )
+    }
+    single<dev.andre.nutritionist.domain.repository.ExerciseRepository> {
+        // Пока тренер в дневнике клиента, тренировки читаются и правятся в дневнике клиента.
+        dev.andre.nutritionist.data.repository.TargetAwareExerciseRepository(
+            own = dev.andre.nutritionist.data.repository.ExerciseRepositoryImpl(
+                dao = get(),
+                dispatchers = get(),
+                userIdProvider = getOrNull() ?: UserIdProvider { null },
+                remote = getOrNull(),
+                syncScheduler = getOrNull(),
+            ),
+            target = get(),
+            remote = getOrNull(),
         )
     }
     single<DiaryInitialSeeder> {
@@ -364,6 +384,7 @@ val dataModule: Module = module {
             syncScheduler = getOrNull(),
             pendingPhotos = getOrNull(),
             deviceProductDao = get(),
+            exerciseCardDao = getOrNull(),
         )
     }
     single<LocalCacheRepository> {
@@ -482,6 +503,7 @@ val presentationModule: Module = module {
             profileRepository = get(),
             userIdProvider = getOrNull() ?: UserIdProvider { null },
             safety = getOrNull(),
+            covers = getOrNull(),
         )
     }
     factory { AuthorPageUiStateMapper() }
@@ -588,6 +610,7 @@ val presentationModule: Module = module {
             dispatchers = get(),
             historyRepository = get(),
             socialRepository = getOrNull(),
+            diaryRepository = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.catalog.CatalogUiStateMapper() }
@@ -711,6 +734,7 @@ val presentationModule: Module = module {
             diaryRepository = get(),
             socialRepository = get(),
             dispatchers = get(),
+            workouts = getOrNull(),
         )
     }
     factory { dev.andre.nutritionist.presentation.coaching.ClientDiaryUiStateMapper() }
@@ -774,9 +798,72 @@ val presentationModule: Module = module {
             uiStateMapper = get(),
         )
     }
+    factory { dev.andre.nutritionist.presentation.exercises.ExerciseCatalogUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.exercises.ExerciseCatalogCommandsFlowHandler(
+            cards = get(),
+            placeInPlans = getOrNull(),
+            userIdProvider = sessionUser(),
+            exercises = getOrNull(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.exercises.ExerciseCatalogUiStateMapper(userIdProvider = sessionUser()) }
+    factory {
+        dev.andre.nutritionist.presentation.exercises.ExerciseCatalogViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.exercises.ExerciseDetailUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.exercises.ExerciseDetailCommandsFlowHandler(
+            cards = get(),
+            exercises = get(),
+            profiles = get(),
+            userIdProvider = sessionUser(),
+            placeInPlans = getOrNull(),
+            settings = getOrNull(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.exercises.ExerciseDetailUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.exercises.ExerciseDetailViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientAnalyticsUpdate() }
+    factory {
+        dev.andre.nutritionist.presentation.coaching.ClientAnalyticsCommandsFlowHandler(
+            coaching = get(),
+            diary = get(),
+            workouts = getOrNull(),
+            progress = getOrNull(),
+        )
+    }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientAnalyticsUiStateMapper() }
+    factory { dev.andre.nutritionist.presentation.coaching.ClientAnalyticsViewModel(update = get(), commandsFlowHandler = get(), uiStateMapper = get()) }
+    factory { dev.andre.nutritionist.presentation.statistics.WorkoutStatisticsUpdate() }
+    factory { dev.andre.nutritionist.presentation.statistics.WorkoutStatisticsCommandsFlowHandler(exercises = get(), cards = getOrNull()) }
+    factory { dev.andre.nutritionist.presentation.statistics.WorkoutStatisticsUiStateMapper() }
+    factory {
+        dev.andre.nutritionist.presentation.statistics.WorkoutStatisticsViewModel(
+            update = get(),
+            commandsFlowHandler = get(),
+            uiStateMapper = get(),
+        )
+    }
     factory { dev.andre.nutritionist.presentation.activity.ActivityUpdate() }
     factory {
-        dev.andre.nutritionist.presentation.activity.ActivityCommandsFlowHandler(exercises = get(), health = getOrNull())
+        dev.andre.nutritionist.presentation.activity.ActivityCommandsFlowHandler(
+            exercises = get(),
+            health = getOrNull(),
+            cards = getOrNull(),
+            profiles = getOrNull(),
+            userIdProvider = sessionUser(),
+        )
     }
     factory { dev.andre.nutritionist.presentation.activity.ActivityUiStateMapper() }
     factory {
@@ -824,7 +911,20 @@ val presentationModule: Module = module {
 
     factory { dev.andre.nutritionist.presentation.coachcard.CoachCardUpdate() }
     factory {
-        dev.andre.nutritionist.presentation.coachcard.CoachCardCommandsFlowHandler(socialRepository = get())
+        dev.andre.nutritionist.presentation.coachcard.CoachCardCommandsFlowHandler(
+            socialRepository = get(),
+            covers = getOrNull(),
+            photoProcessor = getOrNull(),
+        )
+    }
+    single<dev.andre.nutritionist.domain.repository.CoachCoverRepository> {
+        dev.andre.nutritionist.data.repository.CoachCoverRepositoryImpl(
+            dao = get(),
+            social = get(),
+            dispatchers = get(),
+            photoCache = getOrNull(),
+            syncScheduler = getOrNull(),
+        )
     }
     factory { dev.andre.nutritionist.presentation.coachcard.CoachCardUiStateMapper() }
     factory {
@@ -852,7 +952,7 @@ val presentationModule: Module = module {
         )
     }
     // Платные планы появятся вместе с оплатой: в выпуске для магазина их выбрать нельзя.
-    factory { MealPlansUiStateMapper(paidAccessEnabled = false) }
+    factory { MealPlansUiStateMapper(paidAccessEnabled = true) }
     factory {
         MealPlansViewModel(
             update = get(),
@@ -864,7 +964,7 @@ val presentationModule: Module = module {
 
 val sharedModule: Module = module {
     single<CoroutineDispatchers> { DefaultCoroutineDispatchers() }
-    includes(domainModule, localDataModule, dataModule, presentationModule)
+    includes(domainModule, localDataModule, dataModule, presentationModule, paymentModule)
 }
 
 /**

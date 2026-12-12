@@ -7,11 +7,9 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-private const val LAST_FESTIVE_JANUARY_DAY = 14
-
-/** Новогоднее оформление показывается с 1 декабря по 14 января. */
+/** Новогоднее оформление показывается всю зиму: с 1 декабря по последний день февраля (28 или 29). */
 fun LocalDate.isNewYearSeason(): Boolean =
-    month == Month.DECEMBER || (month == Month.JANUARY && day <= LAST_FESTIVE_JANUARY_DAY)
+    month == Month.DECEMBER || month == Month.JANUARY || month == Month.FEBRUARY
 
 /** Сколько дней осталось до 1 января; 0 — праздник уже наступил. */
 fun daysUntilNewYear(

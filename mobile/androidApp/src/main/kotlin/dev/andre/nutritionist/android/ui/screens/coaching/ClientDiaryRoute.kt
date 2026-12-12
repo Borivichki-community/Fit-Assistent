@@ -50,6 +50,11 @@ fun ClientDiaryRoute(
     onCreateCard: (NewCardKind, MealType, Long) -> Unit,
     /** Запись клиента открывается тем же экраном блюда или продукта, что запись своего дневника. */
     onEditRecord: (MealRecord, Long) -> Unit,
+    /** Тренировка клиента: открыть запись (карточка, запись) или выбрать новое упражнение. */
+    onEditWorkout: (dev.andre.nutritionist.domain.model.ExerciseCardId?, dev.andre.nutritionist.domain.model.ExerciseRecordId) -> Unit = { _, _ -> },
+    onAddWorkout: () -> Unit = {},
+    /** Аналитика клиента за всё время работы. */
+    onOpenAnalytics: () -> Unit = {},
     modifier: Modifier = Modifier,
     openAssign: Boolean = false,
     onOpenRecipe: (RecipeId) -> Unit = {},
@@ -117,6 +122,14 @@ fun ClientDiaryRoute(
                 is ClientDiaryNews.OpenProduct -> onOpenProduct(news.id)
                 ClientDiaryNews.OpenPlans -> onNavigateToMealPlans()
                 // Новая запись - меню дневника; запись открывается экраном блюда или продукта, как в своём дневнике.
+                is ClientDiaryNews.EditWorkout -> {
+                    writeTarget.writeForClient(
+                        DiaryWriteTarget.Client(clientId = news.clientId, editingWorkout = news.record, day = news.date),
+                    )
+                    isAwayAdding = true
+                    val record = news.record
+                    if (record != null) onEditWorkout(record.cardId, record.id) else onAddWorkout()
+                }
                 is ClientDiaryNews.EditEntry -> when (val record = news.target.record) {
                     null -> {
                         addingFor = news.target
@@ -147,13 +160,20 @@ fun ClientDiaryRoute(
         }
     }
 
+    // Счётчик жестов «потянуть вниз»: по нему замеры и фото клиента перечитываются.
+    var refreshTick by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     ClientDiaryScreen(
         state = state,
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
-        progress = { ClientProgressRoute(studentId) },
+        progress = { ClientProgressRoute(studentId, refreshTick) },
+        onOpenAnalytics = onOpenAnalytics,
+        onRefresh = {
+            viewModel.dispatch(ClientDiaryEvent.Ui.Refresh)
+            refreshTick++
+        },
     )
     if (addingFor != null) {
         val addMealUiState by addMealViewModel.state.collectAsStateWithLifecycle()

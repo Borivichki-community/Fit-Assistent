@@ -36,6 +36,7 @@ class PhotoRepositoryImpl(
     private val syncScheduler: SyncScheduler? = null,
     private val pendingPhotos: PendingPhotoStore? = null,
     private val deviceProductDao: DeviceProductDao? = null,
+    private val exerciseCardDao: dev.andre.nutritionist.data.local.dao.ExerciseCardDao? = null,
 ) : PhotoRepository {
 
     override suspend fun load(ref: PhotoRef): Result<ByteArray> = guarded {
@@ -195,6 +196,10 @@ class PhotoRepositoryImpl(
                 savedRecipeDao.getById(target.id.raw)?.let {
                     savedRecipeDao.upsert(it.copy(imageId = imageId?.raw))
                 }
+            }
+
+            is PhotoTarget.OfExercise -> exerciseCardDao?.getById(target.id.raw)?.let {
+                exerciseCardDao.upsert(it.copy(imageId = imageId?.raw))
             }
 
             is PhotoTarget.OfUser -> Unit

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- Фон шапки карточки тренера: пусто — обычный, "gradient:<ключ>" — готовый, "image:<uuid>" — своя картинка. -->
+    <changeSet id="006-coach-cover" author="nutritionist">
+        <addColumn tableName="public_profiles">
+            <column name="coach_cover" type="VARCHAR(80)" defaultValue="">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <!-- Своя картинка для шапки: одна на пользователя, отдаётся тем же запросом, что и фото профиля. -->
+    <changeSet id="006-coach-cover-images" author="nutritionist">
+        <createTable tableName="profile_coach_covers">
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints primaryKey="true" primaryKeyName="pk_profile_coach_covers" nullable="false"/>
+            </column>
+            <column name="image_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="profile_coach_covers" indexName="idx_profile_coach_covers_image_id">
+            <column name="image_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

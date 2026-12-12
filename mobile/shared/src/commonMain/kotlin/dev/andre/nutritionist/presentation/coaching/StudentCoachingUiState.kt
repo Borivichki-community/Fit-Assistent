@@ -3,6 +3,8 @@ package dev.andre.nutritionist.presentation.coaching
 import dev.andre.nutritionist.presentation.model.PersonUiModel
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
+import dev.andre.nutritionist.domain.model.PhotoRef
+import dev.andre.nutritionist.domain.model.UserId
 
 data class StudentCoachInviteUiModel(
     val linkId: CoachLinkId,
@@ -16,6 +18,14 @@ data class StudentCoachInviteUiModel(
     val feedback: String? = null,
     /** Замечания по дням, новые сверху. */
     val dayNotes: List<String> = emptyList(),
+    /** Кому заявка или от кого приглашение: нажатие открывает его профиль. */
+    val coachId: UserId = UserId(""),
+    val coachName: String = "",
+    val avatar: PhotoRef? = null,
+    /** «Ждёт ответа», «Тренер ведёт вас». */
+    val statusLabel: String = "",
+    /** «Отправлена 9 декабря»; null — дата неизвестна. */
+    val dateLabel: String? = null,
 )
 
 data class StudentCoachingUiState(

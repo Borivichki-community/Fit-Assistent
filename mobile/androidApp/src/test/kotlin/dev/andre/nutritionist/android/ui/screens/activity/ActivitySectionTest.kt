@@ -34,7 +34,8 @@ class ActivitySectionTest {
             health = HealthUi.Summary("Шаги: 8 000", "Активные калории: 300 ккал", listOf("Ходьба · 40 мин")),
             instruction = "Шаг 1",
         )
-        compose.setContent { FitAssistantTheme { ActivitySection(state, { events += it }) } }
+        var addClicks = 0
+        compose.setContent { FitAssistantTheme { ActivitySection(state, { events += it }, onAddExercise = { addClicks++ }) } }
 
         compose.onNodeWithText("Бег").assertIsDisplayed()
         compose.onNodeWithText("Упражнения: сожжено 250 ккал").assertIsDisplayed()
@@ -45,12 +46,12 @@ class ActivitySectionTest {
 
         assertEquals(
             listOf(
-                ActivityEvent.Ui.AddClicked,
                 ActivityEvent.Ui.DeleteClicked(ExerciseRecordId("a")),
                 ActivityEvent.Ui.InstructionToggled,
             ),
             events,
         )
+        assertEquals(1, addClicks)
     }
 
     @Test

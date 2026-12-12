@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens.catalog
 
+import androidx.compose.ui.semantics.Role
+import dev.andre.nutritionist.android.ui.components.FitChoiceChip
+import dev.andre.nutritionist.android.ui.screens.exercises.CatalogSectionToggle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -48,6 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.andre.nutritionist.android.R
@@ -74,6 +78,8 @@ fun CatalogScreen(
     onDestinationSelected: (AppDestination) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
+    /** В каталоге заголовок — переключатель «Блюда | Упражнения»; null — обычный заголовок. */
+    onExercisesClick: (() -> Unit)? = null,
 ) {
     val extendedColors = FitThemeTokens.colors
     val isBrowseMode = uiState.mode is CatalogLaunchMode.Browse
@@ -85,9 +91,10 @@ fun CatalogScreen(
         // Каталог пока не получает приём пищи блюд, и этот фильтр всегда давал пустой список.
         showMealFilter = false,
         onEvent = onEvent,
+        summaryLabel = uiState.filterSummaryLabel,
         filters = {
             CatalogFilterStrip(
-                selectedTypes = uiState.selectedTypes,
+                filterType = uiState.filterType,
                 sources = uiState.sources,
                 allowTypeSelection = !uiState.isPickIngredientMode,
                 onEvent = onEvent,
@@ -134,6 +141,7 @@ fun CatalogScreen(
                     onQueryChanged = { onEvent(CatalogEvent.Ui.QueryChanged(it)) },
                     onClearQuery = { onEvent(CatalogEvent.Ui.ClearQuery) },
                     onToggleFilters = { onEvent(CatalogEvent.Ui.OpenFilters) },
+                    onExercisesClick = onExercisesClick,
                 )
 
                 Column(
@@ -144,10 +152,10 @@ fun CatalogScreen(
                 ) {
                     Spacer(modifier = Modifier.height(2.dp))
 
-                    // Две большие кнопки вкладок «Все блюда» и «Избранное» по макету fitapp_3 / fitapp_5
+                    // Большие кнопки вкладок «Все блюда», «Избранное» и «Мои» — как вкладки каталога упражнений.
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         CatalogBigTabButton(
                             title = stringResource(R.string.catalog_tab_all),
@@ -163,11 +171,22 @@ fun CatalogScreen(
                             title = stringResource(R.string.catalog_tab_favorites),
                             selected = uiState.activeTab == CatalogTab.FAVORITES,
                             isFavoritesTab = true,
-                            badgeCount = uiState.favoriteCount.takeIf { it > 0 },
+                            // Счётчик не помещается рядом с «Избранное», когда вкладок три.
+                            badgeCount = null,
                             onClick = { onEvent(CatalogEvent.Ui.TabSelected(CatalogTab.FAVORITES)) },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("catalog_tab_favorites"),
+                        )
+                        CatalogBigTabButton(
+                            title = stringResource(R.string.catalog_tab_mine),
+                            selected = uiState.activeTab == CatalogTab.MINE,
+                            isFavoritesTab = false,
+                            badgeCount = null,
+                            onClick = { onEvent(CatalogEvent.Ui.TabSelected(CatalogTab.MINE)) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("catalog_tab_mine"),
                         )
                     }
 
@@ -207,10 +226,12 @@ fun CatalogScreen(
                                 Text(
                                     text = if (uiState.isEmptyWithDietTags) {
                                         stringResource(R.string.catalog_empty_diet_tags)
-                                    } else if (uiState.activeTab == CatalogTab.FAVORITES) {
-                                        stringResource(R.string.catalog_empty_favorites)
                                     } else {
-                                        stringResource(R.string.catalog_empty_all)
+                                        when (uiState.activeTab) {
+                                            CatalogTab.ALL_DISHES -> stringResource(R.string.catalog_empty_all)
+                                            CatalogTab.FAVORITES -> stringResource(R.string.catalog_empty_favorites)
+                                            CatalogTab.MINE -> stringResource(R.string.catalog_empty_mine)
+                                        }
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -253,7 +274,7 @@ fun CatalogScreen(
                                     CatalogItemCard(
                                         item = item,
                                         showFavoriteToggle = !uiState.isPickIngredientMode,
-                                        compact = uiState.activeTab == CatalogTab.FAVORITES,
+                                        compact = uiState.activeTab != CatalogTab.ALL_DISHES,
                                         onClick = { onEvent(CatalogEvent.Ui.ItemClicked(item.id, item.kind)) },
                                         onToggleFavorite = { onEvent(CatalogEvent.Ui.ToggleFavorite(item.id, item.kind)) },
                                         onAuthorClick = {
@@ -281,6 +302,7 @@ private fun CatalogHeader(
     onQueryChanged: (String) -> Unit,
     onClearQuery: () -> Unit,
     onToggleFilters: () -> Unit,
+    onExercisesClick: (() -> Unit)? = null,
 ) {
     val extendedColors = FitThemeTokens.colors
     Column(
@@ -330,14 +352,18 @@ private fun CatalogHeader(
                             color = extendedColors.emeraldAccent.copy(alpha = 0.85f),
                         )
                     }
-                    Text(
-                        text = screenTitle,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 24.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                    if (onExercisesClick != null) {
+                        CatalogSectionToggle(showExercises = false, onSelect = { if (it) onExercisesClick() })
+                    } else {
+                        Text(
+                            text = screenTitle,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontWeight = FontWeight.Black,
+                                fontSize = 24.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
                 }
             }
 
@@ -451,7 +477,7 @@ private fun CatalogBigTabButton(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -460,9 +486,9 @@ private fun CatalogBigTabButton(
                     imageVector = FitIcons.Heart,
                     contentDescription = null,
                     tint = if (selected) darkContent else roseColor,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(14.dp),
                 )
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(4.dp))
             } else if (selected) {
                 Box(
                     modifier = Modifier
@@ -470,21 +496,23 @@ private fun CatalogBigTabButton(
                         .clip(CircleShape)
                         .background(darkContent),
                 )
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(6.dp))
             }
 
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                 ),
                 color = if (selected) darkContent else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
             )
 
             if (isFavoritesTab && badgeCount != null) {
-                Spacer(modifier = Modifier.size(8.dp))
+                Spacer(modifier = Modifier.size(6.dp))
                 Surface(
                     shape = CircleShape,
                     color = if (selected) {
@@ -509,42 +537,73 @@ private fun CatalogBigTabButton(
 }
 
 @Composable
-private fun CatalogFilterStrip(
-    selectedTypes: Set<CatalogFilterType>,
+internal fun CatalogFilterStrip(
+    filterType: CatalogFilterType,
     sources: Set<CatalogSearchSource>,
     allowTypeSelection: Boolean,
     onEvent: (CatalogEvent.Ui) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("catalog_filter_row"),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    val accent = FitThemeTokens.colors.emeraldAccent
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("catalog_filter_row"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (allowTypeSelection) {
-            listOf(
-                Triple(CatalogFilterType.PRODUCTS, R.string.catalog_filter_products, "catalog_filter_products"),
-                Triple(CatalogFilterType.RECIPES, R.string.catalog_filter_recipes, "catalog_filter_recipes"),
-            ).forEach { (type, label, tag) ->
-                FilterChip(
-                    selected = type in selectedTypes,
-                    onClick = { onEvent(CatalogEvent.Ui.FilterTypeSelected(type)) },
-                    label = { Text(stringResource(label), maxLines = 1) },
-                    modifier = Modifier.testTag(tag),
-                )
+            FilterSectionLabel(stringResource(R.string.catalog_filter_section_type))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                listOf(
+                    Triple(CatalogFilterType.ALL, R.string.catalog_filter_all, "catalog_filter_all"),
+                    Triple(CatalogFilterType.RECIPES, R.string.catalog_filter_recipes_plural, "catalog_filter_recipes"),
+                    Triple(CatalogFilterType.PRODUCTS, R.string.catalog_filter_products_plural, "catalog_filter_products"),
+                ).forEach { (type, label, tag) ->
+                    val selected = type == filterType
+                    Surface(
+                        onClick = { onEvent(CatalogEvent.Ui.FilterTypeChosen(type)) },
+                        shape = RoundedCornerShape(13.dp),
+                        color = if (selected) accent else Color.Transparent,
+                        modifier = Modifier.weight(1f).height(44.dp).testTag(tag),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = stringResource(label),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = if (selected) Color(0xFF04140C) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
             }
         }
-        CatalogSearchSource.entries.filterNot { it == CatalogSearchSource.ALL }.forEach { option ->
-            val label = when (option) {
-                CatalogSearchSource.ALL -> R.string.catalog_source_all
-                CatalogSearchSource.SYSTEM -> R.string.catalog_source_system
-                CatalogSearchSource.MINE -> R.string.catalog_source_mine
-                CatalogSearchSource.COMMUNITY -> R.string.catalog_source_community
+        FilterSectionLabel(stringResource(R.string.catalog_filter_section_source))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CatalogSearchSource.entries.filterNot { it == CatalogSearchSource.ALL }.forEach { option ->
+                val label = when (option) {
+                    CatalogSearchSource.ALL -> R.string.catalog_source_all
+                    CatalogSearchSource.SYSTEM -> R.string.catalog_source_system
+                    CatalogSearchSource.MINE -> R.string.catalog_source_mine
+                    CatalogSearchSource.COMMUNITY -> R.string.catalog_source_community
+                }
+                FitChoiceChip(
+                    label = stringResource(label),
+                    selected = option in sources,
+                    onClick = { onEvent(CatalogEvent.Ui.SourceSelected(option)) },
+                    role = Role.Checkbox,
+                    modifier = Modifier.testTag("catalog_source_${option.name}"),
+                )
             }
-            FilterChip(
-                selected = option in sources,
-                onClick = { onEvent(CatalogEvent.Ui.SourceSelected(option)) },
-                label = { Text(stringResource(label), maxLines = 1) },
-                modifier = Modifier.testTag("catalog_source_${option.name}"),
-            )
         }
     }
 }

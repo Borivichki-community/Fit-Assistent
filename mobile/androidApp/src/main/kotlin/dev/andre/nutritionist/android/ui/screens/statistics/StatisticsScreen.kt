@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens.statistics
 
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,14 @@ fun StatisticsScreen(
     onEvent: (StatisticsEvent.Ui) -> Unit,
     onDestinationSelected: (AppDestination) -> Unit,
     modifier: Modifier = Modifier,
+    /** «Мой прогресс»: календарь, выбранный день, фото и динамика. */
+    progress: (LazyListScope.() -> Unit)? = null,
+    /** Вкладка «Упражнения». */
+    exercises: (LazyListScope.() -> Unit)? = null,
+    section: StatisticsSection = StatisticsSection.MEALS,
+    onSectionSelected: (StatisticsSection) -> Unit = {},
+    /** Экспорт всех данных в PDF; null — кнопки нет. */
+    onExportClick: (() -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -76,8 +85,35 @@ fun StatisticsScreen(
                 StatisticsHeader(
                     hasNotifications = state.hasNotifications,
                     onNotificationsClick = { onEvent(StatisticsEvent.Ui.NotificationsClicked) },
+                    onExportClick = onExportClick,
                 )
             }
+            item("sections") {
+                StatisticsSegments(
+                    options = listOf(
+                        StatisticsSection.MEALS to stringResource(R.string.statistics_section_meals),
+                        StatisticsSection.EXERCISES to stringResource(R.string.statistics_section_exercises),
+                        StatisticsSection.PROGRESS to stringResource(R.string.statistics_progress_title),
+                    ),
+                    selected = section,
+                    onSelected = onSectionSelected,
+                    accent = FitThemeTokens.colors.emeraldAccent,
+                    tagPrefix = "statistics_section",
+                )
+            }
+            when (section) {
+                StatisticsSection.MEALS -> mealItems(state, onEvent)
+                StatisticsSection.EXERCISES -> exercises?.invoke(this)
+                StatisticsSection.PROGRESS -> progress?.invoke(this)
+            }
+        }
+    }
+}
+
+/** Вкладки статистики: питание, упражнения и «Мой прогресс». */
+enum class StatisticsSection { MEALS, EXERCISES, PROGRESS }
+
+private fun LazyListScope.mealItems(state: StatisticsUiState, onEvent: (StatisticsEvent.Ui) -> Unit) {
             item("range") { RangeNavigator(state, onEvent) }
             item("periods") {
                 PeriodTabs(
@@ -142,6 +178,45 @@ fun StatisticsScreen(
                     }
                 }
             }
+}
+
+/** Переключатель-сегменты: выбранный закрашен цветом раздела. */
+@Composable
+internal fun <T> StatisticsSegments(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelected: (T) -> Unit,
+    accent: androidx.compose.ui.graphics.Color,
+    tagPrefix: String,
+) {
+    StatisticsCard(radius = 14.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(4.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            options.forEachIndexed { index, (value, label) ->
+                val isSelected = value == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (isSelected) accent else MaterialTheme.colorScheme.surfaceContainerLow)
+                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelected(value) })
+                        .padding(vertical = 10.dp)
+                        .testTag("${tagPrefix}_$index"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                        ),
+                        color = if (isSelected) androidx.compose.ui.graphics.Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -150,6 +225,7 @@ fun StatisticsScreen(
 private fun StatisticsHeader(
     hasNotifications: Boolean,
     onNotificationsClick: () -> Unit,
+    onExportClick: (() -> Unit)? = null,
 ) {
     val accent = FitThemeTokens.colors.emeraldAccent
     Row(
@@ -181,6 +257,24 @@ private fun StatisticsHeader(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 FestiveEmoji("🎄")
+            }
+        }
+        if (onExportClick != null) {
+            Surface(
+                onClick = onExportClick,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel2),
+                modifier = Modifier.padding(end = 8.dp).size(44.dp).testTag("statistics_export"),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = FitIcons.Share,
+                        contentDescription = stringResource(R.string.settings_export),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
         Box {

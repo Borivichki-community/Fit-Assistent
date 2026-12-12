@@ -4,15 +4,12 @@ import dev.andre.nutritionist.android.ui.dialogs.rememberProblemReporter
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -22,17 +19,13 @@ import dev.andre.nutritionist.android.diagnostics.JournalExporter
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.auth.AuthConfig
 import dev.andre.nutritionist.android.auth.AuthRepository
-import dev.andre.nutritionist.android.export.DiaryReportPdf
 import dev.andre.nutritionist.android.settings.AppLocale
 import dev.andre.nutritionist.android.ui.openLink
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
-import dev.andre.nutritionist.presentation.export.DiaryReportDocument
 import dev.andre.nutritionist.presentation.settings.SettingsEvent
 import dev.andre.nutritionist.presentation.settings.SettingsNews
 import dev.andre.nutritionist.presentation.settings.SettingsViewModel
-import java.io.File
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
@@ -51,31 +44,12 @@ fun SettingsRoute(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    // Путь к готовому отчёту переживает пересоздание экрана, пока открыт системный выбор файла.
-    var pendingExport by rememberSaveable { mutableStateOf<String?>(null) }
     val noBrowserMessage = stringResource(R.string.link_open_failed)
     val journalFailedMessage = stringResource(R.string.settings_journal_failed)
     val journalTitle = stringResource(R.string.settings_journal_share)
 
-    val saveFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/pdf"),
-    ) { uri ->
-        val report = pendingExport?.let(::File)
-        pendingExport = null
-        if (report != null) {
-            scope.launch {
-                val saved = withContext(dispatchers.io) {
-                    runCatching {
-                        uri?.let { target ->
-                            context.contentResolver.openOutputStream(target, "wt")?.use { output ->
-                                report.inputStream().use { it.copyTo(output) }
-                            }
-                        } != null
-                    }.also { report.delete() }.getOrDefault(false)
-                }
-                if (uri != null) viewModel.dispatch(SettingsEvent.Ui.ExportFinished(saved))
-            }
-        }
+    val reportSaver = dev.andre.nutritionist.android.export.rememberReportSaver(dispatchers) { saved ->
+        viewModel.dispatch(SettingsEvent.Ui.ExportFinished(saved))
     }
 
     LaunchedEffect(Unit) {
@@ -95,17 +69,7 @@ fun SettingsRoute(
         viewModel.news.collect { news ->
             when (news) {
                 is SettingsNews.ShowMessage -> launch { snackbarHostState.showSnackbar(news.message) }
-                is SettingsNews.SaveExportFile -> {
-                    val report = withContext(dispatchers.io) {
-                        runCatching { context.printReport(news.document) }.getOrNull()
-                    }
-                    if (report == null) {
-                        viewModel.dispatch(SettingsEvent.Ui.ExportFinished(saved = false))
-                    } else {
-                        pendingExport = report.path
-                        saveFile.launch(news.document.fileName)
-                    }
-                }
+                is SettingsNews.SaveExportFile -> reportSaver.save(news.document)
                 SettingsNews.AccountDeletionAccepted -> onLogoutClick()
                 SettingsNews.ShareJournal -> launch {
                     if (!JournalExporter.share(context, journalTitle)) snackbarHostState.showSnackbar(journalFailedMessage)
@@ -127,14 +91,6 @@ fun SettingsRoute(
         onBackClick = onBackClick,
         snackbarHostState = snackbarHostState,
     )
-}
-
-/** Отчёт сначала печатается во временный файл: выбранное место получит уже готовый PDF. */
-private fun Context.printReport(document: DiaryReportDocument): File {
-    val folder = File(cacheDir, "export").apply { mkdirs() }
-    val file = File(folder, document.fileName)
-    file.outputStream().use { DiaryReportPdf.write(document, it) }
-    return file
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

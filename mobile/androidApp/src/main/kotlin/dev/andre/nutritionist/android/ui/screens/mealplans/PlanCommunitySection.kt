@@ -1,6 +1,12 @@
 package dev.andre.nutritionist.android.ui.screens.mealplans
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,11 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -78,39 +83,67 @@ fun PlanSearchPanel(
     }
 }
 
+/** Вся карточка открывает план; единственная кнопка справа — «Добавить к себе». */
 @Composable
 private fun CommunityPlanCard(plan: MealPlanCardUiModel, onEvent: (MealPlansEvent.Ui) -> Unit) {
+    val tokens = FitThemeTokens.colors
+    val accent = tokens.emeraldAccent
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        onClick = { onEvent(MealPlansEvent.Ui.PlanSelected(plan.id)) },
+        modifier = Modifier.fillMaxWidth().testTag("community_plan_${plan.id.raw}"),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
+        border = BorderStroke(1.dp, tokens.glassBorderLevel1),
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = plan.title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = plan.metaLabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onEvent(MealPlansEvent.Ui.PlanSelected(plan.id)) }) {
-                    Text(stringResource(R.string.plans_open))
+        Row(
+            modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = plan.title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (plan.isWorkout) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(tokens.activityAccent))
+                    }
+                    Text(
+                        text = plan.metaLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                if (plan.canCopy) {
-                    Button(onClick = { onEvent(MealPlansEvent.Ui.CopyPlanClicked(plan.id)) }) {
-                        Text(stringResource(R.string.plans_copy))
+            }
+            when {
+                plan.canCopy -> Surface(
+                    onClick = { onEvent(MealPlansEvent.Ui.CopyPlanClicked(plan.id)) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = accent.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.4f)),
+                    modifier = Modifier.size(48.dp).testTag("community_plan_add_${plan.id.raw}"),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = FitIcons.Plus,
+                            contentDescription = stringResource(R.string.plans_copy),
+                            tint = accent,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
                 }
-                if (plan.canSubscribe) {
-                    Button(onClick = { onEvent(MealPlansEvent.Ui.SubscribeToPlanClicked(plan.id)) }) {
-                        Text(stringResource(R.string.plans_subscribe))
-                    }
+                plan.canSubscribe -> TextButton(onClick = { onEvent(MealPlansEvent.Ui.SubscribeToPlanClicked(plan.id)) }) {
+                    Text(stringResource(R.string.plans_subscribe))
                 }
+                else -> Icon(
+                    imageVector = FitIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 8.dp).size(18.dp),
+                )
             }
         }
     }

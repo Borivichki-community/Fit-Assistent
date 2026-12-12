@@ -2,6 +2,7 @@ package dev.andre.nutritionist.presentation.dashboard
 
 import dev.andre.nutritionist.domain.calculator.DailyNutritionBalanceCalculator
 import dev.andre.nutritionist.domain.model.ConsumedNutrition
+import dev.andre.nutritionist.domain.model.EntrySourceType
 import dev.andre.nutritionist.domain.model.MealRecordId
 import dev.andre.nutritionist.domain.model.MealType
 import dev.andre.nutritionist.domain.model.Money
@@ -57,6 +58,36 @@ class DiaryUiStateMapperTest {
         assertTrue("300" in summary && "≈ 90 ₽" in summary, summary)
         val collapsed = mapper.map(state.copy(expandedMeals = emptySet())).mealSections
         assertTrue(collapsed.all { it.summaryLabel == null })
+    }
+
+    @Test
+    fun `copy day sheet shows what goes into the plan and what is skipped`() {
+        fun entry(id: String, meal: MealType, source: EntrySourceType, cost: Money?) = MealRecordUiModel(
+            id = MealRecordId(id), mealType = meal, mealTypeLabel = "", title = id, weightLabel = "",
+            caloriesLabel = "", proteinsLabel = "", fatsLabel = "", carbsLabel = "", macrosLabel = "", costLabel = null,
+            syncStatus = SyncStatus.SYNCED, syncStatusLabel = "", timeLabel = "",
+            sourceType = source, sourceId = "src-$id".takeIf { source != EntrySourceType.CUSTOM },
+            nutrition = NutritionFacts(300.0, 10.0, 5.0, 20.0), cost = cost,
+        )
+        val state = DiaryState(
+            selectedDateEpochMs = satNov7Ms,
+            isCopyDayOpen = true,
+            items = listOf(
+                entry("Каша", MealType.BREAKFAST, EntrySourceType.RECIPE, Money.fromMinor(5_000L)),
+                entry("Банан", MealType.BREAKFAST, EntrySourceType.PRODUCT, null),
+                entry("Кофе", MealType.SNACK, EntrySourceType.CUSTOM, null),
+                entry("Чай", MealType.SNACK, EntrySourceType.CUSTOM, null),
+            ),
+        )
+
+        val sheet = requireNotNull(mapper.map(state).copyDay)
+
+        assertEquals("План на 7 ноября", sheet.suggestedTitle)
+        assertEquals("600", sheet.caloriesValue)
+        assertEquals("≈ 50 ₽", sheet.costLabel)
+        assertEquals(listOf("Завтрак" to "Каша, Банан"), sheet.meals.map { it.title to it.namesLabel })
+        assertEquals("2 записи без карточки не попадут в план", sheet.skippedLabel)
+        assertEquals(null, mapper.map(state.copy(isCopyDayOpen = false)).copyDay)
     }
 
     @Test

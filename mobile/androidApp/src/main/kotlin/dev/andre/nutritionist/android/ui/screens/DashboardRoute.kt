@@ -64,6 +64,12 @@ fun DashboardRoute(
     onAddMealClick: (MealType) -> Unit = {},
     onMealItemClick: (MealRecordId) -> Unit = {},
     onNotificationsClick: () -> Unit = {},
+    /** Рацион открывается поиском в дневнике: в нижней панели его больше нет. */
+    onSearchClick: (() -> Unit)? = null,
+    /** Кольцо нагрузки открывает сегодняшний день активности. */
+    /** Открыть тренировку выбранного в дневнике дня (полночь, мс). */
+    onOpenToday: ((Long) -> Unit)? = null,
+    onAddExercise: ((Long) -> Unit)? = null,
     modifier: Modifier = Modifier,
     currentDestination: AppDestination = AppDestination.Dashboard,
     diaryViewModel: DiaryViewModel = koinViewModel(),
@@ -168,6 +174,8 @@ fun DashboardRoute(
             dev.andre.nutritionist.android.ui.screens.activity.ActivityRoute(
                 dateEpochMs = uiState.selectedDateEpochMs,
                 onMessage = { message -> activityScope.launch { snackbarHostState.showSnackbar(message) } },
+                onOpenToday = onOpenToday?.let { open -> { open(notesDate) } },
+                onAddExercise = onAddExercise?.let { add -> { add(notesDate) } },
             )
         },
         coachNotes = {
@@ -179,6 +187,7 @@ fun DashboardRoute(
         currentDestination = currentDestination,
         onNotificationsClick = onNotificationsClick,
         hasUnreadNotifications = hasUnread,
+        onSearchClick = onSearchClick,
         onDaySelected = { dateEpochMs ->
             diaryViewModel.dispatch(
                 DiaryEvent.Ui.DateSelected(

@@ -28,4 +28,8 @@ data class DiaryReport(
     /** Только дни, в которые есть записи. */
     val days: List<DiaryReportDay>,
     val frequentDishes: List<FrequentDish>,
+    /** Упражнения периода по дням. */
+    val exercises: List<ExerciseRecord> = emptyList(),
+    /** Замеры «Моего прогресса» за период. */
+    val progress: List<ProgressEntry> = emptyList(),
 )

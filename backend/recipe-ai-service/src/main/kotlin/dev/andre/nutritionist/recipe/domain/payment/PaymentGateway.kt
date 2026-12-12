@@ -3,7 +3,8 @@ package dev.andre.nutritionist.recipe.domain.payment
 import java.time.Instant
 import java.util.UUID
 
-enum class PaymentProvider { RUSTORE, GOOGLE_PLAY, YOOKASSA }
+/** TEST — заглушка для разработки, включается только свойством recipe.payments.stub-enabled. */
+enum class PaymentProvider { RUSTORE, GOOGLE_PLAY, YOOKASSA, TEST }
 
 /** Чек, присланный приложением после оплаты. */
 data class PurchaseReceipt(
@@ -31,4 +32,20 @@ interface PaymentGateway {
     val provider: PaymentProvider
 
     fun verify(receipt: PurchaseReceipt): VerifiedPurchase
+
+    /**
+     * Продление подписки без участия человека: списание сохранённым способом оплаты (автоплатёж ЮKassa,
+     * рекуррент Т-Кассы). Магазины, которые продлевают сами (Google Play, RuStore), присылают уведомление,
+     * и для них метод не нужен. null — списать не удалось, подписка заканчивается.
+     */
+    fun renew(request: RenewalRequest): VerifiedPurchase? = null
 }
+
+/** Что продлеваем: [idempotencyKey] один на период, повтор не спишет деньги второй раз. */
+data class RenewalRequest(
+    val userId: String,
+    val subscriptionId: UUID,
+    val amountMinor: Long,
+    val currency: String,
+    val idempotencyKey: String,
+)

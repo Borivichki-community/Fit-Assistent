@@ -1,6 +1,8 @@
 package dev.andre.nutritionist.data.repository
 
+import dev.andre.nutritionist.domain.model.CoachCover
 import dev.andre.nutritionist.domain.model.CoachWork
+import com.budgetntr.proto.profile.v1.SetCoachCoverRequest
 import com.budgetntr.proto.profile.v1.GetPublicProfilesRequest
 import com.budgetntr.proto.profile.v1.ListCoachesRequest
 import com.budgetntr.proto.profile.v1.ListFollowingRequest
@@ -77,6 +79,14 @@ class SocialRepositoryImpl(
         client.updatePublicProfile(request).toDomain()
     }
 
+    override suspend fun setMyCoachCover(cover: CoachCover): Result<PublicProfile> = call {
+        client.updatePublicProfile(UpdatePublicProfileRequest(coachCover = CoachCover.encode(cover))).toDomain()
+    }
+
+    override suspend fun uploadMyCoachCover(content: ByteArray): Result<PublicProfile> = call {
+        client.setCoachCover(SetCoachCoverRequest(content)).toDomain()
+    }
+
     /** Без связи отдаёт запомненную видимость, а её изменение ставит в очередь. */
     override suspend fun updateMyPublicProfile(displayName: String?, isOpen: Boolean?): Result<PublicProfile> {
         val saved = savedVisibility()
@@ -147,6 +157,7 @@ class SocialRepositoryImpl(
         offersCoaching = offersCoaching,
         coachingAbout = coachingAbout,
         work = CoachWork(coachCity, coachGym, plansOnly, homeVisits, privateTrainer),
+        coachCover = CoachCover.decode(coachCover),
     )
 
     private companion object {

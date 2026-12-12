@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.screens
 
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.onNodeWithTag
 import org.junit.Assert.assertFalse
 import android.content.Context
@@ -60,7 +61,7 @@ class ProfileRedesignTest {
         composeTestRule.onNodeWithText(context.getString(R.string.profile_eyebrow)).assertIsDisplayed()
         composeTestRule.onAllNodesWithText(context.getString(R.string.profile_title)).onFirst().assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.nav_diary)).assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.nav_recipes)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.nav_coach)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.nav_statistics)).assertIsDisplayed()
         composeTestRule.onNodeWithText("FitApp").assertDoesNotExist()
 
@@ -118,26 +119,24 @@ class ProfileRedesignTest {
     }
 
     @Test
-    fun `identity card renders COACH badge when userRole is COACH`() {
-        var workspaceOpened = false
+    fun `identity card renders COACH badge and the coach survey button instead of a workspace button`() {
+        var surveyOpened = false
         composeTestRule.setContent {
             FitAssistantTheme(darkTheme = false) {
                 ProfileSuccessContent(
                     profile = sampleProfile(userRole = UserRole.COACH),
-                    onOpenCoachModeClick = { workspaceOpened = true },
+                    onCoachSurveyClick = { surveyOpened = true },
                 )
             }
         }
 
         composeTestRule.onNodeWithText(context.getString(R.string.role_badge_coach)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.role_badge_client)).assertDoesNotExist()
-        composeTestRule.onNodeWithText(context.getString(R.string.coaching_mode_student_title)).assertDoesNotExist()
-        composeTestRule.onNodeWithText(context.getString(R.string.coaching_mode_plans_title)).assertDoesNotExist()
-        composeTestRule.onNodeWithText(context.getString(R.string.coaching_switch_role)).assertDoesNotExist()
-        composeTestRule.onNodeWithText(context.getString(R.string.coaching_mode_coach_title))
-            .performScrollTo()
-            .performClick()
-        assertTrue(workspaceOpened)
+        // Клиенты открываются из нижней панели: кнопки кабинета в профиле больше нет.
+        composeTestRule.onNodeWithText(context.getString(R.string.coaching_mode_coach_title)).assertDoesNotExist()
+        // Анкета — отдельная страница: в профиле только кнопка рядом с «Поделиться профилем».
+        composeTestRule.onNodeWithTag("profile_coach_survey").performScrollTo().performClick()
+        assertTrue(surveyOpened)
     }
 
     @Test

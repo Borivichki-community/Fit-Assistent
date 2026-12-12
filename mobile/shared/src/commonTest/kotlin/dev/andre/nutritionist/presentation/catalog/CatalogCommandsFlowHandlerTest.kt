@@ -137,4 +137,52 @@ class CatalogCommandsFlowHandlerTest {
             }
         }
     }
+
+    @Test
+    fun `mine tab learns recipes and products from the diary and own recipes`() {
+        val dispatcher = StandardTestDispatcher()
+        runTest(dispatcher) {
+            val diary = dev.andre.nutritionist.fake.FakeDiaryRepository()
+            val recipeCatalogRepo = FakeRecipeCatalogRepository()
+            val handler = CatalogCommandsFlowHandler(
+                catalogRepository = FakeCatalogRepository(),
+                recipeCatalogRepository = recipeCatalogRepo,
+                recipeRepository = FakeRecipeRepository(),
+                profileRepository = stubProfileRepo(),
+                connectivityObserver = object : ConnectivityObserver {
+                    override val isConnected: StateFlow<Boolean> = MutableStateFlow(true)
+                },
+                userIdProvider = UserIdProvider { UserId("user-1") },
+                dispatchers = testDispatchers(dispatcher),
+                diaryRepository = diary,
+            )
+            fun record(type: dev.andre.nutritionist.domain.model.EntrySourceType, source: String?) =
+                dev.andre.nutritionist.domain.model.MealRecord(
+                    id = dev.andre.nutritionist.domain.model.MealRecordId.generate(),
+                    mealType = dev.andre.nutritionist.domain.model.MealType.LUNCH,
+                    recordedAt = kotlinx.datetime.Instant.fromEpochMilliseconds(1_765_000_000_000),
+                    sourceType = type,
+                    sourceId = source,
+                    nameSnapshot = "Запись",
+                    weightGrams = 100.0,
+                    nutrition = NutritionFacts(100.0, 5.0, 5.0, 10.0),
+                )
+            diary.addEntry(record(dev.andre.nutritionist.domain.model.EntrySourceType.RECIPE, "soup"))
+            diary.addEntry(record(dev.andre.nutritionist.domain.model.EntrySourceType.PRODUCT, "apple"))
+            diary.addEntry(record(dev.andre.nutritionist.domain.model.EntrySourceType.CUSTOM, null))
+
+            val commands = MutableSharedFlow<CatalogCommand>()
+            handler.handle(commands).test {
+                runCurrent()
+                commands.emit(CatalogCommand.ObserveFavorites)
+                runCurrent()
+                val events = cancelAndConsumeRemainingEvents()
+                    .filterIsInstance<app.cash.turbine.Event.Item<CatalogEvent>>()
+                    .map { it.value }
+                val mine = events.filterIsInstance<CatalogEvent.Internal.MineUpdated>().last()
+                assertEquals(setOf(RecipeId("soup")), mine.diaryRecipeIds)
+                assertEquals(setOf(ProductId("apple")), mine.diaryProductIds)
+            }
+        }
+    }
 }

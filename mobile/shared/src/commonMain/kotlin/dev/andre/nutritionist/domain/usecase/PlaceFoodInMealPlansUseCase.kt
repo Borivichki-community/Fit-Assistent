@@ -27,6 +27,9 @@ data class MealPlanPlacement(
 sealed interface PlannedFoodSource {
     data class Product(val id: ProductId) : PlannedFoodSource
     data class Recipe(val id: RecipeId) : PlannedFoodSource
+
+    /** Упражнение в плане: [PlannedFood.grams] — запланированные минуты, питания нет. */
+    data class Exercise(val id: dev.andre.nutritionist.domain.model.ExerciseCardId) : PlannedFoodSource
 }
 
 data class PlannedFood(
@@ -66,13 +69,15 @@ class PlaceFoodInMealPlansUseCase(private val repository: MealPlanRepository) {
         val (itemType, sourceId) = when (val source = food.source) {
             is PlannedFoodSource.Product -> PlanItemType.PRODUCT to source.id.raw
             is PlannedFoodSource.Recipe -> PlanItemType.RECIPE to source.id.raw
+            is PlannedFoodSource.Exercise -> PlanItemType.EXERCISE to source.id.raw
         }
         require(sourceId.isNotBlank() && placement.plans.isNotEmpty() && placement.dayNumber >= 1)
         for (id in placement.plans) {
             // Сохранённый план берётся с устройства: добавление блюда не ждёт сервера.
-            val saved = repository.getCachedMealPlans().getOrNull().orEmpty()
-                .firstOrNull { it.id == id && it.days.any { day -> day.items.isNotEmpty() } }
-            val plan = saved ?: repository.getMealPlanById(id).getOrThrow()
+            val cached = repository.getCachedMealPlans().getOrNull().orEmpty().firstOrNull { it.id == id }
+            // Новый пустой план может ещё не дойти до сервера: тогда берётся его копия с устройства.
+            val saved = cached?.takeIf { it.isPendingSync || it.days.any { day -> day.items.isNotEmpty() } }
+            val plan = saved ?: repository.getMealPlanById(id).getOrElse { failure -> cached ?: throw failure }
             if (plan.authorId != userId) {
                 throw DomainError.ValidationError(field = "plan", reason = "Plan must belong to the current user")
             }

@@ -55,6 +55,7 @@ data class AssignModeUi(val placeOnDate: Boolean, val label: String, val hint: S
 
 data class AssignSheetUi(
     val plans: List<AssignPlanOptionUi>,
+    val kind: dev.andre.nutritionist.domain.model.PlanKind = dev.andre.nutritionist.domain.model.PlanKind.MEAL,
     val startDateLabel: String,
     val startDateUtcMillis: Long,
     val note: String,
@@ -109,9 +110,18 @@ data class ClientDiaryUiState(
             /** Замечание тренера к выбранному дню. */
             val dayNote: String? = null,
             val isDayApproved: Boolean = false,
+            /** Тренировки выбранного дня клиента; null — дневник недоступен. */
+            val workouts: List<ClientWorkoutUi>? = null,
         ) : Content
     }
 }
+
+/** Упражнение клиента за день: «4 подх. · до 62,5 кг · 8 мин». */
+data class ClientWorkoutUi(
+    val id: dev.andre.nutritionist.domain.model.ExerciseRecordId,
+    val title: String,
+    val subtitle: String,
+)
 
 class ClientDiaryUiStateMapper(
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
@@ -171,6 +181,19 @@ class ClientDiaryUiStateMapper(
             diaryNotice = (week as? ClientDiaryState.WeekDiary.Unavailable)?.reason,
             remainingLabel = remaining?.let {
                 if (it >= 0) "Осталось: ${calories(it)}" else "Сверх нормы: ${calories(-it)}"
+            },
+            workouts = (week as? ClientDiaryState.WeekDiary.Loaded)?.workouts?.filter { it.day == state.selectedDate }?.map { record ->
+                val heaviest = record.sets.maxOfOrNull { it.weightKg } ?: 0.0
+                ClientWorkoutUi(
+                    id = record.id,
+                    title = record.name,
+                    subtitle = listOfNotNull(
+                        record.sets.takeIf { it.isNotEmpty() }?.let { "${it.size} подх." },
+                        heaviest.takeIf { it > 0.0 }?.let { "до ${dev.andre.nutritionist.presentation.exercises.ExerciseLabels.weight(it)}" },
+                        "${record.minutes} мин",
+                        record.caloriesBurned.takeIf { it > 0 }?.let { "$it ккал" },
+                    ).joinToString(" · "),
+                )
             },
             slots = if (loaded == null) {
                 emptyList()
@@ -241,7 +264,8 @@ class ClientDiaryUiStateMapper(
 
     private fun sheet(state: ClientDiaryState, sheet: ClientDiaryState.AssignSheet) = AssignSheetUi(
         // Сначала планы самого клиента, потом общие.
-        plans = state.client.plans.sortedBy { it.clientId == null }.map { plan ->
+        kind = sheet.kind,
+        plans = state.client.plans.filter { it.kind == sheet.kind }.sortedBy { it.clientId == null }.map { plan ->
             val daily = plan.avgDailyNutrition.calories
             AssignPlanOptionUi(
                 id = plan.id,

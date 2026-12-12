@@ -6,6 +6,7 @@ enum class PhotoKind {
     RECIPE,
     AVATAR,
     PROGRESS,
+    EXERCISE,
 }
 
 /** Ссылка на неизменяемое фото: для нового содержимого сервер выдаёт новый идентификатор. */
@@ -30,6 +31,7 @@ val PhotoTarget.isDraft: Boolean
         is PhotoTarget.OfProduct -> id.raw == DRAFT_CARD_ID
         is PhotoTarget.OfRecipe -> id.raw == DRAFT_CARD_ID
         is PhotoTarget.OfUser -> false
+        is PhotoTarget.OfExercise -> id.raw == DRAFT_CARD_ID
     }
 
 /** Карточка, фото которой меняет пользователь. */
@@ -42,6 +44,11 @@ sealed interface PhotoTarget {
 
     data class OfRecipe(val id: RecipeId) : PhotoTarget {
         override val kind: PhotoKind get() = PhotoKind.RECIPE
+    }
+
+    /** Фото карточки упражнения; у новой, ещё не сохранённой карточки — черновое, с [DRAFT_CARD_ID]. */
+    data class OfExercise(val id: ExerciseCardId) : PhotoTarget {
+        override val kind: PhotoKind get() = PhotoKind.EXERCISE
     }
 
     /** Фото текущего пользователя. */

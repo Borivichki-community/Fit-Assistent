@@ -114,6 +114,51 @@ class StudentCoachingFlowTest {
         assertTrue(answered.updatedLink.canViewDiary)
     }
 
+    @Test
+    fun `a sent request shows to whom with photo, status and date`() {
+        val mapped = StudentCoachingUiStateMapper(timeZone = { kotlinx.datetime.TimeZone.UTC }).map(
+            StudentCoachingState(
+                currentUserId = student,
+                content = StudentCoachingState.Content.Loaded,
+                coachNames = mapOf(UserId("coach-1") to "Анна Ковалёва"),
+                coachAvatars = mapOf(UserId("coach-1") to dev.andre.nutritionist.domain.model.ImageId("img-1")),
+                links = listOf(
+                    link("mine", CoachLinkStatus.PENDING, CoachLinkInitiator.STUDENT)
+                        .copy(createdAt = kotlinx.datetime.Instant.parse("2026-12-09T10:00:00Z")),
+                ),
+            ),
+        )
+        val request = assertIs<StudentCoachingUiState.Content.Success>(mapped.content).sentRequests.single()
+        assertEquals(UserId("coach-1"), request.coachId)
+        assertEquals("Анна Ковалёва", request.coachName)
+        assertEquals("img-1", request.avatar?.id?.raw)
+        assertEquals("Ждёт ответа тренера", request.statusLabel)
+        assertEquals("Отправлена 9 декабря", request.dateLabel)
+    }
+
+    @Test
+    fun `handler brings coach photos with the links`() = runTest {
+        val social = FakeSocialRepository().apply {
+            profiles[UserId("coach-1")] = dev.andre.nutritionist.domain.model.PublicProfile(
+                UserId("coach-1"),
+                "Анна",
+                isOpen = true,
+                avatarImageId = dev.andre.nutritionist.domain.model.ImageId("img-1"),
+            )
+        }
+        val handler = StudentCoachingCommandsFlowHandler(
+            coachingRepository = FakeCoachingRepository().apply {
+                links.add(link("mine", CoachLinkStatus.PENDING, CoachLinkInitiator.STUDENT))
+            },
+            socialRepository = social,
+            dispatchers = TestCoroutineDispatchers(),
+        )
+        val loaded = assertIs<StudentCoachingEvent.Internal.DataLoaded>(
+            handler.handle(flowOf(StudentCoachingCommand.LoadData(student))).toList().single(),
+        )
+        assertEquals("img-1", loaded.coachAvatars[UserId("coach-1")]?.raw)
+    }
+
     private fun link(id: String, status: CoachLinkStatus, initiator: CoachLinkInitiator) = CoachStudentLink(
         id = CoachLinkId(id),
         coachId = UserId("coach-1"),

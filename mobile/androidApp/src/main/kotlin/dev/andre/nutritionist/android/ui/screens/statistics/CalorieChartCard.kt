@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens.statistics
 
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -190,6 +193,8 @@ private fun Bar(
 ) {
     val accent = FitThemeTokens.colors.emeraldAccent
     val height by animateFloatAsState(targetValue = bar.heightFraction, label = "bar")
+    // Выбранный день (в том числе из календаря прогресса) заметно крупнее соседей.
+    val scale by animateFloatAsState(targetValue = if (bar.isSelected) 1.25f else 1f, label = "barScale")
     val shape = RoundedCornerShape(
         topStart = if (isDense) 3.dp else 10.dp,
         topEnd = if (isDense) 3.dp else 10.dp,
@@ -198,6 +203,8 @@ private fun Bar(
     )
     Column(
         modifier = modifier
+            .graphicsLayer(scaleX = scale, scaleY = scale, transformOrigin = TransformOrigin(0.5f, 1f))
+            .zIndex(if (bar.isSelected) 1f else 0f)
             .clickable(onClick = onClick)
             .semantics {
                 contentDescription = bar.description

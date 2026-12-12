@@ -70,6 +70,12 @@ class DiaryRequestValidator {
                 require(cost.unitPrice.currencyCode == "RUB") { "Only RUB is supported" }
             }
             require(cost.hasUnitPrice() == cost.hasPriceBasisMilligrams()) { "Incomplete price basis" }
+            // Стоимость считает телефон, но отрицательная сумма испортила бы статистику расходов.
+            require(cost.total.amountMinor >= 0) { "cost.total must not be negative" }
+            if (cost.hasUnitPrice()) {
+                require(cost.unitPrice.amountMinor >= 0) { "cost.unit_price must not be negative" }
+                require(cost.priceBasisMilligrams > 0) { "price_basis_milligrams must be positive" }
+            }
         }
     }
 

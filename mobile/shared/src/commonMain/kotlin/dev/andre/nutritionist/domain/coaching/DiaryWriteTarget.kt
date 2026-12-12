@@ -22,6 +22,10 @@ class DiaryWriteTarget {
         val eaten: List<EatenFood> = emptyList(),
         /** Запись клиента, которую тренер правит экраном блюда или продукта; null — тренер добавляет новую. */
         val editing: MealRecord? = null,
+        /** Тренировка клиента, которую тренер правит экраном упражнения. */
+        val editingWorkout: dev.andre.nutritionist.domain.model.ExerciseRecord? = null,
+        /** День клиента, в который тренер добавляет тренировку. */
+        val day: kotlinx.datetime.LocalDate? = null,
     )
 
     private val state = MutableStateFlow<Client?>(null)

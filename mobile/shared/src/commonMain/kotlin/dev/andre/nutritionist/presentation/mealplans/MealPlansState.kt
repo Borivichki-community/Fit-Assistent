@@ -67,6 +67,8 @@ data class MealPlansState(
     val searchQuery: String = "",
     val plans: List<MealPlanTemplate> = emptyList(),
     val selectedPlanId: MealPlanTemplateId? = null,
+    /** Какие планы показаны: питания или упражнений. Новый план создаётся этого вида. */
+    val kind: dev.andre.nutritionist.domain.model.PlanKind = dev.andre.nutritionist.domain.model.PlanKind.MEAL,
     val selectedDay: Int = 1,
     /** Планы, показанные в дневнике. */
     val activePlanIds: List<MealPlanTemplateId> = emptyList(),

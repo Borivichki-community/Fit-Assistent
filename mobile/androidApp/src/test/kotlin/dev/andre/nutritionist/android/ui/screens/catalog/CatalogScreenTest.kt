@@ -57,7 +57,7 @@ class CatalogScreenTest {
         composeTestRule.onNodeWithTag("catalog_filter_row").assertIsDisplayed()
         composeTestRule.onNodeWithTag("catalog_filter_products").assertIsDisplayed()
         composeTestRule.onNodeWithTag("catalog_source_MINE").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("catalog_nutrition_MIN_CALORIES").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("catalog_nutrition_MIN_CALORIES").performScrollTo().assertIsDisplayed()
     }
 
     @Test

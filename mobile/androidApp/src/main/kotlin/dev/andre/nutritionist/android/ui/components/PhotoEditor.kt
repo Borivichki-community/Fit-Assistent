@@ -13,7 +13,10 @@ import dev.andre.nutritionist.presentation.photo.PhotoViewModel
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
-/** Действия с фото карточки на экране деталей. */
+/**
+ * Действия с фото карточки на экране деталей. [pick] открывает общую шторку «Добавить фото»: камера, галерея
+ * и, когда фото уже есть, «Удалить» — поэтому отдельная кнопка удаления экрану не нужна.
+ */
 class PhotoEditorActions(
     val isBusy: Boolean,
     val pick: () -> Unit,
@@ -48,10 +51,13 @@ fun rememberPhotoEditor(
             }
         }
     }
-    val pick = rememberPhotoPicker { viewModel.dispatch(PhotoEvent.Ui.Picked(it)) }
+    val remove = { viewModel.dispatch(PhotoEvent.Ui.RemoveClicked) }
+    val pick = rememberPhotoPicker(onRemove = remove.takeIf { imageId != null }) {
+        viewModel.dispatch(PhotoEvent.Ui.Picked(it))
+    }
     return PhotoEditorActions(
         isBusy = state.isBusy,
         pick = pick,
-        remove = { viewModel.dispatch(PhotoEvent.Ui.RemoveClicked) },
+        remove = remove,
     )
 }

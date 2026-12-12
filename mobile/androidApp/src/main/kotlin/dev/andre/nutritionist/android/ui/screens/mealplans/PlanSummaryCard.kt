@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,10 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -80,42 +82,56 @@ fun PlanSummaryCard(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     if (summary.canAddDish) {
+                        val addDish = stringResource(R.string.plans_add_dish)
                         Surface(
                             onClick = onAddDishClick,
                             shape = CircleShape,
                             color = accent.copy(alpha = 0.16f),
                             border = BorderStroke(1.5.dp, accent),
-                            modifier = Modifier
-                                .size(34.dp)
-                                .shadow(10.dp, CircleShape, ambientColor = accent, spotColor = accent)
-                                .testTag("plan_add_dish_button"),
+                            modifier = Modifier.testTag("plan_add_dish_button").semantics { contentDescription = addDish },
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    FitIcons.Plus,
-                                    contentDescription = stringResource(R.string.plans_add_dish),
-                                    tint = accent,
-                                    modifier = Modifier.size(16.dp),
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(FitIcons.Plus, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+                                Text(
+                                    text = stringResource(R.string.plans_add_dish_short),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = accent,
+                                    maxLines = 1,
                                 )
                             }
                         }
                     }
                 }
+            }
+
+            // Подписи вместо голых значков: молнию путали с генерацией, ползунки — с фильтром.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (summary.canActivate) {
-                    SquareAction(
-                        icon = FitIcons.Lightning,
+                    LabeledAction(
+                        icon = if (summary.isActive) FitIcons.CheckCircle else FitIcons.Calendar,
+                        label = stringResource(if (summary.isActive) R.string.plans_in_diary else R.string.plans_to_diary),
                         contentDescription = stringResource(
                             if (summary.isActive) R.string.plans_hide_from_diary else R.string.plans_show_in_diary,
                         ),
                         highlighted = summary.isActive,
                         onClick = onActivateClick,
+                        modifier = Modifier.weight(1f).testTag("plan_toggle_diary"),
                     )
                 }
-                SquareAction(
-                    icon = FitIcons.Sliders,
+                LabeledAction(
+                    icon = FitIcons.MoreVertical,
+                    label = stringResource(R.string.plans_more_actions),
                     contentDescription = stringResource(R.string.plans_menu),
                     highlighted = false,
                     onClick = onActionsClick,
+                    modifier = Modifier.weight(1f).testTag("plan_actions"),
                 )
             }
 
@@ -192,27 +208,35 @@ fun PlanSummaryCard(
 }
 
 @Composable
-private fun SquareAction(
+private fun LabeledAction(
     icon: ImageVector,
+    label: String,
     contentDescription: String,
     highlighted: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val tokens = FitThemeTokens.colors
     val accent = tokens.emeraldAccent
+    val tint = if (highlighted) accent else MaterialTheme.colorScheme.onSurface
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = if (highlighted) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, if (highlighted) accent.copy(alpha = 0.35f) else tokens.glassBorderLevel1),
-        modifier = Modifier.size(38.dp),
+        border = BorderStroke(1.dp, if (highlighted) accent.copy(alpha = 0.4f) else tokens.glassBorderLevel1),
+        modifier = modifier.heightIn(min = 48.dp).semantics { this.contentDescription = contentDescription },
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = if (highlighted) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(17.dp),
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = tint,
+                maxLines = 1,
             )
         }
     }

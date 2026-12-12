@@ -30,11 +30,13 @@ fun MealPlansAndPublishRoute(
     userId: UserId,
     isCoach: Boolean,
     initialPlanId: MealPlanTemplateId?,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onDestinationSelected: ((AppDestination) -> Unit)? = null,
     onOpenRecipe: (RecipeId) -> Unit = {},
     onOpenProduct: (ProductId) -> Unit = {},
+    /** Вид показанных планов; null — без переключателя (план открыт по ссылке). */
+    planKind: dev.andre.nutritionist.domain.model.PlanKind? = null,
     viewModel: MealPlansViewModel = koinViewModel(),
     clientPlansOnly: Boolean = false,
     clientId: UserId? = null,
@@ -42,6 +44,8 @@ fun MealPlansAndPublishRoute(
     onAddWithAi: (MealPlanPlacement, Int) -> Unit = { _, _ -> },
     onCreateCard: (MealPlanPlacement, NewCardKind) -> Unit = { _, _ -> },
     onGenerateDays: (MealPlansNews.NavigateToPlanGenerator) -> Unit = {},
+    onOpenExercise: (dev.andre.nutritionist.domain.model.ExerciseCardId) -> Unit = {},
+    onAddExercises: (MealPlanPlacement) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -58,6 +62,7 @@ fun MealPlansAndPublishRoute(
         )
     }
 
+    LaunchedEffect(planKind) { planKind?.let { viewModel.dispatch(MealPlansEvent.Ui.KindSelected(it)) } }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.dispatch(MealPlansEvent.Ui.Refresh)
     }
@@ -67,6 +72,7 @@ fun MealPlansAndPublishRoute(
             when (news) {
                 is MealPlansNews.ShowSnackbar -> snackbarHostState.showSnackbar(news.message)
                 is MealPlansNews.NavigateToCatalog -> onAddFromCatalog(news.placement, news.tab)
+                is MealPlansNews.NavigateToExercises -> onAddExercises(news.placement)
                 is MealPlansNews.NavigateToAiGenerator -> onAddWithAi(news.placement, news.targetCalories)
                 is MealPlansNews.NavigateToCreate -> onCreateCard(news.placement, news.kind)
                 is MealPlansNews.NavigateToPlanGenerator -> onGenerateDays(news)
@@ -91,6 +97,7 @@ fun MealPlansAndPublishRoute(
         modifier = modifier,
         snackbarHostState = snackbarHostState,
         onDestinationSelected = onDestinationSelected,
+        onOpenExercise = onOpenExercise,
         onOpenItem = { entry ->
             val sourceId = entry.sourceId?.takeIf { it.isNotBlank() }
             if (sourceId != null) {

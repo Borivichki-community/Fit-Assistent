@@ -60,6 +60,8 @@ fun ProgressRoute(
 @Composable
 fun ClientProgressRoute(
     clientId: UserId,
+    /** Растёт с каждым жестом «потянуть вниз» в дневнике клиента. */
+    refreshTick: Int = 0,
     viewModel: ProgressViewModel = koinViewModel(key = "progress_${clientId.raw}"),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -67,10 +69,11 @@ fun ClientProgressRoute(
     LaunchedEffect(clientId) {
         viewModel.dispatch(ProgressEvent.Ui.Load(clientId, isOwn = false))
     }
+    LaunchedEffect(refreshTick) { if (refreshTick > 0) viewModel.dispatch(ProgressEvent.Ui.Refresh) }
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         ClientProgressSection(state, viewModel::dispatch)
-        ProgressPhotosRoute(clientId, isOwn = false)
+        ProgressPhotosRoute(clientId, isOwn = false, refreshTick = refreshTick)
     }
 }
 
@@ -82,9 +85,8 @@ fun ClientProgressSection(state: ProgressUiState, onEvent: (ProgressEvent.Ui) ->
             stringResource(R.string.progress_client_title),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
         )
-        state.notice?.let { notice ->
-            ProgressNotice(notice, state.isRefreshing) { onEvent(ProgressEvent.Ui.Refresh) }
-        }
+        // Обновление — жестом «потянуть вниз» по дневнику, без отдельной кнопки.
+        state.notice?.let { notice -> ProgressNotice(notice, state.isRefreshing, onRefresh = null) }
         when (val content = state.content) {
             ProgressUiState.Content.Loading -> Unit
             is ProgressUiState.Content.Empty -> Text(content.message, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -8,6 +8,8 @@ sealed interface MealPlansNews {
     data class ShowSnackbar(val message: String) : MealPlansNews
     data class ShowUndoRemove(val message: String, val actionLabel: String) : MealPlansNews
     data class NavigateToCatalog(val placement: MealPlanPlacement, val tab: CatalogTab) : MealPlansNews
+    /** Каталог упражнений: выбранное упражнение встаёт в раздел «Тренировка» этого дня плана. */
+    data class NavigateToExercises(val placement: MealPlanPlacement) : MealPlansNews
     data class NavigateToCreate(val placement: MealPlanPlacement, val kind: NewCardKind) : MealPlansNews
     data class NavigateToAiGenerator(val placement: MealPlanPlacement, val targetCalories: Int) : MealPlansNews
     data class NavigateToPlanGenerator(

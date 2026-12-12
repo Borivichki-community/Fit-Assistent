@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.domain.usecase
 
+import dev.andre.nutritionist.domain.model.ExerciseCardId
+import kotlinx.datetime.toLocalDateTime
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.coroutines.DefaultCoroutineDispatchers
 import dev.andre.nutritionist.domain.error.DomainError
@@ -21,6 +23,9 @@ import kotlin.time.Instant
 class ApplyMealPlanDayToDiaryUseCase(
     private val diaryRepository: DiaryRepository,
     private val dispatchers: CoroutineDispatchers = DefaultCoroutineDispatchers(),
+    /** Упражнения плана записываются в тренировку дня; без репозитория они пропускаются. */
+    private val exercises: dev.andre.nutritionist.domain.repository.ExerciseRepository? = null,
+    private val timeZone: kotlinx.datetime.TimeZone = kotlinx.datetime.TimeZone.currentSystemDefault(),
 ) {
 
     suspend operator fun invoke(
@@ -47,7 +52,21 @@ class ApplyMealPlanDayToDiaryUseCase(
 
         val savedRecords = ArrayList<MealRecord>(day.items.size)
         try {
-            for (item in day.items) {
+            // Упражнения плана — не еда: они становятся тренировкой этого дня (минуты в весе позиции).
+            val date = recordedAt.toLocalDateTime(timeZone).date
+            for (item in day.items.filter { it.itemType == PlanItemType.EXERCISE }) {
+                exercises?.save(
+                    dev.andre.nutritionist.domain.model.ExerciseRecord(
+                        id = dev.andre.nutritionist.domain.model.ExerciseRecordId.generate(),
+                        day = date,
+                        name = item.nameSnapshot,
+                        minutes = item.weightGrams.toInt().coerceAtLeast(1),
+                        caloriesBurned = 0,
+                        cardId = item.itemId.takeIf { it.isNotBlank() }?.let(::ExerciseCardId),
+                    ),
+                )?.getOrElse { error -> return@withContext Result.failure(error) }
+            }
+            for (item in day.items.filter { it.itemType != PlanItemType.EXERCISE }) {
                 val record = item.toMealRecord(recordedAt)
                 val addResult = diaryRepository.addEntry(record)
                 val saved = addResult.getOrElse { error ->
@@ -80,7 +99,7 @@ class ApplyMealPlanDayToDiaryUseCase(
         sourceType = when (itemType) {
             PlanItemType.RECIPE -> EntrySourceType.RECIPE
             PlanItemType.PRODUCT -> EntrySourceType.PRODUCT
-            PlanItemType.UNSPECIFIED -> EntrySourceType.CUSTOM
+            PlanItemType.UNSPECIFIED, PlanItemType.EXERCISE -> EntrySourceType.CUSTOM
         },
         sourceId = itemId.ifBlank { null },
         nameSnapshot = nameSnapshot,

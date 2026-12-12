@@ -14,5 +14,8 @@
     <include file="007-more-general-recipes.xml" relativeToChangelogFile="true"/>
     <include file="008-link-progress-access.xml" relativeToChangelogFile="true"/>
     <include file="009-restore-system-recipe-ingredients.xml" relativeToChangelogFile="true"/>
+    <include file="010-exercise-cards.xml" relativeToChangelogFile="true"/>
+    <include file="011-plan-kind.xml" relativeToChangelogFile="true"/>
+    <include file="012-coach-payments.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

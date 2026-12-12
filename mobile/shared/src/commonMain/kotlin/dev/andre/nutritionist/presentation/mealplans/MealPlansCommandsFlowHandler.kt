@@ -248,6 +248,7 @@ class MealPlansCommandsFlowHandler(
                             price = Money.fromMinor(command.priceMinor),
                             days = emptyList(),
                             clientId = command.clientId,
+                            kind = command.kind,
                         )
                         val result = withContext(dispatchers.io) {
                             mealPlanRepository.saveMealPlan(plan)

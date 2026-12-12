@@ -6,6 +6,7 @@ import dev.andre.nutritionist.data.local.dao.LocalMealPlanDao
 import dev.andre.nutritionist.data.mapper.MealPlanEntityMapper.toDomain
 import dev.andre.nutritionist.data.mapper.MealPlanEntityMapper.toEntity
 import dev.andre.nutritionist.data.mapper.MealPlanEntityMapper.toItemEntities
+import dev.andre.nutritionist.data.mapper.OldServerPlanMerge
 import dev.andre.nutritionist.data.remote.RecipeRemoteDataSource
 import dev.andre.nutritionist.domain.coroutines.CoroutineDispatchers
 import dev.andre.nutritionist.domain.model.IdempotencyKey
@@ -74,9 +75,7 @@ class MealPlanRepositoryImpl(
                 return@withContext Result.success(local.toDomain())
             }
             remoteDataSource.getMealPlan(id)
-                .onSuccess { plan ->
-                    cachePlan(plan)
-                }
+                .map { plan -> cachePlan(plan) }
                 .recoverCatching { error ->
                     if (error is CancellationException) throw error
                     val cached = localMealPlanDao.getPlanWithItems(id.raw)
@@ -130,8 +129,7 @@ class MealPlanRepositoryImpl(
             localMealPlanDao.deleteById(plan.id.raw)
             replaceShown(plan.id, saved.id)
         }
-        cachePlan(saved)
-        return saved
+        return cachePlan(saved)
     }
 
     /** Отправка очереди идёт по одной: фоновая синхронизация и экран не шлют один план дважды. */
@@ -283,8 +281,7 @@ class MealPlanRepositoryImpl(
         // Поиск отдаёт планы без блюд: сохранённые блюда им не стираются, их обновит чтение плана целиком.
         val saved = local?.toDomain()?.days.orEmpty()
         val kept = if (remote.days.isEmpty() && saved.isNotEmpty()) remote.copy(days = saved) else remote
-        cachePlan(kept)
-        return kept
+        return cachePlan(kept)
     }
 
     private suspend fun keepForLater(plan: MealPlanTemplate, isOnServer: Boolean, key: String): MealPlanTemplate {
@@ -297,10 +294,17 @@ class MealPlanRepositoryImpl(
         return plan.copy(isPendingSync = true)
     }
 
-    private suspend fun cachePlan(plan: MealPlanTemplate) {
+    /**
+     * Кладёт серверную копию на устройство и возвращает то, что показывать на экране.
+     * Сервер 1.3 не знает вида плана и упражнений: без поправки план упражнений превращался в план питания.
+     */
+    private suspend fun cachePlan(plan: MealPlanTemplate): MealPlanTemplate {
+        val device = localMealPlanDao.getPlanWithItems(plan.id.raw)?.toDomain()
+        val merged = OldServerPlanMerge.merge(remote = plan, device = device)
         localMealPlanDao.upsertPlanWithItems(
-            plan = plan.toEntity(syncStatus = SyncStatus.SYNCED),
-            items = plan.toItemEntities(),
+            plan = merged.toEntity(syncStatus = SyncStatus.SYNCED),
+            items = merged.toItemEntities(),
         )
+        return merged
     }
 }

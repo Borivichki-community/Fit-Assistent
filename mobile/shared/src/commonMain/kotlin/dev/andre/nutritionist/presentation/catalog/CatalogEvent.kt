@@ -31,6 +31,9 @@ sealed interface CatalogEvent {
         data class NutritionInputChanged(val field: CatalogNutritionField, val value: String) : Ui
         data class SourceSelected(val source: CatalogSearchSource) : Ui
         data class FilterTypeSelected(val filterType: CatalogFilterType) : Ui
+
+        /** Переключатель «Всё | Рецепты | Продукты» в фильтрах: выбирает ровно один вид. */
+        data class FilterTypeChosen(val filterType: CatalogFilterType) : Ui
         data class MealFilterSelected(val mealFilter: CatalogMealFilter) : Ui
         data class AuthorClicked(val authorId: UserId) : Ui
         data class ItemClicked(
@@ -74,6 +77,13 @@ sealed interface CatalogEvent {
             val recipes: List<Recipe>,
             val copiedProductIds: Set<ProductId> = emptySet(),
             val copiedRecipeIds: Set<RecipeId> = emptySet(),
+        ) : Internal
+
+        /** Свои рецепты и то, что записывалось в дневник: для вкладки «Мои». */
+        data class MineUpdated(
+            val myRecipes: List<Recipe>,
+            val diaryRecipeIds: Set<RecipeId>,
+            val diaryProductIds: Set<ProductId>,
         ) : Internal
 
         data class ActionFailed(val error: Throwable) : Internal

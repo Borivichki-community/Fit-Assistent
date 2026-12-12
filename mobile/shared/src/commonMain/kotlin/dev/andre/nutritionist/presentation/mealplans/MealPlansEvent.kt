@@ -28,6 +28,9 @@ data class MealPlansSnapshot(
 
 sealed interface MealPlansEvent {
     sealed interface Ui : MealPlansEvent {
+        /** Переключатель «Питание | Упражнения» в «Моих планах». */
+        data class KindSelected(val kind: dev.andre.nutritionist.domain.model.PlanKind) : Ui
+
         data class Load(
             val userId: UserId,
             val isCoach: Boolean,
@@ -76,6 +79,8 @@ sealed interface MealPlansEvent {
         data object Refresh : Ui
         data class DishPicked(val recipeId: RecipeId) : Ui
         data class ItemRemoveClicked(val itemId: MealPlanItemId) : Ui
+        /** Добавить упражнение в выбранный день своего плана. */
+        data object AddExerciseClicked : Ui
         data object UndoRemoveClicked : Ui
         data class ItemScaled(val itemId: MealPlanItemId, val portionsDelta: Double) : Ui
         data class FavoriteClicked(val itemId: MealPlanItemId) : Ui

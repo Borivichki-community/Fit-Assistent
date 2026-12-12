@@ -77,17 +77,17 @@ class StudentCoachingCommandsFlowHandler(
             .getOrElse { return StudentCoachingEvent.Internal.LoadFailed(it.rethrowCancellation()) }
             .filter { studentId.raw.isBlank() || it.studentId == studentId }
         val coachIds = links.map { it.coachId }.distinct()
-        // Имена — украшение: без них связи всё равно показываются.
-        val names = if (coachIds.isEmpty()) {
-            emptyMap()
+        // Имена и фото — украшение: без них связи всё равно показываются.
+        val profiles = if (coachIds.isEmpty()) {
+            emptyList()
         } else {
-            val profiles = socialRepository.getPublicProfiles(coachIds.take(MAX_PROFILES))
-            profiles.exceptionOrNull()?.rethrowCancellation()
-            profiles.getOrNull().orEmpty()
-                .filter { it.displayName.isNotBlank() }
-                .associate { it.userId to it.displayName }
+            val found = socialRepository.getPublicProfiles(coachIds.take(MAX_PROFILES))
+            found.exceptionOrNull()?.rethrowCancellation()
+            found.getOrNull().orEmpty()
         }
-        return StudentCoachingEvent.Internal.DataLoaded(links, names, dayNotes(links))
+        val names = profiles.filter { it.displayName.isNotBlank() }.associate { it.userId to it.displayName }
+        val avatars = profiles.mapNotNull { profile -> profile.avatarImageId?.let { profile.userId to it } }.toMap()
+        return StudentCoachingEvent.Internal.DataLoaded(links, names, dayNotes(links), avatars)
     }
 
     /** Замечания за последние две недели по действующим связям; без них экран всё равно открывается. */

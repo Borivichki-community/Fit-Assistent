@@ -37,6 +37,8 @@ class PublicProfileEntity(
     val homeVisits: Boolean = false,
     @Column(name = "private_trainer", nullable = false)
     val privateTrainer: Boolean = false,
+    @Column(name = "coach_cover", nullable = false, length = 80)
+    val coachCover: String = "",
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

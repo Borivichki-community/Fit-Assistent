@@ -37,6 +37,7 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
     // mutable by design: test control and call capture
     var shouldFail: Throwable? = null
     var searchMealPlansHandler: (() -> Result<PagedResult<MealPlanTemplate>>)? = null
+    var getMealPlanHandler: ((MealPlanTemplateId) -> Result<MealPlanTemplate>)? = null
     var updateMealPlanHandler: ((MealPlanTemplate) -> Result<MealPlanTemplate>)? = null
     val updatedMealPlanKeys = mutableListOf<String?>()
     var createMealPlanHandler: (suspend (MealPlanTemplate) -> Result<MealPlanTemplate>)? = null
@@ -137,7 +138,7 @@ class FakeRecipeRemoteDataSource : RecipeRemoteDataSource {
         searchMealPlansHandler?.invoke() ?: Result.failure(UnsupportedOperationException("Not configured"))
 
     override suspend fun getMealPlan(id: MealPlanTemplateId): Result<MealPlanTemplate> =
-        Result.failure(UnsupportedOperationException("Not configured"))
+        getMealPlanHandler?.invoke(id) ?: Result.failure(UnsupportedOperationException("Not configured"))
 
     override suspend fun createMealPlan(plan: MealPlanTemplate, idempotencyKey: String?): Result<MealPlanTemplate> =
         createMealPlanHandler?.invoke(plan) ?: Result.failure(UnsupportedOperationException("Not configured"))

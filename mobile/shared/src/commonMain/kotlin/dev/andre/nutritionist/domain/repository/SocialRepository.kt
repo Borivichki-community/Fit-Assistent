@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.domain.repository
 
+import dev.andre.nutritionist.domain.model.CoachCover
 import dev.andre.nutritionist.domain.model.CoachWork
 import dev.andre.nutritionist.domain.model.PagedResult
 import dev.andre.nutritionist.domain.model.PublicProfile
@@ -33,6 +34,14 @@ interface SocialRepository {
 
     /** Анкета тренера текущего пользователя; нужна связь. */
     suspend fun updateMyCoachCard(offersCoaching: Boolean, about: String, work: CoachWork): Result<PublicProfile>
+
+    /** Готовый фон шапки тренера или уже загруженная своя картинка; нужна связь. */
+    suspend fun setMyCoachCover(cover: CoachCover): Result<PublicProfile> =
+        Result.failure(UnsupportedOperationException("Coach cover is not supported"))
+
+    /** Загружает свою картинку и делает её фоном шапки; нужна связь. */
+    suspend fun uploadMyCoachCover(content: ByteArray): Result<PublicProfile> =
+        Result.failure(UnsupportedOperationException("Coach cover is not supported"))
 
     /** Отправляет видимость профиля, изменённую без связи. */
     suspend fun syncPendingVisibility(): Result<Unit> = Result.success(Unit)

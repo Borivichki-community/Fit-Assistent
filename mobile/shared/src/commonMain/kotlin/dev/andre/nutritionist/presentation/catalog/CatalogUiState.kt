@@ -45,6 +45,8 @@ data class CatalogUiState(
     val content: Content = Content.Loading,
     /** Пояснение, что вместо поиска показано сохранённое на устройстве. */
     val offlineNotice: String? = null,
+    /** «Выбрано: 3» в шапке фильтров; null — ничего не выбрано. */
+    val filterSummaryLabel: String? = null,
     /** Список пуст при выбранных диетических отметках: у большинства позиций они не заполнены. */
     val isEmptyWithDietTags: Boolean = false,
 ) {

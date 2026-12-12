@@ -61,6 +61,21 @@ data class SelectedPlanUiModel(
     val sections: List<PlanSectionUiModel>,
     val selectedDay: Int,
     val canEdit: Boolean,
+    /** Упражнения дня плана: отдельный раздел «Тренировка». */
+    val workout: List<PlanWorkoutItemUiModel> = emptyList(),
+    /** План упражнений: вместо КБЖУ и бюджета — сводка тренировки. */
+    val isWorkout: Boolean = false,
+    /** «4 упражнения · 45 мин» для плана упражнений. */
+    val workoutSummary: String = "",
+    val workoutTitle: String = "",
+)
+
+data class PlanWorkoutItemUiModel(
+    val id: dev.andre.nutritionist.domain.model.MealPlanItemId,
+    val exerciseId: dev.andre.nutritionist.domain.model.ExerciseCardId?,
+    val title: String,
+    /** «30 мин». */
+    val subtitle: String,
 )
 
 data class MealPlanCardUiModel(
@@ -69,6 +84,8 @@ data class MealPlanCardUiModel(
     val metaLabel: String,
     val canCopy: Boolean = false,
     val canSubscribe: Boolean = false,
+    /** План упражнений помечается оранжевым, как упражнения в приложении. */
+    val isWorkout: Boolean = false,
 )
 
 data class PlanRecipeOptionUiModel(

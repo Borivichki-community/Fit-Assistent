@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +87,23 @@ fun CoachStudentsScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onNotificationsClick: () -> Unit = {},
     hasUnreadNotifications: Boolean = false,
+    /** Свой ID тренера: для QR-кода и плашки «Мой ID». */
+    coachUserId: String = "",
 ) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var scanned by remember { androidx.compose.runtime.mutableStateOf<LinkQr.Scanned?>(null) }
+    scanned?.let { link ->
+        ScannedLinkDialog(
+            scanned = link,
+            iAmCoach = true,
+            onConfirm = { diary ->
+                scanned = null
+                onEvent(CoachStudentsEvent.Ui.CanViewDiaryChanged(diary))
+                onEvent(CoachStudentsEvent.Ui.PersonPicked(link.userId))
+            },
+            onDismiss = { scanned = null },
+        )
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -101,6 +118,14 @@ fun CoachStudentsScreen(
         ) {
             CoachHeader(onBackClick, onNotificationsClick, hasUnreadNotifications)
             SearchAndAdd(state, onEvent)
+            if (coachUserId.isNotBlank()) {
+                MyIdPill(
+                    userId = coachUserId,
+                    isCoach = true,
+                    onScanned = { scanned = it },
+                    onMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+                )
+            }
             Filters(state, onEvent)
             when (val content = state.content) {
                 CoachStudentsUiState.Content.Loading -> LoadingContent(modifier = Modifier.weight(1f))

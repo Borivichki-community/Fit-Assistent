@@ -29,6 +29,7 @@ sealed interface MealPlansCommand {
         val priceMinor: Long,
         val visibility: ContentVisibility,
         val clientId: UserId? = null,
+        val kind: dev.andre.nutritionist.domain.model.PlanKind = dev.andre.nutritionist.domain.model.PlanKind.MEAL,
     ) : MealPlansCommand
 
     data class UpdatePlan(val plan: MealPlanTemplate, val message: String?) : MealPlansCommand

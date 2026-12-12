@@ -1,5 +1,15 @@
 package dev.andre.nutritionist.diary.grpc
 
+import dev.andre.nutritionist.diary.service.WorkoutSet
+import dev.andre.nutritionist.diary.service.WorkoutEntry
+import dev.andre.nutritionist.diary.service.WorkoutService
+import com.budgetntr.proto.diary.v1.WorkoutSetProto
+import com.budgetntr.proto.diary.v1.WorkoutEntryProto
+import com.budgetntr.proto.diary.v1.ListWorkoutsResponse
+import com.budgetntr.proto.diary.v1.ListWorkoutsRequest
+import com.budgetntr.proto.diary.v1.DeleteWorkoutResponse
+import com.budgetntr.proto.diary.v1.DeleteWorkoutRequest
+import com.budgetntr.proto.diary.v1.SaveWorkoutRequest
 import com.budgetntr.proto.diary.v1.AddEntryRequest
 import com.budgetntr.proto.diary.v1.AddEntryResponse
 import com.budgetntr.proto.diary.v1.DeleteMealRequest
@@ -45,6 +55,7 @@ class DiaryGrpcService(
     private val mapper: DiaryGrpcMapper,
     private val validator: DiaryRequestValidator,
     private val dispatchers: CoroutineDispatchers,
+    private val workouts: WorkoutService? = null,
 ) : DiaryServiceGrpcKt.DiaryServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(DiaryGrpcService::class.java)
 
@@ -143,6 +154,68 @@ class DiaryGrpcService(
         }
     }
 
+    private fun requireWorkouts(): WorkoutService =
+        workouts ?: throw Status.UNIMPLEMENTED.withDescription("Workouts are not available").asRuntimeException()
+
+    override suspend fun saveWorkout(request: SaveWorkoutRequest): WorkoutEntryProto {
+        val userId = DiaryRequestContextInterceptor.currentUserId()
+        return execute(userId, DiaryRequestContextInterceptor.currentTraceparent()) {
+            val ownerId = resolveTargetUserId(userId, request.hasTargetUserId(), request.targetUserId)
+            authorizeTargetDiaryWrite(userId, ownerId)
+            requireWorkouts().save(request.entry.toWorkout(ownerId)).toProto()
+        }
+    }
+
+    override suspend fun deleteWorkout(request: DeleteWorkoutRequest): DeleteWorkoutResponse {
+        val userId = DiaryRequestContextInterceptor.currentUserId()
+        return execute(userId, DiaryRequestContextInterceptor.currentTraceparent()) {
+            val ownerId = resolveTargetUserId(userId, request.hasTargetUserId(), request.targetUserId)
+            authorizeTargetDiaryWrite(userId, ownerId)
+            requireWorkouts().delete(ownerId, UUID.fromString(request.entryId))
+            DeleteWorkoutResponse.getDefaultInstance()
+        }
+    }
+
+    override suspend fun listWorkouts(request: ListWorkoutsRequest): ListWorkoutsResponse {
+        val currentUserId = DiaryRequestContextInterceptor.currentUserId()
+        val authContext = DiaryRequestContextInterceptor.currentAuthContext()
+        return execute(currentUserId, DiaryRequestContextInterceptor.currentTraceparent()) {
+            val targetUserId = resolveTargetUserId(currentUserId, request.hasTargetUserId(), request.targetUserId)
+            authorizeTargetDiaryRead(currentUserId, targetUserId, authContext)
+            val entries =
+                requireWorkouts().list(targetUserId, java.time.LocalDate.parse(request.startDate), java.time.LocalDate.parse(request.endDate))
+            ListWorkoutsResponse.newBuilder().addAllEntries(entries.map { it.toProto() }).build()
+        }
+    }
+
+    private fun WorkoutEntryProto.toWorkout(owner: UserId): WorkoutEntry =
+        WorkoutEntry(
+            id = UUID.fromString(id),
+            userId = owner.raw,
+            day = java.time.LocalDate.parse(day),
+            name = name,
+            minutes = minutes,
+            caloriesBurned = caloriesBurned,
+            cardId = cardId.takeIf { it.isNotBlank() }?.let(UUID::fromString),
+            sets = setsList.map { WorkoutSet(it.reps, it.weightKg) },
+            source = source,
+            updatedAt = java.time.Instant.now(),
+        )
+
+    private fun WorkoutEntry.toProto(): WorkoutEntryProto =
+        WorkoutEntryProto
+            .newBuilder()
+            .setId(id.toString())
+            .setDay(day.toString())
+            .setName(name)
+            .setMinutes(minutes)
+            .setCaloriesBurned(caloriesBurned)
+            .setCardId(cardId?.toString().orEmpty())
+            .addAllSets(sets.map { WorkoutSetProto.newBuilder().setReps(it.reps).setWeightKg(it.weightKg).build() })
+            .setSource(source)
+            .setUpdatedAtMs(updatedAt.toEpochMilli())
+            .build()
+
     private fun resolveTargetUserId(
         currentUserId: UserId,
         hasTargetUserId: Boolean,
@@ -208,6 +281,8 @@ class DiaryGrpcService(
                 throw error
             } catch (error: StatusRuntimeException) {
                 throw error
+            } catch (error: SecurityException) {
+                throw Status.PERMISSION_DENIED.withDescription(error.message).asRuntimeException()
             } catch (error: IdempotencyConflictException) {
                 throw Status.ALREADY_EXISTS.withDescription(error.message).asRuntimeException()
             } catch (error: DataIntegrityViolationException) {

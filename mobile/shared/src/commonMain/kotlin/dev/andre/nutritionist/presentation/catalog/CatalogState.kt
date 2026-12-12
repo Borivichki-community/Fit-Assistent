@@ -15,6 +15,9 @@ import dev.andre.nutritionist.domain.model.UserId
 enum class CatalogTab {
     ALL_DISHES,
     FAVORITES,
+
+    /** Всё моё на устройстве, как во вкладке «Мои» у упражнений: свои и скопированные, избранное, бывшее в дневнике. */
+    MINE,
 }
 
 enum class CatalogFilterType {
@@ -78,6 +81,11 @@ data class CatalogState(
     val copiedProductIds: Set<ProductId> = emptySet(),
     val copiedRecipeIds: Set<RecipeId> = emptySet(),
     val favoriteRecipeIds: Set<RecipeId> = emptySet(),
+    /** Свои рецепты и копии чужих, сохранённые на устройстве. */
+    val myRecipes: List<Recipe> = emptyList(),
+    /** Что уже записывалось в дневник: такие карточки попадают во вкладку «Мои». */
+    val diaryRecipeIds: Set<RecipeId> = emptySet(),
+    val diaryProductIds: Set<ProductId> = emptySet(),
     /** Имена авторов найденных позиций, чтобы показать их в выдаче. */
     val authorNames: Map<UserId, String> = emptyMap(),
     val content: Content = Content.Loading,
@@ -91,6 +99,35 @@ data class CatalogState(
 
     val offlineRecipes: List<Recipe>
         get() = (favoriteRecipes + deviceRecipes).distinctBy { it.id }
+
+    /** Вкладка «Избранное» или «Мои»: список собирается на устройстве, без запроса к серверу. */
+    val isLocalTab: Boolean
+        get() = activeTab != CatalogTab.ALL_DISHES
+
+    val mineProducts: List<Product>
+        get() = (
+            deviceProducts.filter { (currentUserId != null && it.authorId == currentUserId) || it.id in diaryProductIds } +
+                favoriteProducts
+            ).distinctBy { it.id }
+
+    val mineRecipes: List<Recipe>
+        get() = (
+            myRecipes + favoriteRecipes +
+                deviceRecipes.filter { (currentUserId != null && it.authorId == currentUserId) || it.id in diaryRecipeIds }
+            ).distinctBy { it.id }
+
+    /** Список для вкладки, которая собирается на устройстве; для «Все» — пусто. */
+    fun localProducts(tab: CatalogTab = activeTab): List<Product> = when (tab) {
+        CatalogTab.ALL_DISHES -> emptyList()
+        CatalogTab.FAVORITES -> favoriteProducts
+        CatalogTab.MINE -> mineProducts
+    }
+
+    fun localRecipes(tab: CatalogTab = activeTab): List<Recipe> = when (tab) {
+        CatalogTab.ALL_DISHES -> emptyList()
+        CatalogTab.FAVORITES -> favoriteRecipes
+        CatalogTab.MINE -> mineRecipes
+    }
 
     sealed interface Content {
         data object Loading : Content

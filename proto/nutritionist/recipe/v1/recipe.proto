@@ -52,6 +52,17 @@ service RecipeAiService {
   // GetRecipeImage returns a photo of a recipe the caller may read.
   rpc GetRecipeImage(GetRecipeImageRequest) returns (GetRecipeImageResponse);
 
+  // Exercise cards work like recipe cards: own, system and community cards, publication, marks and photos.
+  rpc SearchExercises(SearchExercisesRequest) returns (SearchExercisesResponse);
+  rpc GetExercise(GetExerciseRequest) returns (ExerciseResponse);
+  // SaveExercise creates the card with the given id or updates the caller's own card.
+  rpc SaveExercise(SaveExerciseRequest) returns (ExerciseResponse);
+  rpc DeleteExercise(DeleteExerciseRequest) returns (DeleteExerciseResponse);
+  rpc PublishExercise(PublishExerciseRequest) returns (ExerciseResponse);
+  rpc SetExerciseMark(SetExerciseMarkRequest) returns (SetExerciseMarkResponse);
+  rpc SetExerciseImage(SetExerciseImageRequest) returns (ExerciseResponse);
+  rpc GetExerciseImage(GetExerciseImageRequest) returns (GetRecipeImageResponse);
+
   // --- Управление планами питания (меню) ---
 
   // SearchMealPlans searches meal plans by filters with keyset pagination.
@@ -155,6 +166,23 @@ service RecipeAiService {
   // RequestTrustedAuthor asks the administrator to lift the limit of published recipes.
   // Repeating it while a request waits is harmless.
   rpc RequestTrustedAuthor(RequestTrustedAuthorRequest) returns (AuthorStatusResponse);
+
+  // --- Продажа планов и подписка на тренера ---
+
+  // GetPaymentSettings returns prices, the service commission and whether payments are on.
+  rpc GetPaymentSettings(GetPaymentSettingsRequest) returns (PaymentSettingsProto);
+
+  // BuyMealPlan pays for a coach's plan; requires idempotency-key metadata.
+  rpc BuyMealPlan(BuyMealPlanRequest) returns (BuyMealPlanResponse);
+
+  // GetCoachSubscription returns the caller's subscription to a coach (absent means never subscribed).
+  rpc GetCoachSubscription(GetCoachSubscriptionRequest) returns (CoachSubscriptionProto);
+
+  // SubscribeCoach pays for a month with a coach; requires idempotency-key metadata.
+  rpc SubscribeCoach(SubscribeCoachRequest) returns (CoachSubscriptionProto);
+
+  // SetCoachSubscriptionAutoRenew turns automatic monthly renewal on or off.
+  rpc SetCoachSubscriptionAutoRenew(SetCoachSubscriptionAutoRenewRequest) returns (CoachSubscriptionProto);
 }
 
 // TargetPeriod specifies the timeframe or specific meal to plan.
@@ -353,6 +381,8 @@ enum PaymentProvider {
   PAYMENT_PROVIDER_RUSTORE = 1;
   PAYMENT_PROVIDER_GOOGLE_PLAY = 2;
   PAYMENT_PROVIDER_YOOKASSA = 3;
+  // Test gateway: payment succeeds without money; enabled only on development servers.
+  PAYMENT_PROVIDER_TEST = 4;
 }
 
 enum CoachLinkStatus {
@@ -367,6 +397,8 @@ enum PlanItemType {
   PLAN_ITEM_TYPE_UNSPECIFIED = 0;
   PLAN_ITEM_TYPE_RECIPE = 1;
   PLAN_ITEM_TYPE_PRODUCT = 2;
+  // Exercise card: item_id is the exercise id, weight_grams holds the planned minutes.
+  PLAN_ITEM_TYPE_EXERCISE = 3;
 }
 
 // =============================================================================
@@ -514,6 +546,16 @@ message MealPlanTemplateProto {
   int32 copies_count = 20;
   // The client this plan was made for; empty for a shared or a personal plan.
   string client_id = 21;
+  // Meal plan or workout plan; set once at creation.
+  PlanKind kind = 22;
+}
+
+// PlanKind separates meal plans from workout plans.
+enum PlanKind {
+  // Older clients send nothing: such a plan is a meal plan.
+  PLAN_KIND_UNSPECIFIED = 0;
+  PLAN_KIND_MEAL = 1;
+  PLAN_KIND_WORKOUT = 2;
 }
 
 // CoachStudentLinkProto represents relationship between coach and student.
@@ -746,6 +788,8 @@ message CreateMealPlanRequest {
   string client_id = 9;
   // Chosen on the device: repeating the creation updates the same plan.
   string plan_id = 10;
+  // Meal plan or workout plan; empty means a meal plan.
+  PlanKind kind = 11;
 }
 
 // CreateMealPlanResponse returns the newly created meal plan template.
@@ -1159,4 +1203,171 @@ message ListBlockedUsersRequest {}
 
 message BlockedUsersResponse {
   repeated string user_ids = 1;
+}
+
+// ExerciseKind groups exercise cards in the catalog.
+enum ExerciseKind {
+  EXERCISE_KIND_UNSPECIFIED = 0;
+  EXERCISE_KIND_STRENGTH = 1;
+  EXERCISE_KIND_CARDIO = 2;
+  EXERCISE_KIND_MOBILITY = 3;
+}
+
+// ExerciseProto is an exercise card. Sets, reps and minutes are the suggested defaults.
+message ExerciseProto {
+  string id = 1;
+  // SYSTEM, USER or COACH.
+  string author_type = 2;
+  string author_id = 3;
+  string origin_exercise_id = 4;
+  string title = 5;
+  string description = 6;
+  string instructions = 7;
+  ExerciseKind kind = 8;
+  string muscle_group = 9;
+  // Metabolic equivalent: calories = met * body weight kg * hours.
+  double met = 10;
+  int32 default_sets = 11;
+  int32 default_reps = 12;
+  int32 default_minutes = 13;
+  ContentVisibility visibility = 14;
+  int32 likes_count = 15;
+  int32 copies_count = 16;
+  string image_id = 17;
+  int64 version = 18;
+}
+
+message SearchExercisesRequest {
+  string query = 1;
+  RecipeSourceFilter source = 2;
+  ExerciseKind kind = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message SearchExercisesResponse {
+  repeated ExerciseProto exercises = 1;
+  string next_page_token = 2;
+}
+
+message GetExerciseRequest {
+  string exercise_id = 1;
+}
+
+message ExerciseResponse {
+  ExerciseProto exercise = 1;
+}
+
+message SaveExerciseRequest {
+  ExerciseProto exercise = 1;
+}
+
+message DeleteExerciseRequest {
+  string exercise_id = 1;
+}
+
+message DeleteExerciseResponse {
+  bool success = 1;
+}
+
+message PublishExerciseRequest {
+  string exercise_id = 1;
+  ContentVisibility visibility = 2;
+}
+
+message SetExerciseMarkRequest {
+  string exercise_id = 1;
+  CardMarkKind kind = 2;
+  bool active = 3;
+}
+
+message SetExerciseMarkResponse {
+  int32 likes_count = 1;
+  int32 copies_count = 2;
+}
+
+message SetExerciseImageRequest {
+  string exercise_id = 1;
+  bytes content = 2;
+}
+
+message GetExerciseImageRequest {
+  string image_id = 1;
+}
+
+// GetPaymentSettingsRequest has no fields.
+message GetPaymentSettingsRequest {}
+
+// PaymentSettingsProto tells the app what can be paid for and at what price.
+message PaymentSettingsProto {
+  bool enabled = 1;
+  bool test_mode = 2;
+  int32 commission_percent = 3;
+  int64 coach_subscription_price_minor = 4;
+  string currency = 5;
+}
+
+// BuyMealPlanRequest carries the payment token or receipt from the provider's SDK.
+message BuyMealPlanRequest {
+  string plan_id = 1;
+  PaymentProvider provider = 2;
+  string receipt = 3;
+}
+
+// PaymentOrderProto is a completed payment split into commission and the seller's share.
+message PaymentOrderProto {
+  string id = 1;
+  string kind = 2;
+  string target_id = 3;
+  string seller_id = 4;
+  int64 amount_minor = 5;
+  int64 commission_minor = 6;
+  int64 seller_amount_minor = 7;
+  string currency = 8;
+  PaymentProvider provider = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+// BuyMealPlanResponse returns the payment; the plan opens through ListMyEntitlements as a purchase.
+message BuyMealPlanResponse {
+  PaymentOrderProto order = 1;
+  string plan_title = 2;
+}
+
+// GetCoachSubscriptionRequest names the coach.
+message GetCoachSubscriptionRequest {
+  string coach_id = 1;
+}
+
+// SubscribeCoachRequest carries the payment token or receipt for the first month.
+message SubscribeCoachRequest {
+  string coach_id = 1;
+  PaymentProvider provider = 2;
+  string receipt = 3;
+}
+
+// SetCoachSubscriptionAutoRenewRequest turns renewal on or off.
+message SetCoachSubscriptionAutoRenewRequest {
+  string coach_id = 1;
+  bool auto_renew = 2;
+}
+
+// CoachSubscriptionStatus is the stored state of a subscription.
+enum CoachSubscriptionStatus {
+  COACH_SUBSCRIPTION_STATUS_UNSPECIFIED = 0;
+  COACH_SUBSCRIPTION_STATUS_NONE = 1;
+  COACH_SUBSCRIPTION_STATUS_ACTIVE = 2;
+  COACH_SUBSCRIPTION_STATUS_EXPIRED = 3;
+}
+
+// CoachSubscriptionProto is the caller's subscription to a coach.
+message CoachSubscriptionProto {
+  string coach_id = 1;
+  CoachSubscriptionStatus status = 2;
+  // True while the paid period lasts; access to the coach depends on it.
+  bool is_active = 3;
+  bool auto_renew = 4;
+  int64 price_minor = 5;
+  string currency = 6;
+  google.protobuf.Timestamp current_period_end = 7;
 }

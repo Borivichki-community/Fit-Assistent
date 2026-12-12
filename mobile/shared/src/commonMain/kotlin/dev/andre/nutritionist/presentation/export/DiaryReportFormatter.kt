@@ -20,13 +20,15 @@ class DiaryReportFormatter(
         val range = DateFormatter.formatDateRange(analytics.fromDate, analytics.toDate)
         return DiaryReportDocument(
             fileName = "fitapp-${analytics.fromDate}-${analytics.toDate}.pdf",
-            title = "Дневник питания",
+            title = if (report.exercises.isEmpty() && report.progress.isEmpty()) "Дневник питания" else "Дневник питания, тренировок и прогресса",
             subtitle = listOfNotNull(range, userName?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" · "),
             tiles = tiles(report),
             chart = chart(report),
             tables = buildList {
                 add(spendingByMeal(analytics))
                 add(frequentDishes(report))
+                if (report.exercises.isNotEmpty()) add(exercisesTable(report.exercises))
+                if (report.progress.isNotEmpty()) add(progressTable(report.progress))
                 report.days.forEach { add(dayTable(it)) }
             },
             footer = buildString {
@@ -165,6 +167,67 @@ class DiaryReportFormatter(
                 )
             },
         )
+    }
+
+    private fun exercisesTable(records: List<dev.andre.nutritionist.domain.model.ExerciseRecord>): ReportTable = ReportTable(
+        title = "Упражнения",
+        summary = listOf(
+            "${records.size} записей",
+            "${records.sumOf { it.minutes }} мин",
+            "${records.sumOf { it.caloriesBurned }} ккал",
+        ).joinToString(" · "),
+        columns = listOf(
+            ReportColumn("Дата", 1f),
+            ReportColumn("Упражнение", 3f),
+            ReportColumn("Подходы", 2.4f),
+            ReportColumn("Мин", 0.6f, isNumeric = true),
+            ReportColumn("ккал", 0.7f, isNumeric = true),
+        ),
+        rows = records.map { record ->
+            listOf(
+                DateFormatter.formatDate(record.day),
+                record.name.replace('\n', ' ').trim(),
+                record.sets.takeIf { it.isNotEmpty() }?.joinToString(", ") { set ->
+                    if (set.weightKg > 0.0) "${set.reps}×${dev.andre.nutritionist.presentation.exercises.ExerciseLabels.weight(set.weightKg)}" else "${set.reps}"
+                } ?: "—",
+                record.minutes.toString(),
+                record.caloriesBurned.toString(),
+            )
+        },
+    )
+
+    private fun progressTable(entries: List<dev.andre.nutritionist.domain.model.ProgressEntry>): ReportTable = ReportTable(
+        title = "Мой прогресс",
+        summary = listOfNotNull(
+            entries.firstNotNullOfOrNull { it.weightKg }?.let { first ->
+                entries.lastNotNullOf { it.weightKg }?.let { last -> "вес ${decimal(first)} → ${decimal(last)} кг" }
+            },
+        ).joinToString(" · "),
+        columns = listOf(
+            ReportColumn("Дата", 1f),
+            ReportColumn("Вес, кг", 0.8f, isNumeric = true),
+            ReportColumn("Талия", 0.8f, isNumeric = true),
+            ReportColumn("Бёдра", 0.8f, isNumeric = true),
+            ReportColumn("Грудь", 0.8f, isNumeric = true),
+            ReportColumn("Заметка", 3f),
+        ),
+        rows = entries.map { entry ->
+            listOf(
+                DateFormatter.formatDate(entry.day),
+                entry.weightKg?.let(::decimal) ?: "—",
+                entry.waistCm?.let(::decimal) ?: "—",
+                entry.hipsCm?.let(::decimal) ?: "—",
+                entry.chestCm?.let(::decimal) ?: "—",
+                entry.comment.replace('\n', ' ').trim(),
+            )
+        },
+    )
+
+    private fun <T, R : Any> List<T>.lastNotNullOf(selector: (T) -> R?): R? = asReversed().firstNotNullOfOrNull(selector)
+
+    private fun decimal(value: Double): String {
+        val tenths = kotlin.math.round(value * 10).toLong()
+        return if (tenths % 10 == 0L) (tenths / 10).toString() else "${tenths / 10},${kotlin.math.abs(tenths % 10)}"
     }
 
     private fun costLabel(cost: Money): String = if (cost > Money.ZERO) MoneyFormatter.format(cost) else "—"

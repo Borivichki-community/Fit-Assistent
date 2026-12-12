@@ -117,6 +117,12 @@ fun androidRemoteDataModule(host: String, port: Int = 9090, tls: Boolean = false
     } bind RecipeRemoteDataSource::class
 
     single<CoachingGrpcServiceClient> { AndroidCoachingGrpcServiceClient(channel = get()) }
+    single<dev.andre.nutritionist.data.remote.WorkoutRemoteDataSource> {
+        dev.andre.nutritionist.data.remote.grpc.AndroidWorkoutRemoteDataSource(channel = get(), dispatchers = get())
+    }
+    single<dev.andre.nutritionist.data.remote.ExerciseRemoteDataSource> {
+        dev.andre.nutritionist.data.remote.grpc.AndroidExerciseRemoteDataSource(channel = get(), dispatchers = get())
+    }
     single<CoachingRemoteDataSource> {
         CoachingGrpcRemoteDataSource(
             client = get(),

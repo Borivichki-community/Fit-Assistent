@@ -13,4 +13,8 @@ data class ExerciseRecord(
     val minutes: Int,
     val caloriesBurned: Int,
     val source: ExerciseSource = ExerciseSource.MANUAL,
+    /** Карточка, по которой сделано упражнение; null — записано вручную без карточки. */
+    val cardId: ExerciseCardId? = null,
+    /** Подходы силового упражнения; по ним следующей тренировке предлагаются веса. */
+    val sets: List<ExerciseSet> = emptyList(),
 )

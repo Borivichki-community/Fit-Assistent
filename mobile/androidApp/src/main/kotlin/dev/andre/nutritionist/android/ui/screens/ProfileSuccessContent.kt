@@ -81,8 +81,7 @@ fun ProfileSuccessContent(
     onEvent: (ProfileEvent.Ui) -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
-    onOpenCoachModeClick: () -> Unit = {},
-    onOpenStudentModeClick: () -> Unit = {},
+    onCoachSurveyClick: (() -> Unit)? = null,
     onOpenPublicationsClick: () -> Unit = {},
     onEditAccountClick: () -> Unit = {},
     onOpenSubscriptionsClick: () -> Unit = {},
@@ -168,6 +167,7 @@ fun ProfileSuccessContent(
             profile = profile,
             onEditDataClick = onEditAccountClick,
             avatar = avatar,
+            onCoachSurveyClick = onCoachSurveyClick.takeIf { profile.userRole == UserRole.COACH },
         )
 
         // 2. Секция параметров здоровья (2x2)
@@ -327,23 +327,6 @@ fun ProfileSuccessContent(
                 )
             }
         }
-
-        SettingsActionRow(
-            icon = FitIcons.Coach,
-            title = stringResource(
-                when (profile.userRole) {
-                    UserRole.COACH -> R.string.coaching_mode_coach_title
-                    UserRole.CLIENT, null -> R.string.coaching_mode_student_title
-                },
-            ),
-            subtitle = null,
-            iconTint = extendedColors.budgetAccent,
-            iconContainerColor = extendedColors.budgetAccent.copy(alpha = 0.14f),
-            onClick = when (profile.userRole) {
-                UserRole.COACH -> onOpenCoachModeClick
-                UserRole.CLIENT, null -> onOpenStudentModeClick
-            },
-        )
 
         // 5. Выделенная кнопка выхода из аккаунта
         Surface(

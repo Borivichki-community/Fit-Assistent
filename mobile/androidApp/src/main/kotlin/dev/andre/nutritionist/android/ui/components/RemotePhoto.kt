@@ -3,11 +3,6 @@ package dev.andre.nutritionist.android.ui.components
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -62,11 +57,17 @@ fun RemotePhoto(
 }
 
 /**
- * Спрашивает, откуда взять фото: камера или галерея. Снимает системное приложение камеры, поэтому разрешения
- * на камеру и галерею не нужны; снимок пишется во временный файл приложения.
+ * Спрашивает, откуда взять фото: камера или галерея, а если [onRemove] задан — ещё и «Удалить фото».
+ * Снимает системное приложение камеры, поэтому разрешения на камеру и галерею не нужны; снимок пишется
+ * во временный файл приложения.
+ *
+ * @param onRemove удаление текущего фото; null — фото нет или удалять нельзя, плитки «Удалить» не будет.
  */
 @Composable
-fun rememberPhotoPicker(onPicked: (String) -> Unit): () -> Unit {
+fun rememberPhotoPicker(
+    onRemove: (() -> Unit)? = null,
+    onPicked: (String) -> Unit,
+): () -> Unit {
     val context = LocalContext.current
     val currentOnPicked by rememberUpdatedState(onPicked)
     var isChoosing by rememberSaveable { mutableStateOf(false) }
@@ -83,35 +84,27 @@ fun rememberPhotoPicker(onPicked: (String) -> Unit): () -> Unit {
     val noCamera = stringResource(R.string.photo_source_no_camera)
 
     if (isChoosing) {
-        AlertDialog(
-            onDismissRequest = { isChoosing = false },
-            title = { Text(stringResource(R.string.photo_source_title)) },
-            text = {
-                Column {
-                    TextButton(
-                        onClick = {
-                            isChoosing = false
-                            val uri = newShotUri(context)
-                            shotUri = uri.toString()
-                            runCatching { camera.launch(uri) }.onFailure {
-                                shotUri = null
-                                Toast.makeText(context, noCamera, Toast.LENGTH_LONG).show()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("photo_source_camera"),
-                    ) { Text(stringResource(R.string.photo_source_camera)) }
-                    TextButton(
-                        onClick = {
-                            isChoosing = false
-                            gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("photo_source_gallery"),
-                    ) { Text(stringResource(R.string.photo_source_gallery)) }
+        PhotoSourceSheet(
+            onCamera = {
+                isChoosing = false
+                val uri = newShotUri(context)
+                shotUri = uri.toString()
+                runCatching { camera.launch(uri) }.onFailure {
+                    shotUri = null
+                    Toast.makeText(context, noCamera, Toast.LENGTH_LONG).show()
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { isChoosing = false }) { Text(stringResource(R.string.common_cancel)) }
+            onGallery = {
+                isChoosing = false
+                gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
+            onRemove = onRemove?.let { remove ->
+                {
+                    isChoosing = false
+                    remove()
+                }
+            },
+            onDismiss = { isChoosing = false },
         )
     }
     return { isChoosing = true }

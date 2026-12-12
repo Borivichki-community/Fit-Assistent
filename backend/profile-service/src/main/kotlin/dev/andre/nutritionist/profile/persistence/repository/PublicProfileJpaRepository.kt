@@ -82,6 +82,17 @@ interface PublicProfileJpaRepository : JpaRepository<PublicProfileEntity, String
         @Param("privateTrainer") privateTrainer: Boolean?,
     )
 
+    /** Фон шапки карточки тренера. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        value = "UPDATE public_profiles SET coach_cover = :cover WHERE user_id = :userId",
+        nativeQuery = true,
+    )
+    fun updateCoachCover(
+        @Param("userId") userId: String,
+        @Param("cover") cover: String,
+    )
+
     /** Открытые профили тренеров после указанного, по имени; [city] и [gym] — строчными буквами. */
     @Query(
         value = """

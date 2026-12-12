@@ -89,6 +89,7 @@ class DiaryUiStateMapper(
             dailySummary = state.dailySummary,
             showCompleteProfileBanner = state.showCompleteProfileBanner,
             isCopyDayOpen = state.isCopyDayOpen,
+            copyDay = if (state.isCopyDayOpen) copyDay(state.items, effectiveDateEpochMs) else null,
             content = uiContent,
         )
     }
@@ -102,6 +103,56 @@ class DiaryUiStateMapper(
             if (known.size < entries.size) "≈ $sum" else sum
         }
         return NutritionFormatter.formatSlotSummary(total, cost)
+    }
+
+    private fun copyDay(records: List<MealRecordUiModel>, dateEpochMs: Long): CopyDayUiModel {
+        val date = Instant.fromEpochMilliseconds(dateEpochMs).toLocalDateTime(timeZone).date
+        val copied = records.filter { CopyDayToPlanRules.isCopyable(it.sourceType, it.sourceId) }
+        val total = copied.fold(NutritionFacts.ZERO) { acc, record -> acc + record.nutrition }
+        val prices = copied.mapNotNull { it.cost }
+        val cost = prices.takeIf { it.isNotEmpty() }?.let { known ->
+            val sum = MoneyFormatter.format(Money.fromMinor(known.sumOf { it.amountMinor }))
+            if (known.size < copied.size) "≈ $sum" else sum
+        }
+        val skipped = records.size - copied.size
+        return CopyDayUiModel(
+            dateLabel = DateFormatter.formatDate(date),
+            suggestedTitle = "План на ${DateFormatter.formatDayMonth(date)}",
+            caloriesValue = NutritionFormatter.formatCaloriesNumber(total.calories),
+            macrosLabel = "Б ${NutritionFormatter.formatGram(total.proteins)} · " +
+                "Ж ${NutritionFormatter.formatGram(total.fats)} · У ${NutritionFormatter.formatGram(total.carbs)}",
+            costLabel = cost,
+            meals = MealType.entries.mapNotNull { type ->
+                val slot = copied.filter { it.mealType == type }.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                CopyDayMealUiModel(
+                    title = type.toMealName(),
+                    countLabel = " · ${slot.size}",
+                    caloriesLabel = NutritionFormatter.formatCalories(slot.sumOf { it.nutrition.calories }),
+                    namesLabel = slot.joinToString(", ") { it.title },
+                )
+            },
+            skippedLabel = skipped.takeIf { it > 0 }?.let { count ->
+                val verb = if (count % 10 == 1 && count % 100 != 11) "не попадёт" else "не попадут"
+                "${recordsWord(count)} без карточки $verb в план"
+            },
+        )
+    }
+
+    private fun recordsWord(count: Int): String {
+        val word = when {
+            count % 100 in 11..14 -> "записей"
+            count % 10 == 1 -> "запись"
+            count % 10 in 2..4 -> "записи"
+            else -> "записей"
+        }
+        return "$count $word"
+    }
+
+    private fun MealType.toMealName(): String = when (this) {
+        MealType.BREAKFAST -> "Завтрак"
+        MealType.LUNCH -> "Обед"
+        MealType.DINNER -> "Ужин"
+        MealType.SNACK -> "Перекус"
     }
 
     private fun MealType.toSlotTitle(): String = when (this) {

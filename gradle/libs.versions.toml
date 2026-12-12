@@ -1,4 +1,6 @@
 [versions]
+zxing-core = "3.5.3"
+play-services-code-scanner = "16.1.0"
 agp = "9.4.1"
 android-compileSdk = "37"
 android-minSdk = "28"
@@ -59,6 +61,8 @@ detekt = "1.23.8"
 #detekt = "2.0.0-alpha.6"
 
 [libraries]
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing-core" }
+play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "play-services-code-scanner" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 junit = { module = "junit:junit", version.ref = "junit" }

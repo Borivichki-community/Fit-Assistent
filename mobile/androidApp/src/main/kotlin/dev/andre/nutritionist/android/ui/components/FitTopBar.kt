@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.android.ui.components
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,8 @@ fun FitTopBar(
     modifier: Modifier = Modifier,
     onNotificationsClick: () -> Unit = onMenuClick,
     hasUnread: Boolean = false,
+    /** Поиск по рациону рядом с колокольчиком; null — кнопки нет. */
+    onSearchClick: (() -> Unit)? = null,
 ) {
     val extendedColors = FitThemeTokens.colors
     val shadowElevation = if (extendedColors.isDark) 0.dp else 2.dp
@@ -65,24 +68,46 @@ fun FitTopBar(
             ),
         )
 
-        Surface(
-            onClick = onNotificationsClick,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
-            shadowElevation = shadowElevation,
-            modifier = Modifier.size(40.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = FitIcons.Notifications,
-                    contentDescription = stringResource(R.string.profile_menu_notifications),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-                if (hasUnread) {
-                    UnreadDot(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            if (onSearchClick != null) {
+                Surface(
+                    onClick = onSearchClick,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
+                    shadowElevation = shadowElevation,
+                    modifier = Modifier.size(40.dp).testTag("diary_search_button"),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = FitIcons.Search,
+                            contentDescription = stringResource(R.string.diary_open_catalog),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+            Surface(
+                onClick = onNotificationsClick,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                border = BorderStroke(1.dp, extendedColors.glassBorderLevel1),
+                shadowElevation = shadowElevation,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = FitIcons.Notifications,
+                        contentDescription = stringResource(R.string.profile_menu_notifications),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    if (hasUnread) {
+                        UnreadDot(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp))
+                    }
                 }
             }
         }

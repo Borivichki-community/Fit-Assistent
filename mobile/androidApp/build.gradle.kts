@@ -50,6 +50,9 @@ if (isTracerConfigured) {
 }
 dependencies {
     implementation(project(":mobile:shared"))
+    // QR своего ID и сканер QR тренера/клиента.
+    implementation(libs.zxing.core)
+    implementation(libs.play.services.code.scanner)
 
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)

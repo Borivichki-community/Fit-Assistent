@@ -1,5 +1,8 @@
 package dev.andre.nutritionist.android.ui.screens.activity
 
+import androidx.compose.foundation.background
+import dev.andre.nutritionist.presentation.activity.ActivityRingUi
+import dev.andre.nutritionist.android.ui.components.LoadRing
 import android.Manifest
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,8 +50,6 @@ import dev.andre.nutritionist.presentation.activity.ActivityEvent
 import dev.andre.nutritionist.presentation.activity.ActivityNews
 import dev.andre.nutritionist.presentation.activity.ActivityUiState
 import dev.andre.nutritionist.presentation.activity.ActivityViewModel
-import dev.andre.nutritionist.presentation.activity.EditorField
-import dev.andre.nutritionist.presentation.activity.ExerciseEditorUi
 import dev.andre.nutritionist.presentation.activity.HealthUi
 import org.koin.androidx.compose.koinViewModel
 
@@ -60,6 +61,10 @@ fun ActivityRoute(
     dateEpochMs: Long,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Дневник показывает кольцо нагрузки; нажатие открывает сегодняшний день. null — полный список (экран «Сегодня»). */
+    onOpenToday: (() -> Unit)? = null,
+    /** «+» ведёт к упражнениям каталога; null — кнопки нет. */
+    onAddExercise: (() -> Unit)? = null,
     viewModel: ActivityViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -72,6 +77,11 @@ fun ActivityRoute(
         viewModel.dispatch(ActivityEvent.Ui.HealthPermissionAnswered)
     }
     LaunchedEffect(dateEpochMs) { viewModel.dispatch(ActivityEvent.Ui.DayChanged(dateEpochMs)) }
+    // Шаги перечитываются при каждом возвращении на экран — как на «Сегодня», иначе дневник показывал старое число.
+    androidx.lifecycle.compose.LifecycleResumeEffect(viewModel) {
+        viewModel.dispatch(ActivityEvent.Ui.HealthPermissionAnswered)
+        onPauseOrDispose {}
+    }
     LaunchedEffect(viewModel) {
         viewModel.news.collect { news ->
             when (news) {
@@ -85,7 +95,7 @@ fun ActivityRoute(
             }
         }
     }
-    ActivitySection(state, viewModel::dispatch, modifier)
+    ActivitySection(state, viewModel::dispatch, modifier, onOpenToday, onAddExercise)
 }
 
 @Composable
@@ -93,6 +103,8 @@ fun ActivitySection(
     state: ActivityUiState,
     onEvent: (ActivityEvent.Ui) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenToday: (() -> Unit)? = null,
+    onAddExercise: (() -> Unit)? = null,
 ) {
     val tokens = FitThemeTokens.colors
     Column(modifier = modifier.fillMaxWidth().testTag("activity_section"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,8 +118,8 @@ fun ActivitySection(
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Surface(
-                onClick = { onEvent(ActivityEvent.Ui.AddClicked) },
+            if (onAddExercise != null) Surface(
+                onClick = onAddExercise,
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 border = BorderStroke(1.dp, tokens.glassBorderLevel1),
@@ -123,7 +135,10 @@ fun ActivitySection(
                 }
             }
         }
-        Surface(
+        if (onOpenToday != null) {
+            ActivityRingCard(state.ring, onOpenToday)
+            if (state.health is HealthUi.Connect || state.health is HealthUi.Note) HealthBlock(state.health, onEvent)
+        } else Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(1.dp, tokens.glassBorderLevel1),
@@ -178,11 +193,10 @@ fun ActivitySection(
             }
         }
     }
-    state.editor?.let { ExerciseDialog(it, onEvent) }
 }
 
 @Composable
-private fun HealthBlock(health: HealthUi, onEvent: (ActivityEvent.Ui) -> Unit) {
+internal fun HealthBlock(health: HealthUi, onEvent: (ActivityEvent.Ui) -> Unit) {
     when (health) {
         HealthUi.Hidden -> Unit
         is HealthUi.Note -> Text(health.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -203,53 +217,50 @@ private fun HealthBlock(health: HealthUi, onEvent: (ActivityEvent.Ui) -> Unit) {
     }
 }
 
+/** Кольцо нагрузки дня в дневнике: сожжённые калории, шаги, активные калории и тренировки. Нажатие — «Сегодня». */
 @Composable
-private fun ExerciseDialog(editor: ExerciseEditorUi, onEvent: (ActivityEvent.Ui) -> Unit) {
-    AlertDialog(
-        onDismissRequest = { onEvent(ActivityEvent.Ui.EditorDismissed) },
-        title = { Text(stringResource(R.string.activity_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                OutlinedTextField(
-                    value = editor.name,
-                    onValueChange = { onEvent(ActivityEvent.Ui.FieldChanged(EditorField.NAME, it)) },
-                    label = { Text(stringResource(R.string.activity_field_name)) },
-                    enabled = editor.canEdit,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("activity_name"),
-                )
-                OutlinedTextField(
-                    value = editor.minutes,
-                    onValueChange = { onEvent(ActivityEvent.Ui.FieldChanged(EditorField.MINUTES, it)) },
-                    label = { Text(stringResource(R.string.activity_field_minutes)) },
-                    enabled = editor.canEdit,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().testTag("activity_minutes"),
-                )
-                OutlinedTextField(
-                    value = editor.calories,
-                    onValueChange = { onEvent(ActivityEvent.Ui.FieldChanged(EditorField.CALORIES, it)) },
-                    label = { Text(stringResource(R.string.activity_field_calories)) },
-                    enabled = editor.canEdit,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth().testTag("activity_calories"),
-                )
-                editor.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+fun ActivityRingCard(ring: ActivityRingUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val tokens = FitThemeTokens.colors
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, tokens.glassBorderLevel1),
+        modifier = modifier.fillMaxWidth().testTag("activity_ring_card"),
+    ) {
+        Row(
+            modifier = Modifier.padding(Spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
+            LoadRing(
+                progress = ring.progress,
+                value = ring.value,
+                label = ring.label,
+                size = 104.dp,
+                stroke = 10.dp,
+                valueSize = 24.sp,
+                modifier = Modifier.testTag("activity_ring"),
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                RingMetric(stringResource(R.string.today_steps), ring.steps, tokens.emeraldAccent)
+                RingMetric(stringResource(R.string.today_active), ring.activeCalories, tokens.activityAccent)
+                RingMetric(stringResource(R.string.today_workouts), ring.workouts, tokens.planAccent)
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onEvent(ActivityEvent.Ui.SaveClicked) },
-                enabled = editor.canEdit,
-                modifier = Modifier.testTag("activity_save"),
-            ) { Text(stringResource(R.string.activity_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = { onEvent(ActivityEvent.Ui.EditorDismissed) }, enabled = editor.canEdit) {
-                Text(stringResource(R.string.coach_feedback_cancel))
-            }
-        },
-    )
+            androidx.compose.material3.Icon(
+                imageVector = FitIcons.ChevronRight,
+                contentDescription = stringResource(R.string.activity_ring_hint),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RingMetric(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(modifier = Modifier.size(8.dp).background(color, CircleShape))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+    }
 }

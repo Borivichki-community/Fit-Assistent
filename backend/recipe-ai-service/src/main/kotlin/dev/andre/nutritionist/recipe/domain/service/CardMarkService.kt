@@ -19,6 +19,7 @@ enum class MarkedCard(
 ) {
     RECIPE("recipes", "recipe_marks", "recipe_id"),
     MEAL_PLAN("meal_plans", "meal_plan_marks", "meal_plan_id"),
+    EXERCISE("exercises", "exercise_marks", "exercise_id"),
 }
 
 data class CardMarkCounts(

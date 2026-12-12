@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import dev.andre.nutritionist.android.ui.components.FitBottomNavigationBar
+import dev.andre.nutritionist.android.navigation.AppDestination
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,42 +16,26 @@ import dev.andre.nutritionist.android.ui.screens.progress.ProgressRoute
 import dev.andre.nutritionist.domain.model.MealPlanTemplateId
 import dev.andre.nutritionist.domain.model.UserId
 
+/** Вкладка «Тренер» нижней панели: свой тренер и поиск тренера. Планы тренера — в «Моих планах», прогресс — в статистике. */
 @Composable
 internal fun StudentWorkspaceRoute(
     studentUserId: UserId,
     onBackClick: () -> Unit,
-    onSwitchRole: () -> Unit,
-    onNavigateToMealPlan: (MealPlanTemplateId?) -> Unit,
-    startWithPlans: Boolean = false,
+    onDestinationSelected: (AppDestination) -> Unit,
     onOpenCoachDirectory: () -> Unit = {},
+    onOpenCoachPlans: () -> Unit = {},
+    onOpenCoach: (UserId) -> Unit = {},
 ) {
-    var page by rememberSaveable {
-        mutableStateOf(if (startWithPlans) CoachingPage.PLANS else CoachingPage.CLIENTS)
-    }
     Scaffold(
-        bottomBar = { CoachingWorkspaceNavigation(page, { page = it }, isCoach = false) },
+        bottomBar = { FitBottomNavigationBar(AppDestination.StudentCoaching, onDestinationSelected) },
     ) { padding ->
-        val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        when (page) {
-            CoachingPage.CLIENTS -> StudentCoachingRoute(
-                studentUserId = studentUserId,
-                onBackClick = onBackClick,
-                modifier = contentModifier,
-                onOpenDirectory = onOpenCoachDirectory,
-            )
-            CoachingPage.PLANS -> AssignedPlansRoute(
-                userId = studentUserId,
-                onBackClick = onBackClick,
-                onBrowseMenus = { onNavigateToMealPlan(null) },
-                modifier = contentModifier,
-            )
-            // У клиента вместо профиля тренерского кабинета — его замеры.
-            CoachingPage.PROFILE -> ProgressRoute(
-                userId = studentUserId,
-                onBackClick = onBackClick,
-                onSwitchRole = onSwitchRole,
-                modifier = contentModifier,
-            )
-        }
+        StudentCoachingRoute(
+            studentUserId = studentUserId,
+            onBackClick = onBackClick,
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            onOpenDirectory = onOpenCoachDirectory,
+            onOpenCoachPlans = onOpenCoachPlans,
+            onOpenCoach = onOpenCoach,
+        )
     }
 }

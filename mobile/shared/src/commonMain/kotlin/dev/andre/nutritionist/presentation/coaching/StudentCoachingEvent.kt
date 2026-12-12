@@ -3,6 +3,7 @@ package dev.andre.nutritionist.presentation.coaching
 import dev.andre.nutritionist.domain.model.CoachDayNote
 import dev.andre.nutritionist.domain.model.CoachLinkId
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.ImageId
 import dev.andre.nutritionist.domain.model.PublicProfile
 import dev.andre.nutritionist.domain.model.UserId
 
@@ -28,6 +29,7 @@ sealed interface StudentCoachingEvent {
             val links: List<CoachStudentLink>,
             val coachNames: Map<UserId, String> = emptyMap(),
             val dayNotes: Map<CoachLinkId, List<CoachDayNote>> = emptyMap(),
+            val coachAvatars: Map<UserId, ImageId> = emptyMap(),
         ) : Internal
 
         data class LoadFailed(val error: Throwable) : Internal

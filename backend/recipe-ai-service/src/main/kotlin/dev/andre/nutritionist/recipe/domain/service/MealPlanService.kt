@@ -131,6 +131,7 @@ class MealPlanService(
         authContext: AuthContext,
         clientId: String = "",
         planId: UUID? = null,
+        kind: String = "",
     ): MealPlanEntity {
         val currentUserId = checkNotNull(authContext.userId) { "Authentication required to create meal plan" }
         // Повтор с тем же номером не создаёт второй план, а доводит первый до присланного.
@@ -175,6 +176,7 @@ class MealPlanService(
                 priceAmountMinor = priceAmountMinor,
                 currency = currency.ifBlank { "RUB" },
                 clientId = client,
+                kind = if (kind.removePrefix("PLAN_KIND_") == "WORKOUT") "WORKOUT" else "MEAL",
                 createdAt = Instant.now(),
                 updatedAt = Instant.now(),
             )

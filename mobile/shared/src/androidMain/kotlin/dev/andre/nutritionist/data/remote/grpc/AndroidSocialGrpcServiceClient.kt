@@ -7,6 +7,7 @@ import com.budgetntr.proto.profile.v1.ListCoachesResponse
 import com.budgetntr.proto.profile.v1.ListFollowingRequest
 import com.budgetntr.proto.profile.v1.PublicProfileProto
 import com.budgetntr.proto.profile.v1.SearchPeopleRequest
+import com.budgetntr.proto.profile.v1.SetCoachCoverRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 import com.google.protobuf.CodedInputStream
@@ -65,6 +66,14 @@ class AndroidSocialGrpcServiceClient(
 
     override suspend fun listCoaches(request: ListCoachesRequest): ListCoachesResponse = try {
         call(listCoachesMethod, request)
+    } catch (e: StatusException) {
+        throw GrpcErrorMapper.map(e)
+    } catch (e: StatusRuntimeException) {
+        throw GrpcErrorMapper.map(e)
+    }
+
+    override suspend fun setCoachCover(request: SetCoachCoverRequest): PublicProfileProto = try {
+        call(setCoachCoverMethod, request)
     } catch (e: StatusException) {
         throw GrpcErrorMapper.map(e)
     } catch (e: StatusRuntimeException) {
@@ -227,6 +236,7 @@ class AndroidSocialGrpcServiceClient(
                     value.plansOnly?.let { writeBool(8, it) }
                     value.homeVisits?.let { writeBool(9, it) }
                     value.privateTrainer?.let { writeBool(10, it) }
+                    value.coachCover?.let { writeString(11, it) }
                 },
                 read = { input ->
                     var request = UpdatePublicProfileRequest()
@@ -241,10 +251,26 @@ class AndroidSocialGrpcServiceClient(
                             (8 shl 3 or 0) -> request = request.copy(plansOnly = input.readBool())
                             (9 shl 3 or 0) -> request = request.copy(homeVisits = input.readBool())
                             (10 shl 3 or 0) -> request = request.copy(privateTrainer = input.readBool())
+                            (11 shl 3 or 2) -> request = request.copy(coachCover = input.readString())
                             else -> input.skipField(tag)
                         }
                     }
                     request
+                },
+            ),
+            ProfileMarshaller,
+        )
+
+        val setCoachCoverMethod = unary(
+            "SetCoachCover",
+            marshaller<SetCoachCoverRequest>(
+                write = { value -> if (value.content.isNotEmpty()) writeByteArray(1, value.content) },
+                read = { input ->
+                    var content = ByteArray(0)
+                    input.forEachField { tag ->
+                        if (tag == (1 shl 3 or 2)) content = input.readByteArray() else input.skipField(tag)
+                    }
+                    SetCoachCoverRequest(content)
                 },
             ),
             ProfileMarshaller,
@@ -327,6 +353,7 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
         if (value.plansOnly) output.writeBool(12, true)
         if (value.homeVisits) output.writeBool(13, true)
         if (value.privateTrainer) output.writeBool(14, true)
+        if (value.coachCover.isNotEmpty()) output.writeString(15, value.coachCover)
         output.flush()
         return buffer.toByteArray()
     }
@@ -349,6 +376,7 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
         var plansOnly = false
         var homeVisits = false
         var privateTrainer = false
+        var coachCover = ""
         input.forEachField { tag ->
             when (tag) {
                 (1 shl 3 or 2) -> userId = input.readString()
@@ -365,6 +393,7 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
                 (12 shl 3 or 0) -> plansOnly = input.readBool()
                 (13 shl 3 or 0) -> homeVisits = input.readBool()
                 (14 shl 3 or 0) -> privateTrainer = input.readBool()
+                (15 shl 3 or 2) -> coachCover = input.readString()
                 else -> input.skipField(tag)
             }
         }
@@ -383,6 +412,7 @@ internal object ProfileMarshaller : MethodDescriptor.Marshaller<PublicProfilePro
             plansOnly = plansOnly,
             homeVisits = homeVisits,
             privateTrainer = privateTrainer,
+            coachCover = coachCover,
         )
     }
 }

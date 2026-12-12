@@ -1,5 +1,6 @@
 package dev.andre.nutritionist.presentation.mealplans
 
+import dev.andre.nutritionist.domain.model.ExerciseCardId
 import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.AccessMode
 import dev.andre.nutritionist.domain.model.CardLink
@@ -43,7 +44,13 @@ class MealPlansUiStateMapper(
     override fun map(state: MealPlansState): MealPlansUiState {
         val content = when (val c = state.content) {
             MealPlansState.Content.Loading -> MealPlansUiState.Content.Loading
-            MealPlansState.Content.Loaded -> success(state)
+            // Показаны планы выбранного вида: питания или упражнений.
+            MealPlansState.Content.Loaded -> success(
+                state.copy(
+                    plans = state.plans.filter { it.kind == state.kind },
+                    selectedPlanId = state.selectedPlanId?.takeIf { id -> state.plans.any { it.id == id && it.kind == state.kind } },
+                ),
+            )
             is MealPlansState.Content.Error -> MealPlansUiState.Content.Error(c.message)
         }
         return MealPlansUiState(
@@ -65,7 +72,8 @@ class MealPlansUiStateMapper(
                     title = plan.title.uppercase(),
                     isSelected = plan.id == state.selectedPlanId,
                     isActive = plan.id in state.activePlanIds,
-                    canDelete = state.isOwn(plan),
+                    // Свой план удаляется, чужой — убирается из списка.
+                    canDelete = true,
                 )
             },
             plan = selected?.let { selectedPlan(state, it) },
@@ -79,6 +87,7 @@ class MealPlansUiStateMapper(
                         title = plan.title,
                         metaLabel = listOfNotNull(
                             durationLabel(plan.durationDays),
+                            "упражнения".takeIf { plan.kind == dev.andre.nutritionist.domain.model.PlanKind.WORKOUT },
                             accessLabel(plan.accessMode, plan.price),
                             plan.avgDailyNutrition.calories.takeIf { it > 0.0 }
                                 ?.let { "${NutritionFormatter.formatCalories(it)} в день" },
@@ -86,6 +95,7 @@ class MealPlansUiStateMapper(
                             .joinToString(" · "),
                         canCopy = !state.isOwn(plan) && !state.clientPlansOnly && plan.isFreeToCopy,
                         canSubscribe = !state.isOwn(plan) && !plan.isFreeToCopy,
+                        isWorkout = plan.kind == dev.andre.nutritionist.domain.model.PlanKind.WORKOUT,
                     )
                 },
         )
@@ -119,6 +129,13 @@ class MealPlansUiStateMapper(
         )
     }
 
+    private fun exercisesWord(count: Int): String = when {
+        count % 100 in 11..14 -> "упражнений"
+        count % 10 == 1 -> "упражнение"
+        count % 10 in 2..4 -> "упражнения"
+        else -> "упражнений"
+    }
+
     private fun selectedPlan(state: MealPlansState, plan: MealPlanTemplate): SelectedPlanUiModel {
         val day = state.selectedDay.coerceIn(1, plan.durationDays.coerceAtLeast(1))
         val items = plan.itemsOfDay(day)
@@ -136,9 +153,30 @@ class MealPlansUiStateMapper(
                     hasItems = plan.itemsOfDay(number).isNotEmpty(),
                 )
             },
-            sections = MealType.entries.map { slot -> section(state, slot, items.filter { it.mealSlot == slot }, canEdit) },
+            // В плане упражнений приёмов пищи нет: только раздел «Тренировка».
+            sections = if (plan.kind == dev.andre.nutritionist.domain.model.PlanKind.WORKOUT) emptyList() else MealType.entries.map { slot ->
+                section(state, slot, items.filter { it.mealSlot == slot && it.itemType != PlanItemType.EXERCISE }, canEdit)
+            },
             selectedDay = day,
             canEdit = canEdit,
+            workout = items.filter { it.itemType == PlanItemType.EXERCISE }.map { item ->
+                PlanWorkoutItemUiModel(
+                    id = item.id,
+                    exerciseId = item.itemId.takeIf { it.isNotBlank() }?.let(::ExerciseCardId),
+                    title = item.nameSnapshot,
+                    subtitle = "${item.weightGrams.toInt()} мин",
+                )
+            },
+            isWorkout = plan.kind == dev.andre.nutritionist.domain.model.PlanKind.WORKOUT,
+            workoutTitle = plan.title,
+            workoutSummary = items.filter { it.itemType == PlanItemType.EXERCISE }.let { list ->
+                if (list.isEmpty()) {
+                    "Пока пусто: добавьте упражнения из каталога"
+                } else {
+                    "${list.size} ${exercisesWord(list.size)} · ${list.sumOf { it.weightGrams.toInt() }} мин" +
+                        if (plan.durationDays > 1) " · день $day из ${plan.durationDays}" else ""
+                }
+            },
         )
     }
 
@@ -201,7 +239,7 @@ class MealPlansUiStateMapper(
         val sourceType = when (item.itemType) {
             PlanItemType.RECIPE -> EntrySourceType.RECIPE
             PlanItemType.PRODUCT -> EntrySourceType.PRODUCT
-            PlanItemType.UNSPECIFIED -> EntrySourceType.CUSTOM
+            PlanItemType.UNSPECIFIED, PlanItemType.EXERCISE -> EntrySourceType.CUSTOM
         }
         val record = MealRecord(
             id = MealRecordId(item.id.raw),

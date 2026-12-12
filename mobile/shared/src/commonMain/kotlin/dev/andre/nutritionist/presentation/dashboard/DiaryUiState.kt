@@ -24,6 +24,8 @@ data class DiaryUiState(
     val dailySummary: DailyNutritionUiModel = DailyNutritionUiModel(),
     val showCompleteProfileBanner: Boolean = false,
     val isCopyDayOpen: Boolean = false,
+    /** Не null, пока открыта шторка «План из этого дня». */
+    val copyDay: CopyDayUiModel? = null,
     val content: Content = Content.Loading,
 ) {
     sealed interface Content {
@@ -49,4 +51,24 @@ data class PlanCalendarDayUiModel(
     val isCurrentMonth: Boolean,
     val isSelected: Boolean,
     val isEnabled: Boolean,
+)
+
+/** Шторка «План из этого дня»: что уйдёт в план и под каким названием. */
+data class CopyDayUiModel(
+    val dateLabel: String,
+    val suggestedTitle: String,
+    val caloriesValue: String,
+    val caloriesUnit: String = "ккал",
+    val macrosLabel: String,
+    val costLabel: String?,
+    val meals: List<CopyDayMealUiModel>,
+    /** Не null, если часть записей без карточки в план не попадёт. */
+    val skippedLabel: String?,
+)
+
+data class CopyDayMealUiModel(
+    val title: String,
+    val countLabel: String,
+    val caloriesLabel: String,
+    val namesLabel: String,
 )

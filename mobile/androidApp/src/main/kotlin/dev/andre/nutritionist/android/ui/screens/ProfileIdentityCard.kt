@@ -59,6 +59,8 @@ fun ProfileIdentityCard(
     onEditDataClick: () -> Unit,
     modifier: Modifier = Modifier,
     avatar: HeroPhoto = HeroPhoto(),
+    /** Тренеру — кнопка анкеты рядом с «Поделиться профилем». */
+    onCoachSurveyClick: (() -> Unit)? = null,
 ) {
     val extendedColors = FitThemeTokens.colors
     val cardShape = RoundedCornerShape(26.dp)
@@ -99,16 +101,9 @@ fun ProfileIdentityCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
                 ) {
-                    var isAvatarMenuOpen by remember { mutableStateOf(false) }
                     val onPickAvatar = avatar.onPick
-                    // Первое фото выбирается сразу, существующее можно заменить или удалить.
-                    val onAvatarClick: () -> Unit = {
-                        if (avatar.ref != null && avatar.onRemove != null) {
-                            isAvatarMenuOpen = true
-                        } else {
-                            onPickAvatar?.invoke()
-                        }
-                    }
+                    // Шторка выбора фото сама предлагает удалить существующее.
+                    val onAvatarClick: () -> Unit = { onPickAvatar?.invoke() }
                     Box(modifier = Modifier.size(72.dp)) {
                         Box(
                             modifier = Modifier
@@ -176,26 +171,6 @@ fun ProfileIdentityCard(
                                 modifier = Modifier.size(12.dp),
                             )
                         }
-
-                        DropdownMenu(
-                            expanded = isAvatarMenuOpen,
-                            onDismissRequest = { isAvatarMenuOpen = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.photo_change)) },
-                                onClick = {
-                                    isAvatarMenuOpen = false
-                                    onPickAvatar?.invoke()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.photo_remove)) },
-                                onClick = {
-                                    isAvatarMenuOpen = false
-                                    avatar.onRemove?.invoke()
-                                },
-                            )
-                        }
                     }
 
                     Column(
@@ -261,13 +236,24 @@ fun ProfileIdentityCard(
                     )
                 }
 
-                profile.share?.let { share ->
-                    var isSharing by remember(share) { mutableStateOf(false) }
-                    OutlinedButton(
-                        onClick = { isSharing = true },
-                        modifier = Modifier.fillMaxWidth().testTag("profile_share"),
-                    ) { Text(stringResource(R.string.profile_share)) }
-                    if (isSharing) ShareLinkDialog(share = share, onDismiss = { isSharing = false })
+                val share = profile.share
+                if (share != null || onCoachSurveyClick != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        if (share != null) {
+                            var isSharing by remember(share) { mutableStateOf(false) }
+                            OutlinedButton(
+                                onClick = { isSharing = true },
+                                modifier = Modifier.weight(1f).testTag("profile_share"),
+                            ) { Text(stringResource(R.string.profile_share), maxLines = 1) }
+                            if (isSharing) ShareLinkDialog(share = share, onDismiss = { isSharing = false })
+                        }
+                        if (onCoachSurveyClick != null) {
+                            OutlinedButton(
+                                onClick = onCoachSurveyClick,
+                                modifier = Modifier.weight(1f).testTag("profile_coach_survey"),
+                            ) { Text(stringResource(R.string.profile_coach_survey_title), maxLines = 1) }
+                        }
+                    }
                 }
             }
         }

@@ -36,6 +36,8 @@ data class LocalMealPlanEntity(
     /** Ключ идемпотентности неотправленного изменения: повтор идёт с ним же. */
     @ColumnInfo(name = "pending_key") val pendingKey: String? = null,
     @ColumnInfo(name = "client_id") val clientId: String? = null,
+    /** MEAL или WORKOUT. */
+    @ColumnInfo(name = "kind", defaultValue = "MEAL") val kind: String = "MEAL",
 )
 
 @Entity(

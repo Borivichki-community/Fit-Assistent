@@ -39,12 +39,18 @@ data class ClientDiaryState(
 
     sealed interface WeekDiary {
         data object Loading : WeekDiary
-        data class Loaded(val meals: List<DatedMeal>) : WeekDiary
+        data class Loaded(
+            val meals: List<DatedMeal>,
+            /** Тренировки клиента за неделю: тренер видит и правит их, как блюда. */
+            val workouts: List<dev.andre.nutritionist.domain.model.ExerciseRecord> = emptyList(),
+        ) : WeekDiary
         data class Unavailable(val reason: String) : WeekDiary
     }
 
     data class AssignSheet(
         val selectedPlanId: MealPlanTemplateId? = null,
+        /** Какие планы предлагаются: питания или упражнений. */
+        val kind: dev.andre.nutritionist.domain.model.PlanKind = dev.andre.nutritionist.domain.model.PlanKind.MEAL,
         val startDate: LocalDate,
         val note: String = "",
         /** null — доступ без срока. */
@@ -91,12 +97,18 @@ sealed interface ClientDiaryEvent {
     sealed interface Ui : ClientDiaryEvent {
         data class Load(val coachId: UserId, val studentId: UserId, val openAssign: Boolean = false) : Ui
         data object Retry : Ui
+
+        /** Потянули список вниз: данные перечитываются, показанное остаётся на экране. */
+        data object Refresh : Ui
         data class DateSelected(val dateEpochMs: Long) : Ui
         data object PreviousWeek : Ui
         data object NextWeek : Ui
         data object OpenAssign : Ui
         data object CloseAssign : Ui
         data class AssignPlanSelected(val planId: MealPlanTemplateId) : Ui
+
+        /** Назначить план питания или план упражнений. */
+        data class AssignKindSelected(val kind: dev.andre.nutritionist.domain.model.PlanKind) : Ui
 
         /** Полночь выбранной даты по UTC, как отдаёт календарь. */
         data class AssignStartPicked(val utcDateMillis: Long) : Ui
@@ -118,6 +130,8 @@ sealed interface ClientDiaryEvent {
         data class EntryClicked(val id: MealRecordId) : Ui
         data class AddEntryClicked(val type: MealType) : Ui
         data class EditEntryClicked(val id: MealRecordId) : Ui
+        data class WorkoutClicked(val id: dev.andre.nutritionist.domain.model.ExerciseRecordId) : Ui
+        data object AddWorkoutClicked : Ui
         /** Тренер изменил запись: неделя читается заново. */
         data class EntriesChanged(val message: String) : Ui
         data object OpenPlans : Ui
@@ -195,5 +209,11 @@ sealed interface ClientDiaryNews {
     data class OpenRecipe(val id: RecipeId) : ClientDiaryNews
     data class OpenProduct(val id: ProductId) : ClientDiaryNews
     data class EditEntry(val target: ClientEntryTarget) : ClientDiaryNews
+    /** Тренировка клиента открывается экраном упражнения; [record] == null — добавить новую. */
+    data class EditWorkout(
+        val clientId: UserId,
+        val date: LocalDate,
+        val record: dev.andre.nutritionist.domain.model.ExerciseRecord?,
+    ) : ClientDiaryNews
     data object OpenPlans : ClientDiaryNews
 }

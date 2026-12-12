@@ -47,6 +47,8 @@ class ClientDiaryUpdate(
                 commands(ClientDiaryCommand.Load(event.coachId, event.studentId, selected))
             }
 
+            ClientDiaryEvent.Ui.Refresh -> commands(ClientDiaryCommand.Load(state.coachId, state.studentId, state.selectedDate))
+
             ClientDiaryEvent.Ui.Retry -> {
                 state { copy(content = ClientDiaryState.Content.Loading, week = ClientDiaryState.WeekDiary.Loading) }
                 commands(ClientDiaryCommand.Load(state.coachId, state.studentId, state.selectedDate))
@@ -68,6 +70,9 @@ class ClientDiaryUpdate(
             ClientDiaryEvent.Ui.CloseAssign -> {
                 if (state.assignSheet?.isSending != true) state { copy(assignSheet = null) }
             }
+
+            is ClientDiaryEvent.Ui.AssignKindSelected ->
+                editSheet { sheet -> if (sheet.kind == event.kind) sheet else sheet.copy(kind = event.kind, selectedPlanId = null, dates = emptyList()) }
 
             is ClientDiaryEvent.Ui.AssignPlanSelected -> {
                 val days = state.planDays(event.planId)
@@ -306,6 +311,17 @@ class ClientDiaryUpdate(
                         ClientEntryTarget(state.studentId, state.selectedDate, event.type, record = null, context = dayContext()),
                     ),
                 )
+            }
+
+            is ClientDiaryEvent.Ui.WorkoutClicked -> {
+                val workouts = (state.week as? ClientDiaryState.WeekDiary.Loaded)?.workouts.orEmpty()
+                val record = workouts.firstOrNull { it.id == event.id } ?: return
+                news(ClientDiaryNews.EditWorkout(state.studentId, record.day, record))
+            }
+
+            ClientDiaryEvent.Ui.AddWorkoutClicked -> {
+                if (state.week !is ClientDiaryState.WeekDiary.Loaded) return
+                news(ClientDiaryNews.EditWorkout(state.studentId, state.selectedDate, null))
             }
 
             is ClientDiaryEvent.Ui.EditEntryClicked -> {

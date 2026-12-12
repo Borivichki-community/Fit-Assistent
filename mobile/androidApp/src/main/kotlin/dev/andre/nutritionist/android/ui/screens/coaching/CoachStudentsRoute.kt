@@ -45,6 +45,7 @@ fun CoachStudentsRoute(
     }
 
     CoachStudentsScreen(
+        coachUserId = coachUserId.raw,
         state = state,
         onEvent = viewModel::dispatch,
         onBackClick = onBackClick,

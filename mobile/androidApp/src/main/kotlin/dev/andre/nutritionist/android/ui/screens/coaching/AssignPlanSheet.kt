@@ -65,6 +65,8 @@ internal fun AssignPlanSheet(
                 text = stringResource(R.string.coach_students_assign_menu),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             )
+            // Сначала вид плана: питание или упражнения.
+            PlanKindTabs(sheet.kind, onSelect = { onEvent(ClientDiaryEvent.Ui.AssignKindSelected(it)) })
             if (sheet.plans.isEmpty()) {
                 Text(
                     text = stringResource(R.string.coach_assign_no_plans),

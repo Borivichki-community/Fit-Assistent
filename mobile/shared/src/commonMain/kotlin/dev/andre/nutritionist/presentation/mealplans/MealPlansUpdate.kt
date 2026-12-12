@@ -99,10 +99,12 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
             }
 
             is MealPlansEvent.Ui.PlanSelected -> {
-                if (state.plans.none { it.id == event.planId }) return
+                val plan = state.plans.firstOrNull { it.id == event.planId } ?: return
                 val hadQuery = state.searchQuery.isNotBlank()
                 state {
                     copy(
+                        // План из поиска может быть другого вида: открывается его вкладка.
+                        kind = plan.kind,
                         selectedPlanId = event.planId,
                         selectedDay = 1,
                         sheet = null,
@@ -200,8 +202,16 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                         priceMinor = priceMinor,
                         visibility = state.visibility,
                         clientId = state.clientId,
+                        kind = state.kind,
                     ),
                 )
+            }
+
+            is MealPlansEvent.Ui.KindSelected -> {
+                if (event.kind == state.kind) return
+                // Выбирается свой план нужного вида: план другого вида на этой вкладке не показывается.
+                val first = state.plans.firstOrNull { it.kind == event.kind && state.isOwn(it) }
+                state { copy(kind = event.kind, selectedPlanId = first?.id, selectedDay = 1, isSearchOpen = false) }
             }
 
             is MealPlansEvent.Ui.AddDishClicked -> {
@@ -218,6 +228,19 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                 val placement = pendingPlacement() ?: return
                 state { copy(sheet = null, collapsedSlots = collapsedSlots - placement.meal) }
                 news(MealPlansNews.NavigateToCatalog(placement, event.tab))
+            }
+
+            MealPlansEvent.Ui.AddExerciseClicked -> {
+                val plan = ownSelectedPlan() ?: return
+                news(
+                    MealPlansNews.NavigateToExercises(
+                        MealPlanPlacement(
+                            plans = setOf(plan.id),
+                            meal = dev.andre.nutritionist.domain.model.MealType.SNACK,
+                            dayNumber = state.selectedDay.coerceIn(1, plan.durationDays.coerceAtLeast(1)),
+                        ),
+                    ),
+                )
             }
 
             is MealPlansEvent.Ui.CreateCardClicked -> {
@@ -316,12 +339,30 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
 
             is MealPlansEvent.Ui.DeleteClicked -> {
                 val plan = state.plans.firstOrNull { it.id == event.planId } ?: return
-                if (state.isOwn(plan)) state { copy(sheet = MealPlansSheet.ConfirmDelete(plan.id)) }
+                // Чужой план (из каталога или показанный в дневнике) тоже убирается — только из своего списка.
+                state { copy(sheet = MealPlansSheet.ConfirmDelete(plan.id)) }
             }
 
             MealPlansEvent.Ui.DeleteConfirmed -> {
                 val planId = (state.sheet as? MealPlansSheet.ConfirmDelete)?.planId ?: return
                 if (state.isSubmitting) return
+                val plan = state.plans.firstOrNull { it.id == planId }
+                if (plan != null && !state.isOwn(plan)) {
+                    val remaining = state.plans.filterNot { it.id == planId }
+                    val next = remaining.firstOrNull { it.kind == state.kind && state.isOwn(it) }?.id
+                    state {
+                        copy(
+                            sheet = null,
+                            plans = remaining,
+                            activePlanIds = activePlanIds - planId,
+                            selectedPlanId = if (selectedPlanId == planId) next else selectedPlanId,
+                            selectedDay = 1,
+                        )
+                    }
+                    commands(MealPlansCommand.SetPlanShown(planId, isShown = false))
+                    news(MealPlansNews.ShowSnackbar("План убран из «Моих планов»"))
+                    return
+                }
                 state { copy(isSubmitting = true, sheet = null) }
                 commands(MealPlansCommand.DeletePlan(planId))
             }
@@ -442,6 +483,8 @@ class MealPlansUpdate : DslUpdate<MealPlansState, MealPlansEvent, MealPlansComma
                         plans = if (isNew) listOf(event.plan) + plans else plans.replace(event.plan),
                         unsavedEdit = null,
                         selectedPlanId = if (isNew) event.plan.id else selectedPlanId,
+                        // Добавленный к себе план упражнений виден только на своей вкладке.
+                        kind = if (isNew) event.plan.kind else kind,
                         selectedDay = if (isNew) 1 else selectedDay,
                         itemExtras = itemExtras + event.extras,
                         sheet = if (sheet is MealPlansSheet.AddDish) sheet else null,

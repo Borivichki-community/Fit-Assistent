@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.android.ui.screens.coaching
 
+import dev.andre.nutritionist.android.ui.components.FitBottomNavigationBar
+import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.presentation.addmeal.NewCardKind
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -47,20 +49,17 @@ import dev.andre.nutritionist.presentation.coaching.CoachStudentsViewModel
 import dev.andre.nutritionist.presentation.mealplans.MealPlansNews
 import org.koin.androidx.compose.koinViewModel
 
-internal enum class CoachingPage {
-    CLIENTS,
-    PLANS,
-    PROFILE,
-}
-
+/**
+ * Вкладка «Клиенты» нижней панели: список клиентов, дневник выбранного клиента и его планы. Общие планы тренера —
+ * в «Моих планах», анкета тренера — в профиле.
+ */
 @Composable
 internal fun CoachWorkspaceRoute(
     coachUserId: UserId,
-    displayName: String?,
-    email: String?,
     onBackClick: () -> Unit,
-    onSwitchRole: () -> Unit,
     onNotificationsClick: () -> Unit,
+    onDestinationSelected: (AppDestination) -> Unit,
+    onOpenSharedPlans: () -> Unit,
     onOpenRecipe: (RecipeId) -> Unit,
     onOpenProduct: (ProductId) -> Unit,
     onAddFromCatalog: (MealPlanPlacement, CatalogTab) -> Unit,
@@ -71,215 +70,87 @@ internal fun CoachWorkspaceRoute(
     onDiaryCatalog: (CatalogTab, MealType, Long) -> Unit,
     onDiaryNewCard: (NewCardKind, MealType, Long) -> Unit,
     onDiaryEditRecord: (MealRecord, Long) -> Unit,
+    onOpenExercise: (dev.andre.nutritionist.domain.model.ExerciseCardId) -> Unit = {},
+    onAddExercises: (MealPlanPlacement) -> Unit = {},
+    onEditWorkout: (dev.andre.nutritionist.domain.model.ExerciseCardId?, dev.andre.nutritionist.domain.model.ExerciseRecordId) -> Unit = { _, _ -> },
+    onAddWorkout: () -> Unit = {},
+    /** Аналитика клиента за всё время работы. */
+    onOpenAnalytics: (UserId) -> Unit = {},
     studentsViewModel: CoachStudentsViewModel = koinViewModel(),
 ) {
-    var page by rememberSaveable { mutableStateOf(CoachingPage.CLIENTS) }
     var selectedStudent by rememberSaveable { mutableStateOf<String?>(null) }
     var assignOnOpen by rememberSaveable { mutableStateOf(false) }
     var showClientPlans by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = page == CoachingPage.CLIENTS && selectedStudent != null) {
+    BackHandler(enabled = selectedStudent != null) {
         if (showClientPlans) showClientPlans = false else selectedStudent = null
     }
     Scaffold(
         bottomBar = {
-            CoachingWorkspaceNavigation(
-                page = page,
-                onPageSelected = {
-                    showClientPlans = false
-                    page = it
-                },
-            )
+            if (selectedStudent == null) FitBottomNavigationBar(AppDestination.CoachStudents, onDestinationSelected)
         },
     ) { padding ->
         val contentModifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-        when (page) {
-            CoachingPage.CLIENTS -> {
-                val student = selectedStudent
-                if (student == null) {
-                    CoachStudentsRoute(
-                        coachUserId = coachUserId,
-                        onBackClick = onBackClick,
-                        onOpenClient = { studentId, openAssign ->
-                            assignOnOpen = openAssign
-                            selectedStudent = studentId.raw
-                        },
-                        onNavigateToMealPlans = { page = CoachingPage.PLANS },
-                        modifier = contentModifier,
-                        onNotificationsClick = onNotificationsClick,
-                        viewModel = studentsViewModel,
-                    )
-                } else if (showClientPlans) {
-                    MealPlansAndPublishRoute(
-                        userId = coachUserId,
-                        isCoach = true,
-                        initialPlanId = null,
-                        onBackClick = { showClientPlans = false },
-                        modifier = contentModifier,
-                        onOpenRecipe = onOpenRecipe,
-                        onOpenProduct = onOpenProduct,
-                        clientPlansOnly = true,
-                        clientId = UserId(student),
-                        // У каждого клиента свой список и свой выбранный план.
-                        viewModel = koinViewModel(key = "client_plans_$student"),
-                        onAddFromCatalog = onAddFromCatalog,
-                        onAddWithAi = onAddWithAi,
-                        onCreateCard = onCreateCard,
-                        onGenerateDays = onGenerateDays,
-                    )
-                } else {
-                    ClientDiaryRoute(
-                        coachId = coachUserId,
-                        studentId = UserId(student),
-                        onBackClick = { selectedStudent = null },
-                        onNavigateToMealPlans = {
-                            assignOnOpen = false
-                            showClientPlans = true
-                        },
-                        modifier = contentModifier,
-                        openAssign = assignOnOpen,
-                        onOpenRecipe = onOpenRecipe,
-                        onOpenProduct = onOpenProduct,
-                        onNavigateToAiGenerator = onDiaryAi,
-                        onNavigateToCatalog = onDiaryCatalog,
-                        onCreateCard = onDiaryNewCard,
-                        onEditRecord = onDiaryEditRecord,
-                    )
-                }
-            }
-
-            CoachingPage.PLANS -> MealPlansAndPublishRoute(
+        val student = selectedStudent
+        if (student == null) {
+            CoachStudentsRoute(
+                coachUserId = coachUserId,
+                onBackClick = onBackClick,
+                onOpenClient = { studentId, openAssign ->
+                    assignOnOpen = openAssign
+                    selectedStudent = studentId.raw
+                },
+                onNavigateToMealPlans = onOpenSharedPlans,
+                modifier = contentModifier,
+                onNotificationsClick = onNotificationsClick,
+                viewModel = studentsViewModel,
+            )
+        } else if (showClientPlans) {
+            // Планы клиента: сверху две кнопки — планы питания и планы упражнений.
+            var clientPlanKind by rememberSaveable { mutableStateOf(dev.andre.nutritionist.domain.model.PlanKind.MEAL) }
+            androidx.compose.foundation.layout.Column(modifier = contentModifier) {
+            PlanKindTabs(clientPlanKind, onSelect = { clientPlanKind = it })
+            MealPlansAndPublishRoute(
+                planKind = clientPlanKind,
                 userId = coachUserId,
                 isCoach = true,
                 initialPlanId = null,
-                onBackClick = onBackClick,
-                modifier = contentModifier,
+                onBackClick = { showClientPlans = false },
+                modifier = androidx.compose.ui.Modifier.weight(1f),
                 onOpenRecipe = onOpenRecipe,
                 onOpenProduct = onOpenProduct,
                 clientPlansOnly = true,
+                clientId = UserId(student),
+                // У каждого клиента свой список и свой выбранный план.
+                viewModel = koinViewModel(key = "client_plans_$student"),
                 onAddFromCatalog = onAddFromCatalog,
                 onAddWithAi = onAddWithAi,
                 onCreateCard = onCreateCard,
                 onGenerateDays = onGenerateDays,
+                onOpenExercise = onOpenExercise,
+                onAddExercises = onAddExercises,
             )
-
-            CoachingPage.PROFILE -> CoachingAccountScreen(
-                displayName = displayName,
-                email = email,
-                onBackClick = onBackClick,
-                onSwitchRole = onSwitchRole,
+            }
+        } else {
+            ClientDiaryRoute(
+                coachId = coachUserId,
+                studentId = UserId(student),
+                onOpenAnalytics = { onOpenAnalytics(UserId(student)) },
+                onBackClick = { selectedStudent = null },
+                onNavigateToMealPlans = {
+                    assignOnOpen = false
+                    showClientPlans = true
+                },
                 modifier = contentModifier,
-                coachCard = { CoachCardRoute(coachUserId) },
+                openAssign = assignOnOpen,
+                onOpenRecipe = onOpenRecipe,
+                onOpenProduct = onOpenProduct,
+                onNavigateToAiGenerator = onDiaryAi,
+                onNavigateToCatalog = onDiaryCatalog,
+                onCreateCard = onDiaryNewCard,
+                onEditRecord = onDiaryEditRecord,
+                onEditWorkout = onEditWorkout,
+                onAddWorkout = onAddWorkout,
             )
         }
-    }
-}
-
-@Composable
-internal fun CoachingWorkspaceNavigation(
-    page: CoachingPage,
-    onPageSelected: (CoachingPage) -> Unit,
-    isCoach: Boolean = true,
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = Spacing.medium, vertical = Spacing.small),
-        shape = CircleShape,
-        color = coachCardColor,
-    ) {
-        NavigationBar(
-            containerColor = coachCardColor,
-            windowInsets = WindowInsets(0, 0, 0, 0),
-        ) {
-            CoachingPage.entries.forEach { destination ->
-                val (icon, title) = when (destination) {
-                    CoachingPage.CLIENTS -> FitIcons.Coach to if (isCoach) R.string.coaching_mode_coach_title
-                    else R.string.coaching_mode_student_title
-                    CoachingPage.PLANS -> FitIcons.Meals to if (isCoach) {
-                        R.string.coach_shared_plans_tab
-                    } else {
-                        R.string.coaching_workspace_plans_tab
-                    }
-                    CoachingPage.PROFILE -> if (isCoach) {
-                        FitIcons.Profile to R.string.coach_workspace_profile_tab
-                    } else {
-                        FitIcons.Statistics to R.string.progress_tab
-                    }
-                }
-                NavigationBarItem(
-                    selected = page == destination,
-                    onClick = { onPageSelected(destination) },
-                    icon = { Icon(imageVector = icon, contentDescription = null) },
-                    label = { Text(stringResource(title), style = MaterialTheme.typography.labelSmall) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = coachAccent,
-                        selectedTextColor = coachAccent,
-                        indicatorColor = coachCardColor,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun CoachingAccountScreen(
-    displayName: String?,
-    email: String?,
-    onBackClick: () -> Unit,
-    onSwitchRole: () -> Unit,
-    modifier: Modifier = Modifier,
-    coachCard: @Composable () -> Unit = {},
-) {
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()).padding(Spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircleIconButton(
-                icon = FitIcons.ChevronLeft,
-                contentDescription = stringResource(R.string.common_back),
-                onClick = onBackClick,
-            )
-            Text(
-                stringResource(R.string.coach_workspace_profile_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.padding(Spacing.medium),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-            ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Icon(
-                        FitIcons.Profile,
-                        contentDescription = null,
-                        modifier = Modifier.padding(Spacing.medium),
-                    )
-                }
-                Column {
-                    val role = stringResource(R.string.coaching_role_coach)
-                    Text(displayName ?: email ?: role, style = MaterialTheme.typography.titleLarge)
-                    if (email != null && displayName != null) Text(email, style = MaterialTheme.typography.bodyMedium)
-                    Text(role, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(Spacing.medium),
-                verticalArrangement = Arrangement.spacedBy(Spacing.small),
-            ) {
-                Text(stringResource(R.string.coach_workspace_subscription), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.coach_workspace_subscription_description))
-            }
-        }
-        coachCard()
     }
 }

@@ -8,17 +8,28 @@ import kotlin.test.assertFalse
 class FestiveSeasonTest {
 
     @Test
-    fun decorationsLastFromTheFirstOfDecemberToTheFourteenthOfJanuary() {
+    fun decorationsLastFromTheFirstOfDecemberToTheEndOfWinter() {
         val dates = listOf(
             LocalDate(2026, 11, 30),
             LocalDate(2026, 12, 1),
             LocalDate(2026, 12, 31),
-            LocalDate(2027, 1, 14),
             LocalDate(2027, 1, 15),
+            LocalDate(2027, 2, 28),
+            LocalDate(2027, 3, 1),
             LocalDate(2027, 7, 1),
         )
 
-        assertEquals(listOf(false, true, true, true, false, false), dates.map { AppSettings().showsFestiveDecor(it) })
+        assertEquals(
+            listOf(false, true, true, true, true, false, false),
+            dates.map { AppSettings().showsFestiveDecor(it) },
+        )
+    }
+
+    @Test
+    fun leapYearKeepsDecorationsOnTheTwentyNinthOfFebruary() {
+        val dates = listOf(LocalDate(2028, 2, 29), LocalDate(2028, 3, 1))
+
+        assertEquals(listOf(true, false), dates.map { AppSettings().showsFestiveDecor(it) })
     }
 
     @Test

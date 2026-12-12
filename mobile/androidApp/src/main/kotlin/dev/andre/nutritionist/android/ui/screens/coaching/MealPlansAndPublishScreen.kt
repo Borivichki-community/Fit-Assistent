@@ -22,6 +22,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.background
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,11 +53,12 @@ import androidx.compose.animation.AnimatedVisibility
 fun MealPlansAndPublishScreen(
     state: MealPlansUiState,
     onEvent: (MealPlansEvent.Ui) -> Unit,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onDestinationSelected: ((AppDestination) -> Unit)? = null,
     onOpenItem: (MealRecordUiModel) -> Unit = {},
+    onOpenExercise: (dev.andre.nutritionist.domain.model.ExerciseCardId) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -112,6 +115,7 @@ fun MealPlansAndPublishScreen(
                             content = content,
                             onEvent = onEvent,
                             onOpenItem = onOpenItem,
+                            onOpenExercise = onOpenExercise,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -129,6 +133,7 @@ private fun MealPlanContent(
     onEvent: (MealPlansEvent.Ui) -> Unit,
     onOpenItem: (MealRecordUiModel) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenExercise: (dev.andre.nutritionist.domain.model.ExerciseCardId) -> Unit = {},
 ) {
     val plan = content.plan
     val hintSlot = plan?.sections?.firstOrNull { it.section.entries.isNotEmpty() }?.section?.type
@@ -140,7 +145,9 @@ private fun MealPlanContent(
         if (plan == null) {
             item(key = "empty") { EmptyPlansMark() }
         } else {
-            item(key = "summary") {
+            if (plan.isWorkout) item(key = "summary") {
+                WorkoutPlanSummary(plan, onEvent)
+            } else item(key = "summary") {
                 PlanSummaryCard(
                     summary = plan.summary,
                     onAddDishClick = { onEvent(MealPlansEvent.Ui.GenerateDaysClicked) },
@@ -173,6 +180,44 @@ private fun MealPlanContent(
                     onOpenItem = onOpenItem,
                 )
             }
+            if (plan.workout.isNotEmpty() || plan.canEdit) {
+                item(key = "workout_title") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.plan_workout_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (plan.canEdit) {
+                            TextButton(
+                                onClick = { onEvent(MealPlansEvent.Ui.AddExerciseClicked) },
+                                modifier = Modifier.testTag("plan_add_exercise"),
+                            ) { Text(stringResource(R.string.today_add_exercise)) }
+                        }
+                    }
+                }
+                items(plan.workout, key = { "workout_${it.id.raw}" }) { workout ->
+                    dev.andre.nutritionist.android.ui.screens.exercises.ExerciseListCard(
+                        item = dev.andre.nutritionist.presentation.exercises.ExerciseItemUi(
+                            id = workout.exerciseId ?: dev.andre.nutritionist.domain.model.ExerciseCardId(workout.id.raw),
+                            title = workout.title,
+                            subtitle = workout.subtitle,
+                            kindLabel = stringResource(R.string.plan_workout_tag),
+                            badge = null,
+                            likesLabel = null,
+                            isFavorite = false,
+                            hasPhoto = false,
+                        ),
+                        onClick = { workout.exerciseId?.let(onOpenExercise) },
+                        onFavorite = null,
+                    )
+                    if (plan.canEdit) {
+                        TextButton(onClick = { onEvent(MealPlansEvent.Ui.ItemRemoveClicked(workout.id)) }) {
+                            Text(stringResource(R.string.activity_delete))
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -190,5 +235,59 @@ private fun EmptyPlansMark() {
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
             modifier = Modifier.size(96.dp),
         )
+    }
+}
+
+/** Шапка плана упражнений: сводка тренировки дня и главные действия — без калорий и бюджета. */
+@Composable
+private fun WorkoutPlanSummary(
+    plan: dev.andre.nutritionist.presentation.mealplans.SelectedPlanUiModel,
+    onEvent: (MealPlansEvent.Ui) -> Unit,
+) {
+    val tokens = dev.andre.nutritionist.android.ui.theme.FitThemeTokens.colors
+    androidx.compose.material3.Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(1.dp, tokens.glassBorderLevel2),
+        modifier = Modifier.fillMaxWidth().testTag("workout_plan_summary"),
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(tokens.activityAccent.copy(alpha = 0.22f), tokens.sunsetAccent.copy(alpha = 0.10f)),
+                    ),
+                )
+                .padding(Spacing.medium),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(tokens.activityAccent.copy(alpha = 0.2f), androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { androidx.compose.material3.Icon(FitIcons.Exercise, contentDescription = null, tint = tokens.activityAccent) }
+                Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.small)) {
+                    Text(plan.workoutTitle, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    Text(plan.workoutSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (plan.canEdit) {
+                    androidx.compose.material3.IconButton(onClick = { onEvent(MealPlansEvent.Ui.MenuClicked) }) {
+                        androidx.compose.material3.Icon(FitIcons.MoreVertical, contentDescription = null)
+                    }
+                }
+            }
+            if (plan.canEdit) {
+                androidx.compose.material3.Button(
+                    onClick = { onEvent(MealPlansEvent.Ui.AddExerciseClicked) },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = tokens.activityAccent, contentColor = androidx.compose.ui.graphics.Color.Black),
+                    modifier = Modifier.fillMaxWidth().testTag("workout_plan_add"),
+                ) {
+                    androidx.compose.material3.Icon(FitIcons.Plus, contentDescription = null)
+                    Text(stringResource(R.string.today_add_exercise), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+                }
+            }
+        }
     }
 }

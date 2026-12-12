@@ -1,13 +1,16 @@
 package dev.andre.nutritionist.profile.service
 
 import dev.andre.nutritionist.media.SanitizedImage
+import dev.andre.nutritionist.profile.domain.model.CoachCover
 import dev.andre.nutritionist.profile.domain.model.CoachWork
 import dev.andre.nutritionist.profile.domain.model.CoachWorkChange
 import dev.andre.nutritionist.profile.domain.model.PublicProfile
 import dev.andre.nutritionist.profile.domain.model.UserId
 import dev.andre.nutritionist.profile.persistence.entity.ProfileAvatarEntity
+import dev.andre.nutritionist.profile.persistence.entity.ProfileCoachCoverEntity
 import dev.andre.nutritionist.profile.persistence.repository.AuthorFollowJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.ProfileAvatarJpaRepository
+import dev.andre.nutritionist.profile.persistence.repository.ProfileCoachCoverJpaRepository
 import dev.andre.nutritionist.profile.persistence.repository.PublicProfileJpaRepository
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
@@ -29,6 +32,7 @@ class PublicProfileService(
     private val profiles: PublicProfileJpaRepository,
     private val follows: AuthorFollowJpaRepository,
     private val avatars: ProfileAvatarJpaRepository,
+    private val covers: ProfileCoachCoverJpaRepository,
 ) {
     /** Пользователь без записи считается открытым и безымянным. */
     @Transactional(readOnly = true)
@@ -58,6 +62,7 @@ class PublicProfileService(
                     profile?.let {
                         CoachWork(it.coachCity, it.coachGym, it.plansOnly, it.homeVisits, it.privateTrainer)
                     } ?: CoachWork(),
+                coachCover = profile?.coachCover.orEmpty(),
             )
         }
     }
@@ -72,7 +77,9 @@ class PublicProfileService(
         offersCoaching: Boolean? = null,
         coachingAbout: String? = null,
         work: CoachWorkChange = CoachWorkChange(),
+        coachCover: String? = null,
     ): PublicProfile {
+        val cover = coachCover?.let { cleanCover(userId, it) }
         val cleanName = displayName?.trim()?.take(MAX_NAME_LENGTH)?.takeIf { it.isNotEmpty() }
         val login = username?.let(::loginName)
         profiles.upsert(userId.raw, cleanName, isOpen)
@@ -88,6 +95,7 @@ class PublicProfileService(
                 work.privateTrainer,
             )
         }
+        cover?.let { profiles.updateCoachCover(userId.raw, it) }
         val address = email?.trim()?.lowercase()?.takeIf { it.length in 3..MAX_EMAIL_LENGTH && '@' in it }
         if (login != null || address != null) {
             // Keycloak держит имена уникальными: прежний обладатель этого имени его уже сменил или удалён.
@@ -223,9 +231,65 @@ class PublicProfileService(
         return find(listOf(userId), userId).single()
     }
 
+    /** Фото профиля или своя картинка шапки тренера: обе видны всем, кому виден профиль. */
     @Transactional(readOnly = true)
     fun getAvatar(imageId: UUID): ByteArray =
-        avatars.findFirstByImageId(imageId)?.content ?: throw NoSuchElementException("Image $imageId not found")
+        avatars.findFirstByImageId(imageId)?.content
+            ?: covers.findFirstByImageId(imageId)?.content
+            ?: throw NoSuchElementException("Image $imageId not found")
+
+    /** Сохраняет свою картинку шапки и сразу делает её фоном; повтор той же картинки ничего не меняет. */
+    @Transactional
+    fun setCoachCoverImage(
+        userId: UserId,
+        image: SanitizedImage,
+    ): PublicProfile {
+        profiles.upsert(userId.raw, null, null)
+        val stored = covers.findById(userId.raw).orElse(null)
+        when {
+            stored == null -> {
+                covers.save(ProfileCoachCoverEntity(userId = userId.raw, imageId = image.id, content = image.content))
+            }
+
+            stored.imageId != image.id -> {
+                stored.imageId = image.id
+                stored.content = image.content
+                stored.updatedAt = Instant.now()
+            }
+        }
+        covers.flush()
+        profiles.updateCoachCover(userId.raw, CoachCover.IMAGE_PREFIX + image.id)
+        return find(listOf(userId), userId).single()
+    }
+
+    /** Пусто, известный градиент или своя уже загруженная картинка; иное — ошибка запроса. */
+    private fun cleanCover(
+        userId: UserId,
+        raw: String,
+    ): String {
+        val cover = raw.trim()
+        val isKnown =
+            when {
+                cover.isEmpty() -> {
+                    true
+                }
+
+                cover.startsWith(CoachCover.GRADIENT_PREFIX) -> {
+                    cover.removePrefix(CoachCover.GRADIENT_PREFIX) in CoachCover.GRADIENTS
+                }
+
+                cover.startsWith(CoachCover.IMAGE_PREFIX) -> {
+                    covers.findById(userId.raw).map { it.imageId.toString() }.orElse(null) ==
+                        cover.removePrefix(CoachCover.IMAGE_PREFIX)
+                }
+
+                else -> {
+                    false
+                }
+            }
+        require(isKnown) { "Unknown coach_cover" }
+        return cover
+    }
 
     companion object {
         const val MAX_BATCH = 100

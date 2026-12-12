@@ -100,3 +100,11 @@ value class ExerciseRecordId(val raw: String) {
         fun generate(): ExerciseRecordId = ExerciseRecordId(Uuid.random().toString())
     }
 }
+
+@JvmInline
+value class ExerciseCardId(val raw: String) {
+    companion object {
+        @OptIn(ExperimentalUuidApi::class)
+        fun generate(): ExerciseCardId = ExerciseCardId(Uuid.random().toString())
+    }
+}

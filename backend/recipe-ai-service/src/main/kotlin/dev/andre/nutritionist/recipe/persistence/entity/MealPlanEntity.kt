@@ -59,6 +59,9 @@ class MealPlanEntity(
     /** Клиент, которому тренер составил план; null — общий или личный план. Не меняется. */
     @Column(name = "client_id", length = 64, updatable = false)
     val clientId: String? = null,
+    /** MEAL — план питания, WORKOUT — план упражнений. Не меняется. */
+    @Column(name = "kind", length = 16, nullable = false, updatable = false)
+    val kind: String = "MEAL",
     @OneToMany(
         mappedBy = "plan",
         cascade = [CascadeType.ALL],

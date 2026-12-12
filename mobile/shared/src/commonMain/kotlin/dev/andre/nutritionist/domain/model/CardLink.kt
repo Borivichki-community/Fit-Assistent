@@ -28,6 +28,10 @@ sealed interface CardLink {
     data class OfPlan(val id: MealPlanTemplateId) : CardLink {
         override val rawId: String get() = id.raw
     }
+
+    data class OfExercise(val id: ExerciseCardId) : CardLink {
+        override val rawId: String get() = id.raw
+    }
 }
 
 /**
@@ -59,6 +63,7 @@ class CardLinkFormat(domain: String = "") {
             RECIPE -> CardLink.OfRecipe(RecipeId(id))
             PROFILE -> CardLink.OfProfile(UserId(id))
             PLAN -> CardLink.OfPlan(MealPlanTemplateId(id))
+            EXERCISE -> CardLink.OfExercise(ExerciseCardId(id))
             else -> null
         }
         return link?.takeIf { it.isOnServer }
@@ -69,6 +74,7 @@ class CardLinkFormat(domain: String = "") {
         is CardLink.OfRecipe -> RECIPE
         is CardLink.OfProfile -> PROFILE
         is CardLink.OfPlan -> PLAN
+        is CardLink.OfExercise -> EXERCISE
     }
 
     companion object {
@@ -79,5 +85,6 @@ class CardLinkFormat(domain: String = "") {
         private const val RECIPE = "recipe"
         private const val PROFILE = "user"
         private const val PLAN = "plan"
+        private const val EXERCISE = "exercise"
     }
 }

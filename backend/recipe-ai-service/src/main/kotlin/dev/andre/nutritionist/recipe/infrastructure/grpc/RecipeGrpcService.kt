@@ -8,16 +8,21 @@ import com.budgetntr.proto.recipe.v1.AssignMealPlanRequest
 import com.budgetntr.proto.recipe.v1.AssignMealPlanResponse
 import com.budgetntr.proto.recipe.v1.AuthorStatusResponse
 import com.budgetntr.proto.recipe.v1.BlockedUsersResponse
+import com.budgetntr.proto.recipe.v1.BuyMealPlanRequest
+import com.budgetntr.proto.recipe.v1.BuyMealPlanResponse
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.CancelMealPlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.CardMarkKind
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessRequest
 import com.budgetntr.proto.recipe.v1.CheckCoachAccessResponse
 import com.budgetntr.proto.recipe.v1.CoachDayNote
+import com.budgetntr.proto.recipe.v1.CoachSubscriptionProto
 import com.budgetntr.proto.recipe.v1.CreateMealPlanRequest
 import com.budgetntr.proto.recipe.v1.CreateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.CreateRecipeRequest
 import com.budgetntr.proto.recipe.v1.CreateRecipeResponse
+import com.budgetntr.proto.recipe.v1.DeleteExerciseRequest
+import com.budgetntr.proto.recipe.v1.DeleteExerciseResponse
 import com.budgetntr.proto.recipe.v1.DeleteMealPlanRequest
 import com.budgetntr.proto.recipe.v1.DeleteMealPlanResponse
 import com.budgetntr.proto.recipe.v1.DeleteProgressPhotoRequest
@@ -26,6 +31,8 @@ import com.budgetntr.proto.recipe.v1.DeleteRecipeRequest
 import com.budgetntr.proto.recipe.v1.DeleteRecipeResponse
 import com.budgetntr.proto.recipe.v1.EndCoachLinkRequest
 import com.budgetntr.proto.recipe.v1.EndCoachLinkResponse
+import com.budgetntr.proto.recipe.v1.ExerciseKind
+import com.budgetntr.proto.recipe.v1.ExerciseResponse
 import com.budgetntr.proto.recipe.v1.ForkRecipeRequest
 import com.budgetntr.proto.recipe.v1.ForkRecipeResponse
 import com.budgetntr.proto.recipe.v1.GenerateMealPlanRequest
@@ -33,8 +40,12 @@ import com.budgetntr.proto.recipe.v1.GenerateMealPlanResponse
 import com.budgetntr.proto.recipe.v1.GenerateWeekMenuRequest
 import com.budgetntr.proto.recipe.v1.GenerateWeekMenuResponse
 import com.budgetntr.proto.recipe.v1.GetAuthorStatusRequest
+import com.budgetntr.proto.recipe.v1.GetCoachSubscriptionRequest
+import com.budgetntr.proto.recipe.v1.GetExerciseImageRequest
+import com.budgetntr.proto.recipe.v1.GetExerciseRequest
 import com.budgetntr.proto.recipe.v1.GetMealPlanRequest
 import com.budgetntr.proto.recipe.v1.GetMealPlanResponse
+import com.budgetntr.proto.recipe.v1.GetPaymentSettingsRequest
 import com.budgetntr.proto.recipe.v1.GetProgressPhotoRequest
 import com.budgetntr.proto.recipe.v1.GetProgressPhotoResponse
 import com.budgetntr.proto.recipe.v1.GetRecipeImageRequest
@@ -60,11 +71,13 @@ import com.budgetntr.proto.recipe.v1.ListProgressPhotosRequest
 import com.budgetntr.proto.recipe.v1.ListProgressPhotosResponse
 import com.budgetntr.proto.recipe.v1.ListProgressRequest
 import com.budgetntr.proto.recipe.v1.ListProgressResponse
+import com.budgetntr.proto.recipe.v1.PaymentSettingsProto
 import com.budgetntr.proto.recipe.v1.ProgressEntry
 import com.budgetntr.proto.recipe.v1.ProgressPhoto
 import com.budgetntr.proto.recipe.v1.ProgressPose
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackRequest
 import com.budgetntr.proto.recipe.v1.PublishCoachFeedbackResponse
+import com.budgetntr.proto.recipe.v1.PublishExerciseRequest
 import com.budgetntr.proto.recipe.v1.PublishRecipeRequest
 import com.budgetntr.proto.recipe.v1.PublishRecipeResponse
 import com.budgetntr.proto.recipe.v1.RecipeAiServiceGrpc
@@ -80,12 +93,19 @@ import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentRequest
 import com.budgetntr.proto.recipe.v1.RespondMealPlanAssignmentResponse
 import com.budgetntr.proto.recipe.v1.RevokeAccessRequest
 import com.budgetntr.proto.recipe.v1.RevokeAccessResponse
+import com.budgetntr.proto.recipe.v1.SaveExerciseRequest
 import com.budgetntr.proto.recipe.v1.SaveProgressEntryRequest
 import com.budgetntr.proto.recipe.v1.SaveProgressEntryResponse
+import com.budgetntr.proto.recipe.v1.SearchExercisesRequest
+import com.budgetntr.proto.recipe.v1.SearchExercisesResponse
 import com.budgetntr.proto.recipe.v1.SearchMealPlansRequest
 import com.budgetntr.proto.recipe.v1.SearchMealPlansResponse
 import com.budgetntr.proto.recipe.v1.SearchRecipesRequest
 import com.budgetntr.proto.recipe.v1.SearchRecipesResponse
+import com.budgetntr.proto.recipe.v1.SetCoachSubscriptionAutoRenewRequest
+import com.budgetntr.proto.recipe.v1.SetExerciseImageRequest
+import com.budgetntr.proto.recipe.v1.SetExerciseMarkRequest
+import com.budgetntr.proto.recipe.v1.SetExerciseMarkResponse
 import com.budgetntr.proto.recipe.v1.SetMealPlanMarkRequest
 import com.budgetntr.proto.recipe.v1.SetMealPlanMarkResponse
 import com.budgetntr.proto.recipe.v1.SetProgressPhotoSharingRequest
@@ -95,6 +115,7 @@ import com.budgetntr.proto.recipe.v1.SetRecipeImageResponse
 import com.budgetntr.proto.recipe.v1.SetRecipeMarkRequest
 import com.budgetntr.proto.recipe.v1.SetRecipeMarkResponse
 import com.budgetntr.proto.recipe.v1.SetUserBlockedRequest
+import com.budgetntr.proto.recipe.v1.SubscribeCoachRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkProgressRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkRequest
 import com.budgetntr.proto.recipe.v1.UpdateCoachLinkResponse
@@ -116,12 +137,16 @@ import dev.andre.nutritionist.recipe.domain.service.CardMarkCounts
 import dev.andre.nutritionist.recipe.domain.service.CardMarkService
 import dev.andre.nutritionist.recipe.domain.service.CoachFeedbackService
 import dev.andre.nutritionist.recipe.domain.service.CoachLinkService
+import dev.andre.nutritionist.recipe.domain.service.CoachPaymentService
 import dev.andre.nutritionist.recipe.domain.service.CoachingAccessService
 import dev.andre.nutritionist.recipe.domain.service.CoachingEventService
 import dev.andre.nutritionist.recipe.domain.service.CoachingStateException
 import dev.andre.nutritionist.recipe.domain.service.DayMeasurements
 import dev.andre.nutritionist.recipe.domain.service.DietaryTags
 import dev.andre.nutritionist.recipe.domain.service.EntitlementService
+import dev.andre.nutritionist.recipe.domain.service.ExerciseCardService
+import dev.andre.nutritionist.recipe.domain.service.ExerciseSearch
+import dev.andre.nutritionist.recipe.domain.service.ExerciseSource
 import dev.andre.nutritionist.recipe.domain.service.MarkedCard
 import dev.andre.nutritionist.recipe.domain.service.MealPlanService
 import dev.andre.nutritionist.recipe.domain.service.PhotoPose
@@ -136,9 +161,12 @@ import dev.andre.nutritionist.recipe.domain.service.UserBlockService
 import dev.andre.nutritionist.recipe.domain.service.requireUserId
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.AuthorPrivacy
 import dev.andre.nutritionist.recipe.infrastructure.grpc.client.CatalogClient
+import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toCard
 import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toDomain
 import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toInstant
+import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toKindName
 import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toProto
+import dev.andre.nutritionist.recipe.infrastructure.grpc.mapper.toVisibilityName
 import dev.andre.nutritionist.recipe.infrastructure.llm.MenuUnavailable
 import dev.andre.nutritionist.recipe.infrastructure.llm.QuotaExceeded
 import dev.andre.nutritionist.recipe.infrastructure.redis.RedisMenuStore
@@ -200,6 +228,8 @@ class RecipeGrpcService(
     private val progressPhotos: ProgressPhotoService? = null,
     private val catalogClient: CatalogClient? = null,
     private val userBlocks: UserBlockService? = null,
+    private val exerciseCards: ExerciseCardService? = null,
+    private val coachPayments: CoachPaymentService? = null,
 ) : RecipeAiServiceGrpcKt.RecipeAiServiceCoroutineImplBase() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -655,6 +685,121 @@ class RecipeGrpcService(
     }
 
     // =========================================================================
+    // Карточки упражнений: как рецепты — свои, системные, сообщества, публикация, отметки и фото
+    // =========================================================================
+
+    private fun requireExercises(): ExerciseCardService =
+        exerciseCards ?: throw Status.UNIMPLEMENTED.withDescription("Exercise cards are not available").asException()
+
+    private suspend fun <T> exerciseCall(block: (AuthContext) -> T): T {
+        val auth = currentAuthContext()
+        requireExercises()
+        return withContext(dispatchers.io + GrpcContextElement.current() + MDCContext(mapOf("userId" to (auth.userId ?: "anonymous")))) {
+            try {
+                block(auth)
+            } catch (failure: Exception) {
+                throw mapFailure(failure).asException()
+            }
+        }
+    }
+
+    private fun exerciseId(raw: String): UUID =
+        runCatching { UUID.fromString(raw) }
+            .getOrElse { throw Status.INVALID_ARGUMENT.withDescription("Invalid exercise_id format").asException() }
+
+    override suspend fun searchExercises(request: SearchExercisesRequest): SearchExercisesResponse =
+        exerciseCall { auth ->
+            val source =
+                when (request.source) {
+                    ProtoRecipeSourceFilter.RECIPE_SOURCE_FILTER_SYSTEM -> ExerciseSource.SYSTEM
+
+                    ProtoRecipeSourceFilter.RECIPE_SOURCE_FILTER_MINE -> ExerciseSource.MINE
+
+                    ProtoRecipeSourceFilter.RECIPE_SOURCE_FILTER_COMMUNITY -> ExerciseSource.COMMUNITY
+
+                    ProtoRecipeSourceFilter.RECIPE_SOURCE_FILTER_UNSPECIFIED,
+                    ProtoRecipeSourceFilter.UNRECOGNIZED,
+                    -> ExerciseSource.ALL
+                }
+            val page =
+                requireExercises().search(
+                    ExerciseSearch(
+                        query = request.query,
+                        source = source,
+                        kind = request.kind.takeIf { it != ExerciseKind.EXERCISE_KIND_UNSPECIFIED }?.toKindName(),
+                        pageSize = request.pageSize.takeIf { it > 0 } ?: DEFAULT_EXERCISE_PAGE,
+                        offset = request.pageToken.toIntOrNull() ?: 0,
+                    ),
+                    auth,
+                )
+            SearchExercisesResponse
+                .newBuilder()
+                .addAllExercises(page.items.map { it.toProto() })
+                .setNextPageToken(page.nextOffset?.toString().orEmpty())
+                .build()
+        }
+
+    override suspend fun getExercise(request: GetExerciseRequest): ExerciseResponse =
+        exerciseCall { auth ->
+            ExerciseResponse.newBuilder().setExercise(requireExercises().get(exerciseId(request.exerciseId), auth).toProto()).build()
+        }
+
+    override suspend fun saveExercise(request: SaveExerciseRequest): ExerciseResponse =
+        exerciseCall { auth ->
+            exerciseId(request.exercise.id)
+            val saved = requireExercises().save(request.exercise.toCard(), auth)
+            // Копия чужой опубликованной карточки засчитывается автору оригинала.
+            val origin = saved.originExerciseId
+            val caller = auth.userId
+            if (origin != null && caller != null && saved.version == 1L) cardMarks?.countCopy(MarkedCard.EXERCISE, origin, caller)
+            ExerciseResponse.newBuilder().setExercise(saved.toProto()).build()
+        }
+
+    override suspend fun deleteExercise(request: DeleteExerciseRequest): DeleteExerciseResponse =
+        exerciseCall { auth ->
+            DeleteExerciseResponse.newBuilder().setSuccess(requireExercises().delete(exerciseId(request.exerciseId), auth)).build()
+        }
+
+    override suspend fun publishExercise(request: PublishExerciseRequest): ExerciseResponse =
+        exerciseCall { auth ->
+            val visibility =
+                request.visibility.toVisibilityName()
+                    ?: throw IllegalArgumentException("visibility is required")
+            ExerciseResponse
+                .newBuilder()
+                .setExercise(requireExercises().publish(exerciseId(request.exerciseId), visibility, auth).toProto())
+                .build()
+        }
+
+    override suspend fun setExerciseMark(request: SetExerciseMarkRequest): SetExerciseMarkResponse {
+        val counts = setCardMark(MarkedCard.EXERCISE, request.exerciseId, request.kind, request.active)
+        return SetExerciseMarkResponse
+            .newBuilder()
+            .setLikesCount(counts.likes)
+            .setCopiesCount(counts.copies)
+            .build()
+    }
+
+    override suspend fun setExerciseImage(request: SetExerciseImageRequest): ExerciseResponse =
+        exerciseCall { auth ->
+            val content = request.content.toByteArray()
+            val image = content.takeIf { it.isNotEmpty() }?.let(ImageSanitizer::sanitize)
+            ExerciseResponse
+                .newBuilder()
+                .setExercise(requireExercises().setImage(exerciseId(request.exerciseId), image, auth).toProto())
+                .build()
+        }
+
+    override suspend fun getExerciseImage(request: GetExerciseImageRequest): GetRecipeImageResponse =
+        exerciseCall { auth ->
+            GetRecipeImageResponse
+                .newBuilder()
+                .setContent(ByteString.copyFrom(requireExercises().getImage(exerciseId(request.imageId), auth)))
+                .setContentType(ImageSanitizer.CONTENT_TYPE)
+                .build()
+        }
+
+    // =========================================================================
     // Управление планами питания (меню)
     // =========================================================================
 
@@ -725,6 +870,7 @@ class RecipeGrpcService(
                         authContext = auth,
                         clientId = request.clientId,
                         planId = runCatching { UUID.fromString(request.planId) }.getOrNull(),
+                        kind = request.kind.name,
                     )
                 CreateMealPlanResponse.newBuilder().setMealPlan(created.toProto()).build()
             } catch (failure: Exception) {
@@ -1220,6 +1366,50 @@ class RecipeGrpcService(
     override suspend fun requestTrustedAuthor(request: RequestTrustedAuthorRequest): AuthorStatusResponse =
         coachingCall { auth -> requireAuthorStatus().requestTrusted(request.message, auth).toProto() }
 
+    // --- Продажа планов и подписка на тренера ---
+
+    private fun requirePayments(): CoachPaymentService = checkNotNull(coachPayments) { "CoachPaymentService is not configured" }
+
+    private fun requireIdempotencyKey(): String =
+        RecipeIdentityInterceptor.feedbackKey.get()
+            ?: throw Status.INVALID_ARGUMENT.withDescription("idempotency-key is required").asException()
+
+    override suspend fun getPaymentSettings(request: GetPaymentSettingsRequest): PaymentSettingsProto =
+        coachingCall { auth ->
+            auth.requireUserId()
+            requirePayments().settings().toProto()
+        }
+
+    override suspend fun buyMealPlan(request: BuyMealPlanRequest): BuyMealPlanResponse {
+        val key = requireIdempotencyKey()
+        return coachingCall { auth ->
+            val purchase =
+                requirePayments().buyPlan(uuid(request.planId, "plan_id"), request.provider.toDomain(), request.receipt, key, auth)
+            BuyMealPlanResponse
+                .newBuilder()
+                .setOrder(purchase.order.toProto())
+                .setPlanTitle(purchase.planTitle)
+                .build()
+        }
+    }
+
+    override suspend fun getCoachSubscription(request: GetCoachSubscriptionRequest): CoachSubscriptionProto =
+        coachingCall { auth -> requirePayments().subscription(request.coachId, auth).toProto(request.coachId.trim()) }
+
+    override suspend fun subscribeCoach(request: SubscribeCoachRequest): CoachSubscriptionProto {
+        val key = requireIdempotencyKey()
+        return coachingCall { auth ->
+            requirePayments()
+                .subscribe(request.coachId, request.provider.toDomain(), request.receipt, key, auth)
+                .toProto(request.coachId.trim())
+        }
+    }
+
+    override suspend fun setCoachSubscriptionAutoRenew(request: SetCoachSubscriptionAutoRenewRequest): CoachSubscriptionProto =
+        coachingCall { auth ->
+            requirePayments().setAutoRenew(request.coachId, request.autoRenew, auth).toProto(request.coachId.trim())
+        }
+
     private fun requireAuthorStatus(): AuthorStatusService = checkNotNull(authorStatus) { "AuthorStatusService is not configured" }
 
     private fun AuthorStatus.toProto(): AuthorStatusResponse =
@@ -1328,6 +1518,7 @@ class RecipeGrpcService(
 
     companion object {
         private val uuidPattern = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+        private const val DEFAULT_EXERCISE_PAGE = 30
     }
 }
 

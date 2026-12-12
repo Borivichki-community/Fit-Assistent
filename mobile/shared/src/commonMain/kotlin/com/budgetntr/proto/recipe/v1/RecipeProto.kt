@@ -114,6 +114,7 @@ enum class PlanItemTypeProto(val value: Int) {
     PLAN_ITEM_TYPE_UNSPECIFIED(0),
     PLAN_ITEM_TYPE_RECIPE(1),
     PLAN_ITEM_TYPE_PRODUCT(2),
+    PLAN_ITEM_TYPE_EXERCISE(3),
     UNRECOGNIZED(-1);
 
     companion object {
@@ -287,6 +288,8 @@ data class MealPlanTemplateDtoProto(
     val likesCount: Int = 0,
     val copiesCount: Int = 0,
     val clientId: String = "",
+    /** PlanKind: 0 — не указан (питание), 1 — питание, 2 — упражнения. */
+    val kind: Int = 0,
 )
 
 data class CoachStudentLinkDtoProto(
@@ -468,6 +471,7 @@ data class CreateMealPlanRequest(
     val items: List<MealPlanItemDtoProto> = emptyList(),
     val clientId: String = "",
     val planId: String = "",
+    val kind: Int = 0,
 )
 
 data class CreateMealPlanResponse(

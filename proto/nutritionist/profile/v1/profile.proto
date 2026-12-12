@@ -52,6 +52,10 @@ service ProfileService {
 
   // Open profiles of people who offer coaching, ordered by name, the caller excluded.
   rpc ListCoaches(ListCoachesRequest) returns (ListCoachesResponse);
+
+  // SetCoachCover stores the caller's own picture for the coach card header and makes it the header
+  // background (coach_cover = "image:<id>"). The picture is read with GetAvatar. Repeating it is harmless.
+  rpc SetCoachCover(SetAvatarRequest) returns (PublicProfileProto);
 }
 
 enum GenderProto {
@@ -139,6 +143,9 @@ message PublicProfileProto {
   bool plans_only = 12;
   bool home_visits = 13;
   bool private_trainer = 14;
+  // Header background of the coach card: empty - default, "gradient:<key>" - a ready-made gradient
+  // (emerald, sunset, ocean, berry, forest), "image:<id>" - the coach's own picture.
+  string coach_cover = 15;
 }
 
 message SearchPeopleRequest {
@@ -188,6 +195,8 @@ message UpdatePublicProfileRequest {
   optional bool plans_only = 8;
   optional bool home_visits = 9;
   optional bool private_trainer = 10;
+  // Empty or "gradient:<key>"; "image:<id>" only for the caller's own picture uploaded with SetCoachCover.
+  optional string coach_cover = 11;
 }
 
 message ListCoachesRequest {

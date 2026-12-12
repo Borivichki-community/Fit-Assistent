@@ -26,9 +26,8 @@ import dev.andre.nutritionist.domain.model.PhotoRef
 data class HeroPhoto(
     val ref: PhotoRef? = null,
     val isBusy: Boolean = false,
-    /** null, если менять фото нельзя. */
+    /** null, если менять фото нельзя. Удаление — плиткой в той же шторке выбора фото. */
     val onPick: (() -> Unit)? = null,
-    val onRemove: (() -> Unit)? = null,
     val showSaveFirstHint: Boolean = false,
 )
 
@@ -47,15 +46,6 @@ internal fun HeroPhotoControls(
                 modifier = Modifier.size(24.dp),
                 strokeWidth = 2.dp,
                 color = FitThemeTokens.colors.emeraldAccent,
-            )
-        }
-        val onRemove = photo.onRemove
-        if (onRemove != null && photo.ref != null && !photo.isBusy) {
-            CircleIconButton(
-                icon = FitIcons.Trash,
-                contentDescription = stringResource(R.string.photo_remove),
-                onClick = onRemove,
-                modifier = Modifier.testTag("photo_remove_button"),
             )
         }
         val onPick = photo.onPick

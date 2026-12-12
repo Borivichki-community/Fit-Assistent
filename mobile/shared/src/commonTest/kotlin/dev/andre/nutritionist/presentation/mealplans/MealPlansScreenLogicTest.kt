@@ -72,6 +72,55 @@ class MealPlansScreenLogicTest {
     )
 
     @Test
+    fun workoutTabShowsOnlyWorkoutPlansAndCreatesThem() {
+        val workoutId = MealPlanTemplateId("workout")
+        val workout = plan.copy(id = workoutId, title = "Силовая", kind = dev.andre.nutritionist.domain.model.PlanKind.WORKOUT, days = emptyList())
+        val both = state.copy(plans = listOf(plan, workout))
+
+        val meals = assertIs<MealPlansUiState.Content.Success>(mapper.map(both).content)
+        assertEquals(listOf(planId), meals.tabs.map { it.id })
+
+        val switched = update.update(both, MealPlansEvent.Ui.KindSelected(dev.andre.nutritionist.domain.model.PlanKind.WORKOUT))
+        val workouts = requireNotNull(switched.state)
+        assertEquals(workoutId, workouts.selectedPlanId)
+        val ui = assertIs<MealPlansUiState.Content.Success>(mapper.map(workouts).content)
+        assertEquals(listOf(workoutId), ui.tabs.map { it.id })
+        // В плане упражнений нет приёмов пищи — только раздел «Тренировка».
+        assertTrue(requireNotNull(ui.plan).sections.isEmpty())
+
+        val created = update.update(workouts.copy(titleInput = "Ноги"), MealPlansEvent.Ui.CreatePlanClicked)
+        assertEquals(
+            dev.andre.nutritionist.domain.model.PlanKind.WORKOUT,
+            (created.commands.single() as MealPlansCommand.CreatePlan).kind,
+        )
+    }
+
+    @Test
+    fun workoutPlanAddedFromSearchOpensOnTheWorkoutTab() {
+        val foreign = plan.copy(
+            id = MealPlanTemplateId("foreign"),
+            authorId = UserId("coach"),
+            title = "Силовая база",
+            visibility = ContentVisibility.PUBLIC,
+            kind = dev.andre.nutritionist.domain.model.PlanKind.WORKOUT,
+        )
+        val searching = state.copy(plans = listOf(plan, foreign), isSearchOpen = true)
+
+        val opened = requireNotNull(update.update(searching, MealPlansEvent.Ui.PlanSelected(foreign.id)).state)
+        assertEquals(dev.andre.nutritionist.domain.model.PlanKind.WORKOUT, opened.kind)
+
+        val copying = update.update(searching, MealPlansEvent.Ui.CopyPlanClicked(foreign.id))
+        assertIs<MealPlansCommand.CopyPlan>(copying.commands.first())
+        val copy = foreign.copyFor(owner, RecipeAuthorType.USER, MealPlanTemplateId("copy"))
+        val saved = requireNotNull(
+            update.update(requireNotNull(copying.state), MealPlansEvent.Internal.PlanSaved(plan = copy, message = "Добавлено")).state,
+        )
+        assertEquals(dev.andre.nutritionist.domain.model.PlanKind.WORKOUT to copy.id, saved.kind to saved.selectedPlanId)
+        val ui = assertIs<MealPlansUiState.Content.Success>(mapper.map(saved).content)
+        assertTrue(copy.id in ui.tabs.map { it.id })
+    }
+
+    @Test
     fun mapperBuildsHeaderSummaryAndMealSections() {
         val success = assertIs<MealPlansUiState.Content.Success>(mapper.map(state).content)
 

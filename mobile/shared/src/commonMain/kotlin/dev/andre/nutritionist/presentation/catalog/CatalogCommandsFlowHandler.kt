@@ -16,6 +16,10 @@ import dev.andre.nutritionist.domain.model.RecipeSearchCriteria
 import dev.andre.nutritionist.domain.network.ConnectivityObserver
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.CatalogSearchHistoryRepository
+import dev.andre.nutritionist.domain.repository.DiaryRepository
+import dev.andre.nutritionist.domain.model.EntrySourceType
+import dev.andre.nutritionist.domain.model.RecipeId
+import kotlinx.coroutines.flow.flowOf
 import dev.andre.nutritionist.domain.repository.ProfileRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.repository.RecipeRepository
@@ -51,6 +55,7 @@ class CatalogCommandsFlowHandler(
     private val debounceMillis: Long = DEFAULT_DEBOUNCE_MILLIS,
     private val historyRepository: CatalogSearchHistoryRepository? = null,
     private val socialRepository: SocialRepository? = null,
+    private val diaryRepository: DiaryRepository? = null,
 ) : CommandsFlowHandler<CatalogCommand, CatalogEvent> {
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -61,6 +66,7 @@ class CatalogCommandsFlowHandler(
         val connectivityChannel = Channel<Unit>(Channel.CONFLATED)
         val favoritesChannel = Channel<Unit>(Channel.CONFLATED)
         val deviceChannel = Channel<Unit>(Channel.CONFLATED)
+        val mineChannel = Channel<Unit>(Channel.CONFLATED)
 
         launch {
             commands.collect { cmd ->
@@ -69,6 +75,7 @@ class CatalogCommandsFlowHandler(
                     CatalogCommand.ObserveFavorites -> {
                         favoritesChannel.trySend(Unit)
                         deviceChannel.trySend(Unit)
+                        mineChannel.trySend(Unit)
                     }
                     is CatalogCommand.SearchOnline -> searchChannel.send(cmd)
                     is CatalogCommand.RecordSearchQuery -> queryHistoryChannel.send(cmd.query)
@@ -85,6 +92,7 @@ class CatalogCommandsFlowHandler(
             connectivityChannel.close()
             favoritesChannel.close()
             deviceChannel.close()
+            mineChannel.close()
         }
 
         launch {
@@ -124,6 +132,25 @@ class CatalogCommandsFlowHandler(
                 }
                 // Пустое хранилище сообщать незачем: список на экране и так пуст.
                 .dropWhile { it.products.isEmpty() && it.recipes.isEmpty() }
+                .collect { send(it) }
+        }
+
+        launch {
+            mineChannel.receiveAsFlow()
+                .flatMapLatest {
+                    val diary = diaryRepository?.observeDailyRecords(0L, Long.MAX_VALUE) ?: flowOf(emptyList())
+                    combine(recipeCatalogRepository.observeMyRecipes(), diary) { mine, records ->
+                        fun ids(type: EntrySourceType) = records
+                            .filter { it.sourceType == type }
+                            .mapNotNullTo(mutableSetOf()) { record -> record.sourceId?.takeIf { it.isNotBlank() } }
+                        CatalogEvent.Internal.MineUpdated(
+                            myRecipes = mine,
+                            diaryRecipeIds = ids(EntrySourceType.RECIPE).mapTo(mutableSetOf(), ::RecipeId),
+                            diaryProductIds = ids(EntrySourceType.PRODUCT).mapTo(mutableSetOf(), ::ProductId),
+                        )
+                    }
+                }
+                .distinctUntilChanged()
                 .collect { send(it) }
         }
 

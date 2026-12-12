@@ -14,6 +14,8 @@ data class PublicProfile(
     val offersCoaching: Boolean = false,
     val coachingAbout: String = "",
     val work: CoachWork = CoachWork(),
+    /** Фон шапки карточки тренера: пусто, "gradient:<ключ>" или "image:<uuid>". */
+    val coachCover: String = "",
 )
 
 /** Где и как работает тренер; в поиске тренеров пустое значение не отбирает. */
@@ -33,3 +35,12 @@ data class CoachWorkChange(
     val homeVisits: Boolean? = null,
     val privateTrainer: Boolean? = null,
 )
+
+/** Фон шапки карточки тренера. */
+object CoachCover {
+    const val GRADIENT_PREFIX = "gradient:"
+    const val IMAGE_PREFIX = "image:"
+
+    /** Готовые градиенты: телефон рисует их сам, сервер хранит только ключ. */
+    val GRADIENTS = setOf("emerald", "sunset", "ocean", "berry", "forest")
+}

@@ -57,6 +57,7 @@ object MealPlanEntityMapper {
             updatedAt = Instant.fromEpochMilliseconds(plan.updatedAtEpochMs),
             isPendingSync = plan.isWaiting,
             clientId = plan.clientId?.let(::UserId),
+            kind = if (plan.kind == "WORKOUT") dev.andre.nutritionist.domain.model.PlanKind.WORKOUT else dev.andre.nutritionist.domain.model.PlanKind.MEAL,
         )
     }
 
@@ -99,6 +100,7 @@ object MealPlanEntityMapper {
         syncStatus = syncStatus.toDbName(),
         updatedAtEpochMs = (updatedAt ?: now).toEpochMilliseconds(),
         clientId = clientId?.raw,
+        kind = kind.name,
     )
 
     fun MealPlanTemplate.toItemEntities(): List<LocalMealPlanItemEntity> =
@@ -156,6 +158,7 @@ object MealPlanEntityMapper {
         PlanItemType.UNSPECIFIED -> PlanItemType.UNSPECIFIED.name
         PlanItemType.RECIPE -> PlanItemType.RECIPE.name
         PlanItemType.PRODUCT -> PlanItemType.PRODUCT.name
+        PlanItemType.EXERCISE -> PlanItemType.EXERCISE.name
     }
 
     private fun SyncStatus.toDbName(): String = when (this) {

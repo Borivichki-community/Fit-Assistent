@@ -3,6 +3,9 @@ package dev.andre.nutritionist.android.ui.screens.coaching
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +23,18 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.clickable
+import dev.andre.nutritionist.android.ui.components.FitIcons
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -35,6 +50,7 @@ import dev.andre.nutritionist.android.ui.components.FitSection
 import dev.andre.nutritionist.android.ui.components.FitSwitchRow
 import dev.andre.nutritionist.android.ui.components.LoadingContent
 import dev.andre.nutritionist.android.ui.components.Spacing
+import dev.andre.nutritionist.domain.model.UserId
 import dev.andre.nutritionist.presentation.coaching.StudentCoachInviteUiModel
 import dev.andre.nutritionist.presentation.coaching.StudentCoachingEvent
 import dev.andre.nutritionist.presentation.coaching.StudentCoachingUiState
@@ -49,6 +65,10 @@ fun StudentCoachingScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onOpenDirectory: () -> Unit = {},
+    /** Планы от тренера: назначенные, подаренные и купленные. */
+    onOpenCoachPlans: () -> Unit = {},
+    /** Профиль тренера: из заявки или приглашения. */
+    onOpenCoach: (UserId) -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -57,15 +77,7 @@ fun StudentCoachingScreen(
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             FitScreenHeader(title = stringResource(R.string.coaching_mode_student_title), onBackClick = onBackClick)
-            OutlinedButton(
-                onClick = onOpenDirectory,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Spacing.medium)
-                    .testTag("open_coach_directory"),
-            ) {
-                Text(stringResource(R.string.coach_directory_title))
-            }
+            CoachSearchBar(state, onEvent, onOpenDirectory, snackbarHostState)
             when (val content = state.content) {
                 StudentCoachingUiState.Content.Loading -> LoadingContent(modifier = Modifier.weight(1f))
 
@@ -83,7 +95,7 @@ fun StudentCoachingScreen(
                     if (content.pendingInvites.isNotEmpty()) {
                         item {
                             FitSection(title = stringResource(R.string.student_coaching_pending_header)) {
-                                content.pendingInvites.forEach { InviteRow(it, onEvent) }
+                                content.pendingInvites.forEach { InviteRow(it, onEvent, onOpenCoach) }
                             }
                         }
                     }
@@ -92,19 +104,15 @@ fun StudentCoachingScreen(
                             if (content.activeCoaches.isEmpty()) {
                                 Hint(stringResource(R.string.student_coaching_empty_active))
                             }
-                            content.activeCoaches.forEach { ActiveCoachRow(it, onEvent) }
+                            content.activeCoaches.forEach { ActiveCoachRow(it, onEvent, onOpenCoachPlans) }
                         }
                     }
                     if (content.sentRequests.isNotEmpty()) {
                         item {
                             FitSection(title = stringResource(R.string.student_coaching_sent_header)) {
-                                content.sentRequests.forEach { SentRequestRow(it, onEvent) }
+                                content.sentRequests.forEach { SentRequestRow(it, onEvent, onOpenCoach) }
                             }
                         }
-                    }
-                    item { RequestSection(state, onEvent) }
-                    if (state.currentUserId.isNotBlank()) {
-                        item { MyIdSection(state.currentUserId, snackbarHostState) }
                     }
                 }
             }
@@ -116,8 +124,9 @@ fun StudentCoachingScreen(
 private fun InviteRow(
     invite: StudentCoachInviteUiModel,
     onEvent: (StudentCoachingEvent.Ui) -> Unit,
+    onOpenCoach: (UserId) -> Unit,
 ) {
-    CoachTitle(invite.coachLabel)
+    CoachPersonHeader(invite) { onOpenCoach(invite.coachId) }
     DiarySwitch(invite, onEvent)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.small),
@@ -144,8 +153,18 @@ private fun InviteRow(
 private fun ActiveCoachRow(
     coach: StudentCoachInviteUiModel,
     onEvent: (StudentCoachingEvent.Ui) -> Unit,
+    onOpenPlans: () -> Unit,
 ) {
-    CoachTitle(coach.coachLabel)
+    // Нажатие на тренера открывает его планы.
+    Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenPlans).testTag("coach_open_plans")) {
+        CoachTitle(coach.coachLabel)
+        Text(
+            stringResource(R.string.student_coaching_coach_plans),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = Spacing.medium),
+        )
+    }
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium)) {
         Text(
             text = stringResource(R.string.coach_feedback_label),
@@ -180,9 +199,10 @@ private fun ActiveCoachRow(
 private fun SentRequestRow(
     request: StudentCoachInviteUiModel,
     onEvent: (StudentCoachingEvent.Ui) -> Unit,
+    onOpenCoach: (UserId) -> Unit,
 ) {
-    CoachTitle(request.coachLabel)
-    Hint(stringResource(R.string.student_coaching_sent_waiting))
+    // Сразу видно, кому заявка; нажатие открывает профиль тренера.
+    CoachPersonHeader(request) { onOpenCoach(request.coachId) }
     DiarySwitch(request, onEvent)
     OutlinedButton(
         onClick = { onEvent(StudentCoachingEvent.Ui.RevokeCoachClicked(request.linkId)) },
@@ -222,35 +242,59 @@ private fun ProgressSwitch(
     )
 }
 
+/**
+ * Поиск тренера — одна строка: открывает всех тренеров с фильтрами по городу и залу.
+ * Под ней «Мой ID»: QR, камера для QR тренера, копирование и «Поделиться».
+ */
 @Composable
-private fun RequestSection(
+private fun CoachSearchBar(
     state: StudentCoachingUiState,
     onEvent: (StudentCoachingEvent.Ui) -> Unit,
+    onOpenDirectory: () -> Unit,
+    snackbarHostState: SnackbarHostState,
 ) {
-    FitSection(title = stringResource(R.string.student_coaching_request_header)) {
-        OutlinedTextField(
-            value = state.coachIdInput,
-            onValueChange = { onEvent(StudentCoachingEvent.Ui.CoachIdChanged(it)) },
-            label = { Text(stringResource(R.string.student_coaching_coach_id_label)) },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.medium, vertical = Spacing.small)
-                .testTag("coach_id_input"),
-        )
-        FitSwitchRow(
-            title = stringResource(R.string.student_coaching_allow_diary_checkbox),
-            checked = state.requestCanViewDiary,
-            onCheckedChange = { onEvent(StudentCoachingEvent.Ui.RequestDiaryChanged(it)) },
-        )
-        Button(
-            onClick = { onEvent(StudentCoachingEvent.Ui.SendRequestClicked) },
-            enabled = state.canSendRequest,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.small),
+    val scope = rememberCoroutineScope()
+    var scanned by remember { androidx.compose.runtime.mutableStateOf<LinkQr.Scanned?>(null) }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        androidx.compose.material3.Surface(
+            onClick = onOpenDirectory,
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.fillMaxWidth().testTag("open_coach_directory"),
         ) {
-            Text(stringResource(R.string.student_coaching_send_request))
+            Row(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(FitIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.coach_search_pill),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+        }
+        if (state.currentUserId.isNotBlank()) {
+            MyIdPill(
+                userId = state.currentUserId,
+                isCoach = false,
+                onScanned = { scanned = it },
+                onMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+            )
         }
         FoundPeople(state.found) { onEvent(StudentCoachingEvent.Ui.PersonPicked(it)) }
+    }
+    scanned?.let { link ->
+        ScannedLinkDialog(
+            scanned = link,
+            iAmCoach = false,
+            onConfirm = { diary ->
+                scanned = null
+                onEvent(StudentCoachingEvent.Ui.RequestDiaryChanged(diary))
+                onEvent(StudentCoachingEvent.Ui.PersonPicked(link.userId))
+            },
+            onDismiss = { scanned = null },
+        )
     }
 }
 
@@ -301,4 +345,64 @@ private fun Hint(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.extraSmall),
     )
+}
+
+/** Тренер в заявке или приглашении: фото, имя, когда отправлено и статус; вся строка открывает профиль. */
+@Composable
+private fun CoachPersonHeader(link: StudentCoachInviteUiModel, onClick: () -> Unit) {
+    val tokens = dev.andre.nutritionist.android.ui.theme.FitThemeTokens.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.student_coaching_open_coach), onClick = onClick)
+            .padding(horizontal = Spacing.medium, vertical = Spacing.small)
+            .testTag("coach_link_${link.linkId.raw}"),
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            dev.andre.nutritionist.android.ui.components.RemotePhoto(
+                ref = link.avatar,
+                contentDescription = stringResource(R.string.content_avatar),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(tokens.emeraldAccent.copy(alpha = 0.18f)),
+            ) {
+                Text(
+                    text = link.coachName.take(1).uppercase(),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = tokens.emeraldAccent,
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = link.coachName,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                link.dateLabel?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Icon(
+                FitIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (link.statusLabel.isNotEmpty()) {
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(50),
+                color = tokens.activityAccent.copy(alpha = 0.14f),
+            ) {
+                Text(
+                    text = link.statusLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = tokens.activityAccent,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
 }

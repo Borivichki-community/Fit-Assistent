@@ -85,7 +85,7 @@ class CoachStudentDiaryAccessIntegrationTest
 
         @BeforeEach
         fun resetState() {
-            jdbc.execute("TRUNCATE outbox_messages, diary_entries, idempotency_keys")
+            jdbc.execute("TRUNCATE outbox_messages, diary_entries, idempotency_keys, workout_entries")
             redisTemplate.delete(
                 listOf(
                     CoachAccessCacheService.formatKey(coachId, studentId),
@@ -364,6 +364,63 @@ class CoachStudentDiaryAccessIntegrationTest
                         setTargetUserId(targetUserId)
                     }
                 }.build()
+
+        private fun workout(
+            id: String,
+            reps: Int,
+            weight: Double,
+        ) = com.budgetntr.proto.diary.v1.WorkoutEntryProto
+            .newBuilder()
+            .setId(id)
+            .setDay("2026-11-18")
+            .setName("Жим лёжа")
+            .setMinutes(8)
+            .setCaloriesBurned(53)
+            .setCardId("40000000-0000-0000-0000-000000000002")
+            .addSets(com.budgetntr.proto.diary.v1.WorkoutSetProto.newBuilder().setReps(reps).setWeightKg(weight))
+            .addSets(com.budgetntr.proto.diary.v1.WorkoutSetProto.newBuilder().setReps(reps).setWeightKg(weight))
+            .build()
+
+        private fun workoutRange(targetUserId: String? = null) =
+            com.budgetntr.proto.diary.v1.ListWorkoutsRequest
+                .newBuilder()
+                .setStartDate("2026-11-12")
+                .setEndDate("2026-11-18")
+                .apply { if (targetUserId != null) setTargetUserId(targetUserId) }
+                .build()
+
+        @Test
+        fun `a coach with diary access sees, changes and deletes the client workouts, a stranger cannot`() {
+            val id = "00000000-0000-0000-0000-00000000aa01"
+            diaryStub(studentId).saveWorkout(com.budgetntr.proto.diary.v1.SaveWorkoutRequest.newBuilder().setEntry(workout(id, 8, 60.0)).build())
+            // Повтор сохранения с тем же id не дублирует запись.
+            diaryStub(studentId).saveWorkout(com.budgetntr.proto.diary.v1.SaveWorkoutRequest.newBuilder().setEntry(workout(id, 8, 60.0)).build())
+            assertEquals(1, diaryStub(studentId).listWorkouts(workoutRange()).entriesCount)
+
+            fakeRecipeService.responder.set { accessResponse(hasAccess = true, canViewDiary = true) }
+            val seen = diaryStub(coachId).listWorkouts(workoutRange(targetUserId = studentId)).entriesList.single()
+            assertEquals(listOf(60.0, 60.0), seen.setsList.map { it.weightKg })
+
+            diaryStub(coachId).saveWorkout(
+                com.budgetntr.proto.diary.v1.SaveWorkoutRequest.newBuilder().setEntry(workout(id, 10, 62.5)).setTargetUserId(studentId).build(),
+            )
+            val changed = diaryStub(studentId).listWorkouts(workoutRange()).entriesList.single()
+            assertEquals(listOf(10, 10), changed.setsList.map { it.reps })
+            assertEquals(62.5, changed.setsList.first().weightKg)
+
+            val denied =
+                assertThrows(StatusRuntimeException::class.java) {
+                    fakeRecipeService.responder.set { accessResponse(hasAccess = false, canViewDiary = false) }
+                    diaryStub(strangerId).listWorkouts(workoutRange(targetUserId = studentId))
+                }
+            assertEquals(Status.Code.PERMISSION_DENIED, denied.status.code)
+
+            fakeRecipeService.responder.set { accessResponse(hasAccess = true, canViewDiary = true) }
+            diaryStub(coachId).deleteWorkout(
+                com.budgetntr.proto.diary.v1.DeleteWorkoutRequest.newBuilder().setEntryId(id).setTargetUserId(studentId).build(),
+            )
+            assertEquals(0, diaryStub(studentId).listWorkouts(workoutRange()).entriesCount)
+        }
 
         private fun diaryStub(
             userId: String,

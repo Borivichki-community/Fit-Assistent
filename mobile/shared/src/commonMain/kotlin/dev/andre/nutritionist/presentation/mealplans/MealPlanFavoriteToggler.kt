@@ -18,7 +18,7 @@ class MealPlanFavoriteToggler(
     suspend fun toggle(item: MealPlanItem): Result<Boolean> = when (item.itemType) {
         PlanItemType.PRODUCT -> toggleProduct(ProductId(item.itemId))
         PlanItemType.RECIPE -> toggleRecipe(RecipeId(item.itemId))
-        PlanItemType.UNSPECIFIED -> unavailable()
+        PlanItemType.UNSPECIFIED, PlanItemType.EXERCISE -> unavailable()
     }
 
     private suspend fun toggleProduct(id: ProductId): Result<Boolean> {

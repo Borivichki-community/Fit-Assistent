@@ -16,6 +16,7 @@ import com.budgetntr.proto.recipe.v1.MealType
 import com.budgetntr.proto.recipe.v1.PlanAssignmentProto
 import com.budgetntr.proto.recipe.v1.PlanAssignmentStatus
 import com.budgetntr.proto.recipe.v1.PlanItemType
+import com.budgetntr.proto.recipe.v1.PlanKind
 import com.budgetntr.proto.recipe.v1.RecipeIngredientProto
 import com.budgetntr.proto.recipe.v1.RecipeProto
 import com.google.protobuf.Timestamp
@@ -143,6 +144,7 @@ fun MealPlanEntity.toProto(includeItems: Boolean = true): MealPlanTemplateProto 
             .setLikesCount(likesCount)
             .setCopiesCount(copiesCount)
             .setClientId(clientId.orEmpty())
+            .setKind(if (kind == "WORKOUT") PlanKind.PLAN_KIND_WORKOUT else PlanKind.PLAN_KIND_MEAL)
 
     if (includeItems) {
         builder.addAllItems(items.map { it.toProto() })

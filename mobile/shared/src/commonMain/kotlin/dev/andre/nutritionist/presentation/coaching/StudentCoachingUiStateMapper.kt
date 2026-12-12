@@ -6,8 +6,15 @@ import dev.andre.nutritionist.core.kotea.UiStateMapper
 import dev.andre.nutritionist.domain.model.CoachLinkInitiator
 import dev.andre.nutritionist.domain.model.CoachLinkStatus
 import dev.andre.nutritionist.domain.model.CoachStudentLink
+import dev.andre.nutritionist.domain.model.PhotoKind
+import dev.andre.nutritionist.domain.model.PhotoRef
+import dev.andre.nutritionist.presentation.formatters.AuthorNameFormatter
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
-class StudentCoachingUiStateMapper : UiStateMapper<StudentCoachingState, StudentCoachingUiState> {
+class StudentCoachingUiStateMapper(
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+) : UiStateMapper<StudentCoachingState, StudentCoachingUiState> {
 
     override fun map(state: StudentCoachingState): StudentCoachingUiState {
         val content = when (val c = state.content) {
@@ -40,9 +47,27 @@ class StudentCoachingUiStateMapper : UiStateMapper<StudentCoachingState, Student
 
     private fun CoachStudentLink.toUiModel(state: StudentCoachingState): StudentCoachInviteUiModel {
         val consent = state.diaryConsentOverrides[id] ?: canViewDiary
+        val name = AuthorNameFormatter.format(coachId, state.coachNames[coachId])
+        val day = createdAt?.toLocalDateTime(timeZone())?.date?.let(DateFormatter::formatDayMonth)
         return StudentCoachInviteUiModel(
             linkId = id,
-            coachLabel = "Тренер: ${state.coachNames[coachId] ?: coachId.raw}",
+            coachLabel = "Тренер: $name",
+            coachId = coachId,
+            coachName = name,
+            avatar = state.coachAvatars[coachId]?.let { PhotoRef(PhotoKind.AVATAR, it) },
+            statusLabel = when (status) {
+                CoachLinkStatus.ACTIVE -> "Тренер ведёт вас"
+                CoachLinkStatus.PENDING -> if (initiator == CoachLinkInitiator.STUDENT) "Ждёт ответа тренера" else "Ждёт вашего ответа"
+                CoachLinkStatus.REVOKED -> "Отменена"
+                CoachLinkStatus.UNSPECIFIED -> ""
+            },
+            dateLabel = day?.let {
+                when (status) {
+                    CoachLinkStatus.ACTIVE -> "Вместе с $it"
+                    CoachLinkStatus.PENDING -> if (initiator == CoachLinkInitiator.STUDENT) "Отправлена $it" else "Пришло $it"
+                    CoachLinkStatus.REVOKED, CoachLinkStatus.UNSPECIFIED -> it
+                }
+            },
             status = status,
             canViewDiary = consent,
             diaryAccessLabel = if (consent) "Тренер видит и правит дневник, видит нормы" else "Дневник тренеру не виден",

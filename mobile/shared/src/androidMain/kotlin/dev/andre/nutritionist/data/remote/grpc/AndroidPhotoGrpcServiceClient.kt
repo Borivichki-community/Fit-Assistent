@@ -26,9 +26,22 @@ class AndroidPhotoGrpcServiceClient(
     override suspend fun upload(target: PhotoTarget, content: ByteArray): String = try {
         send(target, content)
     } catch (e: StatusException) {
-        throw GrpcErrorMapper.map(e)
+        throw mapped(target, e)
     } catch (e: StatusRuntimeException) {
-        throw GrpcErrorMapper.map(e)
+        throw mapped(target, e)
+    }
+
+    /**
+     * Сервер без упражнений отвечает UNIMPLEMENTED: для фото упражнения это как нет связи —
+     * снимок остаётся на телефоне и уйдёт, когда сервер обновится.
+     */
+    private fun mapped(target: PhotoTarget, failure: Exception): Throwable {
+        val unsupported = io.grpc.Status.fromThrowable(failure).code == io.grpc.Status.Code.UNIMPLEMENTED
+        return if (unsupported && target is PhotoTarget.OfExercise) {
+            dev.andre.nutritionist.domain.error.DomainError.NetworkUnavailable("exercise photos are not supported by the server", failure)
+        } else {
+            GrpcErrorMapper.map(failure)
+        }
     }
 
     private suspend fun send(target: PhotoTarget, content: ByteArray): String = when (target) {
@@ -40,6 +53,11 @@ class AndroidPhotoGrpcServiceClient(
         is PhotoTarget.OfRecipe -> {
             val response = channel.unaryCall(setRecipeImage, PhotoWire.uploadRequest(target.id.raw, content))
             RecipeCatalogWireCodec.recipeFromBytes(PhotoWire.bytesField(response, 1)).imageId
+        }
+
+        is PhotoTarget.OfExercise -> {
+            val response = channel.unaryCall(setExerciseImage, PhotoWire.uploadRequest(target.id.raw, content))
+            ExerciseWire.exerciseResponse(response).imageId?.raw.orEmpty()
         }
 
         is PhotoTarget.OfUser -> {
@@ -54,6 +72,7 @@ class AndroidPhotoGrpcServiceClient(
             PhotoKind.RECIPE -> getRecipeImage
             PhotoKind.AVATAR -> getAvatar
             PhotoKind.PROGRESS -> getProgressPhoto
+            PhotoKind.EXERCISE -> getExerciseImage
         }
         return PhotoWire.bytesField(channel.unaryCall(method, PhotoWire.downloadRequest(ref.id.raw)), 1)
     }
@@ -70,6 +89,8 @@ class AndroidPhotoGrpcServiceClient(
         val setAvatar = rawMethod(PROFILES, "SetAvatar")
         val getAvatar = rawMethod(PROFILES, "GetAvatar")
         val getProgressPhoto = rawMethod(RECIPES, "GetProgressPhoto")
+        val setExerciseImage = rawMethod(RECIPES, "SetExerciseImage")
+        val getExerciseImage = rawMethod(RECIPES, "GetExerciseImage")
 
         fun rawMethod(service: String, name: String): MethodDescriptor<ByteArray, ByteArray> =
             MethodDescriptor.newBuilder<ByteArray, ByteArray>()

@@ -45,11 +45,13 @@ import org.koin.androidx.compose.koinViewModel
 fun ProgressPhotosRoute(
     userId: UserId,
     isOwn: Boolean,
+    refreshTick: Int = 0,
     viewModel: ProgressPhotosViewModel = koinViewModel(key = "photos_${userId.raw}"),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pick = rememberPhotoPicker { viewModel.dispatch(ProgressPhotosEvent.Ui.PhotoPicked(it)) }
     LaunchedEffect(userId) { viewModel.dispatch(ProgressPhotosEvent.Ui.Load(userId, isOwn)) }
+    LaunchedEffect(refreshTick) { if (refreshTick > 0) viewModel.dispatch(ProgressPhotosEvent.Ui.Refresh) }
     ProgressPhotosSection(state, viewModel::dispatch, pick)
 }
 
@@ -126,11 +128,6 @@ fun ProgressPhotosSection(
                         }
                     }
                 }
-            }
-        }
-        if (!state.canEdit && !state.isLoading) {
-            TextButton(onClick = { onEvent(ProgressPhotosEvent.Ui.Refresh) }) {
-                Text(stringResource(R.string.progress_photos_refresh))
             }
         }
     }

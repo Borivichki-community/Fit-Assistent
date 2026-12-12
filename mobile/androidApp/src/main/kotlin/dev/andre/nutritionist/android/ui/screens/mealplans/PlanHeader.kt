@@ -39,7 +39,8 @@ import dev.andre.nutritionist.presentation.mealplans.PlanHeaderUiModel
 @Composable
 fun PlanHeader(
     header: PlanHeaderUiModel,
-    onBackClick: () -> Unit,
+    /** null — экран открыт вкладкой нижней панели: возвращаться некуда, кнопки «назад» нет. */
+    onBackClick: (() -> Unit)?,
     onEditClick: () -> Unit,
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -51,11 +52,13 @@ fun PlanHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
-        CircleIconButton(
-            icon = FitIcons.ChevronLeft,
-            contentDescription = stringResource(R.string.common_back),
-            onClick = onBackClick,
-        )
+        if (onBackClick != null) {
+            CircleIconButton(
+                icon = FitIcons.ChevronLeft,
+                contentDescription = stringResource(R.string.common_back),
+                onClick = onBackClick,
+            )
+        }
         Column(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,

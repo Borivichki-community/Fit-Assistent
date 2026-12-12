@@ -42,6 +42,7 @@ import dev.andre.nutritionist.android.auth.AppAuthConnectionBuilder
 import dev.andre.nutritionist.android.auth.TokenExchanger
 import dev.andre.nutritionist.android.work.WorkManagerSyncScheduler
 import dev.andre.nutritionist.di.androidLocalDataModule
+import dev.andre.nutritionist.di.androidPaymentModule
 import dev.andre.nutritionist.android.BuildConfig
 import dev.andre.nutritionist.di.androidRemoteDataModule
 import dev.andre.nutritionist.domain.auth.AuthTokenProvider
@@ -185,6 +186,7 @@ val androidAppModule = module {
     }
     includes(
         androidLocalDataModule,
+        androidPaymentModule,
         authModule,
         androidRemoteDataModule(BuildConfig.DEV_BACKEND_HOST, grpcPort, tls = BuildConfig.BUILD_TYPE == "release"),
         workModule,

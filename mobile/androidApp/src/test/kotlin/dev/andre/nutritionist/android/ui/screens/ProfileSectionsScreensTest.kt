@@ -68,13 +68,13 @@ class ProfileSectionsScreensTest {
         compose.onNodeWithText("Условия, политика конфиденциальности, согласие").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Москва").performScrollTo().performClick()
         compose.onNodeWithText("Тема оформления").performScrollTo().performClick()
-        compose.onNodeWithText("Экспорт данных").performScrollTo().performClick()
+        // Экспорт перенесён в статистику: в настройках его больше нет.
+        compose.onNodeWithText("Экспорт данных").assertDoesNotExist()
 
         assertEquals(
             listOf(
                 SettingsEvent.Ui.DialogRequested(SettingsDialog.REGION),
                 SettingsEvent.Ui.DialogRequested(SettingsDialog.THEME),
-                SettingsEvent.Ui.DialogRequested(SettingsDialog.EXPORT),
             ),
             events,
         )

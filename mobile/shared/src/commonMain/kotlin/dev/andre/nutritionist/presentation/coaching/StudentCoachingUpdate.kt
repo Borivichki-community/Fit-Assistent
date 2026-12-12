@@ -104,6 +104,7 @@ class StudentCoachingUpdate : DslUpdate<StudentCoachingState, StudentCoachingEve
                 copy(
                     links = event.links,
                     coachNames = event.coachNames,
+                    coachAvatars = event.coachAvatars,
                     dayNotes = event.dayNotes,
                     content = StudentCoachingState.Content.Loaded,
                 )

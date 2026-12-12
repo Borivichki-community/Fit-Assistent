@@ -96,6 +96,8 @@ data class PublicProfileProto(
     val plansOnly: Boolean = false,
     val homeVisits: Boolean = false,
     val privateTrainer: Boolean = false,
+    /** "" | "gradient:<ключ>" | "image:<uuid>". */
+    val coachCover: String = "",
 )
 
 data class ListCoachesRequest(
@@ -131,7 +133,11 @@ data class UpdatePublicProfileRequest(
     val plansOnly: Boolean? = null,
     val homeVisits: Boolean? = null,
     val privateTrainer: Boolean? = null,
+    val coachCover: String? = null,
 )
+
+/** Своя картинка для шапки карточки тренера: JPEG или PNG до 2 МБ. */
+class SetCoachCoverRequest(val content: ByteArray = ByteArray(0))
 
 data class SetFollowRequest(
     val authorId: String = "",

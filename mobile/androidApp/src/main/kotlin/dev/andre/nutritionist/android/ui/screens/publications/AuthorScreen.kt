@@ -24,6 +24,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -150,47 +151,58 @@ private fun androidx.compose.foundation.lazy.LazyListScope.publications(
 
 @Composable
 private fun AuthorCard(content: AuthorPageUiState.Content.Success, onEvent: (AuthorPageEvent.Ui) -> Unit) {
+    val tokens = FitThemeTokens.colors
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(Spacing.cardRadius),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
+        border = BorderStroke(1.dp, tokens.glassBorderLevel1),
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-            ) {
+        Column {
+            // Обложка: тёмно-изумрудная полоса, аватар наполовину заходит на неё — как у профиля в соцсетях.
+            androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().height(150.dp)) {
+                // Фон выбирает тренер в анкете; у остальных — изумрудный.
+                dev.andre.nutritionist.android.ui.screens.coaching.CoachCoverBackground(
+                    cover = content.cover,
+                    modifier = Modifier.fillMaxWidth().height(104.dp),
+                )
                 RemotePhoto(
                     ref = content.avatar,
                     contentDescription = stringResource(R.string.content_avatar),
                     modifier = Modifier
-                        .size(64.dp)
+                        .align(Alignment.BottomStart)
+                        .padding(start = Spacing.medium)
+                        .size(96.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(4.dp)
+                        .clip(CircleShape)
+                        .background(tokens.emeraldAccent.copy(alpha = 0.25f)),
                 ) {
                     Icon(
                         imageVector = FitIcons.Profile,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(32.dp),
+                        tint = tokens.emeraldAccent,
+                        modifier = Modifier.size(40.dp),
                     )
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = content.name,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = content.followersLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = FitThemeTokens.colors.emeraldAccent,
-                    )
-                }
+            }
+        Column(
+            modifier = Modifier.padding(start = Spacing.medium, end = Spacing.medium, bottom = Spacing.medium, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            Text(
+                text = content.name,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Surface(shape = RoundedCornerShape(50), color = tokens.emeraldAccent.copy(alpha = 0.12f)) {
+                Text(
+                    text = content.followersLabel,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = tokens.emeraldAccent,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
             }
             content.statusLabel?.let {
                 Text(
@@ -214,6 +226,7 @@ private fun AuthorCard(content: AuthorPageUiState.Content.Success, onEvent: (Aut
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(label) }
             }
+        }
         }
     }
 }

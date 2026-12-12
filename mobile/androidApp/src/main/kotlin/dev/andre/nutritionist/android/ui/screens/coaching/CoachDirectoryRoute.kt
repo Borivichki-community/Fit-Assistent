@@ -6,7 +6,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
-import dev.andre.nutritionist.android.ui.components.CircleIconButton
 import dev.andre.nutritionist.domain.model.CoachWork
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -78,23 +77,38 @@ fun CoachDirectoryScreen(
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            FitScreenHeader(
-                title = stringResource(R.string.coach_directory_title),
-                onBackClick = onBackClick,
-                action = {
-                    CircleIconButton(
-                        icon = FitIcons.Search,
-                        contentDescription = stringResource(R.string.coach_search_open),
-                        onClick = { onEvent(CoachDirectoryEvent.Ui.SearchToggled) },
-                        modifier = Modifier.testTag("coach_search_open"),
-                    )
-                },
-            )
+            // Поиск — сама строка имени ниже; отдельной кнопки поиска в шапке нет.
+            FitScreenHeader(title = stringResource(R.string.coach_directory_title), onBackClick = onBackClick)
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("coach_directory"),
                 contentPadding = PaddingValues(Spacing.medium),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small),
             ) {
+                item {
+                    OutlinedTextField(
+                        value = state.query,
+                        onValueChange = { onEvent(CoachDirectoryEvent.Ui.QueryChanged(it)) },
+                        placeholder = { Text(stringResource(R.string.coach_search_name)) },
+                        leadingIcon = { androidx.compose.material3.Icon(FitIcons.Search, contentDescription = null) },
+                        trailingIcon = {
+                            // Фильтры по городу, залу и формату сворачиваются, чтобы не заслонять список.
+                            androidx.compose.material3.FilledTonalIconToggleButton(
+                                checked = state.isSearchOpen,
+                                onCheckedChange = { onEvent(CoachDirectoryEvent.Ui.SearchToggled) },
+                                colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconToggleButtonColors(
+                                    checkedContainerColor = FitThemeTokens.colors.emeraldAccent.copy(alpha = 0.16f),
+                                    checkedContentColor = FitThemeTokens.colors.emeraldAccent,
+                                ),
+                                modifier = Modifier.padding(end = 4.dp).testTag("coach_filters_toggle"),
+                            ) {
+                                Icon(FitIcons.Sliders, contentDescription = stringResource(R.string.coach_filters_toggle))
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("coach_search_name"),
+                    )
+                }
                 if (state.isSearchOpen) {
                     item { CoachSearchPanel(state.draft, onEvent) }
                 }
@@ -181,29 +195,40 @@ private fun CoachSearchPanel(draft: CoachWork, onEvent: (CoachDirectoryEvent.Ui)
     }
 }
 
+/** Карточка тренера: фон шапки, который он выбрал, фото наполовину на нём, ниже имя и где работает. */
 @Composable
 private fun CoachItem(coach: CoachListItemUi, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().testTag("coach_item_${coach.id.raw}"),
         shape = RoundedCornerShape(Spacing.cardRadius),
         color = MaterialTheme.colorScheme.surfaceContainer,
+        border = androidx.compose.foundation.BorderStroke(1.dp, FitThemeTokens.colors.glassBorderLevel1),
     ) {
-        Row(
-            modifier = Modifier.padding(Spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
+      Column {
+        androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().height(84.dp)) {
+            CoachCoverBackground(coach.cover, Modifier.fillMaxWidth().height(56.dp))
             RemotePhoto(
                 ref = coach.avatar,
                 contentDescription = stringResource(R.string.content_avatar),
                 modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = Spacing.medium)
                     .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(3.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Icon(FitIcons.Profile, contentDescription = null, modifier = Modifier.size(28.dp))
             }
+        }
+        Row(
+            modifier = Modifier.padding(start = Spacing.medium, end = Spacing.medium, bottom = Spacing.medium, top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(coach.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                 Text(
@@ -225,5 +250,6 @@ private fun CoachItem(coach: CoachListItemUi, onClick: () -> Unit) {
                 }
             }
         }
+      }
     }
 }

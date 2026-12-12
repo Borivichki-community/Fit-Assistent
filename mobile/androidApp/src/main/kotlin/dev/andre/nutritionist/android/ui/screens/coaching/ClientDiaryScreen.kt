@@ -29,6 +29,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +71,9 @@ fun ClientDiaryScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** Замеры клиента под приёмами пищи; у них своё состояние. */
     progress: @Composable () -> Unit = {},
+    /** Потянули вниз: дневник, замеры и фото клиента перечитываются. */
+    onRefresh: () -> Unit = { onEvent(ClientDiaryEvent.Ui.Refresh) },
+    onOpenAnalytics: () -> Unit = {},
 ) {
     val success = state.content as? ClientDiaryUiState.Content.Success
     Scaffold(
@@ -86,8 +93,26 @@ fun ClientDiaryScreen(
                     modifier = Modifier.weight(1f),
                 )
 
-                is ClientDiaryUiState.Content.Success ->
-                    DiaryList(content, state.canEditTargets, onEvent, progress, Modifier.weight(1f))
+                is ClientDiaryUiState.Content.Success -> {
+                    // Индикатор — короткий отклик на жест: данные приходят сами и заменяют показанные.
+                    var isRefreshing by remember { mutableStateOf(false) }
+                    LaunchedEffect(isRefreshing) {
+                        if (isRefreshing) {
+                            kotlinx.coroutines.delay(REFRESH_INDICATOR_MS)
+                            isRefreshing = false
+                        }
+                    }
+                    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                        isRefreshing = isRefreshing,
+                        onRefresh = {
+                            isRefreshing = true
+                            onRefresh()
+                        },
+                        modifier = Modifier.weight(1f).testTag("client_diary_refresh"),
+                    ) {
+                        DiaryList(content, state.canEditTargets, onEvent, progress, Modifier.fillMaxSize(), onOpenAnalytics)
+                    }
+                }
             }
         }
     }
@@ -166,7 +191,10 @@ private fun DiaryList(
     onEvent: (ClientDiaryEvent.Ui) -> Unit,
     progress: @Composable () -> Unit,
     modifier: Modifier,
+    onOpenAnalytics: () -> Unit = {},
 ) {
+    // Что показано под планом: питание, тренировка или прогресс клиента.
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     LazyColumn(
         modifier = modifier.fillMaxWidth().testTag("client_diary_list"),
         contentPadding = PaddingValues(horizontal = Spacing.medium, vertical = Spacing.small),
@@ -188,27 +216,69 @@ private fun DiaryList(
         val notice = content.diaryNotice
         if (notice != null) {
             item {
-                Column {
-                    Text(notice, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { onEvent(ClientDiaryEvent.Ui.Retry) }) {
-                        Text(stringResource(R.string.assigned_refresh))
-                    }
-                }
+                Text(notice, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (content.day == null && notice == null) {
             item { LoadingContent(modifier = Modifier.fillMaxWidth().height(120.dp)) }
         }
-        if (content.slots.isNotEmpty()) {
-            item {
-                Text(
-                    text = stringResource(R.string.coach_client_meals),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                )
+        item("client_sections") {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), modifier = Modifier.fillMaxWidth().testTag("client_sections")) {
+                    listOf(R.string.client_section_food, R.string.plan_workout_title, R.string.statistics_progress_title).forEachIndexed { index, label ->
+                        dev.andre.nutritionist.android.ui.components.FitChoiceChip(
+                            label = stringResource(label),
+                            selected = section == index,
+                            onClick = { section = index },
+                            modifier = Modifier.weight(1f).testTag("client_section_$index"),
+                        )
+                    }
+                }
+                OutlinedButton(onClick = onOpenAnalytics, modifier = Modifier.fillMaxWidth().testTag("client_analytics_open")) {
+                    Text(stringResource(R.string.client_analytics_open))
+                }
             }
+        }
+        if (section == 0 && content.slots.isNotEmpty()) {
             items(content.slots, key = { it.type.name }) { MealSlot(it, onEvent) }
         }
-        item { progress() }
+        if (section == 1) content.workouts?.let { workouts ->
+            item("client_workouts") {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.plan_workout_title),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = { onEvent(ClientDiaryEvent.Ui.AddWorkoutClicked) },
+                        modifier = Modifier.testTag("client_add_workout"),
+                    ) { Text(stringResource(R.string.today_add_exercise)) }
+                }
+            }
+            if (workouts.isEmpty()) {
+                item("client_workouts_empty") {
+                    Text(stringResource(R.string.coach_client_no_workouts), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            items(workouts, key = { "workout_${it.id.raw}" }) { workout ->
+                dev.andre.nutritionist.android.ui.screens.exercises.ExerciseListCard(
+                    item = dev.andre.nutritionist.presentation.exercises.ExerciseItemUi(
+                        id = dev.andre.nutritionist.domain.model.ExerciseCardId(workout.id.raw),
+                        title = workout.title,
+                        subtitle = workout.subtitle,
+                        kindLabel = stringResource(R.string.plan_workout_tag),
+                        badge = null,
+                        likesLabel = null,
+                        isFavorite = false,
+                        hasPhoto = false,
+                    ),
+                    onClick = { onEvent(ClientDiaryEvent.Ui.WorkoutClicked(workout.id)) },
+                    onFavorite = null,
+                )
+            }
+        }
+        if (section == 2) item { progress() }
         if (content.assignments.isNotEmpty()) {
             item { Assignments(content.assignments, onEvent) }
         }
@@ -480,3 +550,5 @@ private fun TargetField(label: Int, value: String, enabled: Boolean, tag: String
         modifier = Modifier.fillMaxWidth().testTag(tag),
     )
 }
+
+private const val REFRESH_INDICATOR_MS = 900L

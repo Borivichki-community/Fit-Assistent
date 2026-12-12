@@ -306,7 +306,8 @@ class DiaryCommandsFlowHandler(
         val records = diaryRepository.getDailyRecords(start, end).getOrDefault(emptyList())
         val planId = MealPlanTemplateId(Uuid.random().toString())
         val items = records.mapNotNull { record ->
-            val sourceId = record.sourceId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            if (!CopyDayToPlanRules.isCopyable(record.sourceType, record.sourceId)) return@mapNotNull null
+            val sourceId = record.sourceId ?: return@mapNotNull null
             val type = when (record.sourceType) {
                 EntrySourceType.PRODUCT -> PlanItemType.PRODUCT
                 EntrySourceType.RECIPE -> PlanItemType.RECIPE

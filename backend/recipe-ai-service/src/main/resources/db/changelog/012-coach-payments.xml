@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Продажа планов тренера и подписка клиента на тренера.
+        Каждая оплата — строка payment_orders: сумма, комиссия сервиса и доля тренера фиксируются в момент оплаты.
+        Повтор запроса с тем же Idempotency-Key находит ту же строку (uk_payment_order_key).
+    -->
+    <changeSet id="012-payment-orders" author="nutritionist">
+        <createTable tableName="payment_orders">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="user_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="idempotency_key" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="kind" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="seller_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="amount_minor" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="commission_minor" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="seller_amount_minor" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="currency" type="VARCHAR(3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="provider" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="transaction_id" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="payment_orders" columnNames="user_id,idempotency_key"
+                             constraintName="uk_payment_order_key"/>
+        <addUniqueConstraint tableName="payment_orders" columnNames="provider,transaction_id"
+                             constraintName="uk_payment_order_transaction"/>
+        <createIndex tableName="payment_orders" indexName="idx_payment_order_seller">
+            <column name="seller_id"/>
+            <column name="created_at"/>
+        </createIndex>
+        <sql>
+            ALTER TABLE payment_orders ADD CONSTRAINT ck_payment_order_amounts
+                CHECK (amount_minor &gt; 0 AND commission_minor &gt;= 0 AND seller_amount_minor &gt;= 0
+                       AND commission_minor + seller_amount_minor = amount_minor);
+        </sql>
+        <rollback>
+            <dropTable tableName="payment_orders"/>
+        </rollback>
+    </changeSet>
+
+    <!-- Подписка клиента на тренера: одна строка на пару, срок оплаченного периода и автопродление. -->
+    <changeSet id="012-coach-subscriptions" author="nutritionist">
+        <createTable tableName="coach_subscriptions">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="client_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="coach_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="auto_renew" type="BOOLEAN" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+            <column name="price_minor" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="currency" type="VARCHAR(3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="provider" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="current_period_end" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="coach_subscriptions" columnNames="client_id,coach_id"
+                             constraintName="uk_coach_subscription"/>
+        <createIndex tableName="coach_subscriptions" indexName="idx_coach_subscription_due">
+            <column name="status"/>
+            <column name="current_period_end"/>
+        </createIndex>
+        <createIndex tableName="coach_subscriptions" indexName="idx_coach_subscription_coach">
+            <column name="coach_id"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="coach_subscriptions"/>
+        </rollback>
+    </changeSet>
+
+    <!--
+        Outbox событий оплаты. Структура совпадает с модулем :backend:outbox (как в diary-service),
+        чтобы публикацию в Kafka подключить его OutboxProcessor без новой миграции.
+    -->
+    <changeSet id="012-payment-outbox" author="nutritionist">
+        <sql>CREATE SEQUENCE outbox_message_order AS BIGINT START WITH 1 INCREMENT BY 1;</sql>
+        <createTable tableName="outbox_messages">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="pk_outbox_messages" nullable="false"/>
+            </column>
+            <column name="aggregate_type" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="aggregate_id" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="partition_key" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="topic" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payload" type="BYTEA">
+                <constraints nullable="false"/>
+            </column>
+            <column name="traceparent" type="VARCHAR(256)"/>
+            <column name="status" type="VARCHAR(20)" defaultValue="PENDING">
+                <constraints nullable="false"/>
+            </column>
+            <column name="attempts" type="INTEGER" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="published_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="sequence_number" type="BIGINT" defaultValueComputed="nextval('outbox_message_order')">
+                <constraints nullable="false"/>
+            </column>
+            <column name="next_attempt_at" type="TIMESTAMP WITH TIME ZONE" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_error" type="VARCHAR(256)"/>
+        </createTable>
+        <addUniqueConstraint tableName="outbox_messages" columnNames="aggregate_type,aggregate_id,topic"
+                             constraintName="uq_outbox_payment_event"/>
+        <addUniqueConstraint tableName="outbox_messages" columnNames="sequence_number"
+                             constraintName="uq_outbox_sequence"/>
+        <createIndex tableName="outbox_messages" indexName="idx_outbox_due">
+            <column name="status"/>
+            <column name="next_attempt_at"/>
+            <column name="sequence_number"/>
+        </createIndex>
+        <sql>
+            ALTER SEQUENCE outbox_message_order OWNED BY outbox_messages.sequence_number;
+            CREATE INDEX idx_outbox_unpublished ON outbox_messages (topic, partition_key, sequence_number)
+                WHERE status &lt;&gt; 'PUBLISHED';
+            ALTER TABLE outbox_messages ADD CONSTRAINT ck_outbox_status CHECK (status IN ('PENDING', 'PUBLISHED', 'FAILED'));
+        </sql>
+        <rollback>
+            <dropTable tableName="outbox_messages"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

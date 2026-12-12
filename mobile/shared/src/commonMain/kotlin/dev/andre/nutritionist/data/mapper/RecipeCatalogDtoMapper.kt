@@ -216,6 +216,13 @@ object RecipeCatalogDtoMapper {
             createdAt = createdAt?.toInstantOrNull(),
             updatedAt = updatedAt?.toInstantOrNull(),
             clientId = clientId.takeIf { it.isNotBlank() }?.let(::UserId),
+            kind = when {
+                kind == PLAN_KIND_WORKOUT -> dev.andre.nutritionist.domain.model.PlanKind.WORKOUT
+                // Сервер без вида плана: план только из упражнений — план упражнений.
+                kind == 0 && items.isNotEmpty() && items.all { it.itemType == PlanItemTypeProto.PLAN_ITEM_TYPE_EXERCISE } ->
+                    dev.andre.nutritionist.domain.model.PlanKind.WORKOUT
+                else -> dev.andre.nutritionist.domain.model.PlanKind.MEAL
+            },
         )
     }
 
@@ -247,7 +254,14 @@ object RecipeCatalogDtoMapper {
         clientId = clientId?.raw.orEmpty(),
         planId = id.raw,
         items = days.flatMap { day -> day.items.map { it.toProto(id.raw) } },
+        kind = when (kind) {
+            dev.andre.nutritionist.domain.model.PlanKind.MEAL -> PLAN_KIND_MEAL
+            dev.andre.nutritionist.domain.model.PlanKind.WORKOUT -> PLAN_KIND_WORKOUT
+        },
     )
+
+    private const val PLAN_KIND_MEAL = 1
+    private const val PLAN_KIND_WORKOUT = 2
 
     fun MealPlanTemplate.toUpdateRequest(): UpdateMealPlanRequest = UpdateMealPlanRequest(
         planId = id.raw,
@@ -393,6 +407,7 @@ object RecipeCatalogDtoMapper {
     fun PlanItemTypeProto.toDomain(): PlanItemType = when (this) {
         PlanItemTypeProto.PLAN_ITEM_TYPE_RECIPE -> PlanItemType.RECIPE
         PlanItemTypeProto.PLAN_ITEM_TYPE_PRODUCT -> PlanItemType.PRODUCT
+        PlanItemTypeProto.PLAN_ITEM_TYPE_EXERCISE -> PlanItemType.EXERCISE
         PlanItemTypeProto.PLAN_ITEM_TYPE_UNSPECIFIED,
         PlanItemTypeProto.UNRECOGNIZED,
         -> PlanItemType.UNSPECIFIED
@@ -402,6 +417,7 @@ object RecipeCatalogDtoMapper {
         PlanItemType.UNSPECIFIED -> PlanItemTypeProto.PLAN_ITEM_TYPE_UNSPECIFIED
         PlanItemType.RECIPE -> PlanItemTypeProto.PLAN_ITEM_TYPE_RECIPE
         PlanItemType.PRODUCT -> PlanItemTypeProto.PLAN_ITEM_TYPE_PRODUCT
+        PlanItemType.EXERCISE -> PlanItemTypeProto.PLAN_ITEM_TYPE_EXERCISE
     }
 
     fun MealTypeProto.toDomain(): MealType = when (this) {

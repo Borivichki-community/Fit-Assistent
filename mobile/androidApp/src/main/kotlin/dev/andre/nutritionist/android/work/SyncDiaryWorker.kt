@@ -29,6 +29,7 @@ import dev.andre.nutritionist.domain.repository.PhotoRepository
 import dev.andre.nutritionist.domain.repository.SocialRepository
 import dev.andre.nutritionist.domain.repository.ErrorReportRepository
 import dev.andre.nutritionist.domain.repository.CardMarkRepository
+import dev.andre.nutritionist.domain.repository.ExerciseCardRepository
 import dev.andre.nutritionist.domain.repository.CatalogRepository
 import dev.andre.nutritionist.domain.repository.RecipeCatalogRepository
 import dev.andre.nutritionist.domain.model.PhotoTarget
@@ -53,6 +54,10 @@ class SyncDiaryWorker(
     private val socialRepository: SocialRepository by inject()
     private val errorReports: ErrorReportRepository by inject()
     private val cardMarks: CardMarkRepository by inject()
+    // Карточки упражнений появились позже: без них в модуле синхронизация остального не ломается.
+    private val exerciseCards: ExerciseCardRepository? by lazy { getKoin().getOrNull() }
+    private val workouts: dev.andre.nutritionist.domain.repository.ExerciseRepository? by lazy { getKoin().getOrNull() }
+    private val coachCovers: dev.andre.nutritionist.domain.repository.CoachCoverRepository? by lazy { getKoin().getOrNull() }
     private val catalog: CatalogRepository by inject()
     private val progress: ProgressRepository by inject()
     private val progressPhotos: dev.andre.nutritionist.domain.repository.ProgressPhotoRepository by inject()
@@ -97,6 +102,10 @@ class SyncDiaryWorker(
         val progressSent = progress.syncPending(userId).isSuccess && progressPhotos.syncPending().isSuccess
         // Отметки не заставляют повторять запуск: без них ничего не теряется до следующей синхронизации.
         cardMarks.syncPending()
+        exerciseCards?.syncPending()
+        workouts?.syncPending()
+        // Фон шапки тренера тоже не повторяет запуск: старый сервер его не принимает, пока не обновится.
+        coachCovers?.syncPending(userId)
         // Сначала рецепты: фото несохранённого на сервере рецепта отправлять некуда.
         val recipes = recipeCatalog.syncPendingRecipes(userId)
         recipes.getOrNull()?.forEach { (from, to) ->

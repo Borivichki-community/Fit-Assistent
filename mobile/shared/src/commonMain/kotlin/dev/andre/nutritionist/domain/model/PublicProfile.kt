@@ -16,6 +16,8 @@ data class PublicProfile(
     val offersCoaching: Boolean = false,
     val coachingAbout: String = "",
     val work: CoachWork = CoachWork(),
+    /** Фон шапки карточки тренера. */
+    val coachCover: CoachCover = CoachCover.Default,
 )
 
 /** Где и как работает тренер. В поиске тренеров пустое поле и снятый признак никого не отсеивают. */

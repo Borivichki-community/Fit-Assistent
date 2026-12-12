@@ -1,5 +1,7 @@
 package dev.andre.nutritionist.presentation.publications
 
+import dev.andre.nutritionist.presentation.coachcard.toUi
+
 import dev.andre.nutritionist.domain.model.CardLink
 import dev.andre.nutritionist.presentation.model.LinkShare
 import dev.andre.nutritionist.core.kotea.CommandsFlowHandler
@@ -191,6 +193,8 @@ class AuthorPageCommandsFlowHandler(
     private val profileRepository: ProfileRepository,
     private val userIdProvider: UserIdProvider,
     private val safety: SafetyRepository? = null,
+    /** На своей странице фон шапки берётся с телефона: выбранный без связи виден сразу. */
+    private val covers: dev.andre.nutritionist.domain.repository.CoachCoverRepository? = null,
 ) : CommandsFlowHandler<AuthorPageCommand, AuthorPageEvent> {
 
     override fun handle(commands: Flow<AuthorPageCommand>): Flow<AuthorPageEvent> = flow {
@@ -225,6 +229,14 @@ class AuthorPageCommandsFlowHandler(
     private suspend fun load(authorId: UserId): AuthorPageEvent {
         val profile = socialRepository.getPublicProfiles(listOf(authorId)).getOrNull()
             ?.firstOrNull { it.userId == authorId }
+            ?.let { found ->
+                val repository = covers
+                if (repository != null && userIdProvider.getUserId() == authorId) {
+                    found.copy(coachCover = repository.reconcile(authorId, found.coachCover).cover)
+                } else {
+                    found
+                }
+            }
         val publications = getPublications(authorId).getOrNull()
         return if (profile == null || publications == null) {
             AuthorPageEvent.Internal.LoadFailed
@@ -277,6 +289,11 @@ data class AuthorPageUiState(val content: Content = Content.Loading) {
             /** Null на своей странице: себя не блокируют и на себя не жалуются. */
             val blockLabel: String? = null,
             val isBlockEnabled: Boolean = false,
+            /** Фон шапки: у тренера — выбранный в анкете. */
+            val cover: dev.andre.nutritionist.presentation.coachcard.CoachCoverUi =
+                dev.andre.nutritionist.presentation.coachcard.CoachCoverUi.Gradient(
+                    dev.andre.nutritionist.domain.model.CoverGradient.EMERALD,
+                ),
         ) : Content
 
         data class Error(val message: String) : Content
@@ -317,6 +334,7 @@ class AuthorPageUiStateMapper : UiStateMapper<AuthorPageState, AuthorPageUiState
                     products = c.publications.products.takeUnless { state.isBlocked }.orEmpty()
                         .map { PublicationItemMapper.map(it, state.copying?.key) },
                     avatar = profile.avatarImageId?.let { PhotoRef(PhotoKind.AVATAR, it) },
+                    cover = profile.coachCover.toUi(),
                     share = LinkShare(
                         subject = AuthorNameFormatter.format(profile.userId, profile.displayName),
                         link = CardLink.OfProfile(profile.userId),

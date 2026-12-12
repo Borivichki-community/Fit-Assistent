@@ -20,6 +20,8 @@ fun StudentCoachingRoute(
     modifier: Modifier = Modifier,
     viewModel: StudentCoachingViewModel = koinViewModel(),
     onOpenDirectory: () -> Unit = {},
+    onOpenCoachPlans: () -> Unit = {},
+    onOpenCoach: (UserId) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -43,5 +45,7 @@ fun StudentCoachingRoute(
         modifier = modifier,
         snackbarHostState = snackbarHostState,
         onOpenDirectory = onOpenDirectory,
+        onOpenCoachPlans = onOpenCoachPlans,
+        onOpenCoach = onOpenCoach,
     )
 }

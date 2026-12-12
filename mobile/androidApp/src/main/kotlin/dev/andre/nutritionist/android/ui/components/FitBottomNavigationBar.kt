@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -18,6 +19,9 @@ import androidx.compose.ui.unit.dp
 import dev.andre.nutritionist.android.R
 import dev.andre.nutritionist.android.navigation.AppDestination
 import dev.andre.nutritionist.android.ui.theme.FitThemeTokens
+
+/** Роль вошедшего: первая кнопка панели ведёт тренера к клиентам, клиента — к тренеру. */
+val LocalIsCoach = staticCompositionLocalOf { false }
 
 /**
  * Нижняя плавающая панель навигации приложения в стиле Aether Glass / Precision Mint.
@@ -48,12 +52,16 @@ fun FitBottomNavigationBar(
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Рацион открывается поиском в дневнике и при добавлении блюда; здесь — работа с тренером.
+            val isCoach = LocalIsCoach.current
+            val coachingTab = if (isCoach) AppDestination.CoachStudents else AppDestination.StudentCoaching
             BottomNavItem(
-                icon = FitIcons.Meals,
-                contentDescription = stringResource(R.string.nav_recipes),
-                isSelected = currentDestination == AppDestination.Recipes,
-                onClick = { onDestinationSelected(AppDestination.Recipes) },
-                modifier = Modifier.weight(1f).testTag("bottom_nav_recipes"),
+                icon = FitIcons.Coach,
+                contentDescription = stringResource(if (isCoach) R.string.nav_clients else R.string.nav_coach),
+                isSelected = currentDestination == AppDestination.CoachStudents ||
+                    currentDestination == AppDestination.StudentCoaching,
+                onClick = { onDestinationSelected(coachingTab) },
+                modifier = Modifier.weight(1f).testTag("bottom_nav_coaching"),
             )
             BottomNavItem(
                 icon = FitIcons.MenuLines,

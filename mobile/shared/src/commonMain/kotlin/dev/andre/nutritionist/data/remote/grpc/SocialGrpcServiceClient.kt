@@ -7,6 +7,7 @@ import com.budgetntr.proto.profile.v1.ListCoachesResponse
 import com.budgetntr.proto.profile.v1.ListFollowingRequest
 import com.budgetntr.proto.profile.v1.PublicProfileProto
 import com.budgetntr.proto.profile.v1.SearchPeopleRequest
+import com.budgetntr.proto.profile.v1.SetCoachCoverRequest
 import com.budgetntr.proto.profile.v1.SetFollowRequest
 import com.budgetntr.proto.profile.v1.UpdatePublicProfileRequest
 
@@ -25,4 +26,8 @@ interface SocialGrpcServiceClient {
 
     /** Ответ устроен так же, как список тренеров. */
     suspend fun listFollowing(request: ListFollowingRequest): ListCoachesResponse = ListCoachesResponse()
+
+    /** Своя картинка для шапки тренера; ответ — профиль с coach_cover = "image:<id>". */
+    suspend fun setCoachCover(request: SetCoachCoverRequest): PublicProfileProto =
+        throw UnsupportedOperationException("SetCoachCover is not supported")
 }

@@ -27,6 +27,8 @@ class BuildDiaryReportUseCase(
     private val diaryRepository: DiaryRepository,
     private val profileRepository: ProfileRepository,
     private val dispatchers: CoroutineDispatchers,
+    private val exercises: dev.andre.nutritionist.domain.repository.ExerciseRepository? = null,
+    private val progress: dev.andre.nutritionist.domain.repository.ProgressRepository? = null,
     private val clock: Clock = Clock.System,
     private val timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
@@ -49,7 +51,13 @@ class BuildDiaryReportUseCase(
         val byDate = records
             .groupBy { it.recordedAt.toLocalDateTime(timeZone).date }
             .filterKeys { it in earliest..today }
-        val firstDay = byDate.keys.minOrNull() ?: return null
+        val workouts = exercises?.observeRange(earliest, today)?.first().orEmpty().sortedBy { it.day }
+        val measurements = progress?.observe(userId)?.first().orEmpty()
+            .filter { it.day in earliest..today && !it.isEmpty }
+            .sortedBy { it.day }
+        // Отчёт есть, если за срок записано хоть что-то: еда, упражнения или замеры.
+        val firstDay = listOfNotNull(byDate.keys.minOrNull(), workouts.firstOrNull()?.day, measurements.firstOrNull()?.day)
+            .minOrNull() ?: return null
         // За всё время отсчёт идёт с первой записи, иначе пустые годы исказят бюджет.
         val from = if (period.days == null) firstDay else earliest
         val analytics = NutritionAnalyticsCalculator.calculate(records, loadProfile(userId), from, today, timeZone)
@@ -62,6 +70,8 @@ class BuildDiaryReportUseCase(
                 }
             },
             frequentDishes = frequentDishes(byDate.values.flatten()),
+            exercises = workouts,
+            progress = measurements,
         )
     }
 

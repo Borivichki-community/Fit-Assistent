@@ -45,6 +45,8 @@ data class AppSettings(
     val signUpLegal: String? = null,
     /** Чёрные списки вошедших на этом устройстве: «владелец|заблокированный». */
     val blockedUsers: Set<String> = emptySet(),
+    /** Последнее время отдыха между подходами по карточкам упражнений, секунды. */
+    val exerciseRestSeconds: Map<String, Int> = emptyMap(),
 )
 
 /** [isPending] — изменение ещё не отправлено на сервер. */

@@ -137,6 +137,7 @@ class AndroidPendingPhotoStore(
     private fun file(target: PhotoTarget): File? = when (target) {
         is PhotoTarget.OfProduct -> File(directory(), "$PRODUCT-${target.id.raw.encodeId()}.jpg")
         is PhotoTarget.OfRecipe -> File(directory(), "$RECIPE-${target.id.raw.encodeId()}.jpg")
+        is PhotoTarget.OfExercise -> File(directory(), "exercise-${target.id.raw.encodeId()}.jpg")
         is PhotoTarget.OfUser -> null
     }
 

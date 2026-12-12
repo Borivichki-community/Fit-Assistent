@@ -351,6 +351,7 @@ internal object RecipeCatalogWireCodec {
             cos.writeByteArray(18, mealPlanItemToBytes(item))
         }
         if (value.clientId.isNotEmpty()) cos.writeString(21, value.clientId)
+        if (value.kind != 0) cos.writeEnum(22, value.kind)
     }
 
     fun mealPlanTemplateFromBytes(bytes: ByteArray): MealPlanTemplateDtoProto {
@@ -376,6 +377,7 @@ internal object RecipeCatalogWireCodec {
         var likesCount = 0
         var copiesCount = 0
         var clientId = ""
+        var kind = 0 // mutable by design: поле разбора protobuf
 
         while (true) {
             val tag = cis.readTag()
@@ -402,6 +404,7 @@ internal object RecipeCatalogWireCodec {
                 (19 shl 3) or 0 -> likesCount = cis.readInt32()
                 (20 shl 3) or 0 -> copiesCount = cis.readInt32()
                 (21 shl 3) or 2 -> clientId = cis.readString()
+                (22 shl 3) or 0 -> kind = cis.readEnum()
                 else -> cis.skipField(tag)
             }
         }
@@ -427,6 +430,7 @@ internal object RecipeCatalogWireCodec {
             likesCount = likesCount,
             copiesCount = copiesCount,
             clientId = clientId,
+            kind = kind,
         )
     }
 
@@ -1092,6 +1096,7 @@ internal object CreateMealPlanRequestMarshaller : MethodDescriptor.Marshaller<Cr
         for (item in value.items) cos.writeByteArray(8, RecipeCatalogWireCodec.mealPlanItemToBytes(item))
         if (value.clientId.isNotEmpty()) cos.writeString(9, value.clientId)
         if (value.planId.isNotEmpty()) cos.writeString(10, value.planId)
+        if (value.kind != 0) cos.writeEnum(11, value.kind)
     }
 
     override fun parse(stream: InputStream): CreateMealPlanRequest {

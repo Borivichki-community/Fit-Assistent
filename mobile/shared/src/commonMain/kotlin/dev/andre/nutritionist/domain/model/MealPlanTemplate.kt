@@ -13,6 +13,9 @@ enum class PlanItemType {
     UNSPECIFIED,
     RECIPE,
     PRODUCT,
+
+    /** Упражнение: [MealPlanItem.itemId] — карточка упражнения, [MealPlanItem.weightGrams] — минуты. */
+    EXERCISE,
 }
 
 data class MealPlanItem(
@@ -61,4 +64,9 @@ data class MealPlanTemplate(
     val updatedAt: Instant? = null,
     /** Клиент, которому тренер составил план; null — общий или личный план. */
     val clientId: UserId? = null,
+    /** План питания или упражнений: задаётся при создании и не меняется. */
+    val kind: PlanKind = PlanKind.MEAL,
 )
+
+/** Вид плана: питание или упражнения. */
+enum class PlanKind { MEAL, WORKOUT }

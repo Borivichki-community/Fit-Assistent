@@ -161,7 +161,24 @@ class CoachOfferCommandsFlowHandler(
     }
 }
 
-data class CoachPlanOfferUi(val key: String, val title: String, val priceLabel: String)
+data class CoachPlanOfferUi(
+    val key: String,
+    val title: String,
+    val priceLabel: String,
+    /** План упражнений: значок штанги вместо тарелки. */
+    val isWorkout: Boolean = false,
+    /** «Питание · 28 дней». */
+    val detailLabel: String = "",
+    /** «990 ₽», «Бесплатно», «По назначению». */
+    val price: String = "",
+    /** Платный план, который клиент может купить: цена в копейках для шторки оплаты. */
+    val saleMinor: Long = 0L,
+)
+
+/** Формат работы тренера: «Онлайн», «В зале», «Выезд»; выключенные показываются бледно. */
+data class CoachFormatUi(val label: String, val isOn: Boolean, val kind: CoachFormatKind)
+
+enum class CoachFormatKind { ONLINE, GYM, HOME }
 
 data class CoachOfferUi(
     val about: String,
@@ -172,6 +189,13 @@ data class CoachOfferUi(
     val canViewDiary: Boolean,
     val isSendEnabled: Boolean,
     val workLabel: String? = null,
+    /** «Казань · World Class»; null — не указано. */
+    val locationLabel: String? = null,
+    val formats: List<CoachFormatUi> = emptyList(),
+    /** «6 планов». */
+    val plansCountLabel: String = "",
+    /** Чужая страница тренера: можно оформить подписку и купить платные планы. */
+    val canPay: Boolean = false,
 )
 
 data class CoachOfferUiState(val offer: CoachOfferUi? = null)
@@ -193,13 +217,38 @@ class CoachOfferUiStateMapper : UiStateMapper<CoachOfferState, CoachOfferUiState
                 canViewDiary = state.canViewDiary,
                 isSendEnabled = !state.isSending,
                 workLabel = CoachWorkFormatter.format(offer.work),
+                locationLabel = listOf(offer.work.city, offer.work.gym).map { it.trim() }.filter { it.isNotEmpty() }
+                    .joinToString(" · ").ifEmpty { null },
+                formats = listOf(
+                    CoachFormatUi("Онлайн", isOn = true, kind = CoachFormatKind.ONLINE),
+                    CoachFormatUi("В зале", isOn = !offer.work.plansOnly && (offer.work.gym.isNotBlank() || offer.work.privateTrainer), kind = CoachFormatKind.GYM),
+                    CoachFormatUi("Выезд", isOn = offer.work.homeVisits, kind = CoachFormatKind.HOME),
+                ),
+                plansCountLabel = "${offer.plans.size} ${plansWord(offer.plans.size)}",
+                canPay = !isOwnPage && state.userId != null,
             ),
         )
     }
 
+    private fun plansWord(count: Int): String = when {
+        count % 100 in 11..14 -> "планов"
+        count % 10 == 1 -> "план"
+        count % 10 in 2..4 -> "плана"
+        else -> "планов"
+    }
+
     private fun plan(plan: MealPlanTemplate) = CoachPlanOfferUi(
         key = plan.id.raw,
+        saleMinor = if (plan.accessMode == AccessMode.PAID) plan.price.amountMinor else 0L,
         title = plan.title,
+        isWorkout = plan.kind == dev.andre.nutritionist.domain.model.PlanKind.WORKOUT,
+        detailLabel = (if (plan.kind == dev.andre.nutritionist.domain.model.PlanKind.WORKOUT) "Упражнения" else "Питание") +
+            " · ${plan.durationDays} дн.",
+        price = when {
+            plan.accessMode == AccessMode.COACH_ASSIGNED -> "По назначению"
+            plan.price.amountMinor > 0L -> MoneyFormatter.format(plan.price)
+            else -> "Бесплатно"
+        },
         priceLabel = "${plan.durationDays} дн. · " + when {
             plan.accessMode == AccessMode.COACH_ASSIGNED -> "по назначению тренера"
             plan.price.amountMinor > 0L -> MoneyFormatter.format(plan.price)

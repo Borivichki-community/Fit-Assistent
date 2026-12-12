@@ -49,8 +49,8 @@ fun ProfileRoute(
     onLogoutSuccess: () -> Unit = {},
     isLoggingOut: Boolean = false,
     onDestinationSelected: (AppDestination) -> Unit = {},
-    onOpenCoachModeClick: () -> Unit = {},
-    onOpenStudentModeClick: () -> Unit = {},
+    /** Анкета тренера — отдельная страница; кнопка рядом с «Поделиться профилем», только у тренера. */
+    onCoachSurveyClick: (() -> Unit)? = null,
     onSettingsClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     onInboxClick: () -> Unit = {},
@@ -107,7 +107,9 @@ fun ProfileRoute(
     }
 
     val avatarState by photoViewModel.state.collectAsStateWithLifecycle()
-    val pickAvatar = rememberPhotoPicker { photoViewModel.dispatch(PhotoEvent.Ui.Picked(it)) }
+    val pickAvatar = rememberPhotoPicker(
+        onRemove = { photoViewModel.dispatch(PhotoEvent.Ui.RemoveClicked) }.takeIf { avatarState.photo != null },
+    ) { photoViewModel.dispatch(PhotoEvent.Ui.Picked(it)) }
 
     LaunchedEffect(userId) {
         photoViewModel.dispatch(PhotoEvent.Ui.ProfileOpened(userId))
@@ -127,7 +129,6 @@ fun ProfileRoute(
             ref = avatarState.photo,
             isBusy = avatarState.isBusy,
             onPick = pickAvatar.takeIf { avatarState.canEdit },
-            onRemove = { photoViewModel.dispatch(PhotoEvent.Ui.RemoveClicked) },
         ),
         state = state,
         onEvent = viewModel::dispatch,
@@ -149,7 +150,6 @@ fun ProfileRoute(
         onOpenSubscriptionsClick = onOpenSubscriptionsClick,
         onDestinationSelected = onDestinationSelected,
         snackbarHostState = snackbarHostState,
-        onOpenCoachModeClick = onOpenCoachModeClick,
-        onOpenStudentModeClick = onOpenStudentModeClick,
+        onCoachSurveyClick = onCoachSurveyClick,
     )
 }

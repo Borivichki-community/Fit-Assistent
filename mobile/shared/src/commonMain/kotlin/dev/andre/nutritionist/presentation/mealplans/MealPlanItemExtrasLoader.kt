@@ -86,7 +86,7 @@ class MealPlanItemExtrasLoader(
                     portionWeightGrams = pieceWeights[item.itemId] ?: PRODUCT_PORTION_GRAMS,
                     isCountedInPieces = item.itemId in pieceWeights,
                 )
-                PlanItemType.UNSPECIFIED -> PlanItemExtras(cost = item.estimatedCost)
+                PlanItemType.UNSPECIFIED, PlanItemType.EXERCISE -> PlanItemExtras(cost = item.estimatedCost)
             }
             item.id to extras
         }

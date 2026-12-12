@@ -42,6 +42,8 @@ class ClientDiaryCommandsFlowHandler(
     private val dispatchers: CoroutineDispatchers,
     private val now: () -> Instant = { Clock.System.now() },
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    /** Тренировки клиента на сервере дневника; null — раздел тренировок не показывается. */
+    private val workouts: dev.andre.nutritionist.data.remote.WorkoutRemoteDataSource? = null,
 ) : CommandsFlowHandler<ClientDiaryCommand, ClientDiaryEvent> {
 
     override fun handle(commands: Flow<ClientDiaryCommand>): Flow<ClientDiaryEvent> = channelFlow {
@@ -172,10 +174,17 @@ class ClientDiaryCommandsFlowHandler(
             targetUserId = studentId,
             timeZone = timeZone().id,
         )
+        val sunday = DateFormatter.addDays(monday, LAST_DAY_OFFSET)
+        // Тренировки необязательны: старый сервер или сбой не прячут дневник.
+        val weekWorkouts = workouts?.list(monday, sunday, studentId)?.getOrElse {
+            it.rethrowCancellation()
+            emptyList()
+        }.orEmpty()
         return result.fold(
             onSuccess = { records ->
                 ClientDiaryState.WeekDiary.Loaded(
                     records.map { DatedMeal(it.recordedAt.toLocalDateTime(timeZone()).date, it) },
+                    weekWorkouts,
                 )
             },
             onFailure = {

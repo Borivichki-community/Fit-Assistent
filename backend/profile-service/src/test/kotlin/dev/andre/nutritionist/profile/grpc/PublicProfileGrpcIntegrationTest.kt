@@ -232,4 +232,57 @@ class PublicProfileGrpcIntegrationTest : AbstractPostgresIntegrationTest() {
             val removed = stub.setAvatar(SetAvatarRequest.getDefaultInstance(), user(AUTHOR))
             assertEquals("", removed.avatarImageId)
         }
+
+    @Test
+    fun `coach cover is a known gradient or own picture and is seen by others`() =
+        runBlocking {
+            val gradient =
+                stub.updatePublicProfile(
+                    UpdatePublicProfileRequest.newBuilder().setCoachCover("gradient:sunset").build(),
+                    user(AUTHOR),
+                )
+            assertEquals("gradient:sunset", gradient.coachCover)
+
+            val unknown =
+                assertThrows<StatusException> {
+                    stub.updatePublicProfile(
+                        UpdatePublicProfileRequest.newBuilder().setCoachCover("image:00000000-0000-0000-0000-000000000000").build(),
+                        user(AUTHOR),
+                    )
+                }
+            assertEquals(Status.Code.INVALID_ARGUMENT, unknown.status.code)
+
+            val bytes = java.io.ByteArrayOutputStream()
+            javax.imageio.ImageIO.write(
+                java.awt.image.BufferedImage(60, 20, java.awt.image.BufferedImage.TYPE_INT_RGB),
+                "png",
+                bytes,
+            )
+            val upload = SetAvatarRequest.newBuilder().setContent(ByteString.copyFrom(bytes.toByteArray())).build()
+            val pictured = stub.setCoachCover(upload, user(AUTHOR))
+            assertTrue(pictured.coachCover.startsWith("image:"))
+            assertEquals(pictured.coachCover, stub.setCoachCover(upload, user(AUTHOR)).coachCover)
+
+            val seen =
+                stub
+                    .getPublicProfiles(GetPublicProfilesRequest.newBuilder().addUserIds(AUTHOR).build(), user(FOLLOWER))
+                    .profilesList
+                    .single()
+            assertEquals(pictured.coachCover, seen.coachCover)
+            val picture =
+                stub.getAvatar(
+                    GetAvatarRequest.newBuilder().setImageId(seen.coachCover.removePrefix("image:")).build(),
+                    user(FOLLOWER),
+                )
+            assertEquals("image/jpeg", picture.contentType)
+
+            // Своя картинка остаётся выбранной, пока тренер не вернёт градиент; вернуть её можно без новой загрузки.
+            stub.updatePublicProfile(UpdatePublicProfileRequest.newBuilder().setCoachCover("").build(), user(AUTHOR))
+            val back =
+                stub.updatePublicProfile(
+                    UpdatePublicProfileRequest.newBuilder().setCoachCover(pictured.coachCover).build(),
+                    user(AUTHOR),
+                )
+            assertEquals(pictured.coachCover, back.coachCover)
+        }
 }

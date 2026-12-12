@@ -28,9 +28,11 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                     } else {
                         CatalogState.Content.Offline
                     }
-                    CatalogTab.FAVORITES -> evaluateLocalFavoritesContent(
-                        products = state.favoriteProducts,
-                        recipes = state.favoriteRecipes,
+                    CatalogTab.FAVORITES,
+                    CatalogTab.MINE,
+                    -> evaluateLocalFavoritesContent(
+                        products = state.localProducts(event.initialTab),
+                        recipes = state.localRecipes(event.initialTab),
                         query = state.query,
                         filterType = effectiveFilterType,
                         mealFilter = state.mealFilter,
@@ -93,13 +95,15 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         }
                     }
 
-                    CatalogTab.FAVORITES -> {
+                    CatalogTab.FAVORITES,
+                    CatalogTab.MINE,
+                    -> {
                         state {
                             copy(
-                                activeTab = CatalogTab.FAVORITES,
+                                activeTab = event.tab,
                                 content = evaluateLocalFavoritesContent(
-                                    products = favoriteProducts,
-                                    recipes = favoriteRecipes,
+                                    products = localProducts(event.tab),
+                                    recipes = localRecipes(event.tab),
                                     query = query,
                                     filterType = filterType,
                                     mealFilter = mealFilter,
@@ -144,13 +148,15 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         }
                     }
 
-                    CatalogTab.FAVORITES -> {
+                    CatalogTab.FAVORITES,
+                    CatalogTab.MINE,
+                    -> {
                         state {
                             copy(
                                 query = event.query,
                                 content = evaluateLocalFavoritesContent(
-                                    products = favoriteProducts,
-                                    recipes = favoriteRecipes,
+                                    products = localProducts(),
+                                    recipes = localRecipes(),
                                     query = event.query,
                                     filterType = filterType,
                                     mealFilter = mealFilter,
@@ -188,8 +194,18 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 state { copy(filterSheet = editing.copy(tags = tags)) }
             }
 
-            CatalogEvent.Ui.ClearNutritionFilters -> state {
-                copy(filterSheet = CatalogFilterSheet.Editing(emptyMap()))
+            CatalogEvent.Ui.ClearNutritionFilters -> {
+                // «Сбросить» очищает всю шторку: границы и отметки до «Показать», вид и источники — сразу.
+                val keepsTypes = state.mode == CatalogLaunchMode.PickIngredient
+                val next = state.copy(
+                    filterSheet = CatalogFilterSheet.Editing(emptyMap()),
+                    selectedTypes = if (keepsTypes) state.selectedTypes else emptySet(),
+                    filterType = if (keepsTypes) state.filterType else CatalogFilterType.ALL,
+                    sources = emptySet(),
+                )
+                val changed = next.selectedTypes != state.selectedTypes || next.sources != state.sources
+                state { next }
+                if (changed) refreshAdvancedSearch(next)
             }
 
             CatalogEvent.Ui.ApplyNutritionFilters -> {
@@ -229,6 +245,20 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 refreshAdvancedSearch(next)
             }
 
+            is CatalogEvent.Ui.FilterTypeChosen -> {
+                if (state.mode == CatalogLaunchMode.PickIngredient) return
+                val selected = when (event.filterType) {
+                    CatalogFilterType.ALL -> emptySet()
+                    CatalogFilterType.RECIPES,
+                    CatalogFilterType.PRODUCTS,
+                    -> setOf(event.filterType)
+                }
+                if (selected == state.selectedTypes) return
+                val next = state.copy(selectedTypes = selected, filterType = event.filterType)
+                state { next }
+                refreshAdvancedSearch(next)
+            }
+
             is CatalogEvent.Ui.MealFilterSelected -> {
                 state {
                     val nextContent = when (activeTab) {
@@ -239,9 +269,11 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                             filterType = filterType,
                             mealFilter = event.mealFilter,
                         )
-                        CatalogTab.FAVORITES -> evaluateLocalFavoritesContent(
-                            products = favoriteProducts,
-                            recipes = favoriteRecipes,
+                        CatalogTab.FAVORITES,
+                        CatalogTab.MINE,
+                        -> evaluateLocalFavoritesContent(
+                            products = localProducts(),
+                            recipes = localRecipes(),
                             query = query,
                             filterType = filterType,
                             mealFilter = event.mealFilter,
@@ -261,6 +293,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         val productId = ProductId(event.id)
                         val product = state.onlineProducts.firstOrNull { it.id == productId }
                             ?: state.offlineProducts.firstOrNull { it.id == productId }
+                            ?: state.mineProducts.firstOrNull { it.id == productId }
                         if (product != null) {
                             commands(CatalogCommand.ToggleFavoriteProduct(product))
                         }
@@ -270,6 +303,7 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                         val recipeId = RecipeId(event.id)
                         val recipe = state.onlineRecipes.firstOrNull { it.id == recipeId }
                             ?: state.offlineRecipes.firstOrNull { it.id == recipeId }
+                            ?: state.mineRecipes.firstOrNull { it.id == recipeId }
                         if (recipe != null) {
                             commands(CatalogCommand.ToggleFavoriteRecipe(recipe))
                         }
@@ -392,33 +426,27 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
             }
 
             is CatalogEvent.Internal.DeviceItemsUpdated ->
-                state { copy(deviceProducts = event.products, deviceRecipes = event.recipes) }
+                state { copy(deviceProducts = event.products, deviceRecipes = event.recipes).withLocalContent() }
 
             is CatalogEvent.Internal.FavoritesUpdated -> {
                 state {
-                    val favProdIds = event.products.mapTo(mutableSetOf()) { it.id }
-                    val favRecIds = event.recipes.mapTo(mutableSetOf()) { it.id }
-                    val nextContent = if (activeTab == CatalogTab.FAVORITES) {
-                        evaluateLocalFavoritesContent(
-                            products = event.products,
-                            recipes = event.recipes,
-                            query = query,
-                            filterType = filterType,
-                            mealFilter = mealFilter,
-                        )
-                    } else {
-                        content
-                    }
                     copy(
                         favoriteProducts = event.products,
                         favoriteRecipes = event.recipes,
-                        favoriteProductIds = favProdIds,
+                        favoriteProductIds = event.products.mapTo(mutableSetOf()) { it.id },
                         copiedProductIds = event.copiedProductIds,
                         copiedRecipeIds = event.copiedRecipeIds,
-                        favoriteRecipeIds = favRecIds,
-                        content = nextContent,
-                    )
+                        favoriteRecipeIds = event.recipes.mapTo(mutableSetOf()) { it.id },
+                    ).withLocalContent()
                 }
+            }
+
+            is CatalogEvent.Internal.MineUpdated -> state {
+                copy(
+                    myRecipes = event.myRecipes,
+                    diaryRecipeIds = event.diaryRecipeIds,
+                    diaryProductIds = event.diaryProductIds,
+                ).withLocalContent()
             }
 
             is CatalogEvent.Internal.ActionFailed -> {
@@ -447,13 +475,15 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
                 }
             }
 
-            CatalogTab.FAVORITES -> {
+            CatalogTab.FAVORITES,
+            CatalogTab.MINE,
+            -> {
                 state {
                     copy(
                         query = newQuery,
                         content = evaluateLocalFavoritesContent(
-                            products = favoriteProducts,
-                            recipes = favoriteRecipes,
+                            products = localProducts(),
+                            recipes = localRecipes(),
                             query = newQuery,
                             filterType = filterType,
                             mealFilter = mealFilter,
@@ -464,12 +494,28 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
         }
     }
 
+    /** Вкладка, собранная на устройстве, пересчитывается при каждом изменении сохранённого. */
+    private fun CatalogState.withLocalContent(): CatalogState =
+        if (!isLocalTab) {
+            this
+        } else {
+            copy(
+                content = evaluateLocalFavoritesContent(
+                    products = localProducts(),
+                    recipes = localRecipes(),
+                    query = query,
+                    filterType = filterType,
+                    mealFilter = mealFilter,
+                ),
+            )
+        }
+
     private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.refreshAdvancedSearch(next: CatalogState) {
-        if (next.activeTab == CatalogTab.FAVORITES) {
+        if (next.isLocalTab) {
             state {
                 copy(content = evaluateLocalFavoritesContent(
-                    products = next.favoriteProducts,
-                    recipes = next.favoriteRecipes,
+                    products = next.localProducts(),
+                    recipes = next.localRecipes(),
                     query = next.query,
                     filterType = next.filterType,
                     mealFilter = next.mealFilter,
@@ -494,8 +540,8 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
     ) {
         when (val launchMode = state.mode) {
             CatalogLaunchMode.Browse -> {
-                // Правка доступна из «Избранного»; карточка из поиска, в том числе без связи, только открывается.
-                val isEditable = state.activeTab == CatalogTab.FAVORITES
+                // Правка доступна из «Избранного» и «Моих»; карточка из поиска, в том числе без связи, только открывается.
+                val isEditable = state.isLocalTab
                 when (kind) {
                     CatalogItemKind.PRODUCT ->
                         news(CatalogNews.NavigateToProductDetail(ProductId(id), isEditable = isEditable))
@@ -551,8 +597,9 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
     }
 
     private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.findProduct(id: ProductId): Product? =
-        if (state.activeTab == CatalogTab.FAVORITES || state.showsDeviceItems) {
-            state.offlineProducts.firstOrNull { it.id == id }
+        if (state.isLocalTab || state.showsDeviceItems) {
+            state.localProducts().firstOrNull { it.id == id }
+                ?: state.offlineProducts.firstOrNull { it.id == id }
                 ?: state.onlineProducts.firstOrNull { it.id == id }
         } else {
             state.onlineProducts.firstOrNull { it.id == id }
@@ -560,8 +607,9 @@ class CatalogUpdate : DslUpdate<CatalogState, CatalogEvent, CatalogCommand, Cata
         }
 
     private fun NextBuilder<CatalogState, CatalogCommand, CatalogNews>.findRecipe(id: RecipeId): Recipe? =
-        if (state.activeTab == CatalogTab.FAVORITES || state.showsDeviceItems) {
-            state.offlineRecipes.firstOrNull { it.id == id }
+        if (state.isLocalTab || state.showsDeviceItems) {
+            state.localRecipes().firstOrNull { it.id == id }
+                ?: state.offlineRecipes.firstOrNull { it.id == id }
                 ?: state.onlineRecipes.firstOrNull { it.id == id }
         } else {
             state.onlineRecipes.firstOrNull { it.id == id }

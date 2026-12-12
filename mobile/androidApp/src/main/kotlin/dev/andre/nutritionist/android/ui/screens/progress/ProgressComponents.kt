@@ -37,11 +37,13 @@ import dev.andre.nutritionist.presentation.progress.ProgressUiState
 
 /** Строка о том, что показаны сохранённые замеры, с повторной попыткой. */
 @Composable
-internal fun ProgressNotice(notice: String, isRefreshing: Boolean, onRefresh: () -> Unit) {
+internal fun ProgressNotice(notice: String, isRefreshing: Boolean, onRefresh: (() -> Unit)?) {
     Column {
         Text(notice, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = onRefresh, enabled = !isRefreshing) {
-            Text(stringResource(R.string.progress_refresh))
+        if (onRefresh != null) {
+            TextButton(onClick = onRefresh, enabled = !isRefreshing) {
+                Text(stringResource(R.string.progress_refresh))
+            }
         }
     }
 }

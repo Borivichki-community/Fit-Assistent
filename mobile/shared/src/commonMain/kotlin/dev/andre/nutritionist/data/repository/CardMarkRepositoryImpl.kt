@@ -27,6 +27,8 @@ class CardMarkRepositoryImpl(
             is CardLink.OfRecipe -> MarkedCardType.RECIPE
             is CardLink.OfPlan -> MarkedCardType.MEAL_PLAN
             is CardLink.OfProfile -> return
+            // Отметки упражнений отправляет репозиторий карточек упражнений.
+            is CardLink.OfExercise -> return
         }
         withContext(dispatchers.io) { outbox.save(PendingCardMark(type, card.rawId, kind, active)) }
         syncScheduler?.scheduleDiarySync()
